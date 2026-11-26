@@ -14,7 +14,7 @@ app.mus = {
 
     isAdmin: function() {
         const safeUser = (app.myPlayerName || "").toLowerCase();
-        return this.adminUsers.includes(safeUser);
+        return app.isAuthenticatedUser === true && this.adminUsers.includes(safeUser);
     },
     
     emojis: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷','🕸','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮','🐕‍🦺','🐈','🐈‍⬛','🐓','🦃','🦚','🦜','🦢','🦩','🕊','🐇','🦝','🦨','🦡','🦦','🦫','🐁','🐀','🐿','🦔','🐉','🐲'],
@@ -77,7 +77,7 @@ app.mus = {
         let html = `<option value="ABSOLUTA">⭐ ABSOLUTA (Todas)</option>`;
         app.mus.data.rooms.forEach(r => {
             const icon = r.isTournament ? '🏆 ' : '';
-            html += `<option value="${r.name}">${icon}${r.name}</option>`;
+            html += `<option value="${window.escapeHtml(r.name)}">${icon}${window.escapeHtml(r.name)}</option>`;
         });
         sel.innerHTML = html;
         
@@ -210,8 +210,8 @@ app.mus = {
                     <ul style="list-style:none; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:5px;">
                         ${state.players.map(p => `
                             <li style="background:#222; padding:8px; border-radius:5px; display:flex; justify-content:space-between; align-items:center;">
-                                <span style="color:white; font-weight:bold; font-size:0.9em;">${app.mus.getAvatar(p)} ${p}</span>
-                                ${isAdmin ? `<button style="background:transparent; border:none; color:#ff4757; font-size:1.2em; padding:0; cursor:pointer;" onclick="app.mus.tourneyAction('removePlayer', '${p}')">✖</button>` : ''}
+                                <span style="color:white; font-weight:bold; font-size:0.9em;">${app.mus.getAvatar(p)} ${window.escapeHtml(p)}</span>
+                                ${isAdmin ? `<button data-player="${window.escapeHtml(p)}" style="background:transparent; border:none; color:#ff4757; font-size:1.2em; padding:0; cursor:pointer;" onclick="app.mus.tourneyAction('removePlayer', this.dataset.player)">✖</button>` : ''}
                             </li>
                         `).join('')}
                     </ul>
@@ -249,7 +249,7 @@ app.mus = {
                     const pairText = currentPairs[idx] || '';
                     const parts = pairText.split(' y ').map(x => x.trim()).filter(Boolean);
                     const shuffled = app.mus.shuffleArray(parts);
-                    html += `<li style="background:#222; color:#fff; padding:8px; border-radius:5px; margin-bottom:6px;">${shuffled.join(' y ')}</li>`;
+                    html += `<li style="background:#222; color:#fff; padding:8px; border-radius:5px; margin-bottom:6px;">${window.escapeHtml(shuffled.join(' y '))}</li>`;
                 });
                 html += `</ul>`;
                 html += `<button class="main-btn" style="width:100%; margin-top:12px;" onclick="app.mus.proceedToGroupAssignment()">▶️ Continuar</button>`;
@@ -284,11 +284,11 @@ app.mus = {
                         if (isEmpty) {
                             html += `<div style="background:#2f3640; color:#ddd; border-radius:6px; padding:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
                                 <span style="font-size:0.85em;">${label} vacío</span>
-                                <select style="background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:4px;" onchange="app.mus.assignToEmptySlot(${idx}, this.value, ${slotPosition})"><option value="">-- seleccionar --</option>${unassigned.map(x => `<option value="${x}">${x}</option>`).join('')}</select>
+                                <select style="background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:4px;" onchange="app.mus.assignToEmptySlot(${idx}, this.value, ${slotPosition})"><option value="">-- seleccionar --</option>${unassigned.map(x => `<option value="${window.escapeHtml(x)}">${window.escapeHtml(x)}</option>`).join('')}</select>
                             </div>`;
                         } else {
                             html += `<div style="background:#333; color:#fff; border-radius:6px; padding:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
-                                <span style="font-weight:bold;">${playerName}</span>
+                                <span style="font-weight:bold;">${window.escapeHtml(playerName)}</span>
                                 <button class="kick-btn" style="background:#e74c3c; width:24px; height:24px; border:none; border-radius:50%; font-size:0.8em; line-height:1;" onclick="app.mus.removePlayerFromPair(${idx}, ${slotPosition})">✖</button>
                             </div>`;
                         }
@@ -299,7 +299,7 @@ app.mus = {
             }
 
             if (unassigned.length > 0) {
-                html += `<div style="margin-top:10px; color:#f1c40f;">Jugadores sin pareja: ${unassigned.join(', ')}</div>`;
+                html += `<div style="margin-top:10px; color:#f1c40f;">Jugadores sin pareja: ${window.escapeHtml(unassigned.join(', '))}</div>`;
             }
 
             html += `</div>`;
@@ -321,7 +321,7 @@ app.mus = {
             } else if (state.config && state.config.format === 'GROUPS') {
                 pairList.forEach(pair => {
                     const selected = assignments[pair] || '';
-                    html += `<div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;"><span style="flex:1; color:#fff;">${pair}</span><select style="background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:4px;" onchange="app.mus.tourneyAction('assignPairToGroup', { pair: '${pair}', group: this.value })">`;
+                    html += `<div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;"><span style="flex:1; color:#fff;">${window.escapeHtml(pair)}</span><select data-pair="${window.escapeHtml(pair)}" style="background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:4px;" onchange="app.mus.assignTournamentPair(this)">`;
                     html += `<option value="">Sin grupo</option>`;
                     for (let i = 1; i <= groupCount; i++) {
                         html += `<option value="${i}" ${selected == i ? 'selected' : ''}>Grupo ${i}</option>`;
@@ -344,24 +344,24 @@ app.mus = {
             Object.keys(state.groups).forEach(gName => {
                 const g = state.groups[gName];
                 html += `<div class="card" style="background:#222; border-left:4px solid #3498db; padding:15px;">
-                    <h3 style="color:#3498db; margin-top:0;">Grupo ${gName}</h3>
+                    <h3 style="color:#3498db; margin-top:0;">Grupo ${window.escapeHtml(gName)}</h3>
                     <table class="mus-table" style="width:100%; margin-bottom:15px;">
                         <tr><th>Pareja</th><th>PTS</th><th>G</th><th>P</th><th>Dif</th></tr>
                         ${g.standings.map(s => `<tr>
-                            <td style="text-align:left; font-weight:bold;">${s.pair}</td>
-                            <td style="color:#f1c40f; font-weight:900;">${s.pts}</td>
-                            <td style="color:#2ed573;">${s.w}</td><td style="color:#ff4757;">${s.l}</td>
-                            <td>${s.diff > 0 ? '+'+s.diff : s.diff}</td>
+                            <td style="text-align:left; font-weight:bold;">${window.escapeHtml(s.pair)}</td>
+                            <td style="color:#f1c40f; font-weight:900;">${Number(s.pts) || 0}</td>
+                            <td style="color:#2ed573;">${Number(s.w) || 0}</td><td style="color:#ff4757;">${Number(s.l) || 0}</td>
+                            <td>${Number(s.diff) > 0 ? '+' + Number(s.diff) : Number(s.diff) || 0}</td>
                         </tr>`).join('')}
                     </table>
                     <h4 style="color:#aaa;">Partidos del Grupo:</h4>
                     <div style="display:flex; flex-direction:column; gap:5px;">
                         ${g.matches.map(m => `
                             <div style="background:#1e272e; padding:10px; border-radius:5px; display:flex; justify-content:space-between; align-items:center; ${m.winner?'opacity:0.6;':''}">
-                                <div style="flex:1; text-align:right; font-size:0.9em; ${m.winner===m.p1?'color:#2ed573; font-weight:bold;':''}">${m.p1}</div>
+                                <div style="flex:1; text-align:right; font-size:0.9em; ${m.winner===m.p1?'color:#2ed573; font-weight:bold;':''}">${window.escapeHtml(m.p1)}</div>
                                 <div style="padding:0 10px; font-weight:bold; color:#f1c40f;">${m.winner ? `${m.s1} - ${m.s2}` : 'vs'}</div>
-                                <div style="flex:1; text-align:left; font-size:0.9em; ${m.winner===m.p2?'color:#2ed573; font-weight:bold;':''}">${m.p2}</div>
-                                ${!m.winner && !m.p1.includes('BYE') && !m.p2.includes('BYE') ? `<button class="main-btn" style="width:auto; padding:5px 10px; margin:0; font-size:0.8em; background:#2ed573;" onclick="app.mus.showAddMatchModal('${m.id}')">JUGAR</button>` : ''}
+                                <div style="flex:1; text-align:left; font-size:0.9em; ${m.winner===m.p2?'color:#2ed573; font-weight:bold;':''}">${window.escapeHtml(m.p2)}</div>
+                                ${!m.winner && !m.p1.includes('BYE') && !m.p2.includes('BYE') ? `<button class="main-btn" data-match-id="${window.escapeHtml(m.id)}" style="width:auto; padding:5px 10px; margin:0; font-size:0.8em; background:#2ed573;" onclick="app.mus.showAddMatchModal(this.dataset.matchId)">JUGAR</button>` : ''}
                             </div>
                         `).join('')}
                     </div>
@@ -387,10 +387,10 @@ app.mus = {
                 (round.matches || []).forEach(m => {
                     const border = m.winner ? 'border-color:#555;' : 'border-color:#e1b12c; box-shadow:0 0 10px rgba(225,177,44,0.3);';
                     html += `<div class="card" style="padding:10px; background:#222; border:2px solid; ${border} margin:0;">
-                        <div style="font-size:0.9em; ${m.winner===m.p1?'color:#2ed573; font-weight:bold;':(m.winner?'color:#555; text-decoration:line-through;':'color:#fff;')} border-bottom:1px solid #444; padding-bottom:5px; margin-bottom:5px;">${m.p1 || '???'}</div>
-                        <div style="font-size:0.9em; ${m.winner===m.p2?'color:#2ed573; font-weight:bold;':(m.winner?'color:#555; text-decoration:line-through;':'color:#fff;')}">${m.p2 || '???'}</div>
-                        <div style="margin-top:8px; font-size:0.9em; color:#f1c40f; font-weight:700;">${(m.s1 || m.s2 || m.winner) ? `${m.s1} - ${m.s2}` : 'sin resultado'}</div>
-                        ${!m.winner && m.p1 && m.p2 && m.p1!=='???' && m.p2!=='???' && !m.p1.includes('BYE') && !m.p2.includes('BYE') ? `<button class="main-btn" style="width:100%; padding:5px; margin-top:10px; font-size:0.8em; background:#2ed573;" onclick="app.mus.showAddMatchModal('${m.id}')">JUGAR</button>` : ''}
+                        <div style="font-size:0.9em; ${m.winner===m.p1?'color:#2ed573; font-weight:bold;':(m.winner?'color:#555; text-decoration:line-through;':'color:#fff;')} border-bottom:1px solid #444; padding-bottom:5px; margin-bottom:5px;">${window.escapeHtml(m.p1 || '???')}</div>
+                        <div style="font-size:0.9em; ${m.winner===m.p2?'color:#2ed573; font-weight:bold;':(m.winner?'color:#555; text-decoration:line-through;':'color:#fff;')}">${window.escapeHtml(m.p2 || '???')}</div>
+                        <div style="margin-top:8px; font-size:0.9em; color:#f1c40f; font-weight:700;">${(m.s1 || m.s2 || m.winner) ? `${Number(m.s1) || 0} - ${Number(m.s2) || 0}` : 'sin resultado'}</div>
+                        ${!m.winner && m.p1 && m.p2 && m.p1!=='???' && m.p2!=='???' && !m.p1.includes('BYE') && !m.p2.includes('BYE') ? `<button class="main-btn" data-match-id="${window.escapeHtml(m.id)}" style="width:100%; padding:5px; margin-top:10px; font-size:0.8em; background:#2ed573;" onclick="app.mus.showAddMatchModal(this.dataset.matchId)">JUGAR</button>` : ''}
                     </div>`;
                 });
                 html += `</div>`;
@@ -399,7 +399,7 @@ app.mus = {
             if (state.bracket.champion) {
                 html += `<div style="display:flex; flex-direction:column; justify-content:center; padding-left:20px;">
                     <h2 style="color:#f1c40f; margin:0; text-align:center;">🏆 CAMPEÓN</h2>
-                    <div class="card" style="background:#f1c40f; color:#000; font-weight:900; font-size:1.5em; text-align:center;">${state.bracket.champion}</div>
+                    <div class="card" style="background:#f1c40f; color:#000; font-weight:900; font-size:1.5em; text-align:center;">${window.escapeHtml(state.bracket.champion)}</div>
                 </div>`;
             }
             html += `</div>`;
@@ -492,6 +492,11 @@ app.mus = {
         app.mus.tourneyAction('proceedToGroupAssignment', null);
     },
 
+    assignTournamentPair: (select) => {
+        if (!select || !select.dataset) return;
+        app.mus.tourneyAction('assignPairToGroup', { pair: select.dataset.pair, group: select.value });
+    },
+
     tourneyAction: (action, payload) => {
         // Solo sobrescribimos payload con el input si NO se está mandando por código (como en la plantilla)
         if (action === 'addPlayer' && typeof payload !== 'string') {
@@ -582,8 +587,8 @@ app.mus = {
             div.style.cssText = 'background:#222; padding:10px; border-radius:5px; margin-bottom:10px;';
             div.innerHTML = `
                 <strong>Pareja ${idx+1}:</strong><br>
-                <input type="text" value="${parts[0] || ''}" placeholder="Jugador 1" style="width:45%; margin-right:5%; padding:5px;">
-                <input type="text" value="${parts[1] || ''}" placeholder="Jugador 2" style="width:45%; padding:5px;">
+                <input type="text" value="${window.escapeHtml(parts[0] || '')}" placeholder="Jugador 1" style="width:45%; margin-right:5%; padding:5px;">
+                <input type="text" value="${window.escapeHtml(parts[1] || '')}" placeholder="Jugador 2" style="width:45%; padding:5px;">
             `;
             list.appendChild(div);
         });
@@ -651,9 +656,9 @@ app.mus = {
                 div.style.cssText = 'background:#222; padding:10px; border-radius:5px; margin-bottom:10px;';
                 const title = m.fromState ? `${m.p1} vs ${m.p2}` : `${m.p1} y ${m.p2} vs ${m.p3} y ${m.p4}`;
                 div.innerHTML = `
-                    <strong>${title}</strong><br>
+                    <strong>${window.escapeHtml(title)}</strong><br>
                     Resultado: <input type="number" value="${m.s1 || 0}" min="0" style="width:40px;"> - <input type="number" value="${m.s2 || 0}" min="0" style="width:40px;">
-                    <input type="hidden" value="${m.id}">
+                    <input type="hidden" value="${window.escapeHtml(m.id)}">
                 `;
                 list.appendChild(div);
             });
@@ -709,12 +714,12 @@ app.mus = {
                 const div = document.createElement('div');
                 div.style.cssText = 'background:#222; padding:10px; border-radius:5px; margin-bottom:10px;';
                 div.innerHTML = `
-                    <strong>${pair}:</strong>
+                    <strong>${window.escapeHtml(pair)}:</strong>
                     <select style="margin-left:10px; padding:5px;">
                         <option value="">Sin asignar</option>
-                        ${Object.keys(state.groups || {}).map(g => `<option value="${g}" ${g === currentGroup ? 'selected' : ''}>Grupo ${g}</option>`).join('')}
+                        ${Object.keys(state.groups || {}).map(g => `<option value="${window.escapeHtml(g)}" ${g === currentGroup ? 'selected' : ''}>Grupo ${window.escapeHtml(g)}</option>`).join('')}
                     </select>
-                    <input type="hidden" value="${pair}">
+                    <input type="hidden" value="${window.escapeHtml(pair)}">
                 `;
                 list.appendChild(div);
             });
@@ -737,14 +742,14 @@ app.mus = {
                     const currentP1 = pairCandidates.includes(m.p1) ? m.p1 : '';
                     const currentP2 = pairCandidates.includes(m.p2) ? m.p2 : '';
 
-                    const options = ['<option value="">--Selecciona--</option>'].concat(pairCandidates.map(p => `<option value="${p}" ${p===currentP1?'selected':''}>${p}</option>`)).join('');
-                    const options2 = ['<option value="">--Selecciona--</option>'].concat(pairCandidates.map(p => `<option value="${p}" ${p===currentP2?'selected':''}>${p}</option>`)).join('');
+                    const options = ['<option value="">--Selecciona--</option>'].concat(pairCandidates.map(p => `<option value="${window.escapeHtml(p)}" ${p===currentP1?'selected':''}>${window.escapeHtml(p)}</option>`)).join('');
+                    const options2 = ['<option value="">--Selecciona--</option>'].concat(pairCandidates.map(p => `<option value="${window.escapeHtml(p)}" ${p===currentP2?'selected':''}>${window.escapeHtml(p)}</option>`)).join('');
 
                     div.innerHTML = `
-                        <strong>${m.id}:</strong><br>
+                        <strong>${window.escapeHtml(m.id)}:</strong><br>
                         P1: <select data-field="p1" style="width:40%; margin-right:5px; padding:5px;">${options}</select>
                         P2: <select data-field="p2" style="width:40%; padding:5px;">${options2}</select><br>
-                        <input type="hidden" value="${m.id}" data-match-id="true">
+                        <input type="hidden" value="${window.escapeHtml(m.id)}" data-match-id="true">
                     `;
                     list.appendChild(div);
                 });
@@ -948,7 +953,7 @@ app.mus = {
         ['musP1', 'musP2', 'musP3', 'musP4'].forEach(id => {
             const el = document.getElementById(id);
             if(el) {
-                el.innerHTML = `<option value="">-- Elige --</option>` + playersToList.map(p => `<option value="${p}">${p}</option>`).join('');
+                el.innerHTML = `<option value="">-- Elige --</option>` + playersToList.map(p => `<option value="${window.escapeHtml(p)}">${window.escapeHtml(p)}</option>`).join('');
                 el.value = "";
                 el.setAttribute("onchange", "app.mus.updateMatchSelects()");
             }
@@ -967,7 +972,7 @@ app.mus = {
             let html = `<option value="">-- Elige --</option>`;
             app.mus.currentMatchPlayers.forEach(p => {
                 if (!selectedValues.includes(p) || p === currentVal) {
-                    html += `<option value="${p}" ${p === currentVal ? 'selected' : ''}>${p}</option>`;
+                    html += `<option value="${window.escapeHtml(p)}" ${p === currentVal ? 'selected' : ''}>${window.escapeHtml(p)}</option>`;
                 }
             });
             el.innerHTML = html;
@@ -1014,7 +1019,7 @@ app.mus = {
             <label style="color:#aaa; font-size:0.8em; margin-right:5px;">Filtrar autor:</label>
             <select id="logAuthorFilter" onchange="app.mus.renderLog(document.getElementById('musStatsContainer'), this.value)" style="padding:5px; border-radius:5px; background:#222; color:#fff; border:1px solid #444;">
                 <option value="ALL">🌟 Todos</option>
-                ${authors.map(a => `<option value="${a}" ${a===filterAuthor?'selected':''}>${a}</option>`).join('')}
+                ${authors.map(a => `<option value="${window.escapeHtml(a)}" ${a===filterAuthor?'selected':''}>${window.escapeHtml(a)}</option>`).join('')}
             </select>
         </div>
         <div class="mus-table-wrapper"><table class="mus-table">
@@ -1028,7 +1033,7 @@ app.mus = {
         matches.forEach(m => {
             const d = new Date(m.date);
             const dateStr = `${d.getDate()}/${d.getMonth()+1} ${d.getHours()}:${d.getMinutes()<10?'0':''}${d.getMinutes()}`;
-            const res = `<span style="color:#74b9ff">${m.p1}+${m.p2}</span> (${m.s1}) <br>vs<br> <span style="color:#ff7675">${m.p3}+${m.p4}</span> (${m.s2})`;
+            const res = `<span style="color:#74b9ff">${window.escapeHtml(m.p1)}+${window.escapeHtml(m.p2)}</span> (${Number(m.s1) || 0}) <br>vs<br> <span style="color:#ff7675">${window.escapeHtml(m.p3)}+${window.escapeHtml(m.p4)}</span> (${Number(m.s2) || 0})`;
             let delBtn = "";
             
             const reqUser = app.myPlayerName ? app.myPlayerName.toLowerCase() : "";
@@ -1037,12 +1042,12 @@ app.mus = {
             const isOwner = reqUser !== "" && reqUser === addedByUser;
 
             if (isAdmin || isOwner) {
-                delBtn = `<button onclick="if(confirm('¿Borrar partida?')) socket.emit('mus_action', { type: 'deleteMatch', id: ${m.id}, user: app.myPlayerName })" style="padding:4px 8px; background:#e74c3c; font-size:0.8em; cursor:pointer;">🗑️</button>`;
+                delBtn = `<button data-match-id="${window.escapeHtml(m.id)}" onclick="if(confirm('¿Borrar partida?')) socket.emit('mus_action', { type: 'deleteMatch', id: this.dataset.matchId, user: app.myPlayerName })" style="padding:4px 8px; background:#e74c3c; font-size:0.8em; cursor:pointer;">🗑️</button>`;
             }
             html += `<tr>
                 <td style="font-size:0.8em; color:#aaa">${dateStr}</td>
                 <td style="line-height:1.2">${res}</td>
-                <td style="font-size:0.8em; color:#e1b12c">${m.addedBy || '?'}</td>
+                <td style="font-size:0.8em; color:#e1b12c">${window.escapeHtml(m.addedBy || '?')}</td>
                 <td>${delBtn}</td>
             </tr>`;
         });

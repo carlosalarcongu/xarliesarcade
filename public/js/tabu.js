@@ -255,5 +255,5 @@ socket.on('gameOver', (data) => {
     document.getElementById('finalScoreText').innerText = `${data.finalScores.BLUE} - ${data.finalScores.RED}`;
     
     const list = document.getElementById('mvpList');
-    list.innerHTML = data.mvp.map(p => `<li>${p.name} <span style="float:right">${p.individualScore} pts</span></li>`).join('');
+    list.innerHTML = data.mvp.map(p => `<li>${window.escapeHtml(p.name)} <span style="float:right">${Number(p.individualScore) || 0} pts</span></li>`).join('');
 });

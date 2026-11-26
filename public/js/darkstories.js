@@ -79,8 +79,8 @@ window.app.darkstories = {
             const border = isDone ? 'border-color:#2ed573' : 'border-color:#8c7ae6';
 
             html += `
-                <div class="card" style="padding:15px; margin-bottom:0; ${border}; cursor:pointer; background:#2f3542;" onclick="app.darkstories.drawCard('${cat}')">
-                    <h4 style="margin:0 0 5px 0; color:#fff; font-size:1.1em;">${cat}</h4>
+                <div class="card" style="padding:15px; margin-bottom:0; ${border}; cursor:pointer; background:#2f3542;" data-ds-category="${window.escapeHtml(cat)}" onclick="app.darkstories.drawCard(this.dataset.dsCategory)">
+                    <h4 style="margin:0 0 5px 0; color:#fff; font-size:1.1em;">${window.escapeHtml(cat)}</h4>
                     <p style="margin:0; font-size:0.8em; color:#aaa;">${completed} / ${total} completadas</p>
                     ${isDone ? `<div style="margin-top:5px; font-size:0.8em; color:#2ed573; font-weight:bold;">¡Completado!</div>` : ''}
                 </div>
@@ -154,7 +154,7 @@ window.app.darkstories = {
                 🕵️ Enunciado:
             </div>
             <div style="font-size:1.3em; color:#fff; line-height:1.5; margin-bottom:20px;">
-                "${c.enunciado}"
+                "${window.escapeHtml(c.enunciado)}"
             </div>
         `;
 
@@ -164,7 +164,7 @@ window.app.darkstories = {
                     👁️ Respuesta:
                 </div>
                 <div style="font-size:1.2em; color:#ddd; line-height:1.4;">
-                    ${c.texto}
+                    ${window.escapeHtml(c.texto)}
                 </div>
             `;
             document.getElementById('dsBtnFlip').innerText = "Ocultar Respuesta";
@@ -267,10 +267,10 @@ window.app.darkstories = {
             html += `
                 <div style="background:#222; padding:10px 15px; border-radius:8px; border-left:4px solid ${color}; display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        <div style="font-weight:bold; color:#fff;">${statusIcon} ${story.nombre}</div>
-                        <div style="font-size:0.8em; color:#aaa;">${story.categoria}</div>
+                        <div style="font-weight:bold; color:#fff;">${statusIcon} ${window.escapeHtml(story.nombre)}</div>
+                        <div style="font-size:0.8em; color:#aaa;">${window.escapeHtml(story.categoria)}</div>
                     </div>
-                    <button onclick="app.darkstories.unmarkStory('${id}')" style="background:transparent; border:none; color:#ff4757; font-size:1.2em; cursor:pointer;">✖</button>
+                    <button data-story-id="${window.escapeHtml(id)}" onclick="app.darkstories.unmarkStory(this.dataset.storyId)" style="background:transparent; border:none; color:#ff4757; font-size:1.2em; cursor:pointer;">✖</button>
                 </div>
             `;
         });

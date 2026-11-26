@@ -2,33 +2,6 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 
-// Inicializar la tabla general de datos de juego
-db.prepare(`
-    CREATE TABLE IF NOT EXISTS ds_data (
-        id_juego TEXT,
-        id_unitario TEXT UNIQUE,
-        dificultad TEXT,
-        categoria TEXT,
-        enunciado TEXT,
-        nombre TEXT,
-        texto TEXT,
-        aux1 TEXT,
-        aux2 TEXT,
-        aux3 TEXT,
-        aux4 TEXT
-    )
-`).run();
-
-console.log("Sincronizando catálogo de Dark Stories...");
-
-// Usamos INSERT OR IGNORE para que si la historia ya existe (mismo id_unitario), no la duplique ni dé error.
-// Así, en el futuro solo tienes que añadir nuevos objetos al array 'seedData' y reiniciar el servidor.
-const insertStmt = db.prepare(`
-    INSERT OR IGNORE INTO ds_data 
-    (id_juego, id_unitario, dificultad, categoria, enunciado, nombre, texto) 
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-`);
-
 const seedData = [
     
     { id: "EAI", dif: "EASY", cat: "Lógica Directa", nom: "El Arma Invisible", 
@@ -232,20 +205,40 @@ const seedData = [
         
 ];
 
-// Ejecutar inserción en lote (Transactions son mucho más rápidas y seguras)
-const insertMany = db.transaction((items) => {
-    let inserted = 0;
-    for (const item of items) {
-        const result = insertStmt.run('darkstories', item.id, item.dif, item.cat, item.enu, item.nom, item.res);
-        if (result.changes > 0) inserted++;
-    }
-    if (inserted > 0) console.log(`✅ DarkStories: ${inserted} nuevas historias añadidas a la base de datos.`);
-});
-
-insertMany(seedData);
+function initializeCatalog() {
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS ds_data (
+            id_juego TEXT,
+            id_unitario TEXT UNIQUE,
+            dificultad TEXT,
+            categoria TEXT,
+            enunciado TEXT,
+            nombre TEXT,
+            texto TEXT,
+            aux1 TEXT,
+            aux2 TEXT,
+            aux3 TEXT,
+            aux4 TEXT
+        )
+    `);
+    const insertStmt = db.prepare(`
+        INSERT OR IGNORE INTO ds_data
+        (id_juego, id_unitario, dificultad, categoria, enunciado, nombre, texto)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    const insertMany = db.transaction((items) => {
+        let inserted = 0;
+        for (const item of items) {
+            const result = insertStmt.run('darkstories', item.id, item.dif, item.cat, item.enu, item.nom, item.res);
+            if (result.changes > 0) inserted++;
+        }
+        if (inserted > 0) console.log(`✅ DarkStories: ${inserted} nuevas historias añadidas a la base de datos.`);
+    });
+    insertMany(seedData);
+}
 
 module.exports = {
-    init: (io) => {},
+    init: () => initializeCatalog(),
     handleSocket: (io, socket) => {
         socket.on('darkstories_requestCatalog', () => {
             // Leer todas las historias de darkstories de la BBDD y enviarlas al cliente

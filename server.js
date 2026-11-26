@@ -7,10 +7,14 @@ const { Server } = require('socket.io');
 const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
+const { ADMIN_USERNAMES, markSocketAuthenticated, isSocketAdmin } = require('./lib/socketAuthorization');
+const { MAX_SOCKET_PAYLOAD_BYTES, createIncomingEventGuard } = require('./lib/socketEventGuard');
+
+const AUTH_MANAGERS = new Set(['musero', 'administrador m', 'xarlie']);
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, { maxHttpBufferSize: MAX_SOCKET_PAYLOAD_BYTES });
 
 // --- CONFIGURACIÓN DE EJS ---
 app.set('view engine', 'ejs');
@@ -74,7 +78,8 @@ const gamesModules = {
     analytics: require('./games/analytics'),
     tierlist: require('./games/tierlist'),
     feedback: require('./games/feedback'),
-    torneos: require('./games/torneos')
+    torneos: require('./games/torneos'),
+    isoItilChallenge: require('./games/isoItilChallenge')
 };
 
 Object.keys(gamesModules).forEach(key => {
@@ -84,18 +89,21 @@ Object.keys(gamesModules).forEach(key => {
 });
 
 io.on('connection', (socket) => {
+    socket.use(createIncomingEventGuard());
+    socket.on('error', (error) => {
+        if (!error || !['invalid_payload', 'payload_too_large', 'event_rate_limited'].includes(error.message)) {
+            console.error('[Socket.IO] Error de evento entrante:', error);
+        }
+    });
 
     // =========================================================================
     // ================= GESTIÓN AVANZADA DE BASE DE DATOS =====================
     // =========================================================================
     socket.on('db_admin_action', (data) => {
-        const safeUser = (data.user || "").toLowerCase();
-        // Control de seguridad súper estricto: Solo estos usuarios pueden alterar la base de datos
-        const isAdmin = ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'].includes(safeUser);
-        
-        if (!isAdmin) {
+        if (!isSocketAdmin(socket)) {
             return socket.emit('db_admin_result', { error: 'Acceso denegado. No tienes privilegios de Super Administrador.' });
         }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
 
         try {
             if (data.action === 'get_tables') {
@@ -177,13 +185,11 @@ io.on('connection', (socket) => {
     }
 
     socket.on('adminManageAnnouncements', (data) => {
-        const safeUser = (data.user || "").toLowerCase();
-        const isAdmin = ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'].includes(safeUser);
-        
-        if (!isAdmin) {
+        if (!isSocketAdmin(socket)) {
             socket.emit('adminAnnouncementResult', { error: 'Acceso denegado.' });
             return;
         }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
 
         const announcements = getAnnouncements();
         if (data.action === 'get') {
@@ -240,13 +246,18 @@ io.on('connection', (socket) => {
     });
 
     socket.on('updateSession', (data) => {
+        if (!data || typeof data !== 'object' || typeof data.token !== 'string' ||
+            typeof data.username !== 'string' || !socket.data.authenticatedUsername ||
+            socket.data.authenticatedUsername !== data.username.trim().toLowerCase()) return;
         db.prepare('INSERT OR REPLACE INTO sessions (token, username, is_authenticated, last_seen) VALUES (?, ?, ?, CURRENT_TIMESTAMP)')
-          .run(data.token, data.username, data.isAuthenticated ? 1 : 0);
+          .run(data.token, socket.data.authenticatedUsername, 1);
     });
 
     socket.on('checkAuthRequirement', (name, callback) => {
-        const username = name.toLowerCase();
-        if (['musero', 'administrador m', 'xarlie'].includes(username)) {
+        if (typeof callback !== 'function') return;
+        const username = typeof name === 'string' ? name.trim().toLowerCase() : '';
+        if (!username) return callback({ needsPassword: false });
+        if (ADMIN_USERNAMES.has(username)) {
             return callback({ needsPassword: true });
         }
         const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
@@ -257,8 +268,13 @@ io.on('connection', (socket) => {
     });
 
     socket.on('verifyPassword', (data, callback) => {
+        if (!data || typeof data !== 'object' || typeof data.username !== 'string' || typeof data.password !== 'string') {
+            markSocketAuthenticated(socket, '', false);
+            if (typeof callback === 'function') callback({ success: false });
+            return;
+        }
         const { username, password } = data;
-        const lowerName = username.toLowerCase();
+        const lowerName = username.trim().toLowerCase();
         let isValid = false;
         
         if (lowerName === 'musero' && password === process.env.MUSERO_PASSWORD) isValid = true;
@@ -267,11 +283,16 @@ io.on('connection', (socket) => {
             const user = db.prepare('SELECT * FROM users WHERE username = ?').get(lowerName);
             if (user && user.password === password) isValid = true;
         }
-        callback({ success: isValid });
+        markSocketAuthenticated(socket, lowerName, isValid);
+        if (typeof callback === 'function') callback({ success: isValid });
     });
 
     socket.on('checkUsernameAvailability', (name, callback) => {
-        const lowerName = name.toLowerCase();
+        if (typeof callback !== 'function') return;
+        if (typeof name !== 'string' || name.length > 32 || !/^[a-z0-9 ]+$/.test(name)) {
+            return callback({ available: false });
+        }
+        const lowerName = name.trim().toLowerCase();
         if (['musero', 'administrador m', 'xarlie'].includes(lowerName)) return callback({ available: false });
         
         const user = db.prepare('SELECT * FROM users WHERE username = ?').get(lowerName);
@@ -285,6 +306,13 @@ io.on('connection', (socket) => {
     });
 
     socket.on('submitAuthRequest', (data, callback) => {
+        if (!data || typeof data !== 'object' || Array.isArray(data) ||
+            !['register', 'forgot'].includes(data.type) || typeof data.username !== 'string' ||
+            typeof data.password !== 'string' || data.password.length < 1 || data.password.length > 256 ||
+            !/^[a-z0-9 ]{1,32}$/i.test(data.username)) {
+            if (typeof callback === 'function') callback({ success: false, error: 'Solicitud no válida.' });
+            return;
+        }
         const reqs = getRequests();
         const newReq = {
             id: String(Date.now()),
@@ -303,15 +331,15 @@ io.on('connection', (socket) => {
     });
 
     socket.on('getAuthRequests', (adminName) => {
-        if (!['musero', 'administrador m', 'xarlie'].includes((adminName || '').toLowerCase())) return;
+        if (!isSocketAdmin(socket, AUTH_MANAGERS)) return;
         const requests = getRequests();
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
         socket.emit('authRequestsList', { requests, musWhitelist });
     });
 
     socket.on('resolveAuthRequest', (data) => {
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
         const { adminName, reqId, action } = data;
-        if (!['musero', 'administrador m', 'xarlie'].includes((adminName || '').toLowerCase())) return;
 
         let reqs = getRequests();
         const request = reqs.find(r => r.id === reqId);
@@ -331,8 +359,8 @@ io.on('connection', (socket) => {
     });
 
     socket.on('addMusWhitelist', (data) => {
-        if (!['musero', 'administrador m', 'xarlie'].includes((data.admin || '').toLowerCase())) return;
-        if (!data.name) return;
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
+        if (typeof data.name !== 'string' || !data.name.trim()) return;
         db.prepare('INSERT OR IGNORE INTO mus_whitelist (username) VALUES (?)').run(data.name.toLowerCase());
         
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
@@ -341,7 +369,8 @@ io.on('connection', (socket) => {
     });
 
     socket.on('removeMusWhitelist', (data) => {
-        if (!['musero', 'administrador m', 'xarlie'].includes((data.admin || '').toLowerCase())) return;
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
+        if (typeof data.name !== 'string' || !data.name.trim()) return;
         db.prepare('DELETE FROM mus_whitelist WHERE username = ?').run(data.name.toLowerCase());
         
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);

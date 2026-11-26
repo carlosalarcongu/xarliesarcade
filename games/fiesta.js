@@ -49,6 +49,7 @@ function broadcast(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('fiesta_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         const room = ensureRoomAndPlayer(socket); 
         const roomId = room.id;
 

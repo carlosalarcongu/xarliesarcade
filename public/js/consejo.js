@@ -54,11 +54,20 @@ socket.on('consejoTopics', (list) => {
 socket.on('consejoUpdateNames', (list) => {
     const container = document.getElementById('consejoNamesList');
     if (container) {
-        container.innerHTML = list.map(n => `
-            <div style="background:#444; padding:5px 10px; border-radius:15px; font-size:0.9em; display:flex; align-items:center; gap:5px;">
-                ${n} <span onclick="app.consejo.removeName('${n}')" style="cursor:pointer; color:#ff4757; font-weight:bold;">×</span>
-            </div>
-        `).join('');
+        container.replaceChildren();
+        list.forEach((name) => {
+            const item = document.createElement('div');
+            item.style.cssText = 'background:#444;padding:5px 10px;border-radius:15px;font-size:0.9em;display:flex;align-items:center;gap:5px;';
+            const label = document.createElement('span');
+            label.textContent = name;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '×';
+            remove.setAttribute('aria-label', `Eliminar a ${name}`);
+            remove.addEventListener('click', () => app.consejo.removeName(name));
+            item.append(label, remove);
+            container.appendChild(item);
+        });
     }
 });
 

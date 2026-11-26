@@ -235,6 +235,7 @@ function createRoom(roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('consejo_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         const roomId = socket.data.roomId;
         const room = rooms[roomId];
         if (!room) return;
@@ -246,14 +247,14 @@ const handleSocket = (io, socket) => {
 
         // Gestión de nombres
         if (action.type === 'addName') {
-            const name = action.value.trim();
-            if (name && !room.players.includes(name)) {
+            const name = typeof action.value === 'string' ? action.value.trim().slice(0, 32) : '';
+            if (name && room.players.length < 100 && !room.players.includes(name)) {
                 room.players.push(name);
                 io.to(socket.id).emit('consejoUpdateNames', room.players);
             }
         }
 
-        if (action.type === 'removeName') {
+        if (action.type === 'removeName' && typeof action.value === 'string') {
             room.players = room.players.filter(n => n !== action.value);
             io.to(socket.id).emit('consejoUpdateNames', room.players);
         }
@@ -280,7 +281,12 @@ const handleJoin = (socket, name, targetRoomId) => {
     // o pueden compartirla si usan el mismo ID, pero no hay lobby.
     
     // Si no hay ID, generamos uno aleatorio o usamos el nombre del usuario como ID base
-    const roomId = targetRoomId === 'NEW' ? `CONSEJO-${Math.floor(Math.random()*1000)}` : targetRoomId;
+    const safeName = typeof name === 'string' ? name.trim().slice(0, 32) : '';
+    if (!safeName) return socket.emit('joinError', 'Introduce un nombre válido.');
+    const roomId = targetRoomId === 'NEW' ? `CONSEJO-${require('node:crypto').randomUUID()}` : targetRoomId;
+    if (typeof roomId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(roomId) || ['__proto__', 'constructor', 'prototype'].includes(roomId)) {
+        return socket.emit('joinError', 'Código de sala no válido.');
+    }
     
     let room = rooms[roomId];
     if (!room) room = createRoom(roomId);
@@ -291,7 +297,7 @@ const handleJoin = (socket, name, targetRoomId) => {
     // Emitir éxito directo sin pasar por lobby
     socket.emit('joinedSuccess', { 
         playerId: socket.id, 
-        name: name, 
+        name: safeName,
         room: 'consejo', 
         roomId: roomId 
     });

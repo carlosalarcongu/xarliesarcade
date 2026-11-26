@@ -1,0 +1,107 @@
+/* Shared accessibility and responsive polish layered over the established game styles. */
+#hubScreen,
+#hubScreen *,
+#hubScreen *::before,
+#hubScreen *::after {
+    box-sizing: border-box;
+}
+
+html {
+    min-width: 320px;
+    scroll-behavior: smooth;
+}
+
+body {
+    -webkit-text-size-adjust: 100%;
+}
+
+:where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+    outline: 3px solid var(--accent-blue, #0095f6);
+    outline-offset: 3px;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+.hub-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.hub-card {
+    min-width: 0;
+    min-height: 88px;
+    padding: 14px 16px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    text-align: left;
+    border-left-width: 5px;
+    border-radius: 12px;
+}
+
+.hub-icon {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--border-card) 45%, transparent);
+    font-size: 1.7rem;
+}
+
+.hub-info {
+    min-width: 0;
+    text-align: left;
+}
+
+.hub-title {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+}
+
+.hub-desc {
+    display: block;
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.mini-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.mini-card {
+    min-width: 0;
+    min-height: 56px;
+    padding: 10px 12px;
+    border-radius: 10px;
+}
+
+@media (min-width: 640px) {
+    #hubScreen { max-width: min(100%, 1040px); margin-inline: auto; }
+    .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .hub-card { min-height: 112px; padding: 18px; }
+    .mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+}
+
+@media (min-width: 960px) {
+    .hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .mini-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

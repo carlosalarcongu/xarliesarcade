@@ -2,6 +2,7 @@
 const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
+const { isSocketAdmin } = require('../lib/socketAuthorization');
 
 // Asegurar que la tabla tiene las columnas de torneo
 try {
@@ -212,8 +213,11 @@ module.exports = {
     init: (io) => {},
     handleSocket: (io, socket) => {
         socket.on('mus_action', (action) => {
-            const reqUser = (action.user || "").toLowerCase();
-            const isAdmin = ['administrador m', 'xarlie', 'musero', 'japa', 'administrador g'].includes(reqUser);
+            if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+            const authenticatedUser = socket.data?.authenticatedUsername || '';
+            const reqUser = typeof action.user === 'string' ? action.user.trim().toLowerCase() : '';
+            const isAdmin = isSocketAdmin(socket);
+            const isWhitelistedMusUser = Boolean(authenticatedUser && db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(username) = ?').get(authenticatedUser));
 
             if (action.type === 'getData') {
                 socket.emit('mus_data', getFullMusData());
@@ -221,6 +225,7 @@ module.exports = {
 
             if (action.type === 'addRoom') {
                 if (!isAdmin) return socket.emit('mus_msg', 'No tienes permisos.');
+                if (typeof action.value !== 'string' || action.value.length > 100) return;
                 const r = action.value.trim();
                 if (r) {
                     const isT = action.isTournament ? 1 : 0;
@@ -554,13 +559,19 @@ module.exports = {
             }
 
             if (action.type === 'addMatch') {
+                if (!isAdmin && !isWhitelistedMusUser) return socket.emit('mus_msg', 'No tienes permisos para registrar partidas.');
+                if (!action.value || typeof action.value !== 'object' || Array.isArray(action.value)) return;
                 const m = action.value;
+                if (![m.roomId, m.p1, m.p2, m.p3, m.p4].every(value => typeof value === 'string' && value.length <= 100) ||
+                    ![m.s1, m.s2].every(value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 99)) return;
+                const roomExists = db.prepare('SELECT name FROM mus_rooms WHERE name = ?').get(m.roomId);
+                if (!roomExists) return;
                 const id = String(Date.now());
                 const winnerPair = m.s1 > m.s2 ? [m.p1, m.p2].sort().join(' y ') : [m.p3, m.p4].sort().join(' y ');
 
                 // 1. Inserción normal en la base de datos de absolutas (Estadísticas Históricas)
                 db.prepare('INSERT INTO mus_matches (id, roomId, p1, p2, p3, p4, s1, s2, date, addedBy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                  .run(id, m.roomId, m.p1, m.p2, m.p3, m.p4, parseInt(m.s1), parseInt(m.s2), new Date().toISOString(), m.addedBy);
+                  .run(id, m.roomId, m.p1, m.p2, m.p3, m.p4, Number(m.s1), Number(m.s2), new Date().toISOString(), authenticatedUser);
                 
                 // 2. Si venía de un Torneo, actualizar el Cuadro / Liguilla internamente
                 if (m.tourneyMatchId) {
@@ -629,7 +640,7 @@ module.exports = {
             if (action.type === 'deleteMatch') {
                 const match = db.prepare('SELECT addedBy FROM mus_matches WHERE id = ?').get(String(action.id));
                 if (match) {
-                    if (isAdmin || reqUser === (match.addedBy || "").toLowerCase()) {
+                    if (isAdmin || (authenticatedUser && authenticatedUser === (match.addedBy || "").toLowerCase())) {
                         db.prepare('DELETE FROM mus_matches WHERE id = ?').run(String(action.id));
                         io.emit('mus_data', getFullMusData());
                     } else {
@@ -709,9 +720,12 @@ module.exports = {
         // =========================================================================
         // ================== GENERADOR DE PDF EXTREMO COMPACTO ====================
         socket.on('mus_deleteTournamentPDF', (data, callback) => {
-            const reqUser = (data.user || "").toLowerCase();
-            const isAdmin = ['administrador m', 'xarlie', 'musero', 'japa', 'administrador g'].includes(reqUser);
+            if (typeof callback !== 'function') return;
+            const isAdmin = isSocketAdmin(socket);
             if (!isAdmin) return callback({ success: false, error: 'No tienes permisos' });
+            if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.room !== 'string' || data.room.length > 100) {
+                return callback({ success: false, error: 'Solicitud no válida' });
+            }
 
             const roomName = data.room;
             const roomData = db.prepare('SELECT tournamentState FROM mus_rooms WHERE name = ? AND isTournament = 1').get(roomName);

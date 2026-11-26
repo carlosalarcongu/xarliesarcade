@@ -1,6 +1,8 @@
 const Utils = require('./utils');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
+const crypto = require('node:crypto');
 
-const rooms = {};
+const rooms = Object.create(null);
 
 function createRoom(roomId) {
     rooms[roomId] = {
@@ -10,15 +12,44 @@ function createRoom(roomId) {
         anecdoteQueue: [],
         currentRoundIndex: 0,
         roundStage: 'LOBBY', 
-        inactivityTimer: null
+        inactivityTimer: null,
+        revealTimer: null,
+        podiumTimer: null
     };
     return rooms[roomId];
 }
 
 function destroyRoom(roomId) {
     if (rooms[roomId]) {
+        clearRoomTimers(rooms[roomId]);
         delete rooms[roomId];
     }
+}
+
+function clearTransitionTimers(room) {
+    if (room.revealTimer) clearTimeout(room.revealTimer);
+    if (room.podiumTimer) clearTimeout(room.podiumTimer);
+    room.revealTimer = null;
+    room.podiumTimer = null;
+}
+
+function clearRoomTimers(room) {
+    clearTransitionTimers(room);
+    if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
+    room.inactivityTimer = null;
+}
+
+function issueResumeToken(player) {
+    const token = crypto.randomBytes(32).toString('hex');
+    player.resumeTokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    return token;
+}
+
+function hasValidResumeToken(player, token) {
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token) || !player.resumeTokenHash) return false;
+    const candidate = crypto.createHash('sha256').update(token).digest();
+    const expected = Buffer.from(player.resumeTokenHash, 'hex');
+    return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
 }
 
 function checkRoomInactivity(roomId) {
@@ -70,15 +101,16 @@ function broadcastRoom(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('anecdotas_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         const roomId = socket.data.roomId;
         const room = rooms[roomId];
         if (!room) return socket.emit('error', 'Sala no encontrada.');
 
-        const me = room.players.find(p => p.uuid === socket.data.uuid);
+        const me = room.players.find(p => p.uuid === socket.data.uuid && p.socketId === socket.id && p.connected);
         if (!me) return;
 
         if (action.type === 'saveAnecdote') {
-            if (room.gameInProgress) return;
+            if (room.gameInProgress || typeof action.text !== 'string' || action.text.length > 2000) return;
             const text = action.text.trim();
             if (text.length > 0) {
                 me.anecdote = text;
@@ -92,7 +124,7 @@ const handleSocket = (io, socket) => {
         }
 
         if (action.type === 'start') {
-            if (!me.isAdmin) return;
+            if (!me.isAdmin || room.gameInProgress) return;
             
             const pending = room.players.filter(p => !p.anecdote || p.anecdote.trim() === "");
             if (pending.length > 0) {
@@ -113,15 +145,20 @@ const handleSocket = (io, socket) => {
 
         if (action.type === 'vote') {
             if (!room.gameInProgress || room.roundStage !== 'VOTING') return;
+            if (me.votedFor || typeof action.targetId !== 'string') return;
+            const target = room.players.find(player => player.id === action.targetId);
+            if (!target || target.id === me.id) return;
             me.votedFor = action.targetId;
             broadcastRoom(io, roomId);
         }
 
         if (action.type === 'next') {
-            if (!me.isAdmin || !room.gameInProgress) return;
+            if (!me.isAdmin || !room.gameInProgress || room.roundStage !== 'VOTING') return;
 
             const currentAnecdote = room.anecdoteQueue[room.currentRoundIndex];
+            if (!currentAnecdote) return;
             const author = room.players.find(p => p.id === currentAnecdote.authorId);
+            if (!author) return;
             const correctVoters = room.players.filter(p => p.votedFor === author.id && p.id !== author.id);
             const totalVoters = room.players.filter(p => p.id !== author.id).length;
 
@@ -141,8 +178,9 @@ const handleSocket = (io, socket) => {
             io.to('anecdotas_' + roomId).emit('roundReveal', revealData);
             broadcastRoom(io, roomId);
 
-            setTimeout(() => {
-                if (!rooms[roomId]) return; 
+            room.revealTimer = setTimeout(() => {
+                room.revealTimer = null;
+                if (rooms[roomId] !== room || room.roundStage !== 'REVEAL') return;
                 
                 room.currentRoundIndex++;
                 room.players.forEach(p => p.votedFor = null);
@@ -155,8 +193,9 @@ const handleSocket = (io, socket) => {
                     io.to('anecdotas_' + roomId).emit('showPodium', sorted);
                     broadcastRoom(io, roomId);
 
-                    setTimeout(() => {
-                        if (!rooms[roomId]) return;
+                    room.podiumTimer = setTimeout(() => {
+                        room.podiumTimer = null;
+                        if (rooms[roomId] !== room || room.roundStage !== 'PODIUM') return;
                         room.gameInProgress = false;
                         room.roundStage = 'LOBBY';
                         room.players.forEach(p => { 
@@ -177,6 +216,7 @@ const handleSocket = (io, socket) => {
 
         if (action.type === 'reset') {
             if (!me.isAdmin) return;
+            clearTransitionTimers(room);
             room.gameInProgress = false;
             room.roundStage = 'LOBBY';
             room.currentRoundIndex = 0;
@@ -198,8 +238,11 @@ const handleSocket = (io, socket) => {
 };
 
 const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
+    if (typeof nameRaw !== 'string' || !nameRaw.trim() || nameRaw.length > 64 || (targetRoomId != null && typeof targetRoomId !== 'string') || !data || typeof data !== 'object' || Array.isArray(data)) {
+        return socket.emit('joinError', 'Nombre o sala no válidos.');
+    }
     const cleanName = nameRaw.replace(/👑|👤/g, '').trim();
-    const uuid = data.uuid || socket.id;
+    if (!cleanName) return socket.emit('joinError', 'Nombre o sala no válidos.');
     let room;
 
     if (!targetRoomId || targetRoomId === 'NEW') {
@@ -207,65 +250,55 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         const newId = Utils.getRandomCapital(Object.keys(rooms));
         room = createRoom(newId);
     } else {
-        room = rooms[targetRoomId];
+        room = Object.hasOwn(rooms, targetRoomId) ? rooms[targetRoomId] : null;
         if (!room) {
-             if (Object.keys(rooms).length < 4) room = createRoom(targetRoomId);
+             if (Object.keys(rooms).length < 4 && targetRoomId !== '__proto__' && targetRoomId !== 'constructor') room = createRoom(targetRoomId);
              else return socket.emit('joinError', 'La sala no existe.');
         }
     }
 
+    const existingName = room.players.find(player => player.name.toLowerCase() === cleanName.toLowerCase() && player.connected);
+    if (existingName) return socket.emit('joinError', 'Nombre en uso.');
+
+    const p = Utils.createPlayer(socket.id, cleanName);
+    p.uuid = crypto.randomUUID();
+    p.anecdote = "";
+    p.votedFor = null;
+    p.score = 0;
+    const resumeToken = issueResumeToken(p);
+
+    if (room.players.length === 0 || isSocketAdmin(socket)) {
+        p.isAdmin = true;
+    }
+
+    room.players.push(p);
     socket.join('anecdotas_' + room.id);
     socket.data.roomId = room.id;
-    socket.data.uuid = uuid;
+    socket.data.uuid = p.uuid;
 
-    let p = room.players.find(player => player.uuid === uuid);
-
-    if (p) {
-        if (p.timeout) clearTimeout(p.timeout);
-        p.socketId = socket.id;
-        p.connected = true;
-        p.name = cleanName;
-    } else {
-        const existingName = room.players.find(player => player.name.toLowerCase() === cleanName.toLowerCase());
-        if (existingName && existingName.connected) return socket.emit('joinError', 'Nombre en uso.');
-
-        p = Utils.createPlayer(socket.id, cleanName);
-        p.uuid = uuid;
-        p.anecdote = "";
-        p.votedFor = null;
-        p.score = 0;
-        
-        const lowerName = cleanName.toLowerCase();
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero'].includes(lowerName)) {
-            p.isAdmin = true;
-        }
-
-        room.players.push(p);
-    }
-    
-    socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'anecdotas', roomId: room.id });
+    socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'anecdotas', roomId: room.id, resumeToken });
     checkRoomInactivity(room.id);
     broadcastRoom(socket.server, room.id);
 };
 
 const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
-    const room = rooms[savedRoomId];
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return socket.emit('sessionExpired');
+    const room = typeof savedRoomId === 'string' && Object.hasOwn(rooms, savedRoomId) ? rooms[savedRoomId] : null;
     if (!room) return socket.emit('sessionExpired');
 
-    const uuid = data.uuid;
-    const p = room.players.find(x => x.uuid === uuid || x.id === savedId);
+    const p = room.players.find(x => x.id === savedId && !x.connected && hasValidResumeToken(x, data.resumeToken));
     
     if (p) {
         if (p.timeout) clearTimeout(p.timeout);
         p.socketId = socket.id;
         p.connected = true;
-        p.uuid = uuid || p.uuid;
+        const resumeToken = issueResumeToken(p);
         
         socket.join('anecdotas_' + room.id);
         socket.data.roomId = room.id;
         socket.data.uuid = p.uuid;
         
-        socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'anecdotas', roomId: room.id, isRejoin: true });
+        socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'anecdotas', roomId: room.id, isRejoin: true, resumeToken });
         broadcastRoom(socket.server, room.id);
     } else {
         socket.emit('sessionExpired');
@@ -289,6 +322,7 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     checkRoomInactivity(roomId);
     
     if (room.players.length === 0) {
+        clearTransitionTimers(room);
         room.gameInProgress = false;
         room.currentRoundIndex = 0;
     }

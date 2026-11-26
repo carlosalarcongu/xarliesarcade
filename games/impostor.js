@@ -2,6 +2,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
 
 const rooms = {};
 
@@ -79,7 +80,8 @@ function broadcastRoom(io, roomId) {
         players: publicPlayers,
         gameInProgress: room.gameInProgress,
         settings: room.settings,
-        turnData: { ...room.turnData, currentTurn: currentTurnId }, 
+        // Los datos de roles/palabra secreta se envían solo por privateRole al jugador.
+        turnData: { currentTurn: currentTurnId },
         chatHistory: room.chatHistory, 
         roomId: roomId
     });
@@ -126,6 +128,7 @@ function notifyElimination(room, eliminatedPlayer) {
 
 const handleSocket = (io, socket) => {
     socket.on('impostor_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         const roomId = socket.data.roomId; 
         const room = rooms[roomId];
         if (!room) return;
@@ -399,7 +402,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p = Utils.createPlayer(socket.id, cleanName);
         p.uuid = uuid;
         
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero'].includes(cleanName.toLowerCase())) {
+        if (room.players.length === 0 || isSocketAdmin(socket)) {
             p.isAdmin = true;
         }
         

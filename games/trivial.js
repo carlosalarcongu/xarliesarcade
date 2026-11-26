@@ -44,7 +44,8 @@ function ensureRoom(socket, roomId) {
                 failures: 0
             },
             config: { maxErrors: 1 },
-            timer: null
+            timer: null,
+            rollTimer: null
         };
         addTeamToRoom(rooms[roomId], '#e84118', 'Equipo Rojo');
         addTeamToRoom(rooms[roomId], '#00a8ff', 'Equipo Azul');
@@ -53,10 +54,29 @@ function ensureRoom(socket, roomId) {
     socket.join('trivial_' + roomId);
     let p = rooms[roomId].players.find(x => x.socketId === socket.id);
     if (!p) {
-        p = Utils.createPlayer(socket.id, "Jugador");
+        p = Utils.createPlayer(socket.id, socket.data.playerName || "Jugador");
+        p.isAdmin = rooms[roomId].players.length === 0;
         rooms[roomId].players.push(p);
+    } else {
+        p.connected = true;
+        if (p.timeout) clearTimeout(p.timeout);
+        p.timeout = null;
+        if (socket.data.playerName) p.name = socket.data.playerName;
     }
     return rooms[roomId];
+}
+
+function handleJoin(socket, name, roomId) {
+    const safeName = typeof name === 'string' ? name.trim().slice(0, 32) : '';
+    if (!safeName) return false;
+    const safeRoomId = typeof roomId === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(roomId)
+        ? roomId
+        : 'TRIVIAL-MAIN';
+    socket.data.roomId = safeRoomId;
+    socket.data.playerName = safeName;
+    const room = ensureRoom(socket, safeRoomId);
+    broadcast(safeRoomId);
+    return room;
 }
 
 function addTeamToRoom(room, color, name) {
@@ -92,14 +112,16 @@ const handleSocket = (ioInstance, socket) => {
     if (!io) io = ioInstance;
 
     socket.on('trivial_action', (action) => {
-        const roomId = socket.data.roomId || 'TRIVIAL-MAIN';
-        const room = ensureRoom(socket, roomId);
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+        const roomId = socket.data.roomId;
+        const room = rooms[roomId];
+        if (!room) return;
         const player = room.players.find(p => p.socketId === socket.id);
         if(!player) return;
         const isAdmin = room.players[0].socketId === socket.id || player.isAdmin;
 
         // ... (LOBBY ACTIONS: joinTeam, addTeam... IGUAL QUE ANTES) ...
-        if (action.type === 'joinTeam') {
+        if (action.type === 'joinTeam' && room.phase === 'LOBBY' && typeof action.teamId === 'string') {
             room.teams.forEach(t => t.members = t.members.filter(m => m.id !== player.id));
             if (action.teamId !== 'SPECTATOR') {
                 const target = room.teams.find(t => t.id === action.teamId);
@@ -113,7 +135,7 @@ const handleSocket = (ioInstance, socket) => {
             addTeamToRoom(room, colors[room.teams.length % colors.length]);
             broadcast(roomId);
         }
-        if (action.type === 'startGame' && isAdmin) {
+        if (action.type === 'startGame' && isAdmin && room.phase === 'LOBBY') {
             if(room.teams.some(t => t.members.length > 0)) {
                 room.phase = 'GAME';
                 room.activeTeamIndex = 0;
@@ -125,7 +147,7 @@ const handleSocket = (ioInstance, socket) => {
 
         // ... (GAME ACTIONS) ...
 
-        if (action.type === 'rollDice') {
+        if (action.type === 'rollDice' && room.phase === 'GAME') {
             const activeTeam = room.teams[room.activeTeamIndex];
             const isMember = activeTeam.members.some(m => m.id === player.id);
             if (!isMember && !isAdmin) return;
@@ -135,16 +157,19 @@ const handleSocket = (ioInstance, socket) => {
             // Animación
             io.to('trivial_' + roomId).emit('trivialAnim', { type: 'dice', value: result });
             
-            setTimeout(() => {
+            if (room.rollTimer) clearTimeout(room.rollTimer);
+            room.rollTimer = setTimeout(() => {
+                room.rollTimer = null;
+                if (rooms[roomId] !== room || room.phase !== 'GAME' || room.boardState.dice !== null) return;
                 room.boardState.dice = result;
                 room.boardState.possibleMoves = calculateMoves(activeTeam.pos, result);
                 broadcast(roomId);
             }, 1500); // Un poco más de tiempo para el shake
         }
 
-        if (action.type === 'moveToken') {
+        if (action.type === 'moveToken' && room.phase === 'GAME' && room.boardState.currentCard === null) {
             const activeTeam = room.teams[room.activeTeamIndex];
-            if (!room.boardState.possibleMoves.includes(action.nodeId)) return;
+            if (!activeTeam || !Number.isInteger(action.nodeId) || !room.boardState.possibleMoves.includes(action.nodeId)) return;
             
             activeTeam.pos = action.nodeId;
             room.boardState.dice = null;
@@ -177,7 +202,8 @@ const handleSocket = (ioInstance, socket) => {
             broadcast(roomId);
         }
 
-        if (action.type === 'validateAnswer' && isAdmin) {
+        if (action.type === 'validateAnswer' && isAdmin && room.phase === 'GAME' &&
+            room.boardState.currentCard && typeof action.correct === 'boolean') {
             const success = action.correct;
             const activeTeam = room.teams[room.activeTeamIndex];
             const card = room.boardState.currentCard;
@@ -227,14 +253,26 @@ const handleSocket = (ioInstance, socket) => {
             broadcast(roomId);
         }
 
-        if (action.type === 'admin_nextTurn' && isAdmin) {
+        if (action.type === 'admin_nextTurn' && isAdmin && room.phase === 'GAME') {
             addLog(room, "Admin forzó el cambio de turno.", "info");
             nextTurn(room);
             broadcast(roomId);
         }
         
-        if (action.type === 'admin_endGame' && isAdmin) { room.phase = 'PODIUM'; broadcast(roomId); }
-        if (action.type === 'admin_backToLobby' && isAdmin) { room.phase = 'LOBBY'; broadcast(roomId); }
+        if (action.type === 'admin_endGame' && isAdmin && room.phase === 'GAME') {
+            if (room.rollTimer) clearTimeout(room.rollTimer);
+            room.rollTimer = null;
+            room.phase = 'PODIUM';
+            broadcast(roomId);
+        }
+        if (action.type === 'admin_backToLobby' && isAdmin) {
+            if (room.rollTimer) clearTimeout(room.rollTimer);
+            if (room.timer) clearTimeout(room.timer);
+            room.rollTimer = null;
+            room.timer = null;
+            room.phase = 'LOBBY';
+            broadcast(roomId);
+        }
     });
 
     socket.on('disconnect', () => {
@@ -249,6 +287,8 @@ const handleSocket = (ioInstance, socket) => {
 };
 
 function nextTurn(room) {
+    if (room.rollTimer) clearTimeout(room.rollTimer);
+    room.rollTimer = null;
     room.teams[room.activeTeamIndex].turn = false;
     room.activeTeamIndex = (room.activeTeamIndex + 1) % room.teams.length;
     const nextTeam = room.teams[room.activeTeamIndex];
@@ -259,5 +299,12 @@ function nextTurn(room) {
     room.boardState.failures = 0;
 }
 
-module.exports = { init: (i)=>{io=i}, handleSocket, handleJoin: require('./trivial').handleJoin }; // Reutilizamos el handleJoin del ejemplo anterior si estaba bien, o lo defines aqui.
-// Para simplificar, asegúrate de que server.js llama a init y handleJoin correctamente.
+function getRooms() {
+    return Object.values(rooms).map(room => ({
+        id: room.id,
+        state: room.phase,
+        players: room.players.filter(player => player.connected).length
+    }));
+}
+
+module.exports = { init: (i) => { io = i; }, handleSocket, handleJoin, getRooms };

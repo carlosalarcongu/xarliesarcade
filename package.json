@@ -3,9 +3,14 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node scripts/run-all-tests.js",
+    "test:contracts": "node test/gameModule.contract.test.js",
+    "test:game": "node scripts/run-game-tests.js",
+    "load:iso-smoke": "node scripts/load/iso-engine-smoke.js"
   },
   "dependencies": {
+    "axios": "^1.21.1",
     "better-sqlite3": "^12.6.2",
     "cheerio": "^1.2.0",
     "dotenv": "^17.3.1",
@@ -14,5 +19,8 @@
     "pdfkit": "^0.18.0",
     "rcon-client": "^4.2.5",
     "socket.io": "^4.7.2"
+  },
+  "overrides": {
+    "qs": "^6.16.2"
   }
 }

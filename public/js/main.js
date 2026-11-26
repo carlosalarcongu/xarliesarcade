@@ -467,14 +467,14 @@ window.app = {
                 if (widgetText) {
                     widgetText.innerHTML = `
                         <div style="font-size:0.8em; opacity:0.8; text-transform:uppercase;">Tu Perfil</div>
-                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-green);">👤 ${playerName}</div>
+                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-green);">👤 ${window.escapeHtml(playerName)}</div>
                     `;
                 }
             } else if (globalScreens.includes(id) || !app.currentRoom) {
                 // Estado 2: Juegos Globales (Solo muestra el nombre)
                 if (widgetText) {
                     widgetText.innerHTML = `
-                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-green);">👤 ${playerName}</div>
+                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-green);">👤 ${window.escapeHtml(playerName)}</div>
                     `;
                 }
             } else {
@@ -490,8 +490,8 @@ window.app = {
                 
                 if (widgetText) {
                     widgetText.innerHTML = `
-                        <div style="font-size:0.8em; opacity:0.8; text-transform:uppercase;">${roomEmoji} ${roomName}</div>
-                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-blue);">${playerName} - ${app.currentRoomId || '-'}</div>
+                        <div style="font-size:0.8em; opacity:0.8; text-transform:uppercase;">${roomEmoji} ${window.escapeHtml(roomName)}</div>
+                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-blue);">${window.escapeHtml(playerName)} - ${window.escapeHtml(app.currentRoomId || '-')}</div>
                     `;
                 }
             }
@@ -567,12 +567,13 @@ window.app = {
         // 2. JUEGOS NORMALES (Piden crear o unirse a una sala)
         const savedId = localStorage.getItem(room + '_playerId');
         const savedRoomId = localStorage.getItem(room + '_roomId');
+        const resumeToken = localStorage.getItem(room + '_resumeToken');
         
         if (savedId && savedRoomId) {
             app.myPlayerId = savedId;
             app.currentRoom = room;
             app.currentRoomId = savedRoomId;
-            socket.emit('rejoin', { savedId, savedRoom: room, savedRoomId, uuid: window.arcadeUUID });
+            socket.emit('rejoin', { savedId, savedRoom: room, savedRoomId, uuid: window.arcadeUUID, resumeToken });
         } 
         else {
             app.currentRoom = room;
@@ -837,12 +838,12 @@ socket.on('authRequestsList', (data) => {
             reqHtml += `
             <div class="admin-glass-item" style="border-left: 4px solid ${color};">
                 <div style="font-weight:bold; color:${color}; margin-bottom:5px; -webkit-text-stroke:0;">${typeEmoji}</div>
-                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Usuario:</span> <b style="font-size:1.1em">${r.username}</b></div>
-                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Clave:</span> <span style="font-family:monospace; color:var(--accent-red); -webkit-text-stroke:0;">${r.password}</span></div>
-                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Email:</span> <span style="-webkit-text-stroke:0;">${r.email || '<i>N/A</i>'}</span></div>
+                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Usuario:</span> <b style="font-size:1.1em">${window.escapeHtml(r.username)}</b></div>
+                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Clave:</span> <span style="font-family:monospace; color:var(--accent-red); -webkit-text-stroke:0;">${window.escapeHtml(r.password)}</span></div>
+                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Email:</span> <span style="-webkit-text-stroke:0;">${r.email ? window.escapeHtml(r.email) : '<i>N/A</i>'}</span></div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
-                    <button onclick="app.auth.resolveRequest('${r.id}', 'reject')" class="main-btn" style="background:var(--accent-red); padding:8px; margin:0;">❌ RECHAZAR</button>
-                    <button onclick="app.auth.resolveRequest('${r.id}', 'approve')" class="main-btn" style="background:var(--accent-green); padding:8px; margin:0;">✅ ACEPTAR</button>
+                    <button data-request-id="${window.escapeHtml(r.id)}" onclick="app.auth.resolveRequest(this.dataset.requestId, 'reject')" class="main-btn" style="background:var(--accent-red); padding:8px; margin:0;">❌ RECHAZAR</button>
+                    <button data-request-id="${window.escapeHtml(r.id)}" onclick="app.auth.resolveRequest(this.dataset.requestId, 'approve')" class="main-btn" style="background:var(--accent-green); padding:8px; margin:0;">✅ ACEPTAR</button>
                 </div>
             </div>`;
         });
@@ -860,8 +861,8 @@ socket.on('authRequestsList', (data) => {
     musWhitelist.forEach(name => {
         musHtml += `
             <li class="admin-glass-item" style="display:flex; justify-content:space-between; align-items:center; padding:10px 15px; margin-bottom:8px;">
-                <b style="font-size:1.1em;">${name}</b>
-                <button class="kick-btn" onclick="if(confirm('¿Quitar acceso a ${name}?')) socket.emit('removeMusWhitelist', {admin: app.myPlayerName, name: '${name}'})" style="background:var(--accent-red); padding:6px 12px; width:auto; margin:0; font-size:0.8em; box-shadow:none;">Eliminar</button>
+                <b style="font-size:1.1em;">${window.escapeHtml(name)}</b>
+                <button data-mus-name="${window.escapeHtml(name)}" class="kick-btn" onclick="if(confirm('¿Quitar acceso a ' + this.dataset.musName + '?')) socket.emit('removeMusWhitelist', {admin: app.myPlayerName, name: this.dataset.musName})" style="background:var(--accent-red); padding:6px 12px; width:auto; margin:0; font-size:0.8em; box-shadow:none;">Eliminar</button>
             </li>`;
     });
     
@@ -881,9 +882,9 @@ socket.on('hubRoomsUpdate', (rooms) => {
             let html = "<h3>Salas Activas</h3><div class='hub-grid'>";
             rooms.forEach(r => {
                 html += `
-                <div class="hub-card" style="border-left-color: #00cec9; padding: 10px;" onclick="app.selectActiveRoom('${r.game}', '${r.id}')">
-                    <div style="font-weight:bold; color:var(--text-main);">${ROOM_EMOJIS[r.game] || '🎮'} ${r.id}</div>
-                    <div style="font-size:0.8em; color:var(--text-muted);">${r.players} Jugadores - ${r.status}</div>
+                <div class="hub-card" style="border-left-color: #00cec9; padding: 10px;" data-game="${window.escapeHtml(r.game)}" data-room="${window.escapeHtml(r.id)}" onclick="app.selectActiveRoom(this.dataset.game, this.dataset.room)">
+                    <div style="font-weight:bold; color:var(--text-main);">${ROOM_EMOJIS[r.game] || '🎮'} ${window.escapeHtml(r.id)}</div>
+                    <div style="font-size:0.8em; color:var(--text-muted);">${Number(r.players) || 0} Jugadores - ${window.escapeHtml(r.status)}</div>
                 </div>`;
             });
             html += "</div>";
@@ -901,10 +902,10 @@ socket.on('hubRoomsUpdate', (rooms) => {
             let html = "";
             myGameRooms.forEach(r => {
                 html += `
-                <div class="hub-card" style="border-left-color: var(--accent-green); padding: 15px; margin-bottom:10px;" onclick="app.joinGame('${r.id}')">
+                <div class="hub-card" style="border-left-color: var(--accent-green); padding: 15px; margin-bottom:10px;" data-room="${window.escapeHtml(r.id)}" onclick="app.joinGame(this.dataset.room)">
                     <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-                        <span style="font-weight:bold; font-size:1.2em; color:var(--text-main);">${r.id}</span>
-                        <span style="background:var(--admin-row); padding:2px 8px; border-radius:5px; font-size:0.8em; color:var(--text-muted);">${r.status}</span>
+                        <span style="font-weight:bold; font-size:1.2em; color:var(--text-main);">${window.escapeHtml(r.id)}</span>
+                        <span style="background:var(--admin-row); padding:2px 8px; border-radius:5px; font-size:0.8em; color:var(--text-muted);">${window.escapeHtml(r.status)}</span>
                     </div>
                     <div style="font-size:0.9em; color:var(--text-muted); text-align:left; width:100%; margin-top:5px;">👤 ${r.players} Jugadores</div>
                 </div>`;
@@ -927,6 +928,7 @@ app.selectActiveRoom = (game, roomId) => {
 socket.on('joinedSuccess', (data) => {
     localStorage.setItem(data.room + '_playerId', data.playerId);
     localStorage.setItem(data.room + '_roomId', data.roomId);
+    if (data.resumeToken) localStorage.setItem(data.room + '_resumeToken', data.resumeToken);
     
     app.myPlayerId = data.playerId;
     app.currentRoom = data.room;
@@ -958,6 +960,7 @@ socket.on('sessionExpired', () => {
     if (app.currentRoom) {
         localStorage.removeItem(app.currentRoom + '_playerId');
         localStorage.removeItem(app.currentRoom + '_roomId');
+        localStorage.removeItem(app.currentRoom + '_resumeToken');
     }
     app.myPlayerId = null;
     app.currentRoom = null;
@@ -1017,7 +1020,7 @@ socket.on('hideHubNews', () => {
 socket.on('db_admin_tables', (tables) => {
     const select = document.getElementById('dbTableSelect');
     if(!select) return;
-    select.innerHTML = '<option value="">-- Seleccionar Tabla --</option>' + tables.map(t => `<option value="${t}">${t}</option>`).join('');
+    select.innerHTML = '<option value="">-- Seleccionar Tabla --</option>' + tables.map(t => `<option value="${window.escapeHtml(t)}">${window.escapeHtml(t)}</option>`).join('');
 });
 
 socket.on('db_admin_result', (res) => {
@@ -1025,11 +1028,11 @@ socket.on('db_admin_result', (res) => {
     if(!tableEl) return;
     
     if (res.error) {
-        tableEl.innerHTML = `<tr><td style="color:#ff4757; padding:15px;">❌ Error: ${res.error}</td></tr>`;
+        tableEl.innerHTML = `<tr><td style="color:#ff4757; padding:15px;">❌ Error: ${window.escapeHtml(res.error)}</td></tr>`;
         return;
     }
     if (res.message) {
-        tableEl.innerHTML = `<tr><td style="color:#2ed573; padding:15px; font-weight:bold;">✅ ${res.message}</td></tr>`;
+        tableEl.innerHTML = `<tr><td style="color:#2ed573; padding:15px; font-weight:bold;">✅ ${window.escapeHtml(res.message)}</td></tr>`;
         if (res.refresh && res.table) {
             setTimeout(() => {
                 document.getElementById('dbTableSelect').value = res.table;
@@ -1049,11 +1052,11 @@ socket.on('db_admin_result', (res) => {
     // Intenta buscar una columna clave para el botón borrar. Preferencia: id, id_unitario, name, o la primera.
     let pk = cols.find(c => ['id', 'id_unitario', 'name'].includes(c.toLowerCase())) || cols[0];
     
-    let html = `<thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}<th>Acciones</th></tr></thead><tbody>`;
+    let html = `<thead><tr>${cols.map(c => `<th>${window.escapeHtml(c)}</th>`).join('')}<th>Acciones</th></tr></thead><tbody>`;
     rows.forEach(r => {
-        const pkValue = r[pk] ? r[pk].toString().replace(/'/g, "\\'") : '';
-        html += `<tr>${cols.map(c => `<td title="${r[c]}">${r[c] !== null ? r[c] : '<i>NULL</i>'}</td>`).join('')}
-        <td><button onclick="app.dbAdmin.deleteRow('${res.table}', '${pk}', '${pkValue}')" style="background:#e74c3c; padding:4px 8px; font-size:0.9em; border:none; border-radius:3px; color:white; cursor:pointer;" title="Borrar Fila">❌</button></td>
+        const pkValue = r[pk] == null ? '' : String(r[pk]);
+        html += `<tr>${cols.map(c => `<td title="${window.escapeHtml(r[c])}">${r[c] !== null ? window.escapeHtml(r[c]) : '<i>NULL</i>'}</td>`).join('')}
+        <td><button data-table="${window.escapeHtml(res.table)}" data-pk-column="${window.escapeHtml(pk)}" data-pk-value="${window.escapeHtml(pkValue)}" onclick="app.dbAdmin.deleteRow(this.dataset.table, this.dataset.pkColumn, this.dataset.pkValue)" style="background:#e74c3c; padding:4px 8px; font-size:0.9em; border:none; border-radius:3px; color:white; cursor:pointer;" title="Borrar Fila">❌</button></td>
         </tr>`;
     });
     html += `</tbody>`;
@@ -1068,8 +1071,8 @@ socket.on('db_admin_columns', (res) => {
     
     fields.innerHTML = res.columns.map(c => `
         <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label style="color:#aaa; font-size:0.85em; width:120px; text-align:left; overflow:hidden; text-overflow:ellipsis;">${c}</label>
-            <input type="text" class="db-insert-input" data-col="${c}" placeholder="Valor..." style="flex:1; padding:8px; border-radius:3px; border:none; outline:none; background:#fff; color:#000;">
+            <label style="color:#aaa; font-size:0.85em; width:120px; text-align:left; overflow:hidden; text-overflow:ellipsis;">${window.escapeHtml(c)}</label>
+            <input type="text" class="db-insert-input" data-col="${window.escapeHtml(c)}" placeholder="Valor..." style="flex:1; padding:8px; border-radius:3px; border:none; outline:none; background:#fff; color:#000;">
         </div>
     `).join('');
     
@@ -1091,11 +1094,11 @@ socket.on('adminAnnouncementList', (announcements) => {
             const statusColor = isExpired ? '#ff4757' : (isActive ? '#2ed573' : '#ffa502');
             html += `
                 <div style="background:#333; padding:10px; margin-bottom:10px; border-radius:5px; border-left:4px solid ${statusColor};">
-                    <p style="margin:0 0 5px 0; color:#fff; font-size:0.9em;">${ann.text}</p>
-                    <p style="margin:0; color:#aaa; font-size:0.8em;">Sala: ${ann.room} | Estado: <span style="color:${statusColor};">${status}</span></p>
+                    <p style="margin:0 0 5px 0; color:#fff; font-size:0.9em;">${window.escapeHtml(ann.text)}</p>
+                    <p style="margin:0; color:#aaa; font-size:0.8em;">Sala: ${window.escapeHtml(ann.room)} | Estado: <span style="color:${statusColor};">${status}</span></p>
                     <div style="display:flex; gap:5px; margin-top:5px;">
-                        <button onclick="app.auth.toggleAnnouncement('${ann.id}')" style="background:${isActive ? '#ffa502' : '#2ed573'}; padding:4px 8px; font-size:0.8em; border:none; border-radius:3px; color:white; cursor:pointer;">${isActive ? 'Desactivar' : 'Activar'}</button>
-                        <button onclick="app.auth.deleteAnnouncement('${ann.id}')" style="background:#e74c3c; padding:4px 8px; font-size:0.8em; border:none; border-radius:3px; color:white; cursor:pointer;">Eliminar</button>
+                        <button data-announcement-id="${window.escapeHtml(ann.id)}" onclick="app.auth.toggleAnnouncement(this.dataset.announcementId)" style="background:${isActive ? '#ffa502' : '#2ed573'}; padding:4px 8px; font-size:0.8em; border:none; border-radius:3px; color:white; cursor:pointer;">${isActive ? 'Desactivar' : 'Activar'}</button>
+                        <button data-announcement-id="${window.escapeHtml(ann.id)}" onclick="app.auth.deleteAnnouncement(this.dataset.announcementId)" style="background:#e74c3c; padding:4px 8px; font-size:0.8em; border:none; border-radius:3px; color:white; cursor:pointer;">Eliminar</button>
                     </div>
                 </div>
             `;

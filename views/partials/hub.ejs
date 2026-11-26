@@ -17,6 +17,11 @@
     <p style="color:#7f8fa6; margin-bottom: 15px; font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px;">Salas de Juego</p>
     
     <div class="hub-grid">
+        <div class="hub-card" onclick="window.location.href='/iso-itil/'" style="border-left-color: #8e7bff;">
+            <div class="hub-icon">🧠</div>
+            <div class="hub-info"><div class="hub-title">ISO &amp; ITIL Challenge</div><div class="hub-desc">Reto multijugador de normas, calidad e ITIL 4.</div></div>
+            <div style="font-size:1.5em; color:#57606f">➜</div>
+        </div>
         <div class="hub-card" onclick="app.selectRoom('impostor')" style="border-left-color: #3301c7;">
             <div class="hub-icon">🕵️</div>
             <div class="hub-info"><div class="hub-title">El Impostor</div><div class="hub-desc">Palabras ocultas y espías.</div></div>
@@ -160,3 +165,16 @@
     </div>
     
 </div>
+
+<script>
+    document.querySelectorAll('#hubScreen .hub-card[onclick]:not(.disabled), #hubScreen .mini-card[onclick]').forEach((card) => {
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+    });
+    document.addEventListener('keydown', (event) => {
+        const card = event.target.closest('#hubScreen .hub-card[role="button"], #hubScreen .mini-card[role="button"]');
+        if (!card || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        card.click();
+    });
+</script>

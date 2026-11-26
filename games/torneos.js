@@ -1,5 +1,7 @@
 const Database = require('better-sqlite3');
 const path = require('path');
+const { randomUUID } = require('crypto');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
 
 const db = new Database(path.join(__dirname, '../arcade.db'));
 
@@ -118,33 +120,84 @@ function cascadeClear(bracket, startMatchId) {
     }
 }
 
+function listContains(serialized, username) {
+    if (!username) return false;
+    try {
+        const list = JSON.parse(serialized || '[]');
+        return Array.isArray(list) && list.some(name => typeof name === 'string' && name.trim().toLowerCase() === username);
+    } catch (_) { return false; }
+}
+
+function boundedInteger(value, fallback, min, max) {
+    return Number.isInteger(Number(value)) && Number(value) >= min && Number(value) <= max ? Number(value) : fallback;
+}
+
+function socketUsername(socket) {
+    const username = socket?.data?.authenticatedUsername;
+    return typeof username === 'string' ? username.toLowerCase() : '';
+}
+
+function canViewTournament(socket, tournament) {
+    const username = socketUsername(socket);
+    return isSocketAdmin(socket) || Boolean(tournament.isPublicView) ||
+        Boolean(username && tournament.creator?.toLowerCase() === username) ||
+        listContains(tournament.viewWhitelist, username);
+}
+
+function canEditTournament(socket, tournament) {
+    const username = socketUsername(socket);
+    return isSocketAdmin(socket) || Boolean(tournament.isPublicEdit) ||
+        Boolean(username && tournament.creator?.toLowerCase() === username) ||
+        listContains(tournament.editWhitelist, username);
+}
+
+function canManageTournament(socket, tournament) {
+    const username = socketUsername(socket);
+    return isSocketAdmin(socket) || Boolean(username && tournament.creator?.toLowerCase() === username);
+}
+
 module.exports = {
     init: (io) => {},
     handleSocket: (io, socket) => {
         
-        socket.on('torneos_checkPremium', (username, callback) => {
-            const lowerName = (username || "").toLowerCase();
-            if (['xarlie', 'administrador m', 'musero'].includes(lowerName)) return callback(true);
-            const user = db.prepare('SELECT * FROM users WHERE username = ?').get(lowerName);
-            callback(!!user);
+        socket.on('torneos_checkPremium', (_username, callback) => {
+            if (typeof callback !== 'function') return;
+            const username = socketUsername(socket);
+            if (!username) return callback(false);
+            if (isSocketAdmin(socket)) return callback(true);
+            const user = db.prepare('SELECT username FROM users WHERE username = ?').get(username);
+            callback(Boolean(user));
         });
 
-        socket.on('torneos_requestData', (username) => {
-            const all = db.prepare('SELECT * FROM torneos').all();
-            socket.emit('torneos_data', all); // Client filters view
+        socket.on('torneos_requestData', () => {
+            const all = db.prepare('SELECT * FROM torneos').all().filter(t => canViewTournament(socket, t));
+            socket.emit('torneos_data', all);
         });
 
         socket.on('torneos_create', (p) => {
-            const id = 'T_' + Date.now();
-            const parts = p.participants.split(',').map(x=>x.trim()).filter(Boolean);
-            const setts = JSON.stringify({ icon: p.icon, layout: p.layout, thirdPlace: p.thirdPlace, numGroups: p.numGroups, advanceMethod: p.advanceMethod, playersPerGroup: p.playersPerGroup });
+            if (!p || typeof p !== 'object' || Array.isArray(p)) return;
+            const creator = socketUsername(socket);
+            if (!creator || (!isSocketAdmin(socket) && !db.prepare('SELECT username FROM users WHERE username = ?').get(creator))) return;
+            if (typeof p.name !== 'string' || !p.name.trim() || p.name.length > 100 ||
+                typeof p.description !== 'string' || p.description.length > 1000 ||
+                typeof p.icon !== 'string' || p.icon.length > 32 || typeof p.layout !== 'string' || p.layout.length > 32 ||
+                typeof p.participants !== 'string' || p.participants.length > 5000 ||
+                !['LEAGUE', 'BRACKET', 'GROUPS_BRACKET'].includes(p.format)) return;
+            const parts = [...new Set(p.participants.split(',').map(x=>x.trim()).filter(Boolean))];
+            if (parts.length < 3 || parts.length > 64 || parts.some(part => part.length > 64)) return;
+            const groupCount = boundedInteger(p.numGroups, 2, 2, Math.min(16, parts.length));
+            const playersPerGroup = boundedInteger(p.playersPerGroup, 4, 2, 16);
+            if (p.format === 'GROUPS_BRACKET' && (groupCount < 2 || groupCount > parts.length || groupCount * 2 > parts.length)) return;
+            const id = 'T_' + randomUUID();
+            const viewWhitelist = typeof p.viewWhitelist === 'string' ? p.viewWhitelist.split(',').map(x => x.trim().toLowerCase()).filter(Boolean).slice(0, 100) : [];
+            const editWhitelist = typeof p.editWhitelist === 'string' ? p.editWhitelist.split(',').map(x => x.trim().toLowerCase()).filter(Boolean).slice(0, 100) : [];
+            const setts = JSON.stringify({ icon: p.icon, layout: p.layout, thirdPlace: p.thirdPlace === true, numGroups: groupCount, advanceMethod: ['ORDER', 'RANDOM', 'MANUAL'].includes(p.advanceMethod) ? p.advanceMethod : 'ORDER', playersPerGroup });
             
             let bData = "{}";
             if (p.format === 'BRACKET') bData = JSON.stringify(generateBracket(parts, p.thirdPlace));
             if (p.format === 'GROUPS_BRACKET') {
                 // For groups, create groups data
-                const numGroups = parseInt(p.numGroups) || 2;
-                const playersPerGroup = parseInt(p.playersPerGroup) || 4;
+                const numGroups = groupCount;
                 const groups = [];
                 const shuffled = [...parts].sort(() => Math.random() - 0.5);
                 for (let i = 0; i < numGroups; i++) {
@@ -161,24 +214,33 @@ module.exports = {
                 bData = JSON.stringify({ phase: 'GROUPS', groups: groups, bracket: null });
             }
 
-            const pts = JSON.stringify({ win: parseInt(p.ptsWin)||3, draw: parseInt(p.ptsDraw)||1, loss: parseInt(p.ptsLoss)||0 });
+            const points = value => Number.isInteger(Number(value)) && Number(value) >= -100 && Number(value) <= 100 ? Number(value) : null;
+            const win = points(p.ptsWin), draw = points(p.ptsDraw), loss = points(p.ptsLoss);
+            if (win === null || draw === null || loss === null) return;
+            const pts = JSON.stringify({ win, draw, loss });
 
             db.prepare(`INSERT INTO torneos (id, creator, name, description, isPublicView, viewWhitelist, isPublicEdit, editWhitelist, format, pointsConfig, settings, participants, bracketData, matches)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `).run(id, p.creator, p.name, p.description, p.isPublicView?1:0, JSON.stringify(p.viewWhitelist.split(',')), p.isPublicEdit?1:0, JSON.stringify(p.editWhitelist.split(',')), p.format, pts, setts, JSON.stringify(parts), bData, "[]");
+            `).run(id, creator, p.name.trim(), p.description.slice(0, 1000), p.isPublicView?1:0, JSON.stringify(viewWhitelist), p.isPublicEdit?1:0, JSON.stringify(editWhitelist), p.format, pts, setts, JSON.stringify(parts), bData, "[]");
 
             io.emit('torneos_forceRefresh');
         });
 
         socket.on('torneos_delete', (data) => {
+            if (!data || typeof data.id !== 'string' || data.id.length > 100) return;
+            const tournament = db.prepare('SELECT * FROM torneos WHERE id = ?').get(data.id);
+            if (!tournament || !canManageTournament(socket, tournament)) return;
             db.prepare('DELETE FROM torneos WHERE id = ?').run(data.id);
             io.emit('torneos_forceRefresh');
         });
 
         socket.on('torneos_randomize', (data) => {
+            if (!data || typeof data.id !== 'string' || data.id.length > 100) return;
             const t = db.prepare('SELECT * FROM torneos WHERE id = ?').get(data.id);
-            if(t && t.format === 'BRACKET') {
+            if(t && canEditTournament(socket, t) && t.format === 'BRACKET') {
                 const setts = JSON.parse(t.settings);
+                const current = JSON.parse(t.bracketData);
+                if (current.rounds.some(round => round.matches.some(match => match.winner))) return;
                 const bData = JSON.stringify(generateBracket(JSON.parse(t.participants), setts.thirdPlace));
                 db.prepare('UPDATE torneos SET bracketData = ? WHERE id = ?').run(bData, t.id);
                 io.emit('torneos_forceRefresh');
@@ -186,18 +248,27 @@ module.exports = {
         });
 
         socket.on('torneos_setByes', (data) => {
+            if (!data || typeof data.id !== 'string' || data.id.length > 100 || !Array.isArray(data.byes) || data.byes.length > 64 || data.byes.some(name => typeof name !== 'string' || name.length > 64)) return;
             const t = db.prepare('SELECT * FROM torneos WHERE id = ?').get(data.id);
-            if(t && t.format === 'BRACKET') {
+            if(t && canEditTournament(socket, t) && t.format === 'BRACKET') {
                 const setts = JSON.parse(t.settings);
-                const bData = JSON.stringify(generateBracket(JSON.parse(t.participants), setts.thirdPlace, data.byes));
+                const participants = JSON.parse(t.participants);
+                const uniqueByes = new Set(data.byes);
+                let nextPower = 2;
+                while (nextPower < participants.length) nextPower *= 2;
+                if (uniqueByes.size !== data.byes.length || data.byes.length !== nextPower - participants.length || data.byes.some(name => !participants.includes(name))) return;
+                const current = JSON.parse(t.bracketData);
+                if (current.rounds.some(round => round.matches.some(match => match.winner))) return;
+                const bData = JSON.stringify(generateBracket(participants, setts.thirdPlace, data.byes));
                 db.prepare('UPDATE torneos SET bracketData = ? WHERE id = ?').run(bData, t.id);
                 io.emit('torneos_forceRefresh');
             }
         });
 
         socket.on('torneos_advanceToBracket', (data) => {
+            if (!data || typeof data.id !== 'string' || data.id.length > 100) return;
             const t = db.prepare('SELECT * FROM torneos WHERE id = ?').get(data.id);
-            if(t && t.format === 'GROUPS_BRACKET') {
+            if(t && canEditTournament(socket, t) && t.format === 'GROUPS_BRACKET') {
                 const bData = JSON.parse(t.bracketData);
                 if (bData.phase !== 'GROUPS') return;
                 
@@ -252,16 +323,23 @@ module.exports = {
         });
 
         socket.on('torneos_addResult', (p) => {
+            if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.tournamentId !== 'string' || p.tournamentId.length > 100) return;
             const t = db.prepare('SELECT * FROM torneos WHERE id = ?').get(p.tournamentId);
-            if (!t) return;
+            if (!t || !canEditTournament(socket, t)) return;
 
             if (t.format === 'LEAGUE') {
+                if (typeof p.p1 !== 'string' || p.p1.length > 64 || typeof p.p2 !== 'string' || p.p2.length > 64 || p.p1 === p.p2 ||
+                    !Number.isInteger(p.s1) || !Number.isInteger(p.s2) || p.s1 < 0 || p.s2 < 0 || p.s1 > 999 || p.s2 > 999) return;
+                const participants = JSON.parse(t.participants || '[]');
+                if (!participants.includes(p.p1) || !participants.includes(p.p2)) return;
                 let matches = JSON.parse(t.matches || "[]");
                 matches.push({ p1: p.p1, p2: p.p2, s1: p.s1, s2: p.s2 });
                 db.prepare('UPDATE torneos SET matches = ? WHERE id = ?').run(JSON.stringify(matches), t.id);
             } else if (t.format === 'GROUPS_BRACKET') {
                 let bData = JSON.parse(t.bracketData);
                 if (bData.phase === 'GROUPS') {
+                    if (typeof p.p1 !== 'string' || typeof p.p2 !== 'string' || p.p1 === p.p2 ||
+                        !Number.isInteger(p.s1) || !Number.isInteger(p.s2) || p.s1 < 0 || p.s2 < 0 || p.s1 > 999 || p.s2 > 999) return;
                     // Find the group and match
                     for (let group of bData.groups) {
                         const match = group.matches.find(m => m.p1 === p.p1 && m.p2 === p.p2);
@@ -272,6 +350,7 @@ module.exports = {
                         }
                     }
                 } else {
+                    if ((typeof p.matchId !== 'string' && typeof p.matchId !== 'number') || typeof p.winner !== 'string') return;
                     // Bracket phase, similar to BRACKET
                     let bracket = bData.bracket;
                     let targetMatch = null;
@@ -280,6 +359,7 @@ module.exports = {
                     if (bracket.thirdPlaceMatch && String(bracket.thirdPlaceMatch.id) === String(p.matchId)) targetMatch = bracket.thirdPlaceMatch;
 
                     if (targetMatch) {
+                        if (![targetMatch.p1, targetMatch.p2].includes(p.winner)) return;
                         if (targetMatch.winner) cascadeClear(bracket, targetMatch.id);
                         
                         targetMatch.winner = p.winner;
@@ -300,6 +380,7 @@ module.exports = {
                 }
                 db.prepare('UPDATE torneos SET bracketData = ? WHERE id = ?').run(JSON.stringify(bData), t.id);
             } else {
+                if ((typeof p.matchId !== 'string' && typeof p.matchId !== 'number') || typeof p.winner !== 'string') return;
                 let bracket = JSON.parse(t.bracketData);
                 let targetMatch = null;
                 
@@ -307,6 +388,7 @@ module.exports = {
                 if (bracket.thirdPlaceMatch && String(bracket.thirdPlaceMatch.id) === String(p.matchId)) targetMatch = bracket.thirdPlaceMatch;
 
                 if (targetMatch) {
+                    if (![targetMatch.p1, targetMatch.p2].includes(p.winner)) return;
                     if (targetMatch.winner) cascadeClear(bracket, targetMatch.id); // Si edita un pasado, limpiar adelante
                     
                     targetMatch.winner = p.winner;

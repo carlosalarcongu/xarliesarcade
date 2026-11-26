@@ -4,6 +4,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
 
 const FEEDBACK_FILE = path.join(__dirname, '../feedback_log.txt');
 
@@ -116,6 +117,7 @@ function performReset(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('elmas_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         const roomId = socket.data.roomId;
         const room = rooms[roomId];
         if (!room) return socket.emit('error', 'Sala no encontrada.');
@@ -270,8 +272,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p = { ...basePlayer, votedFor: null, score: 0 };
         p.uuid = uuid;
         
-        const lowerName = cleanName.toLowerCase();
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero', 'japa'].includes(lowerName)) {
+        if (room.players.length === 0 || isSocketAdmin(socket)) {
             p.isAdmin = true;
         }
 

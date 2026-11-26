@@ -1,6 +1,8 @@
 const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
+const FIFA_ADMINS = new Set(['fifero', 'xarlie', 'administrador m']);
 
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const FEEDBACK_FILE = path.join(__dirname, '../feedback_log.txt');
@@ -39,12 +41,14 @@ const getFullFifaData = () => {
 
 module.exports = (io, socket) => {
     socket.on('fifa_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         
         if (action.type === 'getData') {
             socket.emit('fifa_data', getFullFifaData());
         }
 
         if (action.type === 'addRoom') {
+            if (typeof action.value !== 'string' || action.value.length > 80) return;
             const r = action.value.trim();
             if (r) {
                 db.prepare('INSERT OR IGNORE INTO fifa_rooms (name) VALUES (?)').run(r);
@@ -53,6 +57,7 @@ module.exports = (io, socket) => {
         }
 
         if (action.type === 'addPlayer') {
+            if (typeof action.value !== 'string' || action.value.length > 80) return;
             const name = action.value.trim();
             if (name) {
                 db.prepare('INSERT OR IGNORE INTO fifa_players (name) VALUES (?)').run(name);
@@ -62,6 +67,9 @@ module.exports = (io, socket) => {
 
         if (action.type === 'addMatch') {
             const m = action.value;
+            if (!m || typeof m !== 'object' || Array.isArray(m) || typeof m.roomId !== 'string' ||
+                ![m.p1, m.p2 || '', m.p3, m.p4 || '', m.addedBy].every(value => typeof value === 'string' && value.length <= 80) ||
+                !Number.isInteger(Number(m.s1)) || !Number.isInteger(Number(m.s2)) || Number(m.s1) < 0 || Number(m.s1) > 99 || Number(m.s2) < 0 || Number(m.s2) > 99) return;
             const id = String(Date.now());
             
             // Verificamos que la sala exista antes de insertar
@@ -75,7 +83,7 @@ module.exports = (io, socket) => {
         }
 
         if (action.type === 'deleteMatch') {
-             if (action.user === "fifero" || action.user === "xarlie" || action.user === "administrador m") {
+             if (isSocketAdmin(socket, FIFA_ADMINS)) {
                  db.prepare('DELETE FROM fifa_matches WHERE id = ?').run(String(action.id));
                  io.emit('fifa_data', getFullFifaData());
              } else {
@@ -84,6 +92,7 @@ module.exports = (io, socket) => {
         }
 
         if (action.type === 'backup') {
+            if (!isSocketAdmin(socket, FIFA_ADMINS)) return;
             const currentData = getFullFifaData();
             const line = `\n--- BACKUP FIFA ${new Date().toISOString()} ---\n${JSON.stringify(currentData)}\n`;
             try {

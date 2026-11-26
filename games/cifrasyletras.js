@@ -1,4 +1,5 @@
 const Utils = require('./utils');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
 
 const rooms = {};
 
@@ -252,6 +253,7 @@ function endGame(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('cyl_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         const roomId = socket.data.roomId;
         const room = rooms[roomId];
         if (!room) return;
@@ -361,8 +363,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p.uuid = uuid;
         p.score = 0;
         
-        const lowerName = cleanName.toLowerCase();
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero'].includes(lowerName)) {
+        if (room.players.length === 0 || isSocketAdmin(socket)) {
             p.isAdmin = true;
         }
 

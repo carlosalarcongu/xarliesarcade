@@ -1,4 +1,5 @@
 const Utils = require('./utils');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
 
 const rooms = {};
 
@@ -184,6 +185,7 @@ function broadcastRoom(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('torres_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         const roomId = socket.data.roomId; 
         const room = rooms[roomId];
         if (!room) return;
@@ -318,7 +320,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p = Utils.createPlayer(socket.id, cleanName);
         p.uuid = uuid;
         
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero'].includes(cleanName.toLowerCase())) {
+        if (room.players.length === 0 || isSocketAdmin(socket)) {
             p.isAdmin = true;
         }
         

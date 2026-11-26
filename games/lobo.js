@@ -1,4 +1,5 @@
 const Utils = require('./utils');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
 
 const rooms = {};
 
@@ -236,6 +237,7 @@ function resolveNight(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('lobo_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         const roomId = socket.data.roomId;
         const room = rooms[roomId];
         if (!room) return socket.emit('error', 'Sala no encontrada.');
@@ -244,10 +246,13 @@ const handleSocket = (io, socket) => {
         if (!me) return;
 
         if (action.type === 'updateSetting' && me.isAdmin) {
-            room.settings[action.key] = action.value;
-            if(action.key === 'wolvesCount') {
-                room.settings.wolvesCount = Math.max(1, Math.min(room.players.length - 1, room.settings.wolvesCount));
-            }
+            if (action.key === 'wolvesCount') {
+                const count = Number(action.value);
+                if (!Number.isInteger(count) || count < 1 || count > Math.max(1, room.players.length - 1)) return;
+                room.settings.wolvesCount = count;
+            } else if (['hasSeer', 'hasGirl', 'hasCupid', 'hasHunter', 'hasWitch', 'hasSheriff'].includes(action.key) && typeof action.value === 'boolean') {
+                room.settings[action.key] = action.value;
+            } else return;
             broadcastRoom(io, roomId);
         }
 
@@ -445,7 +450,7 @@ const handleJoin = (socket, nameRaw, targetRoomId) => {
     }
 
     const newPlayer = Utils.createPlayer(socket.id, cleanName);
-    if(room.players.length === 0 || cleanName.toLowerCase() === 'admin') newPlayer.isAdmin = true;
+    if(room.players.length === 0 || isSocketAdmin(socket)) newPlayer.isAdmin = true;
     newPlayer.ready = false;
     newPlayer.votedFor = null;
 
