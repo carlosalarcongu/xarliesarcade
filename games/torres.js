@@ -129,7 +129,7 @@ function createRoom(roomId) {
 }
 
 function destroyRoom(roomId) {
-    if (rooms[roomId]) delete rooms[roomId];
+    if (rooms[roomId]) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
 }
 
 function checkRoomInactivity(roomId) {
@@ -138,7 +138,7 @@ function checkRoomInactivity(roomId) {
     const activePlayers = room.players.filter(p => p.connected);
     if (activePlayers.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => { destroyRoom(roomId); }, 20 * 60 * 1000); 
+        room.inactivityTimer = setTimeout(() => { destroyRoom(roomId); }, (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
     } else {
         if (room.inactivityTimer) { clearTimeout(room.inactivityTimer); room.inactivityTimer = null; }
     }
@@ -186,7 +186,7 @@ function broadcastRoom(io, roomId) {
 const handleSocket = (io, socket) => {
     socket.on('torres_action', (action) => {
         if (!action || typeof action !== 'object' || Array.isArray(action)) return;
-        const roomId = socket.data.roomId; 
+        const roomId = Utils.getSocketGameRoom(socket, 'torres'); 
         const room = rooms[roomId];
         if (!room) return;
 
@@ -229,7 +229,7 @@ const handleSocket = (io, socket) => {
                 p.word = wordPool.length > 0 ? wordPool.pop() : "Sin palabra";
             });
             
-            room.gameInProgress = true;
+            room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             room.chatHistory = []; 
             
             broadcastRoom(io, roomId);
@@ -259,7 +259,7 @@ const handleSocket = (io, socket) => {
 
         if (me.isAdmin) {
              if (action.type === 'reset') {
-                room.gameInProgress = false;
+                room.gameInProgress = false; Utils.notifyHubRoomsChanged();
                 room.chatHistory = [];
                 room.players.forEach(p => { p.isDead=false; p.isWinner=false; p.word=null; });
                 io.to('torres_' + roomId).emit('torres_resetGame');
@@ -272,7 +272,7 @@ const handleSocket = (io, socket) => {
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'torres');
         if (rId && rooms[rId]) {
             const changed = Utils.handleDisconnect(socket.id, rooms[rId].players, () => { checkRoomInactivity(rId); });
             if (changed) {
@@ -303,7 +303,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     }
     
     socket.join('torres_' + room.id);
-    socket.data.roomId = room.id; 
+    Utils.setSocketGameRoom(socket, 'torres', room.id); 
     socket.data.uuid = uuid;
     
     let p = room.players.find(player => player.uuid === uuid);
@@ -344,7 +344,7 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         p.socketId = socket.id;
         p.connected = true;
         socket.join('torres_' + room.id);
-        socket.data.roomId = room.id;
+        Utils.setSocketGameRoom(socket, 'torres', room.id);
         socket.data.uuid = uuid || p.uuid;
         socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'torres', roomId: room.id, isRejoin: true });
         checkRoomInactivity(room.id);
@@ -370,7 +370,7 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     }
 
     checkRoomInactivity(roomId);
-    if (room.players.length === 0) delete rooms[roomId];
+    if (room.players.length === 0) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
     else broadcastRoom(io, roomId);
 };
 

@@ -8,6 +8,7 @@ if (!localStorage.getItem('arcade_uuid')) {
 window.arcadeUUID = localStorage.getItem('arcade_uuid');
 
 const GAME_RULES = {
+    isoitil: `🧠 ISO & ITIL CHALLENGE\n\n🎯 Objetivo:\nDemuestra tus conocimientos sobre ISO/IEC 20009, ISO/IEC 25000 (SQuaRE) e ITIL 4 en partidas multijugador.\n\n🕹️ Modalidades:\n• Clásico (Test): Acierta cuanto antes para sumar hasta 1.500 pts.\n• Ahorcado: Adivina el término técnico letra a letra.\n• Tabú ISO/ITIL: Explica el concepto sin decir las palabras prohibidas.\n• La Ruleta: Gira, compra vocales (150 pts) y resuelve el panel.\n\n👥 Equipos:\nPuedes jugar de forma individual o repartir la sala en equipos aleatorios o manuales.`,
     impostor: `🕵️ EL IMPOSTOR\n--------------------------------\n🎯 OBJETIVO\n- Civiles: Descubrir quién es el impostor.\n- Impostor: Descubrir la palabra secreta o sobrevivir sin ser detectado.\n\n🕹️ DINÁMICA\n1. Configuración: El admin elige número de impostores, categoría (ej. Comida) y si hay Pistas o no.\n\n2. Roles:\n   - Toca tu tarjeta para ver tu rol.\n   - Civiles ven la "Palabra Secreta" (ej. "Pizza").\n   - El Impostor ve "IMPOSTOR" (y una pista vaga si están activas).\n\n3. Descripción:\n   - Por turnos, cada jugador dice UNA sola palabra relacionada con la secreta.\n   - Civiles: Sed vagos para que el impostor no sepa la palabra, pero claros para que sepan que sois ciudadanos.\n   - Impostor: Escucha, deduce y miente para encajar.\n   \n4. Votación:\n   - Pulsad los nombres en la pantalla para votar al sospechoso.\n\n5. Resolución:\n   - Si se expulsa a todos los impostores: Ganan Civiles.\n   - Si el número de impostores es el mismo al de ciudadanos: Gana los Impostores.\n   - Si el Impostor es pillado, tiene una última oportunidad: ¡Adivinar la palabra! Si acierta, gana él.`,
     lobo: `🐺 EL LOBO (Werewolf)\n--------------------------------\n🎯 OBJETIVO\n- Pueblo: Eliminar a todos los Lobos.\n- Lobos: Eliminar al Pueblo hasta igualarlos en número.\n\n🕹️ DINÁMICA\n(Una persona que no esté en la sala actúa como Narrador y guía las fases de viva voz)\n(En el futuro se desarrollará un modo en el que cada jugador interactúe con la pantalla)\n\n1. Roles Especiales:\n   - 🔮 Vidente: Ve el rol de un jugador cada noche.\n   - 👧 Niña: Puede abrir los ojos con cuidado (si la pillan, muere).\n   - 💘 Cupido: Enamora a dos (si uno muere, el otro también).\n   - 🔫 Cazador: Si muere, mata a otro inmediatamente.\n\n2. La Noche (Ojos cerrados):\n   - El Admin despierta a los Lobos. Ellos miran su móvil (ven a sus compañeros) y eligen víctima en silencio.\n   - El Admin despierta a los roles especiales para sus acciones secuencialmente.\n\n3. El Día (Ojos abiertos):\n   - Se anuncia quién murió. Debate y acusaciones.\n   - Votación: Usad la interfaz para linchar a un sospechoso.\n   - El más votado muere y revela rol.`,
     anecdotas: `📜 ANÉCDOTAS\n--------------------------------\n🎯 OBJETIVO\nAdivinar de quién es la anécdota leída y ganar puntos.\n\n🕹️ DINÁMICA\n1. Escritura:\n   - Escribe una anécdota breve, secreto o historia (real o inventada).\n   - Pulsa "Listo".\n\n2. Lectura:\n   - El juego muestra una anécdota anónima en pantalla grande.\n   - Alguien la lee en voz alta.\n\n3. Votación:\n   - Vota en tu móvil quién crees que es el autor.\n   - No puedes votarte a ti mismo.\n\n4. Puntos:\n   - Ganas puntos si adivinas el autor.\n   - El autor gana puntos sial menos una persona acierta y al menos otra persona falla .`,
@@ -23,7 +24,7 @@ const GAME_RULES = {
 };
 
 const ROOM_EMOJIS = {
-    impostor: "🕵️", lobo: "🐺", anecdotas: "📜", elmas: "🏆", tabu: "🚫",
+    isoitil: "🧠", impostor: "🕵️", lobo: "🐺", anecdotas: "📜", elmas: "🏆", tabu: "🚫",
     pinturilloImp: "🎨", cifrasyletras: "🔣", feedback: "💌", orden: "🎌", 
     consejo: "🦉", fiesta: "🎉", torres: "🗼", darkstories: "📖", beber: "🍻", analytics: "📈"
 };
@@ -317,11 +318,13 @@ window.app = {
 
     initFloatingWidget: () => {
         const widget = document.getElementById('floatingUserWidget');
-        if(!widget) return;
+        if (!widget) return;
         let isDragging = false;
-        let hasMoved = false; 
-        let offsetX, offsetY;
-        let startX, startY; 
+        let hasMoved = false;
+        let offsetX = 0;
+        let offsetY = 0;
+        let startX = 0;
+        let startY = 0;
 
         const startDrag = (x, y) => {
             isDragging = true;
@@ -331,38 +334,62 @@ window.app = {
             const rect = widget.getBoundingClientRect();
             offsetX = x - rect.left;
             offsetY = y - rect.top;
+            widget.style.setProperty('left', `${rect.left}px`, 'important');
+            widget.style.setProperty('top', `${rect.top}px`, 'important');
+            widget.style.setProperty('right', 'auto', 'important');
+            widget.style.setProperty('bottom', 'auto', 'important');
+            widget.style.setProperty('width', 'max-content', 'important');
             widget.style.cursor = 'grabbing';
             widget.style.transition = 'none';
         };
 
         const moveDrag = (x, y) => {
             if (!isDragging) return;
-            if (Math.abs(x - startX) > 5 || Math.abs(y - startY) > 5) hasMoved = true;
-            
-            let newX = x - offsetX;
-            let newY = y - offsetY;
-            newX = Math.max(0, Math.min(window.innerWidth - widget.offsetWidth, newX));
-            newY = Math.max(0, Math.min(window.innerHeight - widget.offsetHeight, newY));
-            widget.style.left = `${newX}px`;
-            widget.style.top = `${newY}px`;
-            widget.style.right = 'auto';
+            if (Math.abs(x - startX) > 4 || Math.abs(y - startY) > 4) hasMoved = true;
+
+            const maxX = Math.max(0, window.innerWidth - widget.offsetWidth);
+            const maxY = Math.max(0, window.innerHeight - widget.offsetHeight);
+            const newX = Math.max(0, Math.min(maxX, x - offsetX));
+            const newY = Math.max(0, Math.min(maxY, y - offsetY));
+            widget.style.setProperty('left', `${newX}px`, 'important');
+            widget.style.setProperty('top', `${newY}px`, 'important');
+            widget.style.setProperty('right', 'auto', 'important');
+            widget.style.setProperty('bottom', 'auto', 'important');
         };
 
         const endDrag = () => {
             if (!isDragging) return;
             isDragging = false;
             widget.style.cursor = 'grab';
+            widget.style.transition = '';
             if (!hasMoved) {
-                setTimeout(() => app.changeName(), 50); 
+                setTimeout(() => app.changeName(), 50);
             }
         };
 
-        widget.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
-        window.addEventListener('mousemove', e => { if(isDragging) { e.preventDefault(); moveDrag(e.clientX, e.clientY); } });
-        window.addEventListener('mouseup', endDrag);
-        widget.addEventListener('touchstart', e => { startDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
-        window.addEventListener('touchmove', e => { if (isDragging) { e.preventDefault(); moveDrag(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+        widget.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            startDrag(e.clientX, e.clientY);
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            moveDrag(e.clientX, e.clientY);
+        }, { passive: false });
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+
+        widget.addEventListener('touchstart', (e) => {
+            if (!e.touches || !e.touches[0]) return;
+            startDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+        window.addEventListener('touchmove', (e) => {
+            if (!isDragging || !e.touches || !e.touches[0]) return;
+            e.preventDefault();
+            moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
         window.addEventListener('touchend', endDrag);
+        window.addEventListener('touchcancel', endDrag);
     },
 
     resetVisuals: () => {
@@ -382,6 +409,7 @@ window.app = {
         document.getElementById('ordenControls')?.classList.remove('hidden');
         
         document.getElementById('fiestaScreen')?.classList.add('hidden');
+        document.getElementById('isoitilScreen')?.classList.add('hidden');
         if(app.fiesta && app.fiesta.hideAll) app.fiesta.hideAll(); 
         else {
              const fIds = ['fiestaMenu', 'fiestaGameORACULO', 'fiestaGameRONDA', 'fiestaGamePUERTA', 'fiestaGameACUSADO', 'fiestaGameCONEXION', 'fiestaGameCADENA'];
@@ -402,7 +430,7 @@ window.app = {
             'ordenLobby', 'ordenGame',
             'giveScreen', 'musScreen',
             'contextoScreen', 'consejoScreen',
-            'fiestaScreen', 'statsSelectionScreen',
+            'fiestaScreen', 'isoitilScreen', 'statsSelectionScreen',
             'fifaScreen', 'torresLobby', 'torresGame',
             'darkstoriesScreen', 'beberScreen', 'beberStatsScreen',
             'analyticsScreen', 'authAdminScreen', 'tierlistScreen',
@@ -482,7 +510,7 @@ window.app = {
                 const roomDisplayNames = {
                     'impostor': 'El Impostor', 'tabu': 'Tabú', 'elmas': 'El MÁS...',
                     'orden': 'Orden', 'anecdotas': 'Anécdotas', 'cifrasyletras': 'Cifras y Letras',
-                    'pinturilloImp': 'El Falso Artista', 'torres': 'Torres', 'trivial': 'Trivial'
+                    'pinturilloImp': 'El Falso Artista', 'torres': 'Torres', 'trivial': 'Trivial', 'isoitil': 'ISO & ITIL Challenge'
                 };
                 
                 const roomName = roomDisplayNames[app.currentRoom] || app.currentRoom;
@@ -521,6 +549,25 @@ window.app = {
             if (localStorage.getItem(r + '_playerId') && localStorage.getItem(r + '_roomId')) return r;
         }
         return null;
+    },
+
+
+    resumeActiveRoom: () => {
+        if (app.currentRoom === 'isoitil' && app.isoitil && typeof app.isoitil.resumeSession === 'function') {
+            app.isoitil.resumeSession();
+            return;
+        }
+        const room = app.currentRoom || app.findActiveSession();
+        if (!room || app.currentScreenId === 'hubScreen') return;
+        const savedId = localStorage.getItem(room + '_playerId');
+        const savedRoomId = localStorage.getItem(room + '_roomId');
+        const resumeToken = localStorage.getItem(room + '_resumeToken');
+        if (savedId && savedRoomId) {
+            app.myPlayerId = savedId;
+            app.currentRoom = room;
+            app.currentRoomId = savedRoomId;
+            socket.emit('rejoin', { savedId, savedRoom: room, savedRoomId, uuid: window.arcadeUUID, resumeToken });
+        }
     },
 
     selectRoom: (room) => {
@@ -565,6 +612,20 @@ window.app = {
         }
         
         // 2. JUEGOS NORMALES (Piden crear o unirse a una sala)
+        if (room === 'isoitil') {
+            app.currentRoom = 'isoitil';
+            let savedIso = null;
+            try { savedIso = JSON.parse(localStorage.getItem('isoItilChallengeSession') || 'null'); } catch (_) {}
+            if (savedIso && savedIso.code && savedIso.token) {
+                app.showScreen('isoitilScreen');
+                if (app.isoitil && app.isoitil.init) app.isoitil.init(true);
+                return;
+            }
+            socket.emit('requestHubRooms');
+            app.renderLoginScreen('isoitil');
+            return;
+        }
+
         const savedId = localStorage.getItem(room + '_playerId');
         const savedRoomId = localStorage.getItem(room + '_roomId');
         const resumeToken = localStorage.getItem(room + '_resumeToken');
@@ -585,7 +646,8 @@ window.app = {
     renderLoginScreen: (room) => {
         const titleEl = document.getElementById('loginTitle');
         const emoji = (room && ROOM_EMOJIS[room]) ? ROOM_EMOJIS[room] : "👤";
-        const roomName = room ? (room.charAt(0).toUpperCase() + room.slice(1)) : "Perfil";
+        const DISPLAY_NAMES = { isoitil: "ISO & ITIL Challenge", impostor: "El Impostor", elmas: "El MÁS...", tabu: "Tabú", anecdotas: "Anécdotas", cifrasyletras: "Cifras y Letras", pinturilloImp: "Falso Artista" };
+        const roomName = room ? (DISPLAY_NAMES[room] || (room.charAt(0).toUpperCase() + room.slice(1))) : "Perfil";
         
         if(titleEl) titleEl.innerText = `${roomName} ${emoji}`;
         
@@ -604,6 +666,9 @@ window.app = {
         const nameEntry = document.getElementById('nameEntryArea');
         const roomSelect = document.getElementById('roomSelectionArea');
         const nameDisplay = document.getElementById('displayName');
+
+        const isoOpts = document.getElementById('isoitilCreateOptions');
+        if (isoOpts) isoOpts.classList.toggle('hidden', room !== 'isoitil');
 
         if (app.myPlayerName) {
             nameEntry.classList.add('hidden');
@@ -677,7 +742,13 @@ window.app = {
             localStorage.setItem('global_username', name);
             app.myPlayerName = name; 
             socket.emit('registerVisit', name);
-            if (app.currentRoom) {
+            if (app.currentRoom === 'isoitil') {
+                if (targetId && targetId !== 'NEW') {
+                    app.isoitil.joinRoomByCapital(targetId, name);
+                } else {
+                    app.isoitil.createGame();
+                }
+            } else if (app.currentRoom) {
                 socket.emit('joinRoom', { name, room: app.currentRoom, roomId: targetId, uuid: window.arcadeUUID });
             } else {
                 app.showScreen('hubScreen');
@@ -713,8 +784,13 @@ window.app = {
     },
 
     changeName: () => {
+        if (app._changeNameLock && Date.now() - app._changeNameLock < 500) return;
+        app._changeNameLock = Date.now();
+
         if (app.isAuthenticatedUser) {
-            if(!confirm("Tienes tu nombre protegido activado. Si lo cambias, tendrás que volver a introducir la contraseña la próxima vez. ¿Continuar?")) return;
+            const confirmed = confirm("Tienes tu nombre protegido activado. Si lo cambias, tendrás que volver a introducir la contraseña la próxima vez. ¿Continuar?");
+            app._changeNameLock = Date.now();
+            if (!confirmed) return;
         }
 
         if (app.currentRoom) {
@@ -742,7 +818,9 @@ window.app = {
         if (forceLogout) {
              const r = app.currentRoom;
              const rid = app.currentRoomId;
-             if (r && rid) {
+             if (r === 'isoitil' && app.isoitil && typeof app.isoitil.clearLocalSession === 'function') {
+                 app.isoitil.clearLocalSession(true);
+             } else if (r && rid) {
                  const id = localStorage.getItem(r + '_playerId');
                  if (id) socket.emit('leaveGame', { playerId: id, room: r, roomId: rid });
                  localStorage.removeItem(r + '_playerId');
@@ -752,6 +830,7 @@ window.app = {
              app.currentRoomId = null;
              app.myPlayerId = null;
              app.showScreen('hubScreen', skipHistory);
+             socket.emit('requestHubRooms');
         } else {
             app.currentRoom = null; 
             app.showScreen('hubScreen', skipHistory);
@@ -907,7 +986,7 @@ socket.on('hubRoomsUpdate', (rooms) => {
                         <span style="font-weight:bold; font-size:1.2em; color:var(--text-main);">${window.escapeHtml(r.id)}</span>
                         <span style="background:var(--admin-row); padding:2px 8px; border-radius:5px; font-size:0.8em; color:var(--text-muted);">${window.escapeHtml(r.status)}</span>
                     </div>
-                    <div style="font-size:0.9em; color:var(--text-muted); text-align:left; width:100%; margin-top:5px;">👤 ${r.players} Jugadores</div>
+                    <div style="font-size:0.9em; color:var(--text-muted); text-align:left; width:100%; margin-top:5px;">👤 ${r.players} Jugadores${r.mode ? ' · ' + window.escapeHtml(r.mode) : ''}</div>
                 </div>`;
             });
             gameContainer.innerHTML = html;
@@ -1174,11 +1253,14 @@ window.onload = function() {
     socket.emit('requestHubNews'); // Solicitamos la noticia actual al cargar
     
     setInterval(() => {
-        if (!document.getElementById('hubScreen').classList.contains('hidden') || 
-            !document.getElementById('loginScreen').classList.contains('hidden')) {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        const hub = document.getElementById('hubScreen');
+        const login = document.getElementById('loginScreen');
+        if ((hub && !hub.classList.contains('hidden')) ||
+            (login && !login.classList.contains('hidden'))) {
             socket.emit('requestHubRooms');
         }
-    }, 5000);
+    }, 15000);
 
     const activeSession = app.findActiveSession();
     if (activeSession) {
@@ -1188,3 +1270,25 @@ window.onload = function() {
     }
 };
 
+
+
+let _hasConnectedOnce = false;
+socket.on('connect', () => {
+    if (!_hasConnectedOnce) {
+        _hasConnectedOnce = true;
+        return;
+    }
+    if (app && typeof app.resumeActiveRoom === 'function') {
+        app.resumeActiveRoom();
+    }
+});
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        if (!socket.connected) {
+            socket.connect();
+        } else if (app && typeof app.resumeActiveRoom === 'function') {
+            app.resumeActiveRoom();
+        }
+    }
+});

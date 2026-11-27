@@ -1145,3 +1145,7 @@ canvas { display: block; cursor: crosshair; }
     display: block;
     user-select: none;
 }
+
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+    .cards-bg-pattern { animation: none !important; }
+}

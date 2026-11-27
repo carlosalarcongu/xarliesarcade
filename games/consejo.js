@@ -236,7 +236,7 @@ function createRoom(roomId) {
 const handleSocket = (io, socket) => {
     socket.on('consejo_action', (action) => {
         if (!action || typeof action !== 'object' || Array.isArray(action)) return;
-        const roomId = socket.data.roomId;
+        const roomId = Utils.getSocketGameRoom(socket, 'consejo');
         const room = rooms[roomId];
         if (!room) return;
 
@@ -292,7 +292,7 @@ const handleJoin = (socket, name, targetRoomId) => {
     if (!room) room = createRoom(roomId);
 
     socket.join(roomId); // Aunque no usemos broadcast, mantenemos estructura
-    socket.data.roomId = roomId;
+    Utils.setSocketGameRoom(socket, 'consejo', roomId);
 
     // Emitir éxito directo sin pasar por lobby
     socket.emit('joinedSuccess', { 

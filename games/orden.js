@@ -67,7 +67,7 @@ function createRoom(roomId) {
 }
 
 function destroyRoom(roomId) {
-    if (rooms[roomId]) delete rooms[roomId];
+    if (rooms[roomId]) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
 }
 
 function checkRoomInactivity(roomId) {
@@ -76,7 +76,7 @@ function checkRoomInactivity(roomId) {
     const active = room.players.filter(p => p.connected);
     if (active.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), 20 * 60 * 1000); 
+        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
     } else {
         if (room.inactivityTimer) {
             clearTimeout(room.inactivityTimer);
@@ -194,7 +194,7 @@ function getGameValues(category, difficulty, count) {
 const handleSocket = (io, socket) => {
     socket.on('orden_action', (action) => {
         if (!action || typeof action !== 'object' || Array.isArray(action)) return;
-        const roomId = socket.data.roomId;
+        const roomId = Utils.getSocketGameRoom(socket, 'orden');
         const room = rooms[roomId];
         if (!room) return;
 
@@ -232,7 +232,7 @@ const handleSocket = (io, socket) => {
 
             room.state.phase = 'PLAYING';
             room.state.readyCount = 0;
-            room.gameInProgress = true;
+            room.gameInProgress = true; Utils.notifyHubRoomsChanged();
 
             room.players.forEach(p => {
                 if(p.socketId) io.to(p.socketId).emit('ordenPrivate', room.state.assignedValues[p.id]);
@@ -324,14 +324,14 @@ const handleSocket = (io, socket) => {
 
         if (me.isAdmin && action.type === 'reset') {
             room.state.phase = 'LOBBY';
-            room.gameInProgress = false;
+            room.gameInProgress = false; Utils.notifyHubRoomsChanged();
             room.players.forEach(p => p.isReady = false);
             broadcast(io, roomId);
         }
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'orden');
         if (rId && rooms[rId]) {
             Utils.handleDisconnect(socket.id, rooms[rId].players, () => checkRoomInactivity(rId));
             broadcast(io, rId);
@@ -361,7 +361,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     }
 
     socket.join('orden_' + room.id);
-    socket.data.roomId = room.id;
+    Utils.setSocketGameRoom(socket, 'orden', room.id);
     socket.data.uuid = uuid;
 
     let p = room.players.find(player => player.uuid === uuid);
@@ -410,7 +410,7 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         p.uuid = uuid || p.uuid;
         
         socket.join('orden_' + room.id);
-        socket.data.roomId = room.id;
+        Utils.setSocketGameRoom(socket, 'orden', room.id);
         socket.data.uuid = p.uuid;
         
         socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'orden', roomId: room.id, isRejoin: true });

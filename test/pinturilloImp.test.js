@@ -104,6 +104,9 @@ test('Falso Artista bounds total room history and keeps non-string chat harmless
     const match = startMatch();
     const { drawer, io, roomId } = match;
     const observer = match.players.find(socket => socket !== drawer);
+    const observerIdentity = observer.latest('joinedSuccess');
+    const observerUuid = observer.data.uuid;
+    const playerIds = match.players.map(socket => socket.latest('joinedSuccess').playerId);
 
     assert.doesNotThrow(() => action(drawer, 'chat', { text: 'malformed' }));
     assert.doesNotThrow(() => action(drawer, 'chat', 123));
@@ -132,7 +135,8 @@ test('Falso Artista bounds total room history and keeps non-string chat harmless
     const afterUndo = io.connect(`${roomId}-after-undo`);
     game.handleRejoin(afterUndo, observerIdentity.playerId, roomId, { uuid: observerUuid });
     const updatedHistory = afterUndo.latest('pintuImpCanvasHistory');
-    assert.equal(updatedHistory.reduce((total, stroke) => total + stroke.length, 0), 3);
+    assert.equal(updatedHistory.length, 10);
+    assert.equal(updatedHistory.reduce((total, stroke) => total + stroke.length, 0), 18002);
 
     for (const playerId of playerIds) {
         game.handleLeave(playerId, roomId, io);

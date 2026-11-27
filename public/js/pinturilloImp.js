@@ -232,10 +232,20 @@ app.pinturilloImp = {
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
             return { x: clientX - rect.left, y: clientY - rect.top };
         };
+        if (app.pinturilloImp._canvasListeners) {
+            const prev = app.pinturilloImp._canvasListeners;
+            window.removeEventListener('mousemove', prev.move);
+            window.removeEventListener('touchmove', prev.touchMove);
+            window.removeEventListener('mouseup', prev.end);
+            window.removeEventListener('touchend', prev.end);
+        }
+        const touchMove = (e) => { if (drawing) e.preventDefault(); move(e); };
+        app.pinturilloImp._canvasListeners = { move, touchMove, end };
+
         canvas.onmousedown = start;
         canvas.ontouchstart = (e) => { e.preventDefault(); start(e); };
         window.addEventListener('mousemove', move);
-        window.addEventListener('touchmove', (e) => { if(drawing) e.preventDefault(); move(e); }, {passive: false});
+        window.addEventListener('touchmove', touchMove, { passive: false });
         window.addEventListener('mouseup', end);
         window.addEventListener('touchend', end);
     },

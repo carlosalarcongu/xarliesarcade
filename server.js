@@ -14,13 +14,23 @@ const AUTH_MANAGERS = new Set(['musero', 'administrador m', 'xarlie']);
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: MAX_SOCKET_PAYLOAD_BYTES });
+const io = new Server(server, { maxHttpBufferSize: MAX_SOCKET_PAYLOAD_BYTES, pingTimeout: 60000, pingInterval: 25000 });
 
 // --- CONFIGURACIÓN DE EJS ---
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+    etag: true,
+    lastModified: true,
+    setHeaders: (res, filePath) => {
+        if (/\.(woff2?|ttf|otf|png|jpe?g|webp|svg|ico)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+        } else if (/\.(css|js)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+        }
+    }
+}));
 
 // --- RUTA PRINCIPAL ---
 app.get('/', (req, res) => {
@@ -261,7 +271,7 @@ io.on('connection', (socket) => {
             return callback({ needsPassword: true });
         }
         const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-        if (user) {
+        if (user && typeof user.password === 'string' && user.password.trim().length > 0) {
             return callback({ needsPassword: true });
         }
         callback({ needsPassword: false });
@@ -281,7 +291,7 @@ io.on('connection', (socket) => {
         else if (['administrador m', 'xarlie'].includes(lowerName) && password === process.env.ADMIN_PASSWORD) isValid = true;
         else {
             const user = db.prepare('SELECT * FROM users WHERE username = ?').get(lowerName);
-            if (user && user.password === password) isValid = true;
+            if (user && typeof user.password === 'string' && user.password.trim().length > 0 && user.password === password) isValid = true;
         }
         markSocketAuthenticated(socket, lowerName, isValid);
         if (typeof callback === 'function') callback({ success: isValid });
@@ -399,7 +409,8 @@ io.on('connection', (socket) => {
             if (module && typeof module.getRooms === 'function') {
                 const rooms = module.getRooms();
                 rooms.forEach(r => {
-                    allRooms.push({ game: gameKey, id: r.id, players: r.players, status: r.state });
+                    const normalizedGame = gameKey === 'isoItilChallenge' ? 'isoitil' : gameKey;
+                    allRooms.push({ game: normalizedGame, id: r.id, players: r.players, status: r.state, mode: r.mode, teamMode: r.teamMode });
                 });
             }
         });

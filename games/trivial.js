@@ -72,7 +72,7 @@ function handleJoin(socket, name, roomId) {
     const safeRoomId = typeof roomId === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(roomId)
         ? roomId
         : 'TRIVIAL-MAIN';
-    socket.data.roomId = safeRoomId;
+    Utils.setSocketGameRoom(socket, 'trivial', safeRoomId);
     socket.data.playerName = safeName;
     const room = ensureRoom(socket, safeRoomId);
     broadcast(safeRoomId);
@@ -113,7 +113,7 @@ const handleSocket = (ioInstance, socket) => {
 
     socket.on('trivial_action', (action) => {
         if (!action || typeof action !== 'object' || Array.isArray(action)) return;
-        const roomId = socket.data.roomId;
+        const roomId = Utils.getSocketGameRoom(socket, 'trivial');
         const room = rooms[roomId];
         if (!room) return;
         const player = room.players.find(p => p.socketId === socket.id);
@@ -276,10 +276,10 @@ const handleSocket = (ioInstance, socket) => {
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'trivial');
         if (rooms[rId]) {
             Utils.handleDisconnect(socket.id, rooms[rId].players, () => {
-                if(rooms[rId].players.length === 0) delete rooms[rId];
+                if(rooms[rId].players.length === 0) { delete rooms[rId]; Utils.notifyHubRoomsChanged(); }
             });
             broadcast(rId);
         }

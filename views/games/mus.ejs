@@ -6,35 +6,34 @@
     
     <h2 style="margin-bottom: 10px; text-align: center;">🐄 Registro de Mus</h2>
 
-    <div class="mus-room-header" style="margin-bottom: 15px; width: 100%;">
-        <div class="room-controls" style="display: flex; gap: 10px; width: 100%; align-items: center;">
-            <select id="musRoomSelect" onchange="app.mus.changeRoom()" style="flex: 1; font-size: 1em; margin: 0;"></select>
-            <button onclick="app.mus.createRoom()" style="background: #27ae60; color: white; width: auto; padding: 10px 15px; font-weight: bold; border-radius: var(--btn-radius);">+</button>
-            <button onclick="app.mus.toggleControls()" class="mus-glass-btn" style="width: auto; padding: 10px 15px; margin: 0; display: flex; align-items: center; justify-content: center;">🖊️</button>
-        </div>
-    </div>
-    
-    <div id="musControlsArea" class="hidden" style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 10px; border: 1px dashed #e1b12c; margin-bottom: 15px; width: 100%;">
-        <div style="display: flex; justify-content: center; gap: 10px; width: 100%;">
-            <button class="kick-btn" style="flex: 1; font-size: 0.8em; margin: 0;" onclick="app.mus.addPlayer()">+ Jugador</button>
-            <button class="kick-btn" style="flex: 1; font-size: 0.8em; margin: 0;" onclick="app.mus.showAddMatchModal()">+ Partida</button>
+    <div class="mus-room-header" style="margin-bottom: 12px; width: 100%;">
+        <div class="room-controls" style="display: flex; gap: 8px; width: 100%; align-items: center;">
+            <select id="musRoomSelect" aria-label="Sala o torneo de Mus" onchange="app.mus.changeRoom()" style="flex: 1; min-width: 0; font-size: 1em; margin: 0;"></select>
+            <button type="button" aria-label="Crear nueva sala o torneo de Mus" title="Nueva sala o torneo" onclick="app.mus.createRoom()" class="mus-tavern-plus-btn">+</button>
+            <button type="button" id="musToggleEditBtn" aria-pressed="false" aria-label="Mostrar u ocultar botones para añadir partida o jugador" title="Añadir partida o jugador" onclick="app.mus.toggleControls()" class="mus-glass-btn mus-toggle-icon-btn">🖊️</button>
+            <button type="button" id="musToggleFiltersBtn" aria-pressed="true" aria-label="Mostrar u ocultar filtros de periodo y vista" title="Filtros de periodo y vista" onclick="app.mus.toggleFilters()" class="mus-glass-btn mus-toggle-icon-btn is-active">⚙️</button>
         </div>
     </div>
 
-    <div class="card" style="padding: 15px; margin-bottom: 15px; background: #222; border: 1px solid #444; width: 100%;">
-        <div style="display: flex; gap: 10px; margin-bottom: 10px; width: 100%;">
-            <div style="flex: 1; text-align: left;">
-                <label style="color: #aaa; font-size: 0.8em;">Periodo:</label>
-                <select id="musPeriodFilter" onchange="app.mus.changeView()" style="width: 100%; font-size: 0.9em; margin-top: 5px;">
+    <div id="musControlsArea" class="hidden mus-tavern-actions" style="padding: 10px; margin-bottom: 12px; width: 100%;">
+        <div class="mus-actions-split" style="display: flex; gap: 8px; width: 100%;">
+            <button type="button" class="kick-btn mus-btn-match" style="flex: 3 1 75%; min-width: 0; margin: 0;" onclick="app.mus.showAddMatchModal()">+ Partida</button>
+            <button type="button" class="kick-btn mus-btn-player" style="flex: 1 1 25%; min-width: 0; margin: 0;" onclick="app.mus.addPlayer()">+ Jugador</button>
+        </div>
+    </div>
+
+    <div id="musFiltersCard" class="card mus-filters-card" style="padding: 12px; margin-bottom: 14px; width: 100%;">
+        <div class="mus-filters-row" style="display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr); gap: 8px; margin-bottom: 0; width: 100%; align-items: center;">
+            <div style="min-width: 0;">
+                <select id="musPeriodFilter" aria-label="Periodo" onchange="app.mus.changeView()" style="width: 100%; margin: 0;">
                     <option value="all" selected>Siempre</option>
                     <option value="7days">Últimos 7 días</option>
                     <option value="30days">Últimos 30 días</option>
                     <option value="year">Este año</option>
                 </select>
             </div>
-            <div style="flex: 2; text-align: left;">
-                <label style="color: #aaa; font-size: 0.8em;">Vista:</label>
-                <select id="musViewMode" onchange="app.mus.changeView()" style="width: 100%; font-size: 0.9em; margin-top: 5px;">
+            <div style="min-width: 0;">
+                <select id="musViewMode" aria-label="Vista" onchange="app.mus.changeView()" style="width: 100%; margin: 0;">
                     <option value="ranking_pair">🏆 Ranking Parejas</option>
                     <option value="ranking_player" selected>👤 Ranking Individual</option>
                     <option value="recent_log">📝 Historial Partidas</option>
@@ -43,11 +42,11 @@
                 </select>
             </div>
         </div>
-        
+
         <div id="divExamPlayer" class="hidden" style="margin-top: 10px; text-align: left; width: 100%;">
-            <label style="color: white;">Persona:</label>
+            <label for="musExamPlayer">Persona:</label>
             <select id="musExamPlayer" onchange="app.mus.runAnalysis()" style="width: 100%; margin-bottom: 5px;"></select>
-            <label style="color: white;">Analizar:</label>
+            <label for="musExamTypeP">Analizar:</label>
             <select id="musExamTypeP" onchange="app.mus.runAnalysis()" style="width: 100%;">
                 <option value="vs_win">Evolución % Victorias</option>
                 <option value="best_partner">🤝 Mejor Compañero</option>
@@ -56,12 +55,12 @@
         </div>
 
         <div id="divExamPair" class="hidden" style="margin-top: 10px; text-align: left; width: 100%;">
-            <label style="color: white;">Selecciona la Pareja:</label>
+            <label for="musExamPair1">Selecciona la Pareja:</label>
             <div style="display: flex; gap: 5px; margin-bottom: 5px;">
-                <select id="musExamPair1" onchange="app.mus.updateExamPairSelects()" style="flex: 1; padding: 5px; border-radius: 5px; color: #000;"></select>
-                <select id="musExamPair2" onchange="app.mus.runAnalysis()" style="flex: 1; padding: 5px; border-radius: 5px; color: #000;"></select>
+                <select id="musExamPair1" onchange="app.mus.updateExamPairSelects()" style="flex: 1; padding: 5px; border-radius: 5px;"></select>
+                <select id="musExamPair2" aria-label="Segundo integrante de la pareja" onchange="app.mus.runAnalysis()" style="flex: 1; padding: 5px; border-radius: 5px;"></select>
             </div>
-            <label style="color: white;">Analizar:</label>
+            <label for="musExamTypePair">Analizar:</label>
             <select id="musExamTypePair" onchange="app.mus.runAnalysis()" style="width: 100%;">
                 <option value="vs_pair_win">Evolución % Victorias</option>
                 <option value="vs_pair_performance">🆚 Desempeño vs Rivales</option>

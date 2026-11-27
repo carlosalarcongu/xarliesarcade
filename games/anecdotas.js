@@ -22,7 +22,7 @@ function createRoom(roomId) {
 function destroyRoom(roomId) {
     if (rooms[roomId]) {
         clearRoomTimers(rooms[roomId]);
-        delete rooms[roomId];
+        delete rooms[roomId]; Utils.notifyHubRoomsChanged();
     }
 }
 
@@ -59,7 +59,7 @@ function checkRoomInactivity(roomId) {
     
     if (activePlayers.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), 20 * 60 * 1000); 
+        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
     } else {
         if (room.inactivityTimer) {
             clearTimeout(room.inactivityTimer);
@@ -102,7 +102,7 @@ function broadcastRoom(io, roomId) {
 const handleSocket = (io, socket) => {
     socket.on('anecdotas_action', (action) => {
         if (!action || typeof action !== 'object' || Array.isArray(action)) return;
-        const roomId = socket.data.roomId;
+        const roomId = Utils.getSocketGameRoom(socket, 'anecdotas');
         const room = rooms[roomId];
         if (!room) return socket.emit('error', 'Sala no encontrada.');
 
@@ -136,7 +136,7 @@ const handleSocket = (io, socket) => {
             room.anecdoteQueue = room.anecdoteQueue.sort(() => Math.random() - 0.5);
             
             room.currentRoundIndex = 0;
-            room.gameInProgress = true;
+            room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             room.roundStage = 'VOTING';
             room.players.forEach(p => { p.score = 0; p.votedFor = null; });
             
@@ -186,7 +186,7 @@ const handleSocket = (io, socket) => {
                 room.players.forEach(p => p.votedFor = null);
 
                 if (room.currentRoundIndex >= room.anecdoteQueue.length) {
-                    room.gameInProgress = true; 
+                    room.gameInProgress = true; Utils.notifyHubRoomsChanged(); 
                     room.roundStage = 'PODIUM';
                     
                     const sorted = [...room.players].sort((a,b) => b.score - a.score).slice(0, 3);
@@ -196,7 +196,7 @@ const handleSocket = (io, socket) => {
                     room.podiumTimer = setTimeout(() => {
                         room.podiumTimer = null;
                         if (rooms[roomId] !== room || room.roundStage !== 'PODIUM') return;
-                        room.gameInProgress = false;
+                        room.gameInProgress = false; Utils.notifyHubRoomsChanged();
                         room.roundStage = 'LOBBY';
                         room.players.forEach(p => { 
                             p.score = 0; 
@@ -217,7 +217,7 @@ const handleSocket = (io, socket) => {
         if (action.type === 'reset') {
             if (!me.isAdmin) return;
             clearTransitionTimers(room);
-            room.gameInProgress = false;
+            room.gameInProgress = false; Utils.notifyHubRoomsChanged();
             room.roundStage = 'LOBBY';
             room.currentRoundIndex = 0;
             room.players.forEach(p => { p.score = 0; p.votedFor = null; p.anecdote = ""; });
@@ -227,7 +227,7 @@ const handleSocket = (io, socket) => {
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'anecdotas');
         if (rId && rooms[rId]) {
             const changed = Utils.handleDisconnect(socket.id, rooms[rId].players, () => {
                 checkRoomInactivity(rId);
@@ -273,7 +273,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
 
     room.players.push(p);
     socket.join('anecdotas_' + room.id);
-    socket.data.roomId = room.id;
+    Utils.setSocketGameRoom(socket, 'anecdotas', room.id);
     socket.data.uuid = p.uuid;
 
     socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'anecdotas', roomId: room.id, resumeToken });
@@ -295,7 +295,7 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         const resumeToken = issueResumeToken(p);
         
         socket.join('anecdotas_' + room.id);
-        socket.data.roomId = room.id;
+        Utils.setSocketGameRoom(socket, 'anecdotas', room.id);
         socket.data.uuid = p.uuid;
         
         socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'anecdotas', roomId: room.id, isRejoin: true, resumeToken });
@@ -323,7 +323,7 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     
     if (room.players.length === 0) {
         clearTransitionTimers(room);
-        room.gameInProgress = false;
+        room.gameInProgress = false; Utils.notifyHubRoomsChanged();
         room.currentRoundIndex = 0;
     }
     

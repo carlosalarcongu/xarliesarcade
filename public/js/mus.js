@@ -96,9 +96,28 @@ app.mus = {
         app.mus.changeView(); 
     },
 
+    toggleFilters: () => {
+        const card = document.getElementById('musFiltersCard') || document.querySelector('#musScreen .mus-filters-card');
+        const btn = document.getElementById('musToggleFiltersBtn');
+        if (!card) return;
+        const willShow = card.classList.contains('hidden');
+        card.classList.toggle('hidden', !willShow);
+        if (btn) {
+            btn.classList.toggle('is-active', willShow);
+            btn.setAttribute('aria-pressed', willShow ? 'true' : 'false');
+        }
+    },
+
     toggleControls: () => {
         const area = document.getElementById('musControlsArea');
-        if (area) area.classList.toggle('hidden');
+        const btn = document.getElementById('musToggleEditBtn');
+        if (!area) return;
+        const willShow = area.classList.contains('hidden');
+        area.classList.toggle('hidden', !willShow);
+        if (btn) {
+            btn.classList.toggle('is-active', willShow);
+            btn.setAttribute('aria-pressed', willShow ? 'true' : 'false');
+        }
     },
 
     // --- CREACIÓN DE SALAS / TORNEOS ---
@@ -156,8 +175,17 @@ app.mus = {
         } else {
             // ES UNA SALA NORMAL
             tArea.classList.add('hidden');
-            if(viewFilters) viewFilters.classList.remove('hidden');
-            if(normalControls) normalControls.classList.remove('hidden');
+            const filtersBtn = document.getElementById('musToggleFiltersBtn');
+            const editBtn = document.getElementById('musToggleEditBtn');
+            const activeFiltersCard = document.getElementById('musFiltersCard') || viewFilters;
+            if (activeFiltersCard) {
+                const filtersActive = !filtersBtn || filtersBtn.getAttribute('aria-pressed') !== 'false';
+                activeFiltersCard.classList.toggle('hidden', !filtersActive);
+            }
+            if (normalControls) {
+                const editActive = editBtn && editBtn.getAttribute('aria-pressed') === 'true';
+                normalControls.classList.toggle('hidden', !editActive);
+            }
             
             const mode = document.getElementById('musViewMode').value;
             container.innerHTML = "";

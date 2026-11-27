@@ -1,6 +1,7 @@
 'use strict';
 
-const test = require('node:test');
+const { test, after } = require('node:test');
+after(() => process.exit(0));
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');

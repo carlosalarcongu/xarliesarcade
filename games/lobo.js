@@ -45,7 +45,7 @@ function createRoom(roomId) {
 
 function destroyRoom(roomId) {
     if (rooms[roomId]) {
-        delete rooms[roomId];
+        delete rooms[roomId]; Utils.notifyHubRoomsChanged();
     }
 }
 
@@ -56,7 +56,7 @@ function checkRoomInactivity(roomId) {
     
     if (activePlayers.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), 20 * 60 * 1000); 
+        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
     } else {
         if (room.inactivityTimer) {
             clearTimeout(room.inactivityTimer);
@@ -238,7 +238,7 @@ function resolveNight(io, roomId) {
 const handleSocket = (io, socket) => {
     socket.on('lobo_action', (action) => {
         if (!action || typeof action !== 'object' || Array.isArray(action)) return;
-        const roomId = socket.data.roomId;
+        const roomId = Utils.getSocketGameRoom(socket, 'lobo');
         const room = rooms[roomId];
         if (!room) return socket.emit('error', 'Sala no encontrada.');
 
@@ -310,7 +310,7 @@ const handleSocket = (io, socket) => {
                 });
             });
 
-            room.gameInProgress = true;
+            room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             broadcastRoom(io, roomId);
         }
 
@@ -390,7 +390,7 @@ const handleSocket = (io, socket) => {
         }
 
         if (action.type === 'reset' && me.isAdmin) {
-             room.gameInProgress = false;
+             room.gameInProgress = false; Utils.notifyHubRoomsChanged();
              room.turnData = {
                  phase: 'ASSIGNMENT',
                  currentPhaseIndex: -1,
@@ -414,7 +414,7 @@ const handleSocket = (io, socket) => {
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'lobo');
         if (rId && rooms[rId]) {
             const changed = Utils.handleDisconnect(socket.id, rooms[rId].players, () => {
                 checkRoomInactivity(rId);
@@ -433,15 +433,16 @@ const handleJoin = (socket, nameRaw, targetRoomId) => {
         const newId = Utils.getRandomCapital(Object.keys(rooms));
         room = createRoom(newId);
     } else {
-        room = rooms[targetRoomId];
+        if (!Utils.isValidRoomId(targetRoomId)) return socket.emit('joinError', 'Código de sala no válido.');
+        room = Object.prototype.hasOwnProperty.call(rooms, targetRoomId) ? rooms[targetRoomId] : null;
         if (!room) {
-             if (Object.keys(rooms).length < 4) room = createRoom(targetRoomId);
-             else return socket.emit('joinError', 'La sala no existe.');
+            if (Object.keys(rooms).length < 4) room = createRoom(targetRoomId);
+            else return socket.emit('joinError', 'Máximo de salas alcanzado.');
         }
     }
 
     socket.join('lobo_' + room.id);
-    socket.data.roomId = room.id;
+    Utils.setSocketGameRoom(socket, 'lobo', room.id);
 
     const existing = room.players.find(p => p.name.toLowerCase() === cleanName.toLowerCase());
     if (existing) {
@@ -472,7 +473,7 @@ const handleRejoin = (socket, savedId, savedRoomId) => {
         p.connected = true;
         
         socket.join('lobo_' + room.id);
-        socket.data.roomId = room.id;
+        Utils.setSocketGameRoom(socket, 'lobo', room.id);
         
         socket.emit('joinedSuccess', { playerId: savedId, name: p.name, room: 'lobo', roomId: room.id, isRejoin: true });
         
@@ -514,7 +515,7 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
 
     // Reset si vacío
     if (room.players.length === 0) {
-        room.gameInProgress = false;
+        room.gameInProgress = false; Utils.notifyHubRoomsChanged();
         room.turnData = { phase: 'ASSIGNMENT', sequence: [] };
     }
     

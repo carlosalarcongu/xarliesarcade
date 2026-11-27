@@ -96,7 +96,7 @@ function nextTurn(room) {
 const handleSocket = (io, socket) => {
     socket.on('pintuImp_action', (action) => {
         if (!action || typeof action !== 'object' || Array.isArray(action)) return;
-        const roomId = socket.data.roomId;
+        const roomId = Utils.getSocketGameRoom(socket, 'pinturilloImp');
         if (!roomId || !rooms[roomId]) return;
 
         const room = rooms[roomId];
@@ -157,7 +157,7 @@ const handleSocket = (io, socket) => {
 
             room.turnData.SUMMARY = { word: sel.word, impostors: impostorIds };
 
-            room.gameInProgress = true;
+            room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             room.phase = 'DRAW';
             room.canvasHistory = [];
             room.canvasHistoryPoints = 0;
@@ -259,7 +259,7 @@ const handleSocket = (io, socket) => {
             }
         }
         if (action.type === 'reset' && me.isAdmin) {
-            room.gameInProgress = false;
+            room.gameInProgress = false; Utils.notifyHubRoomsChanged();
             room.phase = 'LOBBY';
             room.canvasHistory = [];
             room.canvasHistoryPoints = 0;
@@ -282,7 +282,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     const room = ensureRoom(roomId);
 
     socket.join('pintu_' + room.id);
-    socket.data.roomId = room.id;
+    Utils.setSocketGameRoom(socket, 'pinturilloImp', room.id);
     socket.data.uuid = uuid;
 
     let p = room.players.find(player => player.uuid === uuid);
@@ -332,7 +332,7 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         p.connected = true;
         p.uuid = uuid || p.uuid;
         
-        socket.data.roomId = savedRoomId;
+        Utils.setSocketGameRoom(socket, 'pinturilloImp', savedRoomId);
         socket.data.uuid = p.uuid;
         socket.join('pintu_' + savedRoomId);
         
@@ -364,13 +364,13 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     room.players = room.players.filter(p => p.id !== playerId);
     room.turn.order = room.turn.order.filter(id => id !== playerId);
     
-    if(room.players.length === 0) delete rooms[roomId];
+    if(room.players.length === 0) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
     else { 
         if(wasAdmin && room.players.length > 0) room.players[0].isAdmin = true; 
         broadcast(io, roomId); 
     }
 };
 
-const getRooms = () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'GAME' : 'LOBBY' }));
+const getRooms = () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'JUGANDO' : 'LOBBY' }));
 
 module.exports = { init: (io)=>{}, handleSocket, handleJoin, handleRejoin, handleLeave, getRooms };
