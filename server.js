@@ -9,6 +9,7 @@ const fs = require('fs');
 const Database = require('better-sqlite3');
 const { ADMIN_USERNAMES, markSocketAuthenticated, isSocketAdmin } = require('./lib/socketAuthorization');
 const { MAX_SOCKET_PAYLOAD_BYTES, createIncomingEventGuard } = require('./lib/socketEventGuard');
+const { sanitizeAvatarConfig, getAllUserAvatars } = require('./lib/userAvatars');
 
 const AUTH_MANAGERS = new Set(['musero', 'administrador m', 'xarlie']);
 
@@ -40,6 +41,7 @@ app.get('/', (req, res) => {
 const db = new Database(path.join(__dirname, 'arcade.db'));
 db.prepare('CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password TEXT, email TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS mus_whitelist (username TEXT PRIMARY KEY)').run();
+db.prepare('CREATE TABLE IF NOT EXISTS user_avatars (username TEXT PRIMARY KEY, config TEXT, updatedAt TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT, is_authenticated INTEGER, last_seen DATETIME)').run();
 
 const REQ_FILE = path.join(__dirname, 'pending_requests.json');
@@ -179,13 +181,28 @@ io.on('connection', (socket) => {
     socket.setMaxListeners(30); 
 
     socket.on('initSession', (token, callback) => {
-        const session = db.prepare('SELECT * FROM sessions WHERE token = ?').get(token);
-        if (session) {
-            db.prepare('UPDATE sessions SET last_seen = CURRENT_TIMESTAMP WHERE token = ?').run(token);
-            callback({ success: true, session });
-        } else {
-            callback({ success: false });
+        if (typeof token !== 'string' || token.length < 8 || token.length > 128) {
+            if (typeof callback === 'function') callback({ success: false });
+            return;
         }
+        const session = db.prepare('SELECT * FROM sessions WHERE token = ? AND is_authenticated = 1').get(token);
+        if (session && typeof session.username === 'string' && session.username.trim().length > 0) {
+            const cleanUser = session.username.trim().toLowerCase();
+            markSocketAuthenticated(socket, cleanUser, true);
+            db.prepare('UPDATE sessions SET last_seen = CURRENT_TIMESTAMP WHERE token = ?').run(token);
+            if (typeof callback === 'function') {
+                callback({ success: true, session: { username: cleanUser, is_authenticated: 1 } });
+            }
+        } else {
+            if (typeof callback === 'function') callback({ success: false });
+        }
+    });
+
+    socket.on('logoutSession', (token) => {
+        if (typeof token === 'string' && token.length >= 8 && token.length <= 128) {
+            db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+        }
+        markSocketAuthenticated(socket, '', false);
     });
 
     // --- NOVEDADES DEL HUB ---
@@ -287,9 +304,10 @@ io.on('connection', (socket) => {
         const lowerName = username.trim().toLowerCase();
         let isValid = false;
         
-        if (lowerName === 'musero' && password === process.env.MUSERO_PASSWORD) isValid = true;
-        else if (['administrador m', 'xarlie'].includes(lowerName) && password === process.env.ADMIN_PASSWORD) isValid = true;
-        else {
+        if (lowerName === 'musero' && process.env.MUSERO_PASSWORD && password === process.env.MUSERO_PASSWORD) isValid = true;
+        else if (ADMIN_USERNAMES.has(lowerName) && lowerName !== 'musero' && process.env.ADMIN_PASSWORD && password === process.env.ADMIN_PASSWORD) isValid = true;
+
+        if (!isValid) {
             const user = db.prepare('SELECT * FROM users WHERE username = ?').get(lowerName);
             if (user && typeof user.password === 'string' && user.password.trim().length > 0 && user.password === password) isValid = true;
         }
@@ -386,6 +404,35 @@ io.on('connection', (socket) => {
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
         socket.emit('authRequestsList', { requests: getRequests(), musWhitelist });
         io.emit('updateMusWhitelist', musWhitelist);
+    });
+
+    socket.emit('userAvatarsUpdate', getAllUserAvatars(db));
+
+    socket.on('requestUserAvatars', () => {
+        socket.emit('userAvatarsUpdate', getAllUserAvatars(db));
+    });
+
+    socket.on('saveUserAvatar', (data, callback) => {
+        if (!isSocketAdmin(socket)) {
+            if (typeof callback === 'function') callback({ success: false, error: 'Solo los administradores pueden modificar los monigotes.' });
+            return;
+        }
+        if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.username !== 'string') {
+            if (typeof callback === 'function') callback({ success: false, error: 'Datos no válidos.' });
+            return;
+        }
+        const cleanUser = data.username.trim().toLowerCase();
+        if (!cleanUser || cleanUser.length > 60) {
+            if (typeof callback === 'function') callback({ success: false, error: 'Nombre de jugador no válido.' });
+            return;
+        }
+        const cleanConfig = sanitizeAvatarConfig(data.config);
+        db.prepare('INSERT OR REPLACE INTO user_avatars (username, config, updatedAt) VALUES (?, ?, ?)')
+          .run(cleanUser, JSON.stringify(cleanConfig), new Date().toISOString());
+
+        const allAvatars = getAllUserAvatars(db);
+        io.emit('userAvatarsUpdate', allAvatars);
+        if (typeof callback === 'function') callback({ success: true, username: cleanUser, config: cleanConfig });
     });
 
     socket.on('requestMusWhitelist', () => {

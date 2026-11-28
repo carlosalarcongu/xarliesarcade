@@ -40,14 +40,56 @@ window.app = {
     categoriesCache: {},
     currentScreenId: 'hubScreen', 
 
+    getSessionToken: () => {
+        if (!app.sessionToken) {
+            let tok = localStorage.getItem('arcade_session_token');
+            if (!tok) {
+                tok = (typeof crypto !== 'undefined' && crypto.randomUUID)
+                    ? crypto.randomUUID()
+                    : ('tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 12));
+                localStorage.setItem('arcade_session_token', tok);
+            }
+            app.sessionToken = tok;
+        }
+        return app.sessionToken;
+    },
+
     syncSession: () => {
-        if (app.sessionToken) {
+        const token = app.getSessionToken();
+        if (token && app.myPlayerName) {
             socket.emit('updateSession', {
-                token: app.sessionToken,
+                token,
                 username: app.myPlayerName,
                 isAuthenticated: app.isAuthenticatedUser
             });
         }
+    },
+
+    restoreAuthSession: (onDone) => {
+        const token = localStorage.getItem('arcade_session_token');
+        if (!token) {
+            if (typeof onDone === 'function') onDone(false);
+            return;
+        }
+        app.sessionToken = token;
+        socket.emit('initSession', token, (res) => {
+            if (res && res.success && res.session && res.session.is_authenticated && res.session.username) {
+                app.myPlayerName = res.session.username;
+                localStorage.setItem('global_username', res.session.username);
+                app.isAuthenticatedUser = true;
+                if (typeof app.updateRestrictedButtons === 'function') app.updateRestrictedButtons();
+                if (app.currentScreenId === 'authAdminScreen' && app.auth) {
+                    socket.emit('getAuthRequests', app.myPlayerName);
+                    app.dbAdmin.init();
+                    app.auth.loadAnnouncements();
+                } else if (app.currentScreenId === 'analyticsScreen' && app.analytics) {
+                    app.analytics.init();
+                }
+                if (typeof onDone === 'function') onDone(true);
+            } else {
+                if (typeof onDone === 'function') onDone(false);
+            }
+        });
     },
 
     updateRestrictedButtons: () => {
@@ -155,10 +197,25 @@ window.app = {
         },
 
         openAdminPanel: () => {
-            app.showScreen('authAdminScreen');
-            socket.emit('getAuthRequests', app.myPlayerName);
-            app.dbAdmin.init();
-            app.auth.loadAnnouncements();
+            const loadAdminData = () => {
+                app.showScreen('authAdminScreen');
+                socket.emit('getAuthRequests', app.myPlayerName);
+                app.dbAdmin.init();
+                app.auth.loadAnnouncements();
+            };
+            const token = localStorage.getItem('arcade_session_token');
+            if (token) {
+                socket.emit('initSession', token, (res) => {
+                    if (res && res.success && res.session && res.session.is_authenticated) {
+                        app.isAuthenticatedUser = true;
+                        loadAdminData();
+                    } else if (app.myPlayerName) {
+                        app.showPasswordModal(app.myPlayerName, loadAdminData);
+                    }
+                });
+            } else if (app.myPlayerName) {
+                app.showPasswordModal(app.myPlayerName, loadAdminData);
+            }
         },
 
         resolveRequest: (reqId, action) => {
@@ -1277,6 +1334,9 @@ socket.on('connect', () => {
     if (!_hasConnectedOnce) {
         _hasConnectedOnce = true;
         return;
+    }
+    if (app && typeof app.restoreAuthSession === 'function') {
+        app.restoreAuthSession();
     }
     if (app && typeof app.resumeActiveRoom === 'function') {
         app.resumeActiveRoom();

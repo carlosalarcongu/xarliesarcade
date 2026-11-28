@@ -2,13 +2,31 @@
 const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
-const { isSocketAdmin } = require('../lib/socketAuthorization');
+const { ADMIN_USERNAMES, isSocketAdmin } = require('../lib/socketAuthorization');
 
 // Asegurar que la tabla tiene las columnas de torneo
 try {
     const cols = db.prepare(`PRAGMA table_info(mus_rooms)`).all();
     if (!cols.find(c => c.name === 'isTournament')) db.prepare(`ALTER TABLE mus_rooms ADD COLUMN isTournament INTEGER DEFAULT 0`).run();
     if (!cols.find(c => c.name === 'tournamentState')) db.prepare(`ALTER TABLE mus_rooms ADD COLUMN tournamentState TEXT`).run();
+} catch (e) {}
+
+try {
+    db.prepare(
+        "CREATE TABLE IF NOT EXISTS mus_situations (" +
+        "id TEXT PRIMARY KEY, roomId TEXT, p1 TEXT, p2 TEXT, p3 TEXT, p4 TEXT, " +
+        "manoIndex INTEGER DEFAULT 0, eightKings INTEGER DEFAULT 1, handsJson TEXT, " +
+        "chicos1 INTEGER DEFAULT 0, chicos2 INTEGER DEFAULT 0, tantos1 INTEGER DEFAULT 0, tantos2 INTEGER DEFAULT 0, " +
+        "lance TEXT, betAction TEXT, resultText TEXT, notes TEXT, analysisJson TEXT, createdAt TEXT, addedBy TEXT)"
+    ).run();
+} catch (e) {}
+
+try {
+    db.prepare(
+        "CREATE TABLE IF NOT EXISTS mus_pending_matches (" +
+        "id TEXT PRIMARY KEY, roomId TEXT, p1 TEXT, p2 TEXT, p3 TEXT, p4 TEXT, " +
+        "s1 INTEGER, s2 INTEGER, date TEXT, addedBy TEXT, tourneyMatchId TEXT)"
+    ).run();
 } catch (e) {}
 
 const getFullMusData = () => {
@@ -23,7 +41,15 @@ const getFullMusData = () => {
     return {
         rooms: parsedRooms,
         players: db.prepare('SELECT name FROM mus_players ORDER BY name').all().map(p => p.name),
-        matches: db.prepare('SELECT * FROM mus_matches').all()
+        matches: db.prepare('SELECT * FROM mus_matches').all(),
+        pendingMatches: (() => {
+            try { return db.prepare('SELECT * FROM mus_pending_matches ORDER BY id DESC').all(); }
+            catch (e) { return []; }
+        })(),
+        situations: (() => {
+            try { return db.prepare('SELECT * FROM mus_situations ORDER BY id DESC LIMIT 100').all(); }
+            catch (e) { return []; }
+        })()
     };
 };
 
@@ -207,6 +233,74 @@ function recalculateBracketFromResults(bracket) {
     } else {
         bracket.champion = null;
     }
+}
+
+function insertConfirmedMusMatch(m) {
+    const id = String(m.id || Date.now());
+    const dateStr = m.date || new Date().toISOString();
+    const s1 = Number(m.s1);
+    const s2 = Number(m.s2);
+    const winnerPair = s1 > s2 ? [m.p1, m.p2].sort().join(' y ') : [m.p3, m.p4].sort().join(' y ');
+
+    db.prepare('INSERT INTO mus_matches (id, roomId, p1, p2, p3, p4, s1, s2, date, addedBy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, m.roomId, m.p1, m.p2, m.p3, m.p4, s1, s2, dateStr, m.addedBy || '');
+
+    if (m.tourneyMatchId) {
+        const rData = db.prepare('SELECT tournamentState FROM mus_rooms WHERE name = ? AND isTournament = 1').get(m.roomId);
+        if (rData) {
+            let state = JSON.parse(rData.tournamentState);
+            let updated = false;
+
+            if (state.phase === 'GROUPS') {
+                Object.values(state.groups).forEach(g => {
+                    const tMatch = g.matches.find(x => x.id === m.tourneyMatchId);
+                    if (tMatch && !tMatch.winner) {
+                        tMatch.s1 = s1; tMatch.s2 = s2; tMatch.winner = winnerPair;
+                        const stW = g.standings.find(x => x.pair === winnerPair);
+                        const stL = g.standings.find(x => x.pair === (winnerPair === tMatch.p1 ? tMatch.p2 : tMatch.p1));
+                        if (stW) { stW.pts += 3; stW.w++; stW.diff += Math.abs(s1 - s2); }
+                        if (stL) { stL.l++; stL.diff -= Math.abs(s1 - s2); }
+                        updated = true;
+                    }
+                });
+            } else if (state.phase === 'BRACKET') {
+                state.bracket.rounds.forEach(r => {
+                    const tMatch = r.matches.find(x => x.id === m.tourneyMatchId);
+                    if (tMatch && !tMatch.winner) {
+                        tMatch.winner = winnerPair;
+                        tMatch.s1 = s1;
+                        tMatch.s2 = s2;
+
+                        if (tMatch.nextMatchId) {
+                            state.bracket.rounds.forEach(r2 => {
+                                const nextM = r2.matches.find(x => x.id === tMatch.nextMatchId);
+                                if (nextM) { if (nextM.p1 === '???') nextM.p1 = winnerPair; else nextM.p2 = winnerPair; }
+                            });
+                        } else if (tMatch.isFinal) {
+                            state.bracket.champion = winnerPair;
+                        }
+                        updated = true;
+                    }
+                });
+            }
+
+            if (updated) db.prepare('UPDATE mus_rooms SET tournamentState = ? WHERE name = ?').run(JSON.stringify(state), m.roomId);
+        }
+    }
+
+    [m.p1, m.p2, m.p3, m.p4].forEach(p => {
+        db.prepare('INSERT OR IGNORE INTO mus_players (name) VALUES (?)').run(p);
+
+        const roomData = db.prepare('SELECT tournamentState FROM mus_rooms WHERE name = ?').get(m.roomId);
+        if (roomData) {
+            let state = roomData.tournamentState ? JSON.parse(roomData.tournamentState) : { players: [] };
+            if (!state.players) state.players = [];
+            if (!state.players.includes(p)) {
+                state.players.push(p);
+                db.prepare('UPDATE mus_rooms SET tournamentState = ? WHERE name = ?').run(JSON.stringify(state), m.roomId);
+            }
+        }
+    });
 }
 
 module.exports = {
@@ -559,82 +653,140 @@ module.exports = {
             }
 
             if (action.type === 'addMatch') {
-                if (!isAdmin && !isWhitelistedMusUser) return socket.emit('mus_msg', 'No tienes permisos para registrar partidas.');
-                if (!action.value || typeof action.value !== 'object' || Array.isArray(action.value)) return;
-                const m = action.value;
-                if (![m.roomId, m.p1, m.p2, m.p3, m.p4].every(value => typeof value === 'string' && value.length <= 100) ||
-                    ![m.s1, m.s2].every(value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 99)) return;
-                const roomExists = db.prepare('SELECT name FROM mus_rooms WHERE name = ?').get(m.roomId);
-                if (!roomExists) return;
-                const id = String(Date.now());
-                const winnerPair = m.s1 > m.s2 ? [m.p1, m.p2].sort().join(' y ') : [m.p3, m.p4].sort().join(' y ');
-
-                // 1. Inserción normal en la base de datos de absolutas (Estadísticas Históricas)
-                db.prepare('INSERT INTO mus_matches (id, roomId, p1, p2, p3, p4, s1, s2, date, addedBy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                  .run(id, m.roomId, m.p1, m.p2, m.p3, m.p4, Number(m.s1), Number(m.s2), new Date().toISOString(), authenticatedUser);
-                
-                // 2. Si venía de un Torneo, actualizar el Cuadro / Liguilla internamente
-                if (m.tourneyMatchId) {
-                    const rData = db.prepare('SELECT tournamentState FROM mus_rooms WHERE name = ? AND isTournament = 1').get(m.roomId);
-                    if (rData) {
-                        let state = JSON.parse(rData.tournamentState);
-                        let updated = false;
-
-                        if (state.phase === 'GROUPS') {
-                            Object.values(state.groups).forEach(g => {
-                                const tMatch = g.matches.find(x => x.id === m.tourneyMatchId);
-                                if (tMatch && !tMatch.winner) {
-                                    tMatch.s1 = m.s1; tMatch.s2 = m.s2; tMatch.winner = winnerPair;
-                                    // Update standings
-                                    const stW = g.standings.find(x => x.pair === winnerPair);
-                                    const stL = g.standings.find(x => x.pair === (winnerPair === tMatch.p1 ? tMatch.p2 : tMatch.p1));
-                                    if(stW) { stW.pts += 3; stW.w++; stW.diff += Math.abs(m.s1 - m.s2); }
-                                    if(stL) { stL.l++; stL.diff -= Math.abs(m.s1 - m.s2); }
-                                    updated = true;
-                                }
-                            });
-                        } else if (state.phase === 'BRACKET') {
-                            state.bracket.rounds.forEach(r => {
-                                const tMatch = r.matches.find(x => x.id === m.tourneyMatchId);
-                                if (tMatch && !tMatch.winner) {
-                                    tMatch.winner = winnerPair;
-                                    tMatch.s1 = m.s1; 
-                                    tMatch.s2 = m.s2;
-                                    
-                                    // Forward to next round
-                                    if (tMatch.nextMatchId) {
-                                        state.bracket.rounds.forEach(r2 => {
-                                            const nextM = r2.matches.find(x => x.id === tMatch.nextMatchId);
-                                            if (nextM) { if (nextM.p1 === '???') nextM.p1 = winnerPair; else nextM.p2 = winnerPair; }
-                                        });
-                                    } else if (tMatch.isFinal) {
-                                        state.bracket.champion = winnerPair;
-                                    }
-                                    updated = true;
-                                }
-                            });
+                const claimedAuthor = typeof action.value?.addedBy === 'string' ? action.value.addedBy.trim().toLowerCase() : '';
+                if (!authenticatedUser) {
+                    const spoofedName = reqUser || claimedAuthor;
+                    if (spoofedName) {
+                        const spoofedIsAuthorized = ADMIN_USERNAMES.has(spoofedName) ||
+                            Boolean(db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(username) = ?').get(spoofedName));
+                        if (spoofedIsAuthorized) {
+                            return socket.emit('mus_msg', 'No tienes permisos para usar la identidad de un usuario autorizado.');
                         }
-
-                        if (updated) db.prepare('UPDATE mus_rooms SET tournamentState = ? WHERE name = ?').run(JSON.stringify(state), m.roomId);
                     }
                 }
+                if (!action.value || typeof action.value !== 'object' || Array.isArray(action.value)) {
+                    return socket.emit('mus_msg', 'No tienes permisos o los datos de la partida no son válidos.');
+                }
+                const m = action.value;
+                if (![m.roomId, m.p1, m.p2, m.p3, m.p4].every(value => typeof value === 'string' && value.trim().length > 0 && value.length <= 100) ||
+                    ![m.s1, m.s2].every(value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 99)) {
+                    return socket.emit('mus_msg', 'No tienes permisos o los datos de la partida no son válidos.');
+                }
+                const cleanPlayers = [m.p1.trim(), m.p2.trim(), m.p3.trim(), m.p4.trim()];
+                if (new Set(cleanPlayers.map(p => p.toLowerCase())).size !== 4) {
+                    return socket.emit('mus_msg', 'Los 4 jugadores de la partida deben ser distintos.');
+                }
+                const roomExists = db.prepare('SELECT name FROM mus_rooms WHERE name = ?').get(m.roomId);
+                if (!roomExists) return;
 
-                // Guardar a los jugadores en la lista global histórica, y también en la sala actual
-                [m.p1, m.p2, m.p3, m.p4].forEach(p => {
-                    db.prepare('INSERT OR IGNORE INTO mus_players (name) VALUES (?)').run(p);
-                    
-                    const roomData = db.prepare('SELECT tournamentState FROM mus_rooms WHERE name = ?').get(m.roomId);
-                    if (roomData) {
-                        let state = roomData.tournamentState ? JSON.parse(roomData.tournamentState) : { players: [] };
-                        if (!state.players) state.players = [];
-                        if (!state.players.includes(p)) {
-                            state.players.push(p);
-                            db.prepare('UPDATE mus_rooms SET tournamentState = ? WHERE name = ?').run(JSON.stringify(state), m.roomId);
-                        }
-                    }
-                });
+                const id = String(Date.now());
+                const nowIso = new Date().toISOString();
+                const tourneyMatchId = typeof m.tourneyMatchId === 'string' ? m.tourneyMatchId.slice(0, 100) : null;
+
+                if (isAdmin || isWhitelistedMusUser) {
+                    insertConfirmedMusMatch({
+                        id,
+                        roomId: m.roomId,
+                        p1: cleanPlayers[0],
+                        p2: cleanPlayers[1],
+                        p3: cleanPlayers[2],
+                        p4: cleanPlayers[3],
+                        s1: Number(m.s1),
+                        s2: Number(m.s2),
+                        date: nowIso,
+                        addedBy: authenticatedUser,
+                        tourneyMatchId
+                    });
+                    io.emit('mus_data', getFullMusData());
+                } else {
+                    const submitter = authenticatedUser || reqUser || (typeof m.addedBy === 'string' && m.addedBy.trim() ? m.addedBy.trim().slice(0, 60) : 'Invitado');
+                    db.prepare(
+                        'INSERT INTO mus_pending_matches (id, roomId, p1, p2, p3, p4, s1, s2, date, addedBy, tourneyMatchId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                    ).run(
+                        id, m.roomId, cleanPlayers[0], cleanPlayers[1], cleanPlayers[2], cleanPlayers[3],
+                        Number(m.s1), Number(m.s2), nowIso, submitter, tourneyMatchId
+                    );
+                    socket.emit('mus_msg', '⏳ Partida enviada a revisión. Un usuario autorizado debe confirmarla para que se tenga en cuenta.');
+                    io.emit('mus_data', getFullMusData());
+                }
+            }
+
+            if (action.type === 'confirmPendingMatch') {
+                if (!isAdmin && !isWhitelistedMusUser) {
+                    return socket.emit('mus_msg', 'No tienes permisos para confirmar partidas.');
+                }
+                const pendingId = String(action.id || '');
+                const pending = db.prepare('SELECT * FROM mus_pending_matches WHERE id = ?').get(pendingId);
+                if (!pending) return socket.emit('mus_msg', 'La partida pendiente ya no existe.');
+
+                const roomExists = db.prepare('SELECT name FROM mus_rooms WHERE name = ?').get(pending.roomId);
+                if (!roomExists) return socket.emit('mus_msg', 'La sala de la partida ya no existe.');
+
+                insertConfirmedMusMatch(pending);
+                db.prepare('DELETE FROM mus_pending_matches WHERE id = ?').run(pendingId);
+                io.emit('mus_data', getFullMusData());
+                socket.emit('mus_msg', '✅ Partida confirmada y añadida a las estadísticas.');
+            }
+
+            if (action.type === 'rejectPendingMatch') {
+                if (!isAdmin && !isWhitelistedMusUser) {
+                    return socket.emit('mus_msg', 'No tienes permisos para rechazar partidas.');
+                }
+                const pendingId = String(action.id || '');
+                db.prepare('DELETE FROM mus_pending_matches WHERE id = ?').run(pendingId);
+                io.emit('mus_data', getFullMusData());
+                socket.emit('mus_msg', '🗑️ Partida pendiente rechazada.');
+            }
+
+            
+            if (action.type === 'saveSituation') {
+                if (!isAdmin && !isWhitelistedMusUser && !authenticatedUser) {
+                    return socket.emit('mus_msg', 'Identifícate para guardar situaciones de Mus.');
+                }
+                if (!action.value || typeof action.value !== 'object' || Array.isArray(action.value)) return;
+                const s = action.value;
+                const players = [s.p1, s.p2, s.p3, s.p4].map(x => typeof x === 'string' ? x.trim().slice(0, 80) : '');
+                if (players.some(p => !p)) return socket.emit('mus_msg', 'Faltan jugadores en la mesa.');
+                if (new Set(players.map(p => p.toLowerCase())).size !== 4) return socket.emit('mus_msg', 'Los 4 jugadores de la mesa deben ser distintos.');
+                const id = String(Date.now());
+                const roomId = typeof s.roomId === 'string' ? s.roomId.slice(0, 100) : 'ABSOLUTA';
+                const manoIndex = Math.min(3, Math.max(0, parseInt(s.manoIndex, 10) || 0));
+                const eightKings = s.eightKings ? 1 : 0;
+                const handsJson = typeof s.handsJson === 'string' ? s.handsJson.slice(0, 2000) : '[]';
+                const chicos1 = Math.min(10, Math.max(0, parseInt(s.chicos1, 10) || 0));
+                const chicos2 = Math.min(10, Math.max(0, parseInt(s.chicos2, 10) || 0));
+                const tantos1 = Math.min(60, Math.max(0, parseInt(s.tantos1, 10) || 0));
+                const tantos2 = Math.min(60, Math.max(0, parseInt(s.tantos2, 10) || 0));
+                const lance = typeof s.lance === 'string' ? s.lance.slice(0, 60) : 'grande';
+                const betAction = typeof s.betAction === 'string' ? s.betAction.slice(0, 100) : '';
+                const resultText = typeof s.resultText === 'string' ? s.resultText.slice(0, 300) : '';
+                const notes = typeof s.notes === 'string' ? s.notes.slice(0, 1000) : '';
+                const analysisJson = typeof s.analysisJson === 'string' ? s.analysisJson.slice(0, 4000) : '{}';
+                const author = authenticatedUser || reqUser || 'Anónimo';
+
+                db.prepare(
+                    'INSERT INTO mus_situations ' +
+                    '(id, roomId, p1, p2, p3, p4, manoIndex, eightKings, handsJson, chicos1, chicos2, tantos1, tantos2, lance, betAction, resultText, notes, analysisJson, createdAt, addedBy) ' +
+                    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                ).run(
+                    id, roomId, players[0], players[1], players[2], players[3],
+                    manoIndex, eightKings, handsJson, chicos1, chicos2, tantos1, tantos2,
+                    lance, betAction, resultText, notes, analysisJson, new Date().toISOString(), author
+                );
 
                 io.emit('mus_data', getFullMusData());
+            }
+
+            if (action.type === 'deleteSituation') {
+                const sit = db.prepare('SELECT addedBy FROM mus_situations WHERE id = ?').get(String(action.id || ''));
+                if (sit) {
+                    if (isAdmin || (authenticatedUser && authenticatedUser === (sit.addedBy || '').toLowerCase())) {
+                        db.prepare('DELETE FROM mus_situations WHERE id = ?').run(String(action.id));
+                        io.emit('mus_data', getFullMusData());
+                    } else {
+                        socket.emit('mus_msg', 'No tienes permisos para eliminar esta situación.');
+                    }
+                }
             }
 
             if (action.type === 'deleteMatch') {
