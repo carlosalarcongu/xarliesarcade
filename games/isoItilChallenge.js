@@ -1,3 +1,4 @@
+const { canSocketCreateRoom, getRoomCreationStatus, registerCreatedRoom, unregisterCreatedRoom } = require('../lib/socketAuthorization');
 'use strict';
 
 const crypto = require('node:crypto');
@@ -510,6 +511,8 @@ function createEngine(options = {}) {
         socket.data.isoItilRegistered = true;
 
         socket.on('iso:host:create', (payload = {}, callback) => {
+            const creationStatus = getRoomCreationStatus(socket);
+            if (!creationStatus.allowed) return sendError(socket, creationStatus.reason, callback);
             if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
                 return sendError(socket, 'Datos no válidos.', callback);
             }

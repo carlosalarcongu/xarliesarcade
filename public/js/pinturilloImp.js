@@ -289,7 +289,7 @@ socket.on('pintuImpUpdate', (data) => {
     if (inGameList) {
         inGameList.innerHTML = players.map(p => {
             let row = `<li style="justify-content:space-between;">
-                <span>${p.name} ${p.isAdmin ? '👑' : ''} ${p.isDead ? '💀' : ''}</span>`;
+                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''} ${p.isDead ? '💀' : ''}</span>`;
             if (app.pinturilloImp.iAmAdmin && p.id !== (me?.id)) {
                 row += `<button class="kick-btn" style="width:auto; padding:5px 10px; font-size:0.8em;" onclick="app.pinturilloImp.kick(event, '${p.id}')">ECHAR</button>`;
             }
@@ -324,7 +324,7 @@ socket.on('pintuImpUpdate', (data) => {
             document.getElementById('pintuHints').disabled = false;
         }
 
-        document.getElementById('pintuImpList').innerHTML = players.map(p => `<li>${window.escapeHtml(p.name)} ${p.isAdmin?'👑':''} ${app.pinturilloImp.iAmAdmin && !p.isAdmin ? `<button class="kick-btn" style="width:auto; padding:2px 8px;" onclick="app.pinturilloImp.kick(event, '${p.id}')">❌</button>`:''}</li>`).join('');
+        document.getElementById('pintuImpList').innerHTML = players.map(p => `<li><span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin?'👑':''}</span> ${app.pinturilloImp.iAmAdmin && !p.isAdmin ? `<button class="kick-btn" style="width:auto; padding:2px 8px;" onclick="app.pinturilloImp.kick(event, '${p.id}')">❌</button>`:''}</li>`).join('');
         
         const ac = document.getElementById('pintuImpAdminControls');
         const wm = document.getElementById('pintuImpWaitMsg');
@@ -369,7 +369,7 @@ socket.on('pintuImpUpdate', (data) => {
             if(p.isDead) btn.classList.add('dead');
             if(me && me.votedFor === p.id) btn.classList.add('selected');
 
-            let html = `<div style="font-weight:bold; font-size:0.8em">${p.name}</div>`;
+            let html = `<div style="font-weight:bold; font-size:0.8em; display:flex; align-items:center; justify-content:center; gap:4px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 20) : ''} ${window.escapeHtml(p.name)}</div>`;
             if(p.isDead) html += `<div class="eliminated-text">MUERTO<br><span style="color:#74b9ff; font-size:0.7em">${p.revealedRole||''}</span></div>`;
             else {
                 if(p.hasVoted) html += `<div class="voted-tick" style="font-size:0.8em; top:2px; right:2px;">✔</div>`;

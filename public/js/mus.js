@@ -1710,37 +1710,40 @@ app.mus = {
             const totalRounds = s1 + s2;
             const actual1 = s1 > s2 ? 1 : (s1 < s2 ? 0 : 0.5);
             const movMultiplier = s1 === s2 ? 1 : (1 + 0.15 * (Math.abs(s1 - s2) / totalRounds));
+            const team1Players = [m.p1, m.p2].filter(Boolean);
+            const team2Players = [m.p3, m.p4].filter(Boolean);
+            if (!team1Players.length || !team2Players.length) return;
 
-            if (mode === 'ranking_pair') {
-                const pair1 = [m.p1, m.p2].sort().join(' y ');
-                const pair2 = [m.p3, m.p4].sort().join(' y ');
-                ensure(pair1);
-                ensure(pair2);
+            const isPairMode = mode === 'ranking_pair';
+            const k1 = isPairMode ? [m.p1, m.p2].sort().join(' y ') : null;
+            const k2 = isPairMode ? [m.p3, m.p4].sort().join(' y ') : null;
 
-                const r1 = ratings[pair1];
-                const r2 = ratings[pair2];
+            if (isPairMode) {
+                ensure(k1);
+                ensure(k2);
+                const r1 = ratings[k1];
+                const r2 = ratings[k2];
                 const expected1 = 1 / (1 + Math.pow(10, (r2 - r1) / 400));
                 const delta = K_FACTOR * movMultiplier * (actual1 - expected1);
-
-                ratings[pair1] = r1 + delta;
-                ratings[pair2] = r2 - delta;
-                lastDelta[pair1] = delta;
-                lastDelta[pair2] = -delta;
-                peaks[pair1] = Math.max(peaks[pair1], ratings[pair1]);
-                peaks[pair2] = Math.max(peaks[pair2], ratings[pair2]);
+                ratings[k1] += delta;
+                lastDelta[k1] = delta;
+                peaks[k1] = Math.max(peaks[k1], ratings[k1]);
+                ratings[k2] -= delta;
+                lastDelta[k2] = -delta;
+                peaks[k2] = Math.max(peaks[k2], ratings[k2]);
             } else {
-                [m.p1, m.p2, m.p3, m.p4].forEach(ensure);
-                const rTeam1 = (ratings[m.p1] + ratings[m.p2]) / 2;
-                const rTeam2 = (ratings[m.p3] + ratings[m.p4]) / 2;
-                const expected1 = 1 / (1 + Math.pow(10, (rTeam2 - rTeam1) / 400));
+                team1Players.forEach(ensure);
+                team2Players.forEach(ensure);
+                const avg1 = team1Players.reduce((acc, p) => acc + ratings[p], 0) / team1Players.length;
+                const avg2 = team2Players.reduce((acc, p) => acc + ratings[p], 0) / team2Players.length;
+                const expected1 = 1 / (1 + Math.pow(10, (avg2 - avg1) / 400));
                 const delta = K_FACTOR * movMultiplier * (actual1 - expected1);
-
-                [m.p1, m.p2].forEach(p => {
+                team1Players.forEach(p => {
                     ratings[p] += delta;
                     lastDelta[p] = delta;
                     peaks[p] = Math.max(peaks[p], ratings[p]);
                 });
-                [m.p3, m.p4].forEach(p => {
+                team2Players.forEach(p => {
                     ratings[p] -= delta;
                     lastDelta[p] = -delta;
                     peaks[p] = Math.max(peaks[p], ratings[p]);
@@ -1789,10 +1792,18 @@ app.mus = {
             };
 
             if (mode === 'ranking_pair') {
-                const t1 = [m.p1, m.p2].sort().join(' y ');
-                const t2 = [m.p3, m.p4].sort().join(' y ');
-                processEntity(t1, t1Won, m.s1, m.s2);
-                processEntity(t2, t1Won === null ? null : !t1Won, m.s2, m.s1);
+                const [n1, n2] = r.name.split(' y ');
+                const m1 = window.UserAvatar ? window.UserAvatar.render(n1 || '', 30, null, 'left') : '';
+                const m2 = window.UserAvatar ? window.UserAvatar.render(n2 || '', 30, null, 'left') : '';
+                nameHtml =
+                    '<div style="display:flex; flex-direction:column; gap:5px; width:100%;">' +
+                        '<div style="display:flex; align-items:center; min-height:30px;">' +
+                            m1 + '<span style="white-space:nowrap;">' + window.escapeHtml(n1 || '') + ' &amp;</span>' +
+                        '</div>' +
+                        '<div style="display:flex; align-items:center; min-height:30px;">' +
+                            m2 + '<span style="white-space:nowrap;">' + window.escapeHtml(n2 || '') + '</span>' +
+                        '</div>' +
+                    '</div>';
             } else {
                 [m.p1, m.p2].forEach(p => processEntity(p, t1Won, m.s1, m.s2));
                 [m.p3, m.p4].forEach(p => processEntity(p, t1Won === null ? null : !t1Won, m.s2, m.s1));
@@ -2055,12 +2066,12 @@ app.mus = {
             let nameHtml = "";
             if (mode === 'ranking_pair') {
                 const [n1, n2] = r.name.split(' y ');
-                const m1 = window.UserAvatar ? window.UserAvatar.render(n1, 18) : '';
-                const m2 = window.UserAvatar ? window.UserAvatar.render(n2, 18) : '';
-                nameHtml = '<span class="player-avatar">' + app.mus.getAvatar(n1) + '</span>' + window.escapeHtml(n1) + m1 + ' & <span class="player-avatar">' + app.mus.getAvatar(n2) + '</span>' + window.escapeHtml(n2) + m2;
+                const m1 = window.UserAvatar ? window.UserAvatar.render(n1, 15, null, 'left') : '';
+                const m2 = window.UserAvatar ? window.UserAvatar.render(n2, 15, null, 'left') : '';
+                nameHtml = '<span class="mus-pair-inline">' + m1 + '<span>' + window.escapeHtml(n1) + '</span><span class="mus-pair-amp">&amp;</span>' + m2 + '<span>' + window.escapeHtml(n2) + '</span></span>';
             } else {
-                const monigote = window.UserAvatar ? window.UserAvatar.render(r.name, 19) : '';
-                nameHtml = '<span class="player-avatar">' + app.mus.getAvatar(r.name) + '</span>' + window.escapeHtml(r.name) + monigote;
+                const monigote = window.UserAvatar ? window.UserAvatar.render(r.name, 36, null, 'left') : '';
+                nameHtml = '<span style="display:inline-flex; align-items:center;">' + monigote + window.escapeHtml(r.name) + '</span>';
             }
 
             const norm = (r.pct - minPct) / range;

@@ -2,7 +2,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
-const { isSocketAdmin } = require('../lib/socketAuthorization');
+const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const rooms = {}; 
 const CANVAS_SIZE = 300;
@@ -275,6 +275,9 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     const uuid = data.uuid || socket.id;
     let roomId = targetRoomId;
 
+    if ((!roomId || roomId === 'NEW' || !Object.prototype.hasOwnProperty.call(rooms, roomId)) && !canSocketCreateRoom(socket)) {
+        return socket.emit('joinError', '🔒 Solo los usuarios registrados con cuenta verificada pueden crear salas.');
+    }
     if (!roomId || roomId === 'NEW') {
         if (Object.keys(rooms).length >= 4) return socket.emit('joinError', 'Máximo de salas alcanzado.');
         roomId = Utils.getRandomCapital(Object.keys(rooms));

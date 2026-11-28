@@ -4,12 +4,43 @@ require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const path = require('path');
 const fs = require('fs');
+const path = require('path');
 const Database = require('better-sqlite3');
-const { ADMIN_USERNAMES, markSocketAuthenticated, isSocketAdmin } = require('./lib/socketAuthorization');
+const {
+    ADMIN_USERNAMES,
+    RANKS,
+    markSocketAuthenticated,
+    isSocketAdmin,
+    isSocketRegistered,
+    getSocketRank,
+    hasMinimumRank,
+    setSocketClientUuid,
+    registerCreatedRoom,
+    unregisterCreatedRoom,
+    syncActiveRoomsSnapshot,
+    getRoomCreationStatus,
+    canSocketCreateRoom
+} = require('./lib/socketAuthorization');
 const { MAX_SOCKET_PAYLOAD_BYTES, createIncomingEventGuard } = require('./lib/socketEventGuard');
 const { sanitizeAvatarConfig, getAllUserAvatars } = require('./lib/userAvatars');
+
+function isAuthorizedAdminSocket(socket, db, token) {
+    if (isSocketAdmin(socket)) return true;
+    if (typeof token === 'string' && token.length >= 8 && token.length <= 128) {
+        try {
+            const sess = db.prepare('SELECT username, is_authenticated FROM sessions WHERE token = ?').get(token);
+            if (sess && sess.is_authenticated === 1 && typeof sess.username === 'string') {
+                const cleanUser = sess.username.trim().toLowerCase();
+                if (ADMIN_USERNAMES.has(cleanUser)) {
+                    markSocketAuthenticated(socket, cleanUser, true);
+                    return true;
+                }
+            }
+        } catch (e) {}
+    }
+    return false;
+}
 
 const AUTH_MANAGERS = new Set(['musero', 'administrador m', 'xarlie']);
 
@@ -101,6 +132,62 @@ Object.keys(gamesModules).forEach(key => {
 });
 
 io.on('connection', (socket) => {
+    if (socket && socket.data) 
+    // BASE_USER_ROOM_GUARD_INSTALLED
+    socket.data.enforceRegisteredRoomCreation = true;
+    const handshakeUuid = socket.handshake?.auth?.uuid || socket.handshake?.query?.uuid;
+    if (handshakeUuid) setSocketClientUuid(socket, String(handshakeUuid));
+
+    const ROOM_GAMES_WITH_LOBBY = new Set([
+        'impostor', 'lobo', 'anecdotas', 'elmas', 'tabu',
+        'pinturilloImp', 'cifrasyletras', 'orden', 'torres'
+    ]);
+
+    socket.use((packet, next) => {
+        const [event, payload] = packet;
+        if (payload && typeof payload === 'object' && typeof payload.uuid === 'string') {
+            setSocketClientUuid(socket, payload.uuid);
+        }
+        if (event === 'joinRoom' && payload && typeof payload === 'object') {
+            const game = typeof payload.room === 'string' ? payload.room : '';
+            const targetRoomId = typeof payload.roomId === 'string' ? payload.roomId.trim() : '';
+            if (ROOM_GAMES_WITH_LOBBY.has(game) && (!targetRoomId || targetRoomId === 'NEW')) {
+                const status = getRoomCreationStatus(socket);
+                if (!status.allowed) {
+                    socket.emit('joinError', status.reason);
+                    return;
+                }
+            }
+        }
+        next();
+    });
+
+    // Registrar sala creada cuando el servidor confirma joinedSuccess para una nueva sala
+    const _origEmit = socket.emit.bind(socket);
+    socket.emit = function(event, ...args) {
+        if (event === 'joinedSuccess' && args[0] && typeof args[0] === 'object') {
+            const { room, roomId, isRejoin } = args[0];
+            if (!isRejoin && room && roomId && ROOM_GAMES_WITH_LOBBY.has(room)) {
+                registerCreatedRoom(socket, room, roomId);
+            }
+        }
+        return _origEmit(event, ...args);
+    };
+
+    socket.on('getUserAvatars', (callback) => {
+        try {
+            const rows = db.prepare('SELECT username, config FROM user_avatars').all();
+            const map = {};
+            rows.forEach(r => {
+                try { map[r.username] = JSON.parse(r.config); } catch (_) {}
+            });
+            if (typeof callback === 'function') callback(map);
+            else socket.emit('userAvatarsSync', map);
+        } catch (_) {
+            if (typeof callback === 'function') callback({});
+        }
+    });
+
     socket.use(createIncomingEventGuard());
     socket.on('error', (error) => {
         if (!error || !['invalid_payload', 'payload_too_large', 'event_rate_limited'].includes(error.message)) {
@@ -358,20 +445,25 @@ io.on('connection', (socket) => {
         if (callback) callback({ success: true });
     });
 
-    socket.on('getAuthRequests', (adminName) => {
-        if (!isSocketAdmin(socket, AUTH_MANAGERS)) return;
+    const emitAdminAuthSnapshot = (targetSocket) => {
         const requests = getRequests();
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
-        socket.emit('authRequestsList', { requests, musWhitelist });
+        const registeredUsers = db.prepare('SELECT username, email FROM users ORDER BY username').all();
+        targetSocket.emit('authRequestsList', { requests, musWhitelist, registeredUsers });
+    };
+
+    socket.on('getAuthRequests', (adminName) => {
+        if (!isSocketAdmin(socket, AUTH_MANAGERS)) return;
+        emitAdminAuthSnapshot(socket);
     });
 
     socket.on('resolveAuthRequest', (data) => {
         if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
-        const { adminName, reqId, action } = data;
+        const { reqId, action } = data;
 
         let reqs = getRequests();
         const request = reqs.find(r => r.id === reqId);
-        
+
         if (request) {
             if (action === 'approve') {
                 db.prepare('INSERT OR REPLACE INTO users (username, password, email) VALUES (?, ?, ?)')
@@ -381,28 +473,41 @@ io.on('connection', (socket) => {
             reqs = reqs.filter(r => r.id !== reqId);
             saveRequests(reqs);
         }
-        
+
+        emitAdminAuthSnapshot(socket);
+    });
+
+    socket.on('deleteRegisteredUser', (data) => {
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
+        if (typeof data.username !== 'string' || !data.username.trim()) return;
+        const target = data.username.trim().toLowerCase();
+        if (AUTH_MANAGERS.has(target)) return;
+        db.prepare('DELETE FROM users WHERE username = ?').run(target);
+        db.prepare('DELETE FROM mus_whitelist WHERE username = ?').run(target);
+        db.prepare('DELETE FROM sessions WHERE username = ?').run(target);
+        io.emit('forceKickIfUnregistered', target);
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
-        socket.emit('authRequestsList', { requests: reqs, musWhitelist });
+        io.emit('updateMusWhitelist', musWhitelist);
+        emitAdminAuthSnapshot(socket);
     });
 
     socket.on('addMusWhitelist', (data) => {
         if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
         if (typeof data.name !== 'string' || !data.name.trim()) return;
-        db.prepare('INSERT OR IGNORE INTO mus_whitelist (username) VALUES (?)').run(data.name.toLowerCase());
-        
+        db.prepare('INSERT OR IGNORE INTO mus_whitelist (username) VALUES (?)').run(data.name.trim().toLowerCase());
+
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
-        socket.emit('authRequestsList', { requests: getRequests(), musWhitelist });
-        io.emit('updateMusWhitelist', musWhitelist); 
+        emitAdminAuthSnapshot(socket);
+        io.emit('updateMusWhitelist', musWhitelist);
     });
 
     socket.on('removeMusWhitelist', (data) => {
         if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
         if (typeof data.name !== 'string' || !data.name.trim()) return;
-        db.prepare('DELETE FROM mus_whitelist WHERE username = ?').run(data.name.toLowerCase());
-        
+        db.prepare('DELETE FROM mus_whitelist WHERE username = ?').run(data.name.trim().toLowerCase());
+
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
-        socket.emit('authRequestsList', { requests: getRequests(), musWhitelist });
+        emitAdminAuthSnapshot(socket);
         io.emit('updateMusWhitelist', musWhitelist);
     });
 
@@ -413,26 +518,35 @@ io.on('connection', (socket) => {
     });
 
     socket.on('saveUserAvatar', (data, callback) => {
-        if (!isSocketAdmin(socket)) {
-            if (typeof callback === 'function') callback({ success: false, error: 'Solo los administradores pueden modificar los monigotes.' });
-            return;
+        const reply = (result) => { if (typeof callback === 'function') callback(result); };
+        if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.username !== 'string' || !data.config || typeof data.config !== 'object' || Array.isArray(data.config)) {
+            reply({ success: false, error: 'Datos de monigote no válidos.' }); return;
         }
-        if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.username !== 'string') {
-            if (typeof callback === 'function') callback({ success: false, error: 'Datos no válidos.' });
-            return;
+        const target = data.username.trim().toLowerCase();
+        if (!target || target.length > 60) { reply({ success: false, error: 'Nombre de jugador no válido.' }); return; }
+        let verifiedUser = typeof socket?.data?.authenticatedUsername === 'string' ? socket.data.authenticatedUsername.trim().toLowerCase() : '';
+        if (!verifiedUser && typeof data.sessionToken === 'string' && data.sessionToken.length <= 512) {
+            try {
+                const sess = db.prepare('SELECT username FROM sessions WHERE token = ? AND is_authenticated = 1').get(data.sessionToken);
+                if (sess && typeof sess.username === 'string') verifiedUser = sess.username.trim().toLowerCase();
+            } catch (_) {}
         }
-        const cleanUser = data.username.trim().toLowerCase();
-        if (!cleanUser || cleanUser.length > 60) {
-            if (typeof callback === 'function') callback({ success: false, error: 'Nombre de jugador no válido.' });
-            return;
+        const isAdmin = isAuthorizedAdminSocket(socket, db, data.sessionToken);
+        if (!isAdmin && (!verifiedUser || verifiedUser !== target)) {
+            reply({ success: false, error: 'Solo puedes modificar tu propio monigote con cuenta verificada o siendo administrador.' }); return;
         }
         const cleanConfig = sanitizeAvatarConfig(data.config);
+        // Los fondos con patrones quedan reservados a usuarios de Mus/administradores.
+        const isPrivileged = isAdmin || socket?.data?.isMusWhitelisted === true;
+        if (cleanConfig.backgroundPattern !== 'ninguno' && !isPrivileged) {
+            reply({ success: false, error: 'Los fondos con patrones son exclusivos para usuarios privilegiados.' }); return;
+        }
         db.prepare('INSERT OR REPLACE INTO user_avatars (username, config, updatedAt) VALUES (?, ?, ?)')
-          .run(cleanUser, JSON.stringify(cleanConfig), new Date().toISOString());
-
+          .run(target, JSON.stringify(cleanConfig), new Date().toISOString());
         const allAvatars = getAllUserAvatars(db);
+        io.emit('userAvatarUpdated', { username: target, config: cleanConfig });
         io.emit('userAvatarsUpdate', allAvatars);
-        if (typeof callback === 'function') callback({ success: true, username: cleanUser, config: cleanConfig });
+        reply({ success: true, username: target, config: cleanConfig });
     });
 
     socket.on('requestMusWhitelist', () => {

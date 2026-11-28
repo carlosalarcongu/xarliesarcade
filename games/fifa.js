@@ -1,7 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
-const { isSocketAdmin } = require('../lib/socketAuthorization');
+const { isSocketAdmin, isSocketRegistered } = require('../lib/socketAuthorization');
 const FIFA_ADMINS = new Set(['fifero', 'xarlie', 'administrador m']);
 
 const db = new Database(path.join(__dirname, '../arcade.db'));
@@ -45,6 +45,11 @@ module.exports = (io, socket) => {
         
         if (action.type === 'getData') {
             socket.emit('fifa_data', getFullFifaData());
+        }
+
+        if (['addRoom', 'addPlayer', 'addMatch'].includes(action.type) && socket?.data?.enforceRegisteredRoomCreation && !isSocketRegistered(socket)) {
+            socket.emit('fifa_msg', '🔒 Solo los usuarios registrados con cuenta verificada pueden registrar salas, jugadores o partidos en FIFA.');
+            return;
         }
 
         if (action.type === 'addRoom') {

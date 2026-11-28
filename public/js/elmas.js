@@ -82,7 +82,7 @@ socket.on('updateElMasList', (data) => {
             list.innerHTML = "";
             players.forEach(p => {
                 const li = document.createElement('li');
-                li.innerHTML = `<span>${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''}</span><span>${p.score} pts</span>`;
+                li.innerHTML = `<span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''}</span><span>${p.score} pts</span>`;
                 if (app.elmas.iAmAdmin && !p.isAdmin) {
                     li.innerHTML += `<button class="kick-btn" style="padding:2px 8px; width:auto; margin:0" onclick="app.elmas.send('kick', { targetId: '${p.id}' })">❌</button>`;
                 }
@@ -147,7 +147,7 @@ socket.on('updateElMasList', (data) => {
                     if (p.votesInThisRound > 1) div.style.borderColor = "#ffa502";
                 }
 
-                div.innerHTML = `<div style="font-weight:bold">${window.escapeHtml(p.name)}</div>
+                div.innerHTML = `<div style="font-weight:bold; display:flex; align-items:center; justify-content:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)}</div>
                                  <div style="font-size:0.8em; color:#aaa">${p.score} pts ${status}</div>
                                  ${revealInfo}`;
                 

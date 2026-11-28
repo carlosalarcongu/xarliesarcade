@@ -315,7 +315,7 @@ window.app.isoitil = {
 
             return `
                 <li>
-                    <span>${p.online ? '🟢' : '⚪'} ${window.escapeHtml(p.name)}</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;">${p.online ? '🟢' : '⚪'} ${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)}</span>
                     <div style="display: flex; align-items: center; gap: 6px;">${teamTag}${hostSelect}</div>
                 </li>
             `;

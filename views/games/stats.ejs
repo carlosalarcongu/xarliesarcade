@@ -7,35 +7,35 @@
         <p style="color:#aaa; font-size:0.9em; margin-bottom:30px;">Selecciona el registro:</p>
 
         <div class="hub-grid">
-            
+
             <div id="cardMusStats" class="hub-card" onclick="app.selectRoom('mus')" style="border-left-color: #e1b12c;">
                 <div class="hub-icon"><img src="/img/games/cards.png" alt="Mus" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
                 <div class="hub-info">
                     <div class="hub-title">Mus</div>
-                    <div class="hub-desc">Ranking y Parejas.</div>
+                    <div class="hub-desc">Ranking y Parejas (Whitelist).</div>
                 </div>
-                <div style="font-size:1.5em; color:#09c432">➜</div>
+                <div id="musLockIcon" style="font-size:1.5em; color:#09c432">🔒</div>
             </div>
 
-            <div class="hub-card" onclick="app.selectRoom('fifa')" style="border-left-color: #2ed573;">
+            <div id="cardFifaStats" class="hub-card" onclick="app.selectRoom('fifa')" style="border-left-color: #2ed573;">
                 <div class="hub-icon">⚽</div>
                 <div class="hub-info">
                     <div class="hub-title">FIFA</div>
-                    <div class="hub-desc">Partidos 1vs y 2vs2.</div>
+                    <div class="hub-desc">Partidos 1vs1 y 2vs2.</div>
                 </div>
-                <div style="font-size:1.5em; color:#e11ed8">🔒</div>
+                <div id="fifaLockIcon" style="font-size:1.5em; color:#09c432">➜</div>
             </div>
 
             <div id="tierlistBtn" class="hub-card" style="border-left-color: #00cec9;">
                 <div class="hub-icon">🏆</div>
                 <div class="hub-info">
                     <div class="hub-title">Tier List</div>
-                    <div class="hub-desc">Frases Célebres.</div>
+                    <div class="hub-desc">Frases Célebres (Whitelist).</div>
                 </div>
-                <div style="font-size:1.5em; color:#00cec9">➜</div>
+                <div id="tierlistLockIcon" style="font-size:1.5em; color:#00cec9">🔒</div>
             </div>
 
-            <!-- escondido por ahora, en el futuro soolo un whitelistpodrá verla -->
+            <!-- escondido por ahora, en el futuro solo un whitelist podrá verla -->
             <div class="hub-card hidden" onclick="app.selectRoom('beber')" style="border-left-color: #f368e0;">
                 <div class="hub-icon">🍻</div>
                 <div class="hub-info">
@@ -54,4 +54,3 @@
 
         </div>
     </div>
-

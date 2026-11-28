@@ -144,7 +144,7 @@ socket.on('updateState', (data) => {
     if(list) {
         list.innerHTML = players.map(p => `
             <li>
-                <span>${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''} ${p.isObserver ? '👁️' : ''}</span>
+                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''} ${p.isObserver ? '👁️' : ''}</span>
                 ${app.impostor.iAmAdmin ? `<button class="kick-btn" style="padding:2px 6px; width:auto; margin-left:10px;" onclick="app.impostor.kick(event, '${p.id}')">❌</button>` : ''}
             </li>`).join('');
     }
@@ -175,7 +175,7 @@ socket.on('updateState', (data) => {
                 }
 
                 let html = `<div style="font-weight:bold; margin-bottom:2px; ${isTurn ? 'color:#0984e3' : ''}">
-                    ${window.escapeHtml(p.name)} ${isTurn ? '🖊️' : ''}
+                    ${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${isTurn ? '🖊️' : ''}
                 </div>`;
 
                 if (settings.silentMode && p.gameWord) {

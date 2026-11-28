@@ -1,5 +1,5 @@
 const Utils = require('./utils');
-const { isSocketAdmin } = require('../lib/socketAuthorization');
+const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 const crypto = require('node:crypto');
 
 const rooms = Object.create(null);
@@ -238,6 +238,9 @@ const handleSocket = (io, socket) => {
 };
 
 const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
+    if ((!targetRoomId || targetRoomId === 'NEW' || !Object.prototype.hasOwnProperty.call(rooms, targetRoomId)) && !canSocketCreateRoom(socket)) {
+        return socket.emit('joinError', '🔒 Solo los usuarios registrados con cuenta verificada pueden crear salas. Inicia sesión o únete a una sala activa.');
+    }
     if (typeof nameRaw !== 'string' || !nameRaw.trim() || nameRaw.length > 64 || (targetRoomId != null && typeof targetRoomId !== 'string') || !data || typeof data !== 'object' || Array.isArray(data)) {
         return socket.emit('joinError', 'Nombre o sala no válidos.');
     }

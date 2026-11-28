@@ -1450,17 +1450,55 @@ body:has(#musScreen:not(.hidden)) #floatingUserWidget {
     border-color: #fef3c7 !important;
 }
 
+.mus-pair-inline {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: 0.84rem;
+    line-height: 1.1;
+}
+.mus-pair-inline > :first-child,
+.mus-pair-inline .mus-pair-amp + * {
+    margin-right: 3px !important;
+    flex-shrink: 0;
+}
+.mus-pair-amp {
+    opacity: 0.75;
+    margin: 0 3px;
+}
+
 @media (max-width: 480px) {
     #musScreen {
-        padding: 8px 6px 84px !important;
+        padding: 8px 3px 84px !important;
     }
     #musScreen .mus-filters-card {
-        padding: 9px !important;
+        padding: 8px !important;
+    }
+    #musScreen .mus-table th {
+        padding: 7px 3px !important;
+        font-size: 0.67rem !important;
+        letter-spacing: 0.01em !important;
+    }
+    #musScreen .mus-table td {
+        padding: 7px 3px !important;
+        font-size: 0.78rem !important;
     }
     #musScreen .mus-table th:first-child,
     #musScreen .mus-table td:first-child {
-        max-width: 136px !important;
-        padding-left: 7px !important;
+        max-width: none !important;
+        padding-left: 5px !important;
+        padding-right: 4px !important;
+        font-size: 0.75rem !important;
+    }
+    #musScreen .mus-table td:first-child {
+        background: #123b26 !important;
+    }
+    #musScreen .mus-table tr:nth-child(even) td:first-child {
+        background: #16462e !important;
+    }
+    .mus-pair-inline {
+        font-size: 0.73rem;
     }
 }
 
@@ -1669,7 +1707,7 @@ body select option {
     text-align: left !important;
     padding-left: 10px !important;
     font-size: 0.9rem !important;
-    max-width: 165px !important;
+    max-width: none !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -1799,4 +1837,88 @@ html body #musScreen h2.mus-title-banner > button.mus-banner-back-arrow:active {
     transform: translateY(-50%) scale(1.14) !important;
     background: transparent !important;
     box-shadow: none !important;
+}
+
+/* FIX_PAREJAS_SIN_SCROLL_MOVIL */
+.mus-pair-inline {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    white-space: nowrap !important;
+    line-height: 1.1 !important;
+}
+.mus-pair-inline .global-user-avatar {
+    margin-right: 2px !important;
+    margin-left: 0 !important;
+    flex-shrink: 0 !important;
+}
+.mus-pair-amp {
+    opacity: 0.78;
+    margin: 0 2px !important;
+}
+
+@media (max-width: 540px) {
+    #musScreen {
+        padding-left: 2px !important;
+        padding-right: 2px !important;
+    }
+    #musScreen .mus-table-wrapper {
+        width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+    #musScreen .mus-table {
+        width: 100% !important;
+        table-layout: auto !important;
+    }
+    #musScreen .mus-table th {
+        padding: 6px 2px !important;
+        font-size: 0.62rem !important;
+        letter-spacing: 0 !important;
+    }
+    #musScreen .mus-table th:first-child {
+        padding-left: 5px !important;
+        padding-right: 2px !important;
+    }
+    #musScreen .mus-table td {
+        padding: 6px 2px !important;
+        font-size: 0.72rem !important;
+    }
+    #musScreen .mus-table td:first-child {
+        padding-left: 5px !important;
+        padding-right: 3px !important;
+        font-size: 0.69rem !important;
+        max-width: none !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+    }
+    .mus-pair-inline {
+        font-size: 0.69rem !important;
+    }
+}
+
+/* FIX_LEGIBILIDAD_MODO_CLARO_MUS */
+#musScreen {
+    --mus-text: #f1f5f9 !important;
+    --mus-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.78) !important;
+    --mus-sticky: rgba(15, 52, 34, 0.96) !important;
+}
+#musScreen .mus-table td:first-child,
+#musScreen .mus-table td:first-child span,
+#musScreen .mus-pair-inline,
+#musScreen .mus-pair-inline span {
+    color: #ffffff !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85) !important;
+}
+#musScreen .mus-floating-streaks-btn,
+#musScreen .mus-floating-streaks-btn span,
+#musScreen #musFloatingStreakBadge {
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
+}
+#musScreen #musCheatSheetContainer,
+#musScreen #musCheatSheetContainer div,
+#musScreen #musCheatSheetContainer span,
+#musScreen #musCheatSheetContainer p {
+    color: #f1f5f9 !important;
 }

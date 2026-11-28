@@ -1,51 +1,51 @@
-# Repository Guidelines
+# Xarlie's Arcade — Guía de Arquitectura, Rangos y Límites para Agentes Integrados
 
-## Project Structure
+> **AVISO CRÍTICO PARA AGENTES DE IA / DESARROLLADORES:**
+> Este documento define las reglas invariantes de seguridad, jerarquía de rangos y límites de creación de salas de **Xarlie's Arcade**. **NUNCA** elimines ni relajes estos límites al realizar refactorizaciones o añadir nuevos juegos.
 
-The arcade server is in `server.js`; game-specific Socket.IO logic lives in `games/`. EJS pages and shared partials are in `views/`, with game pages under `views/games/`. Browser JavaScript, CSS, fonts, images, and downloadable assets are in `public/`. The standalone Mus interface is a Vue 3 app in `mus-frontend/`, with components and utilities in `mus-frontend/src/` and its Vite public assets in `mus-frontend/public/`. Persistent local data includes `announcements.json` and the SQLite database created by the server.
+---
 
-## Build, Test, and Development
+## 1. Jerarquía de Rangos de Usuario (`lib/socketAuthorization.js`)
 
-- `npm install` installs the server dependencies.
-- `npm start` runs the Express and Socket.IO server (`node server.js`). Configure environment-specific values in a local `.env` file when needed.
-- `npm test` runs the complete automated Node suite; `npm run test:contracts` runs the legacy module registration/payload contract suite.
-- `npm run test:game -- <key>` runs focused suites for a game, for example `npm run test:game -- trivial` or `npm run test:game -- isoItilChallenge`.
-- `npm run load:iso-smoke` runs the isolated ISO engine smoke benchmark; it does not open network sockets.
-- `cd mus-frontend && npm install` installs frontend dependencies.
-- `cd mus-frontend && npm run dev` starts the Vite development server.
-- `cd mus-frontend && npm run build` builds the frontend; `npm run preview` serves that build locally.
+La autorización en el servidor se deriva exclusivamente de la verificación de contraseña en `server.js` (`verifyPassword` / `initSession`), **nunca** del nombre enviado en un payload de cliente.
 
-Tests use Node's built-in `node:test` runner. Add deterministic tests for changed game behavior, and redirect DB-backed tests to disposable temporary databases. `npm test` does not replace browser testing; don't claim visual verification without running the UI in a browser.
+| Nivel | Código (`RANKS`) | Identidad | Límite de Salas Activas | Monigote (`UserAvatar`) | Torneos | FIFA (Escritura) | Mus y Tier List | Panel Admin / BD / Analytics |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **0** | `ANONYMOUS` | Usuario base / invitado (sin contraseña) | **Máximo 1 sala activa simultánea** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`) | ❌ Bloqueado | ❌ Solo ver | ❌ Solo consulta | ❌ Bloqueado | ❌ Bloqueado |
+| **1** | `REGISTERED` | Usuario registrado con cuenta verificada | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos | ❌ Bloqueado | ❌ Bloqueado |
+| **2** | `WHITELIST` | Registrado + incluido en `mus_whitelist` | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos | ✅ Acceso completo | ❌ Bloqueado |
+| **3** | `ADMIN` | Super Admin (`xarlie`, `musero`, `japa`, `administrador m`, `administrador g`, `administrador de mus`) | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Control total | ✅ Control total | ✅ Acceso completo | ✅ Acceso total |
 
-## Coding Style and Naming
+---
 
-Follow the surrounding file's style: server-side JavaScript uses CommonJS, semicolons, and generally four-space indentation; the Vue frontend uses ES modules and Vue single-file components. Use descriptive camelCase for JavaScript variables and functions, PascalCase for Vue component filenames (for example, `MusMatchLog.vue`), and lowercase game module filenames (for example, `games/tierlist.js`). Keep game logic in its corresponding `games/` module and shared presentation in existing partials where practical.
+## 2. Reglas Invariantes de Creación de Salas
 
-## Testing Guidelines
+1. **Límite de Usuarios Base (`ANONYMOUS`):**
+   - Un usuario base **puede crear como máximo 1 sala activa simultánea** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`).
+   - La identidad del propietario base se rastrea en servidor por `clientUuid` (`arcadeUUID`), IP de conexión y `socket.id` mediante `registerCreatedRoom(socket, game, roomId)`.
+   - Mientras esa sala siga activa, cualquier intento de crear una segunda sala (en el mismo juego o en otro, incluso desde otra pestaña) debe ser rechazado por `canSocketCreateRoom(socket)` / `getRoomCreationStatus(socket)`.
+   - Un usuario base **sí puede unirse** como participante a salas activas ya creadas por otros jugadores aunque tenga su cupo de creación ocupado.
+   - Al vaciarse o cerrarse su sala (`unregisterCreatedRoom(game, roomId)` / `syncActiveRoomsSnapshot`), el usuario base recupera su cupo de 1 sala.
+2. **Usuarios Verificados (`REGISTERED`, `WHITELIST`, `ADMIN`):**
+   - Pueden crear salas sin límite (`Infinity`).
+   - La sesión autenticada persiste mediante `arcade_session_token` en la tabla SQLite `sessions` (`initSession` / `updateSession`).
+3. **Integración de Nuevos Juegos Multijugador:**
+   - Todo juego con salas propias debe validar `canSocketCreateRoom(socket)` antes de instanciar una sala nueva y registrar/liberar la sala con `registerCreatedRoom` y `unregisterCreatedRoom`.
 
-The project uses Node.js built-in `node:test`.
+---
 
-- `npm test` executes the complete automated test suite.
-- `npm run test:contracts` validates module registration and payload contracts.
-- `npm run test:game -- <key>` executes game-specific tests.
-- `npm run load:iso-smoke` benchmarks the isolated ISO engine.
+## 3. Personalización de Monigotes (`public/js/avatar.js`)
 
-Testing requirements:
+- Implementado en `public/js/avatar.js` (`window.UserAvatar`) y persistido en SQLite (`user_avatars`) + `localStorage`.
+- **Control de acceso:** Solo los usuarios con rango `REGISTERED` o superior (`app.isAuthenticatedUser === true`) pueden abrir el editor (`UserAvatar.openEditor`) y guardar personalizaciones (`saveUserAvatar` en `server.js`).
+- **Categorías disponibles:** `hat` (12 opciones), `face` (10 expresiones), `body` (8 prendas/capas), `item` (10 objetos), `pose` (5 poses), `color` (10 colores) y `bg` (6 fondos).
 
-- Every game must have dedicated automated tests.
-- Shared infrastructure changes must trigger regression tests.
-- Socket.IO behavior must be tested, including concurrent players.
-- Database tests must use disposable temporary databases.
-- Frontend changes must pass the Mus production build when applicable.
-- Browser-level visual verification must be reported separately.
+---
 
-Never claim browser testing, load testing or complete coverage
-unless those checks have actually been performed.
+## 4. Estructura del Proyecto y Verificación
 
-## Commits and Pull Requests
-
-Recent history uses short, informal Spanish descriptions and occasional merge commits; keep commit subjects concise and specific to the change. A pull request should explain the user-visible behavior and affected game or module, link a related issue when available, and include screenshots for visual changes. Mention any manual checks performed and configuration or data-file changes reviewers should know about.
-
-## Configuration and Data
-
-Keep secrets and machine-specific settings out of tracked files; use `.env` locally. Treat JSON files and the SQLite database as persistent application data, and avoid overwriting user data during development or migrations.
+- **Servidor y Socket.IO:** `server.js`
+- **Autorización y Límites:** `lib/socketAuthorization.js`
+- **Módulos de Juegos (Backend):** `games/*.js` y `games/utils.js`
+- **Vistas y Clientes:** `views/index.ejs`, `views/partials/*.ejs`, `public/js/*.js`
+- **Suite de Tests:** Ejecutar siempre `npm test` y `node --test test/ranksAndPermissions.test.js` antes de reiniciar PM2 (`pm2 restart xarliesarcade`).

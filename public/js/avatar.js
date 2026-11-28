@@ -1,456 +1,143 @@
-'use strict';
-
-(function (global) {
+// XarliesArcade — monigotes caricaturescos. El modelo y las opciones canónicas
+// proceden de lib/userAvatars.js (duplicadas aquí para renderizado cliente).
+(function () {
+    'use strict';
+    const listeners = new Set();
     const OPTIONS = {
-        hairLength: [
-            { value: 'muy_corto', label: 'Muy corto' },
-            { value: 'corto', label: 'Corto' },
-            { value: 'medio', label: 'Medio' },
-            { value: 'largo', label: 'Largo' },
-            { value: 'muy_largo', label: 'Muy largo' }
-        ],
-        hairTexture: [
-            { value: 'liso', label: 'Liso' },
-            { value: 'ondulado', label: 'Ondulado' },
-            { value: 'rizado', label: 'Rizado' },
-            { value: 'rastas', label: 'Rastas' }
-        ],
-        hairColor: [
-            { value: 'moreno', label: 'Moreno', main: '#16161a', shade: '#09090b', highlight: '#2e2e36' },
-            { value: 'castano_oscuro', label: 'Castaño oscuro', main: '#3d2314', shade: '#241309', highlight: '#593520' },
-            { value: 'castano_claro', label: 'Castaño claro', main: '#85532c', shade: '#5e381b', highlight: '#a36b3e' },
-            { value: 'rubio_oscuro', label: 'Rubio oscuro', main: '#b88a32', shade: '#8a641c', highlight: '#d4a64a' },
-            { value: 'rubio_claro', label: 'Rubio claro', main: '#e8c96b', shade: '#c29f40', highlight: '#f7de8b' },
-            { value: 'plateado', label: 'Plateado', main: '#cbd5e1', shade: '#94a3b8', highlight: '#f1f5f9' }
-        ],
-        beard: [
-            { value: 'sin_barba', label: 'Sin barba' },
-            { value: 'tres_dias', label: 'Barba dejada (3 días)' },
-            { value: 'barba', label: 'Con barba' },
-            { value: 'frondosa', label: 'Barba frondosa' }
-        ],
-        glasses: [
-            { value: false, label: 'Sin gafas' },
-            { value: true, label: 'Con gafas' }
-        ],
-        faceShape: [
-            { value: 'ovalado', label: 'Ovalado' },
-            { value: 'alargado', label: 'Alargado' },
-            { value: 'cuadrado', label: 'Cuadrado' },
-            { value: 'en_v', label: 'En V' },
-            { value: 'redondo', label: 'Redondo' }
-        ],
-        eyeSize: [
-            { value: 'pequeno', label: 'Pequeños', r: 1.35 },
-            { value: 'mediano', label: 'Medianos', r: 2.1 },
-            { value: 'grande', label: 'Grandes', r: 2.95 }
-        ],
-        hairStyle: [
-            { value: 'normal', label: 'Normal' },
-            { value: 'alante', label: 'Hacia adelante' },
-            { value: 'atras', label: 'Hacia atrás' },
-            { value: 'izquierda', label: 'Hacia lado izquierdo' },
-            { value: 'derecha', label: 'Hacia lado derecho' },
-            { value: 'librito', label: 'De librito' }
-        ]
+        hairLength: [['muy_corto','Muy corto'],['corto','Corto'],['medio','Medio'],['largo','Largo'],['muy_largo','Muy largo']],
+        hairTexture: [['liso','Liso'],['ondulado','Ondulado'],['rizado','Rizado'],['rastas','Rastas']],
+        hairColor: [['moreno','Moreno'],['castano_oscuro','Castaño oscuro'],['castano_claro','Castaño claro'],['rubio_oscuro','Rubio oscuro'],['rubio_claro','Rubio claro'],['plateado','Plateado']],
+        beard: [['sin_barba','Sin barba'],['tres_dias','Tres días'],['barba','Barba'],['frondosa','Frondosa']],
+        glasses: [[false,'Sin gafas'],[true,'Con gafas']],
+        faceShape: [['ovalado','Ovalado'],['alargado','Alargado'],['cuadrado','Cuadrado'],['en_v','En V'],['redondo','Redondo']],
+        eyeSize: [['pequeno','Pequeños'],['mediano','Medianos'],['grande','Grandes']],
+        hairStyle: [['normal','Normal'],['alante','Hacia delante'],['atras','Hacia atrás'],['izquierda','A la izquierda'],['derecha','A la derecha'],['librito','Librito']],
+        expression: [['sonriente','😊 Sonriente'],['seria','😐 Seria'],['morritos','😘 Morritos']],
+        glassesStyle: [['clasicas','Clásicas'],['redondas','Redondas'],['cuadradas','Cuadradas'],['rectangulares','Rectangulares'],['grandes','Grandes'],['pequenas','Pequeñas'],['sol','De sol']],
+        glassesTint: [['transparente','Transparentes'],['gris','Gris'],['azul','Azul'],['rosa','Rosa'],['amarillo','Amarillo']],
+        piercing: [['ninguno','Ninguno'],['nariz_aro','Aro nariz'],['nariz_lateral','Lateral nariz'],['septum','Septum'],['oreja_aro','Aro oreja'],['oreja_pendiente','Pendiente'],['labio','Labio'],['ceja','Ceja']],
+        tattoo: [['ninguno','Ninguno'],['corazon','Corazón'],['mus','MUS'],['grandes','Grandes'],['chicas','Chicas'],['oros','Oros'],['copas','Copas'],['espadas','Espadas'],['bastos','Bastos'],['corona','Corona'],['trofeo','Trofeo']],
+        tattooPosition: [['mejilla_izquierda','Mejilla izquierda'],['mejilla_derecha','Mejilla derecha'],['frente','Frente'],['cuello','Cuello']],
+        makeup: [['ninguno','Ninguno'],['labios','Labios'],['sombra','Sombra de ojos'],['delineado','Delineado'],['colorete','Colorete'],['pecas','Pecas']],
+        headwear: [['ninguno','Ninguno'],['gorra','Gorra'],['gorro','Gorro'],['casco_moto','Casco de moto'],['auriculares','Auriculares'],['cinta','Cinta pelo'],['corona','Corona']],
+        backgroundPattern: [['ninguno','Sin patrón'],['puntos','Puntos'],['rayas','Rayas'],['cuadricula','Cuadrícula'],['palabras','Palabras (privilegiado)']]
     };
-
-    const DEFAULTS = {
-        hairLength: 'corto',
-        hairTexture: 'liso',
-        hairColor: 'castano_oscuro',
-        beard: 'sin_barba',
-        glasses: false,
-        faceShape: 'ovalado',
-        eyeSize: 'mediano',
-        hairStyle: 'normal'
+    const DEFAULT = {
+        hairLength:'corto',hairTexture:'liso',hairColor:'castano_oscuro',beard:'sin_barba',glasses:false,faceShape:'ovalado',eyeSize:'mediano',hairStyle:'normal',
+        expression:'sonriente',glassesStyle:'clasicas',glassesColor:'#263449',glassesTint:'transparente',piercing:'ninguno',piercingColor:'#d9dce3',
+        tattoo:'ninguno',tattooPosition:'mejilla_izquierda',tattooColor:'#263449',makeup:'ninguno',makeupColor:'#e879a5',headwear:'ninguno',headwearColor:'#8e44ad',
+        backgroundColor:'transparent',backgroundPattern:'ninguno',backgroundText:'MUS'
     };
-
-    const escapeSafe = (val) => {
-        if (typeof global.escapeHtml === 'function') return global.escapeHtml(val);
-        return String(val ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    };
-
-    const UserAvatar = {
-        options: OPTIONS,
-        defaults: DEFAULTS,
-        cache: {},
-        listeners: [],
-        boundSocketRef: null,
-        editorState: null,
-
-        normalize(raw) {
-            const src = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
-            const has = (arr, val) => arr.some(item => item.value === val);
-            return {
-                hairLength: has(OPTIONS.hairLength, src.hairLength) ? src.hairLength : DEFAULTS.hairLength,
-                hairTexture: has(OPTIONS.hairTexture, src.hairTexture) ? src.hairTexture : DEFAULTS.hairTexture,
-                hairColor: has(OPTIONS.hairColor, src.hairColor) ? src.hairColor : DEFAULTS.hairColor,
-                beard: has(OPTIONS.beard, src.beard) ? src.beard : DEFAULTS.beard,
-                glasses: Boolean(src.glasses),
-                faceShape: has(OPTIONS.faceShape, src.faceShape) ? src.faceShape : DEFAULTS.faceShape,
-                eyeSize: has(OPTIONS.eyeSize, src.eyeSize) ? src.eyeSize : DEFAULTS.eyeSize,
-                hairStyle: has(OPTIONS.hairStyle, src.hairStyle) ? src.hairStyle : DEFAULTS.hairStyle
-            };
-        },
-
-        getConfig(name) {
-            const key = String(name || '').trim().toLowerCase();
-            if (key && this.cache[key]) return this.normalize(this.cache[key]);
-            return { ...DEFAULTS };
-        },
-
-        hasCustomConfig(name) {
-            const key = String(name || '').trim().toLowerCase();
-            return Boolean(key && this.cache[key]);
-        },
-
-        onChange(fn) {
-            if (typeof fn === 'function' && !this.listeners.includes(fn)) {
-                this.listeners.push(fn);
-            }
-        },
-
-        notifyListeners() {
-            this.listeners.forEach(fn => {
-                try { fn(this.cache); } catch (e) {}
-            });
-        },
-
-        getSocket() {
-            const sock = global.socket || (global.app && global.app.socket) || null;
-            if (sock && typeof sock.on === 'function' && this.boundSocketRef !== sock) {
-                this.boundSocketRef = sock;
-                sock.on('userAvatarsUpdate', (map) => {
-                    if (map && typeof map === 'object' && !Array.isArray(map)) {
-                        const next = {};
-                        Object.keys(map).forEach(k => {
-                            next[k.toLowerCase()] = this.normalize(map[k]);
-                        });
-                        this.cache = next;
-                        this.notifyListeners();
-                    }
-                });
-                sock.on('connect', () => {
-                    if (typeof sock.emit === 'function') sock.emit('requestUserAvatars');
-                });
-                if (typeof sock.emit === 'function') {
-                    sock.emit('requestUserAvatars');
-                }
-            }
-            return sock;
-        },
-
-        bindSocket() {
-            return this.getSocket();
-        },
-
-        buildSvg(rawConfig, size = 20) {
-            const cfg = this.normalize(rawConfig);
-            const palette = OPTIONS.hairColor.find(c => c.value === cfg.hairColor) || OPTIONS.hairColor[1];
-            const eyeObj = OPTIONS.eyeSize.find(e => e.value === cfg.eyeSize) || OPTIONS.eyeSize[1];
-            const eyeR = eyeObj.r;
-
-            const skin = '#f3c69f';
-            const skinShade = '#e3ae82';
-            const outline = '#1f2937';
-
-            // 1. Pelo trasero (detrás de cabeza/cuello para medio, largo y muy largo)
-            let backHair = '';
-            const backBottom = cfg.hairLength === 'medio' ? 43 : (cfg.hairLength === 'largo' ? 55 : (cfg.hairLength === 'muy_largo' ? 63 : 0));
-            if (backBottom > 0) {
-                if (cfg.hairTexture === 'liso') {
-                    backHair =
-                        '<path d="M 15 24 C 15 12, 49 12, 49 24 L 50 ' + backBottom + ' L 14 ' + backBottom + ' Z" fill="' + palette.shade + '" stroke="' + outline + '" stroke-width="1.1" />' +
-                        '<line x1="18" y1="28" x2="17" y2="' + (backBottom - 1) + '" stroke="' + palette.highlight + '" stroke-width="0.9" opacity="0.55" />' +
-                        '<line x1="46" y1="28" x2="47" y2="' + (backBottom - 1) + '" stroke="' + palette.highlight + '" stroke-width="0.9" opacity="0.55" />';
-                } else if (cfg.hairTexture === 'ondulado') {
-                    const midY = Math.round((24 + backBottom) / 2);
-                    backHair =
-                        '<path d="M 15 24 C 15 12, 49 12, 49 24 Q 53 ' + Math.round((24 + midY) / 2) + ' 49 ' + midY + ' Q 46 ' + Math.round((midY + backBottom) / 2) + ' 51 ' + backBottom + ' L 13 ' + backBottom + ' Q 18 ' + Math.round((midY + backBottom) / 2) + ' 15 ' + midY + ' Q 11 ' + Math.round((24 + midY) / 2) + ' 15 24 Z" fill="' + palette.shade + '" stroke="' + outline + '" stroke-width="1.1" />';
-                } else if (cfg.hairTexture === 'rizado') {
-                    let puffs = '<path d="M 15 24 C 15 12, 49 12, 49 24 L 49 ' + backBottom + ' L 15 ' + backBottom + ' Z" fill="' + palette.shade + '" />';
-                    for (let y = 24; y <= backBottom; y += 6) {
-                        puffs += '<circle cx="14.5" cy="' + y + '" r="4.2" fill="' + palette.shade + '" stroke="' + outline + '" stroke-width="0.9" />';
-                        puffs += '<circle cx="49.5" cy="' + y + '" r="4.2" fill="' + palette.shade + '" stroke="' + outline + '" stroke-width="0.9" />';
-                    }
-                    backHair = puffs;
-                } else if (cfg.hairTexture === 'rastas') {
-                    const xs = [13.5, 16.5, 47.5, 50.5];
-                    backHair = xs.map(x =>
-                        '<rect x="' + (x - 1.4) + '" y="22" width="2.8" height="' + (backBottom - 20) + '" rx="1.4" fill="' + palette.shade + '" stroke="' + outline + '" stroke-width="0.8" />'
-                    ).join('');
-                }
-            }
-
-            // 2. Hombros y cuello
-            const shoulders =
-                '<path d="M 15 64 C 15 55, 23 52, 32 52 C 41 52, 49 55, 49 64 Z" fill="#334155" stroke="' + outline + '" stroke-width="1.1" />' +
-                '<rect x="27.5" y="45" width="9" height="9" rx="3.5" fill="' + skinShade + '" />';
-
-            // 3. Orejas
-            const earXOffset = cfg.faceShape === 'redondo' ? 16 : (cfg.faceShape === 'alargado' ? 18.5 : 17);
-            const ears =
-                '<circle cx="' + earXOffset + '" cy="33" r="3" fill="' + skinShade + '" stroke="' + outline + '" stroke-width="0.9" />' +
-                '<circle cx="' + (64 - earXOffset) + '" cy="33" r="3" fill="' + skinShade + '" stroke="' + outline + '" stroke-width="0.9" />';
-
-            // 4. Tipo de rostro
-            let facePath = '';
-            let chinY = 49;
-            if (cfg.faceShape === 'alargado') {
-                chinY = 52;
-                facePath = 'M 19.5 23 C 19.5 13.5, 44.5 13.5, 44.5 23 L 44.5 36.5 C 44.5 46.5, 38.5 52, 32 52 C 25.5 52, 19.5 46.5, 19.5 36.5 Z';
-            } else if (cfg.faceShape === 'cuadrado') {
-                chinY = 48.5;
-                facePath = 'M 17.5 23 C 17.5 14, 46.5 14, 46.5 23 L 46.5 40 C 46.5 45.5, 42.5 48.5, 37 48.5 L 27 48.5 C 21.5 48.5, 17.5 45.5, 17.5 40 Z';
-            } else if (cfg.faceShape === 'en_v') {
-                chinY = 51;
-                facePath = 'M 17 23 C 17 14, 47 14, 47 23 L 44.5 34.5 C 42 42, 36.5 48, 32 51 C 27.5 48, 22 42, 19.5 34.5 Z';
-            } else if (cfg.faceShape === 'redondo') {
-                chinY = 48.5;
-                facePath = 'M 16.5 26 C 16.5 15, 47.5 15, 47.5 26 C 47.5 39, 42 48.5, 32 48.5 C 22 48.5, 16.5 39, 16.5 26 Z';
-            } else {
-                chinY = 49;
-                facePath = 'M 18 24 C 18 14, 46 14, 46 24 L 46 34.5 C 46 44, 39 49, 32 49 C 25 49, 18 44, 18 34.5 Z';
-            }
-            const head = '<path d="' + facePath + '" fill="' + skin + '" stroke="' + outline + '" stroke-width="1.2" />';
-
-            // 5. Barba
-            let beardHtml = '';
-            const jawLeft = cfg.faceShape === 'alargado' ? 19.8 : (cfg.faceShape === 'redondo' ? 17.2 : 18.2);
-            const jawRight = 64 - jawLeft;
-            if (cfg.beard === 'tres_dias') {
-                beardHtml =
-                    '<path d="M ' + jawLeft + ' 34 C ' + jawLeft + ' ' + (chinY - 2) + ', ' + jawRight + ' ' + (chinY - 2) + ', ' + jawRight + ' 34 L ' + (jawRight - 1.5) + ' 39 C ' + (jawRight - 3) + ' ' + chinY + ', ' + (jawLeft + 3) + ' ' + chinY + ', ' + (jawLeft + 1.5) + ' 39 Z" fill="' + palette.shade + '" opacity="0.34" />' +
-                    '<path d="M 26.5 39.5 Q 32 37.8 37.5 39.5 Q 32 41 26.5 39.5 Z" fill="' + palette.shade + '" opacity="0.4" />';
-            } else if (cfg.beard === 'barba') {
-                beardHtml =
-                    '<path d="M ' + jawLeft + ' 33.5 C ' + jawLeft + ' ' + (chinY + 1.5) + ', ' + jawRight + ' ' + (chinY + 1.5) + ', ' + jawRight + ' 33.5 L ' + (jawRight - 2.2) + ' 37.5 C ' + (jawRight - 3.5) + ' ' + (chinY - 1.5) + ', ' + (jawLeft + 3.5) + ' ' + (chinY - 1.5) + ', ' + (jawLeft + 2.2) + ' 37.5 Z" fill="' + palette.shade + '" stroke="' + outline + '" stroke-width="0.9" />' +
-                    '<path d="M 25.5 39.5 Q 32 37 38.5 39.5 Q 35 42 32 40.8 Q 29 42 25.5 39.5 Z" fill="' + palette.shade + '" />';
-            } else if (cfg.beard === 'frondosa') {
-                const bushyBottom = Math.min(62, chinY + 6.5);
-                beardHtml =
-                    '<path d="M ' + (jawLeft - 1.2) + ' 32.5 C ' + (jawLeft - 2.5) + ' ' + bushyBottom + ', ' + (jawRight + 2.5) + ' ' + bushyBottom + ', ' + (jawRight + 1.2) + ' 32.5 L ' + (jawRight - 2.5) + ' 37 C ' + (jawRight - 4) + ' ' + (chinY - 2) + ', ' + (jawLeft + 4) + ' ' + (chinY - 2) + ', ' + (jawLeft + 2.5) + ' 37 Z" fill="' + palette.shade + '" stroke="' + outline + '" stroke-width="1.05" />' +
-                    '<path d="M 24.5 39.2 Q 32 36.2 39.5 39.2 Q 35.5 42.8 32 41.2 Q 28.5 42.8 24.5 39.2 Z" fill="' + palette.main + '" />';
-            }
-
-            // 6. Boca
-            const mouthHtml = cfg.beard === 'frondosa'
-                ? ''
-                : '<path d="M 28.8 42.5 Q 32 44 35.2 42.5" fill="none" stroke="#7c2d12" stroke-width="1.2" stroke-linecap="round" />';
-
-            // 7. Ojos (EXCLUSIVAMENTE un punto sólido por ojo: sin iris, sin pupilas, sin colores)
-            const eyesHtml =
-                '<circle cx="26" cy="31.5" r="' + eyeR + '" fill="#111827" />' +
-                '<circle cx="38" cy="31.5" r="' + eyeR + '" fill="#111827" />';
-
-            // 8. Gafas
-            const glassesHtml = cfg.glasses
-                ? '<g stroke="#111827" stroke-width="1.65" fill="rgba(255,255,255,0.14)">' +
-                    '<rect x="20.4" y="27.4" width="10.4" height="8" rx="2.1" />' +
-                    '<rect x="33.2" y="27.4" width="10.4" height="8" rx="2.1" />' +
-                    '<line x1="30.8" y1="31" x2="33.2" y2="31" />' +
-                    '<line x1="17.5" y1="30.2" x2="20.4" y2="30.8" />' +
-                    '<line x1="43.6" y1="30.8" x2="46.5" y2="30.2" />' +
-                  '</g>'
-                : '';
-
-            // 9. Pelo superior / flequillo (longitud + textura + peinado)
-            const crownTop = cfg.hairLength === 'muy_corto' ? 14.2 : (cfg.hairLength === 'corto' ? 11.5 : 9.8);
-            const sidePad = cfg.hairLength === 'muy_corto' ? 0.4 : (cfg.hairLength === 'corto' ? 1.6 : 2.6);
-            const leftX = 17.5 - sidePad;
-            const rightX = 46.5 + sidePad;
-
-            let frontHairline = 'M ' + leftX + ' 25 C ' + leftX + ' ' + crownTop + ', ' + rightX + ' ' + crownTop + ', ' + rightX + ' 25 ';
-            if (cfg.hairStyle === 'alante') {
-                frontHairline += 'L 45 26.5 L 40 24.5 L 35 27 L 31 24.5 L 26 27 L 21 24.5 L 18.5 26.5 Z';
-            } else if (cfg.hairStyle === 'atras') {
-                frontHairline += 'L 45.5 21.5 Q 32 16.5 18.5 21.5 Z';
-            } else if (cfg.hairStyle === 'izquierda') {
-                frontHairline += 'L 45.5 22.5 Q 39 19 34 21.5 Q 24 25.5 16.5 25.5 Z';
-            } else if (cfg.hairStyle === 'derecha') {
-                frontHairline += 'L 47.5 25.5 Q 40 25.5 30 21.5 Q 25 19 18.5 22.5 Z';
-            } else if (cfg.hairStyle === 'librito') {
-                frontHairline += 'L 46.5 27.5 Q 38 25.5 32 19.5 Q 26 25.5 17.5 27.5 Z';
-            } else {
-                frontHairline += 'L 45.5 23.5 Q 32 19.5 18.5 23.5 Z';
-            }
-
-            let frontHair = '<path d="' + frontHairline + '" fill="' + palette.main + '" stroke="' + outline + '" stroke-width="1.15" stroke-linejoin="round" />';
-
-            if (cfg.hairTexture === 'ondulado') {
-                frontHair += '<path d="M 21 ' + (crownTop + 5.5) + ' Q 26.5 ' + (crownTop + 3.5) + ' 32 ' + (crownTop + 5.5) + ' Q 37.5 ' + (crownTop + 7.5) + ' 43 ' + (crownTop + 5.5) + '" fill="none" stroke="' + palette.highlight + '" stroke-width="1.2" stroke-linecap="round" />';
-            } else if (cfg.hairTexture === 'rizado') {
-                const curlXs = [20, 26, 32, 38, 44];
-                frontHair += curlXs.map((cx, idx) =>
-                    '<circle cx="' + cx + '" cy="' + (crownTop + (idx % 2 === 0 ? 4.2 : 3.2)) + '" r="3.6" fill="' + palette.main + '" stroke="' + outline + '" stroke-width="0.95" />'
-                ).join('');
-            } else if (cfg.hairTexture === 'rastas') {
-                const dreadXs = [21, 26.5, 32, 37.5, 43];
-                frontHair += dreadXs.map(dx =>
-                    '<line x1="' + dx + '" y1="' + (crownTop + 2.5) + '" x2="' + dx + '" y2="23.5" stroke="' + palette.shade + '" stroke-width="2.1" stroke-linecap="round" />'
-                ).join('');
-            } else if (cfg.hairStyle === 'atras') {
-                frontHair +=
-                    '<line x1="25" y1="18.5" x2="26" y2="' + (crownTop + 3.5) + '" stroke="' + palette.highlight + '" stroke-width="1" stroke-linecap="round" />' +
-                    '<line x1="32" y1="17.8" x2="32" y2="' + (crownTop + 3) + '" stroke="' + palette.highlight + '" stroke-width="1" stroke-linecap="round" />' +
-                    '<line x1="39" y1="18.5" x2="38" y2="' + (crownTop + 3.5) + '" stroke="' + palette.highlight + '" stroke-width="1" stroke-linecap="round" />';
-            } else if (cfg.hairStyle === 'librito') {
-                frontHair += '<line x1="32" y1="' + (crownTop + 1.5) + '" x2="32" y2="20.2" stroke="' + outline + '" stroke-width="1.2" stroke-linecap="round" />';
-            }
-
-            return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 64 64" aria-hidden="true" style="display:block;">' +
-                backHair + shoulders + ears + head + beardHtml + mouthHtml + eyesHtml + glassesHtml + frontHair +
-            '</svg>';
-        },
-
-        render(name, size = 19, overrideConfig = null) {
-            const cfg = overrideConfig ? this.normalize(overrideConfig) : this.getConfig(name);
-            const svg = this.buildSvg(cfg, size);
-            return '<span class="global-user-avatar" title="Monigote de ' + escapeSafe(name) + '" style="display:inline-flex; align-items:center; justify-content:center; width:' + size + 'px; height:' + size + 'px; margin-left:5px; vertical-align:middle; border-radius:999px; overflow:hidden; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.28); flex-shrink:0;">' +
-                svg +
-            '</span>';
-        },
-
-        closeEditor() {
-            const modal = document.getElementById('globalAvatarEditorModal');
-            if (modal) modal.classList.add('hidden');
-        },
-
-        ensureEditorModal() {
-            let modal = document.getElementById('globalAvatarEditorModal');
-            if (modal) return modal;
-
-            modal = document.createElement('div');
-            modal.id = 'globalAvatarEditorModal';
-            modal.className = 'hidden modal-overlay';
-            modal.style.cssText = 'display:flex; align-items:center; justify-content:center; padding:14px; overflow-y:auto; z-index:200000;';
-            modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
-
-            modal.innerHTML =
-                '<div class="card" style="width:96%; max-width:440px; max-height:90vh; overflow-y:auto; text-align:left; padding:16px; background:#0f172a; border:2px solid #a855f7; color:#f8fafc;">' +
-                    '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
-                        '<h3 style="margin:0; color:#e9d5ff; font-size:1.1rem;">🧑 Personalizar Monigote</h3>' +
-                        '<button type="button" onclick="window.UserAvatar.closeEditor()" style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); color:#fff; border-radius:8px; padding:4px 10px; font-weight:800; cursor:pointer;">✕</button>' +
-                    '</div>' +
-                    '<div id="globalAvatarEditorBody"></div>' +
-                '</div>';
-
-            document.body.appendChild(modal);
-            return modal;
-        },
-
-        openEditor(playerName) {
-            this.getSocket();
-            const name = String(playerName || '').trim();
-            if (!name) return;
-            this.editorState = {
-                username: name,
-                config: this.getConfig(name)
-            };
-            const modal = this.ensureEditorModal();
-            this.renderEditorBody();
-            modal.classList.remove('hidden');
-        },
-
-        setEditorField(field, rawValue) {
-            if (!this.editorState) return;
-            let val = rawValue;
-            if (field === 'glasses') {
-                val = (rawValue === true || rawValue === 'true');
-            }
-            this.editorState.config = this.normalize({
-                ...this.editorState.config,
-                [field]: val
-            });
-            this.renderEditorBody();
-        },
-
-        saveEditor() {
-            if (!this.editorState) return;
-            const { username, config } = this.editorState;
-            const sock = this.getSocket();
-            if (!sock || typeof sock.emit !== 'function') {
-                alert('Sin conexión con el servidor.');
-                return;
-            }
-            sock.emit('saveUserAvatar', { username, config }, (res) => {
-                if (res && res.success) {
-                    this.cache[username.toLowerCase()] = this.normalize(config);
-                    this.notifyListeners();
-                    this.closeEditor();
-                } else {
-                    alert((res && res.error) ? res.error : 'No se pudo guardar el monigote.');
-                }
-            });
-        },
-
-        renderEditorBody() {
-            const body = document.getElementById('globalAvatarEditorBody');
-            if (!body || !this.editorState) return;
-            const { username, config } = this.editorState;
-
-            const renderSelect = (field, label, items) => {
-                const opts = items.map(it =>
-                    '<option value="' + escapeSafe(String(it.value)) + '" ' + (String(config[field]) === String(it.value) ? 'selected' : '') + '>' + escapeSafe(it.label) + '</option>'
-                ).join('');
-                return '<div style="margin-bottom:9px;">' +
-                    '<label style="display:block; font-size:0.78rem; color:#cbd5e1; font-weight:700; margin-bottom:3px;">' + escapeSafe(label) + '</label>' +
-                    '<select data-field="' + escapeSafe(field) + '" onchange="window.UserAvatar.setEditorField(this.dataset.field, this.value)" style="width:100%; margin:0; padding:7px 9px; border-radius:8px; background:#1e293b; color:#fff; border:1px solid #475569;">' +
-                        opts +
-                    '</select>' +
-                '</div>';
-            };
-
-            const colorSwatches = OPTIONS.hairColor.map(c => {
-                const active = config.hairColor === c.value;
-                return '<button type="button" data-color="' + escapeSafe(c.value) + '" onclick="window.UserAvatar.setEditorField(\'hairColor\', this.dataset.color)" title="' + escapeSafe(c.label) + '" style="display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border-radius:8px; border:2px solid ' + (active ? '#a855f7' : '#334155') + '; background:' + (active ? 'rgba(168,85,247,0.22)' : '#1e293b') + '; color:#f8fafc; font-size:0.74rem; font-weight:700; cursor:pointer; width:auto; margin:0;">' +
-                    '<span style="width:12px; height:12px; border-radius:999px; background:' + c.main + '; border:1px solid rgba(255,255,255,0.45); display:inline-block;"></span>' +
-                    escapeSafe(c.label) +
-                '</button>';
-            }).join('');
-
-            body.innerHTML =
-                '<div style="display:flex; align-items:center; gap:14px; background:rgba(30,41,59,0.85); border:1px solid rgba(168,85,247,0.4); border-radius:12px; padding:10px 12px; margin-bottom:12px;">' +
-                    '<div style="width:92px; height:92px; border-radius:999px; background:rgba(255,255,255,0.12); border:2px solid #a855f7; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">' +
-                        this.buildSvg(config, 92) +
-                    '</div>' +
-                    '<div style="min-width:0;">' +
-                        '<div style="font-size:1.05rem; font-weight:900; color:#fff; margin-bottom:4px;">' + escapeSafe(username) + '</div>' +
-                        '<div style="font-size:0.76rem; color:#cbd5e1; margin-bottom:6px;">Vista en clasificación: <strong style="color:#fff;">' + escapeSafe(username) + '</strong>' + this.render(username, 20, config) + '</div>' +
-                        '<div style="font-size:0.7rem; color:#94a3b8;">Avatar global sincronizado en toda la plataforma.</div>' +
-                    '</div>' +
-                '</div>' +
-                '<div style="margin-bottom:10px;">' +
-                    '<label style="display:block; font-size:0.78rem; color:#cbd5e1; font-weight:700; margin-bottom:5px;">🎨 Color de pelo</label>' +
-                    '<div style="display:flex; flex-wrap:wrap; gap:6px;">' + colorSwatches + '</div>' +
-                '</div>' +
-                '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
-                    renderSelect('hairLength', '📏 Longitud de pelo', OPTIONS.hairLength) +
-                    renderSelect('hairTexture', '🌀 Tipo de pelo', OPTIONS.hairTexture) +
-                    renderSelect('hairStyle', '💇 Peinado', OPTIONS.hairStyle) +
-                    renderSelect('faceShape', '🗿 Tipo de rostro', OPTIONS.faceShape) +
-                    renderSelect('eyeSize', '⚫ Tamaño de ojos', OPTIONS.eyeSize) +
-                    renderSelect('beard', '🧔 Barba', OPTIONS.beard) +
-                    renderSelect('glasses', '👓 Gafas', OPTIONS.glasses) +
-                '</div>' +
-                '<div style="display:flex; gap:8px; margin-top:12px;">' +
-                    '<button type="button" onclick="window.UserAvatar.saveEditor()" class="main-btn" style="flex:1; margin:0; background:#9333ea; color:#fff; padding:10px;">💾 Guardar Monigote</button>' +
-                '</div>';
-        }
-    };
-
-    global.UserAvatar = UserAvatar;
-
-    if (typeof document !== 'undefined' && document.addEventListener) {
-        document.addEventListener('DOMContentLoaded', () => UserAvatar.bindSocket());
+    const COLORS = {moreno:'#211b1b',castano_oscuro:'#70452b',castano_claro:'#a66a3f',rubio_oscuro:'#b58a36',rubio_claro:'#e7c96b',plateado:'#cbd5e1'};
+    const ALLOWED_COLORS = /^#[0-9a-f]{6}$/i;
+    const nameKey = n => String(n || '').trim().toLowerCase();
+    function clean(cfg) {
+        const src = cfg && typeof cfg === 'object' && !Array.isArray(cfg) ? cfg : {};
+        const out = { ...DEFAULT };
+        Object.keys(OPTIONS).forEach(k => { if (OPTIONS[k].some(([v]) => v === src[k])) out[k] = src[k]; });
+        out.glasses = typeof src.glasses === 'boolean' ? src.glasses : DEFAULT.glasses;
+        ['glassesColor','piercingColor','tattooColor','makeupColor','headwearColor'].forEach(k => { if (typeof src[k] === 'string' && ALLOWED_COLORS.test(src[k])) out[k] = src[k]; });
+        if (src.backgroundColor === 'transparent' || (typeof src.backgroundColor === 'string' && ALLOWED_COLORS.test(src.backgroundColor))) out.backgroundColor = src.backgroundColor;
+        if (typeof src.backgroundText === 'string' && /^[\p{L}\p{N} _.-]{1,16}$/u.test(src.backgroundText.trim())) out.backgroundText = src.backgroundText.trim();
+        return out;
     }
-    setTimeout(() => UserAvatar.bindSocket(), 0);
-    setTimeout(() => UserAvatar.bindSocket(), 250);
-    setTimeout(() => UserAvatar.bindSocket(), 1000);
-})(typeof window !== 'undefined' ? window : globalThis);
+    function escapeXml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c])); }
+    function renderSvg(name, size = 36, override = null) {
+        const c = override ? clean(override) : getConfig(name), hair = COLORS[c.hairColor] || COLORS.castano_oscuro;
+        const rx = c.faceShape === 'cuadrado' ? 29 : c.faceShape === 'redondo' ? 35 : c.faceShape === 'alargado' ? 27 : 31;
+        const ry = c.faceShape === 'alargado' ? 39 : 35;
+        const eyeR = c.eyeSize === 'pequeno' ? 2.8 : c.eyeSize === 'grande' ? 5 : 3.8;
+        const bg = c.backgroundColor === 'transparent' ? '' : `<rect x="2" y="2" width="96" height="96" rx="25" fill="${c.backgroundColor}"/>`;
+        let pattern = '';
+        if (c.backgroundPattern === 'puntos') pattern = '<g fill="#ffffff" opacity=".24"><circle cx="15" cy="18" r="3"/><circle cx="82" cy="24" r="4"/><circle cx="18" cy="78" r="4"/><circle cx="82" cy="80" r="3"/></g>';
+        if (c.backgroundPattern === 'rayas') pattern = '<path d="M0 75L75 0M25 100L100 25" stroke="#ffffff" stroke-width="8" opacity=".18"/>';
+        if (c.backgroundPattern === 'cuadricula') pattern = '<path d="M0 25H100M0 50H100M0 75H100M25 0V100M50 0V100M75 0V100" stroke="#ffffff" stroke-width="1.5" opacity=".2"/>';
+        if (c.backgroundPattern === 'palabras') pattern = `<text x="50" y="18" text-anchor="middle" font-size="8" font-weight="900" fill="#ffffff" opacity=".35">${escapeXml(c.backgroundText)}</text><text x="50" y="94" text-anchor="middle" font-size="8" font-weight="900" fill="#ffffff" opacity=".35">${escapeXml(c.backgroundText)}</text>`;
+        const hairBack = c.hairLength === 'muy_corto' ? '' : `<path d="M${50-rx-3} 48 Q${50-rx-9} 7 50 9 Q${50+rx+9} 7 ${50+rx+3} 48 L${50+rx-3} 68 Q50 88 ${50-rx+3} 68Z" fill="${hair}" stroke="#382719" stroke-width="2.5"/>`;
+        const face = `<ellipse cx="50" cy="49" rx="${rx}" ry="${ry}" fill="#ffd2a6" stroke="#253044" stroke-width="3"/>`;
+        let fringe = `<path d="M${50-rx} 39 Q${50-rx+2} 8 50 12 Q${50+rx-2} 8 ${50+rx} 39 Q50 23 ${50-rx} 39Z" fill="${hair}" stroke="#382719" stroke-width="2.5"/>`;
+        if (c.hairStyle === 'atras') fringe = `<path d="M${50-rx} 35 Q50 5 ${50+rx} 35 L${50+rx-5} 25 Q50 15 ${50-rx+5} 25Z" fill="${hair}" stroke="#382719" stroke-width="2.5"/>`;
+        if (c.hairStyle === 'librito') fringe = `<path d="M${50-rx} 37 Q${50-rx} 9 50 13 Q${50+rx} 9 ${50+rx} 37 Q55 22 50 18 Q45 22 ${50-rx} 37Z" fill="${hair}" stroke="#382719" stroke-width="2.5"/>`;
+        const eyes = c.expression === 'seria' ? `<path d="M34 43l12 2M54 45l12-2" stroke="#263449" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="51" r="${eyeR}" fill="#263449"/><circle cx="60" cy="51" r="${eyeR}" fill="#263449"/>` : `<circle cx="40" cy="48" r="${eyeR}" fill="#263449"/><circle cx="60" cy="48" r="${eyeR}" fill="#263449"/>`;
+        const mouth = c.expression === 'seria' ? '<path d="M42 70H58" stroke="#8d4435" stroke-width="3.5" stroke-linecap="round"/>' : c.expression === 'morritos' ? '<ellipse cx="50" cy="69" rx="6" ry="4.5" fill="#b85b58" stroke="#8d4435" stroke-width="1.5"/>' : '<path d="M39 66 Q50 79 61 66" fill="none" stroke="#8d4435" stroke-width="3.5" stroke-linecap="round"/>';
+        let glasses = '';
+        if (c.glasses) {
+            const round = ['redondas','sol'].includes(c.glassesStyle), big = c.glassesStyle === 'grandes', small = c.glassesStyle === 'pequenas';
+            const w = big ? 22 : small ? 15 : 19, h = round ? w : 15, col = c.glassesColor;
+            const lens = c.glassesTint === 'transparente' ? '#ffffff' : ({gris:'#64748b',azul:'#60a5fa',rosa:'#f9a8d4',amarillo:'#fde68a'}[c.glassesTint]);
+            glasses = `<g stroke="${col}" stroke-width="3.2" fill="${lens}" fill-opacity="${c.glassesStyle==='sol'?.72:.16}"><rect x="${40-w/2}" y="42" width="${w}" height="${h}" rx="${round?h/2:5}"/><rect x="${60-w/2}" y="42" width="${w}" height="${h}" rx="${round?h/2:5}"/><path d="M${40+w/2} 48H${60-w/2}" fill="none"/></g>`;
+        }
+        let beard = '';
+        if (c.beard !== 'sin_barba') beard = `<path d="M${50-rx+7} 64 Q50 ${c.beard==='frondosa'?103:88} ${50+rx-7} 64 Q65 83 50 82 Q35 83 ${50-rx+7} 64Z" fill="${hair}" opacity=".9"/>`;
+        let tattoo = '';
+        if (c.tattoo !== 'ninguno') {
+            const pos = c.tattooPosition === 'mejilla_derecha' ? [69,65] : c.tattooPosition === 'frente' ? [50,29] : c.tattooPosition === 'cuello' ? [50,91] : [31,65];
+            const symbol = ({corazon:'♥',mus:'M',grandes:'♠',chicas:'♣',oros:'♦',copas:'♥',espadas:'♠',bastos:'♣',corona:'♛',trofeo:'♜'}[c.tattoo]);
+            tattoo = `<text x="${pos[0]}" y="${pos[1]}" text-anchor="middle" font-size="${c.tattoo==='mus'?8:12}" font-weight="900" fill="${c.tattooColor}">${symbol}</text>`;
+        }
+        let makeup = '';
+        if (c.makeup === 'colorete') makeup = `<ellipse cx="29" cy="62" rx="7" ry="4" fill="${c.makeupColor}" opacity=".45"/><ellipse cx="71" cy="62" rx="7" ry="4" fill="${c.makeupColor}" opacity=".45"/>`;
+        if (c.makeup === 'labios') makeup = `<path d="M40 68Q46 63 50 67Q54 63 60 68Q50 78 40 68Z" fill="${c.makeupColor}"/>`;
+        if (c.makeup === 'sombra' || c.makeup === 'delineado') makeup = `<path d="M32 43Q40 37 47 43M53 43Q60 37 68 43" stroke="${c.makeupColor}" stroke-width="${c.makeup==='delineado'?3:5}" opacity=".8" fill="none"/>`;
+        if (c.makeup === 'pecas') makeup = '<g fill="#a66a3f"><circle cx="30" cy="59" r="1.5"/><circle cx="35" cy="63" r="1.5"/><circle cx="65" cy="63" r="1.5"/><circle cx="70" cy="59" r="1.5"/></g>';
+        let piercing = '';
+        if (c.piercing === 'nariz_aro' || c.piercing === 'septum') piercing = `<path d="M47 59Q50 67 53 59" fill="none" stroke="${c.piercingColor}" stroke-width="2.5"/>`;
+        if (c.piercing === 'nariz_lateral') piercing = `<circle cx="55" cy="58" r="2.2" fill="${c.piercingColor}"/>`;
+        if (c.piercing === 'labio') piercing = `<circle cx="57" cy="74" r="2.2" fill="${c.piercingColor}"/>`;
+        if (c.piercing === 'ceja') piercing = `<path d="M57 37l8-2" stroke="${c.piercingColor}" stroke-width="3" stroke-linecap="round"/>`;
+        if (c.piercing === 'oreja_aro' || c.piercing === 'oreja_pendiente') piercing = `<circle cx="${c.piercing==='oreja_aro'?18:22}" cy="60" r="${c.piercing==='oreja_aro'?5:2.5}" fill="none" stroke="${c.piercingColor}" stroke-width="2.5"/>`;
+        let hat = '';
+        if (c.headwear === 'gorra') hat = `<path d="M20 31Q25 5 50 9Q75 5 80 31Z" fill="${c.headwearColor}" stroke="#263449" stroke-width="3"/><path d="M48 30Q72 26 86 36Q68 42 48 34Z" fill="${c.headwearColor}" stroke="#263449" stroke-width="2"/>`;
+        if (c.headwear === 'gorro') hat = `<path d="M22 34Q25 5 50 8Q75 5 78 34Z" fill="${c.headwearColor}" stroke="#263449" stroke-width="3"/><path d="M22 31H78V39H22Z" fill="#ffffff" stroke="#263449" stroke-width="2"/>`;
+        if (c.headwear === 'casco_moto') hat = `<path d="M18 45Q14 5 50 5Q87 5 82 48L70 45L67 29Q50 17 31 30L29 46Z" fill="${c.headwearColor}" stroke="#263449" stroke-width="3"/><path d="M30 33Q50 20 70 33" stroke="#dbeafe" stroke-width="5" fill="none"/>`;
+        if (c.headwear === 'auriculares') hat = '<path d="M22 50V38Q22 10 50 10Q78 10 78 38V50" stroke="#263449" stroke-width="7" fill="none"/><rect x="15" y="43" width="12" height="22" rx="5" fill="#8e44ad"/><rect x="73" y="43" width="12" height="22" rx="5" fill="#8e44ad"/>';
+        if (c.headwear === 'cinta') hat = `<path d="M20 34Q50 12 80 34" stroke="${c.headwearColor}" stroke-width="7" fill="none"/>`;
+        if (c.headwear === 'corona') hat = `<path d="M28 25L33 10L43 21L50 7L57 21L67 10L72 25Z" fill="${c.headwearColor}" stroke="#263449" stroke-width="2.5"/>`;
+        const hairLengthExtra = c.hairLength === 'muy_largo' ? '<path d="M22 40Q12 72 24 91M78 40Q88 72 76 91" stroke="'+hair+'" stroke-width="8" fill="none" stroke-linecap="round"/>' : c.hairLength === 'largo' ? '<path d="M22 43Q17 65 26 79M78 43Q83 65 74 79" stroke="'+hair+'" stroke-width="6" fill="none" stroke-linecap="round"/>' : '';
+        return `<svg width="${Number(size)||36}" height="${Number(size)||36}" viewBox="0 0 100 100" role="img" aria-label="Monigote de ${escapeXml(name)}" xmlns="http://www.w3.org/2000/svg">${bg}${pattern}${hairBack}${hairLengthExtra}<path d="M39 79Q50 88 61 79L66 100H34Z" fill="#8e44ad" stroke="#263449" stroke-width="2.5"/><circle cx="50" cy="91" r="3" fill="#ffd2a6"/>${face}${fringe}<path d="M18 49Q8 43 14 57Q18 64 22 59M82 49Q92 43 86 57Q82 64 78 59" fill="#ffd2a6" stroke="#263449" stroke-width="2.5"/>${makeup}${eyes}${mouth}${beard}${tattoo}${glasses}${piercing}${hat}</svg>`;
+    }
+    function loadAll() { try { return JSON.parse(localStorage.getItem('arcade_user_avatars_v2') || '{}'); } catch (_) { return {}; } }
+    function saveAll(map) { try { localStorage.setItem('arcade_user_avatars_v2', JSON.stringify(map)); } catch (_) {} }
+    function getConfig(name) { const key = nameKey(name), all = loadAll(); return clean(all[key]); }
+    function notify(user, cfg) { listeners.forEach(fn => { try { fn(user, cfg); } catch (_) {} }); }
+    function canEditAvatar(target) {
+        const app = window.app; if (!app || !app.isAuthenticatedUser) return false;
+        const me = nameKey(app.myPlayerName), who = nameKey(target || me);
+        const rank = typeof app.getUserRank === 'function' ? app.getUserRank() : { code: 'REGISTERED' };
+        return !!me && (me === who || rank.code === 'ADMIN');
+    }
+    function openEditor(playerName) {
+        const target = nameKey(playerName || window.app?.myPlayerName); if (!target) return;
+        if (!canEditAvatar(target)) { if (typeof window.app?.auth?.openRegister === 'function') window.app.auth.openRegister(); return; }
+        let modal = document.getElementById('userAvatarEditorModal');
+        if (!modal) { modal = document.createElement('div'); modal.id = 'userAvatarEditorModal'; modal.className = 'modal-overlay'; modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100000;display:flex;align-items:center;justify-content:center;padding:12px;'; document.body.appendChild(modal); }
+        let draft = getConfig(target), tab = 'expression';
+        const groups = [
+            ['expression','😊 Cara'],['hairColor','🎨 Pelo'],['glasses','👓 Gafas sí/no'],['glassesStyle','🕶️ Estilo gafas'],['glassesTint','🌈 Cristales'],['piercing','💎 Piercings'],['tattoo','🃏 Tatuajes'],['tattooPosition','📍 Posición tattoo'],['makeup','💄 Maquillaje'],['headwear','🧢 Cabeza'],['backgroundPattern','🖼️ Fondo'],['faceShape','🙂 Rostro'],['hairLength','📏 Longitud'],['hairTexture','🌀 Textura'],['hairStyle','💇 Peinado'],['beard','🧔 Barba'],['eyeSize','👀 Ojos']
+        ];
+        const render = () => {
+            const privileged = ['WHITELIST','ADMIN'].includes(window.app?.getUserRank?.()?.code);
+            const opts = (OPTIONS[tab] || []).filter(([v]) => !(tab === 'backgroundPattern' && v !== 'ninguno' && !privileged));
+            const preview = renderSvg(target, 126, draft);
+            modal.innerHTML = `<div style="width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#d7d7d7;color:#172033;border:3px solid #fff;border-radius:26px;padding:16px;box-shadow:0 15px 50px #0008;font-family:inherit"><header style="display:flex;justify-content:space-between;align-items:center"><h3 style="color:#a55eea;margin:4px 0 12px">🧑 Personalizar Monigote</h3><button id="avClose" type="button" style="width:auto">✕</button></header><div style="display:flex;align-items:center;gap:14px;background:#354052;color:#eaf0fa;border:2px solid #a55eea;border-radius:18px;padding:12px;margin-bottom:12px"><div>${preview}</div><div><b>${escapeXml(target)}</b><div style="font-size:.85em;opacity:.8">Tu monigote, con su estilo cómico de siempre</div></div></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${groups.map(([id,label])=>`<button type="button" data-tab="${id}" style="width:auto;padding:7px 9px;border-radius:12px;background:${tab===id?'#a55eea':'#263449'};color:white">${label}</button>`).join('')}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${opts.map(([v,label])=>`<button type="button" data-opt="${String(v)}" style="padding:10px;border-radius:12px;background:${draft[tab]===v?'#ead9ff':'#263449'};color:${draft[tab]===v?'#263449':'white'};border:2px solid ${draft[tab]===v?'#a55eea':'#536174'}">${label}</button>`).join('')}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px"><label>Color gafas <input type="color" id="avGlassesColor" value="${draft.glassesColor}"></label><label>Color accesorio <input type="color" id="avHeadColor" value="${draft.headwearColor}"></label><label>Color tatuaje <input type="color" id="avTattooColor" value="${draft.tattooColor}"></label><label>Color maquillaje <input type="color" id="avMakeupColor" value="${draft.makeupColor}"></label><label>Fondo <input type="color" id="avBgColor" value="${draft.backgroundColor==='transparent'?'#ffffff':draft.backgroundColor}"></label><button type="button" id="avTransparent">Fondo transparente</button><label>Texto patrón <input id="avBgText" maxlength="16" value="${escapeXml(draft.backgroundText)}"></label></div><div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="avReset" style="flex:1">Restablecer</button><button type="button" id="avSave" style="flex:1;background:#2ed573;color:#14202b;font-weight:bold">Guardar monigote</button></div></div>`;
+            modal.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});
+            modal.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{const v=b.dataset.opt;draft[tab]=tab==='glasses'?(v==='true'):v;if(tab==='glassesStyle')draft.glasses=true;render();});
+            modal.querySelector('#avClose').onclick=()=>modal.classList.add('hidden');
+            [['avGlassesColor','glassesColor'],['avHeadColor','headwearColor'],['avTattooColor','tattooColor'],['avMakeupColor','makeupColor'],['avBgColor','backgroundColor']].forEach(([id,key])=>modal.querySelector('#'+id).onchange=e=>{draft[key]=e.target.value;render();});
+            modal.querySelector('#avBgText').onchange=e=>{draft.backgroundText=e.target.value;render();};
+            modal.querySelector('#avTransparent').onclick=()=>{draft.backgroundColor='transparent';render();};
+            modal.querySelector('#avReset').onclick=()=>{draft={...DEFAULT};render();};
+            modal.querySelector('#avSave').onclick=()=>{const cfg=clean(draft);if(cfg.backgroundPattern==='palabras'&&!privileged)cfg.backgroundPattern='ninguno';const socket=window.socket; if(!socket?.connected){alert('No hay conexión con el servidor. No se ha guardado.');return;}socket.emit('saveUserAvatar',{username:target,config:cfg},res=>{if(!res?.success){alert(res?.error||'No se pudo guardar el monigote.');return;}const all=loadAll();all[target]=cfg;saveAll(all);notify(target,cfg);modal.classList.add('hidden');});};
+        };
+        render(); modal.classList.remove('hidden');
+    }
+    function sync() {
+        const socket=window.socket;if(!socket)return;
+        socket.emit('getUserAvatars',map=>{if(!map||typeof map!=='object')return;const all=loadAll();Object.entries(map).forEach(([u,c])=>all[nameKey(u)]=clean(c));saveAll(all);notify('*',null);});
+        socket.on('userAvatarUpdated',p=>{if(!p?.username)return;const all=loadAll();all[nameKey(p.username)]=clean(p.config);saveAll(all);notify(nameKey(p.username),clean(p.config));});
+        socket.on('userAvatarsUpdate',map=>{if(!map||typeof map!=='object')return;const all=loadAll();Object.entries(map).forEach(([u,c])=>all[nameKey(u)]=clean(c));saveAll(all);notify('*',null);});
+    }
+    const publicOptions={};Object.entries(OPTIONS).forEach(([k,arr])=>publicOptions[k]=arr.map(([value,label])=>({value,label})));
+    window.UserAvatar={options:publicOptions,CATALOG:OPTIONS,DEFAULT_CONFIG:DEFAULT,getConfig,canEditAvatar,render:renderSvg,openEditor,onChange:cb=>{if(typeof cb==='function')listeners.add(cb);}};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else sync();
+})();
