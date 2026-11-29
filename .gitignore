@@ -33,3 +33,6 @@ tier_media
 *.jpg
 *.jpeg
 *.mp4
+
+backups/
+*.bak-*
