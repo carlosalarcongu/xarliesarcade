@@ -36,7 +36,17 @@ const selectedGame = process.env.ARCADE_TEST_GAME;
 
 test('Impostor, El MÁS, and Falso Artista do not grant moderator rights from a display name', () => {
     const db = new Database(loadGameIsolated.databasePath);
-    db.exec('CREATE TABLE IF NOT EXISTS impostor_data (categoria TEXT, aux1 TEXT)');
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS impostor_data (
+            categoria TEXT,
+            aux1 TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS users (
+            username TEXT PRIMARY KEY,
+            account_id TEXT UNIQUE
+        );
+    `);
     db.close();
 
     for (const [name, actionEvent, stateEvent] of games.filter(([name]) => !selectedGame || selectedGame === name)) {
@@ -57,10 +67,23 @@ test('Impostor, El MÁS, and Falso Artista do not grant moderator rights from a 
         assert.equal(spoofPlayer.isAdmin, false, `${name} must not trust the chosen display name`);
         assert.doesNotThrow(() => spoof.trigger(actionEvent, null), `${name} should reject null actions in a joined room`);
 
+        // Usar otra sala evita colisionar con el invitado que ha intentado
+        // apropiarse del nombre xarlie.
+        const verifiedRoomId = `${roomId}-verified`;
+        const verifiedHost = io.connect(`${name}-verified-host`);
+        game.handleJoin(verifiedHost, 'VerifiedHost', verifiedRoomId, {});
+
         const verified = io.connect(`${name}-verified`);
         markSocketAuthenticated(verified, 'xarlie', true);
-        game.handleJoin(verified, 'Verified', roomId, {});
+        game.handleJoin(verified, 'Verified', verifiedRoomId, {});
+
         const verifiedState = verified.latest(stateEvent);
-        assert.equal(verifiedState.players.find(player => player.name === 'Verified').isAdmin, true);
+        const expectedName = name === 'elmas' ? 'xarlie' : 'Verified';
+
+        assert.equal(
+            verifiedState.players.find(player => player.name === expectedName).isAdmin,
+            true,
+            `${name} should honor verified administrator identity`
+        );
     }
 });

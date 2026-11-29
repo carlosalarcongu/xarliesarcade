@@ -295,7 +295,7 @@ test('Monigotes incluyen barbas diferenciadas, ropa, marcos elegibles y fusión 
     // Simular fusión App <-> Mus en SQLite en memoria
     const memDb = new Database(':memory:');
     memDb.exec(`
-        CREATE TABLE users (username TEXT PRIMARY KEY, password TEXT, email TEXT);
+        CREATE TABLE users (username TEXT PRIMARY KEY, password TEXT, email TEXT, account_id TEXT UNIQUE);
         CREATE TABLE user_avatars (username TEXT PRIMARY KEY, config TEXT, updatedAt TEXT);
         CREATE TABLE mus_whitelist (username TEXT PRIMARY KEY);
         CREATE TABLE mus_players (name TEXT PRIMARY KEY);
@@ -303,12 +303,63 @@ test('Monigotes incluyen barbas diferenciadas, ropa, marcos elegibles y fusión 
         CREATE TABLE mus_pending_matches (id TEXT PRIMARY KEY, roomId TEXT, p1 TEXT, p2 TEXT, p3 TEXT, p4 TEXT, s1 INTEGER, s2 INTEGER, date TEXT, addedBy TEXT, tourneyMatchId TEXT);
         CREATE TABLE mus_situations (id TEXT PRIMARY KEY, roomId TEXT, p1 TEXT, p2 TEXT, p3 TEXT, p4 TEXT, manoIndex INTEGER, eightKings INTEGER, handsJson TEXT, chicos1 INTEGER, chicos2 INTEGER, tantos1 INTEGER, tantos2 INTEGER, lance TEXT, betAction TEXT, resultText TEXT, notes TEXT, analysisJson TEXT, createdAt TEXT, addedBy TEXT);
         CREATE TABLE mus_rooms (name TEXT PRIMARY KEY, isTournament INTEGER DEFAULT 0, tournamentState TEXT);
+
+        CREATE TABLE player_points (
+            id TEXT PRIMARY KEY,
+            player TEXT NOT NULL,
+            points INTEGER NOT NULL,
+            source TEXT,
+            room TEXT,
+            reason TEXT,
+            createdAt TEXT,
+            account_id TEXT
+        );
+
+        CREATE TABLE activity_point_rewards (
+            event_key TEXT NOT NULL,
+            player_key TEXT NOT NULL,
+            entry_id TEXT NOT NULL UNIQUE,
+            createdAt TEXT NOT NULL,
+            account_id TEXT,
+            PRIMARY KEY (event_key, player_key)
+        );
     `);
 
-    memDb.prepare('INSERT INTO users VALUES (?, ?, ?)').run('carlos', 'secret', 'c@test.es');
+    memDb.prepare('INSERT INTO users VALUES (?, ?, ?, ?)').run('carlos', 'secret', 'c@test.es', 'account-carlos');
     memDb.prepare('INSERT INTO mus_players VALUES (?)').run('CarlitosMus');
     memDb.prepare('INSERT INTO mus_matches VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run('m1', 'Liga', 'CarlitosMus', 'ana', 'luis', 'pepe', 3, 1, '2026-11-29', 'CarlitosMus');
     memDb.prepare('INSERT INTO mus_rooms VALUES (?, ?, ?)').run('Torneo1', 1, JSON.stringify({ players: ['CarlitosMus', 'ana', 'luis', 'pepe'] }));
+
+    memDb.prepare(`
+        INSERT INTO mus_pending_matches
+        (id, roomId, p1, p2, p3, p4, addedBy)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run('pending1', 'Liga', 'CarlitosMus', 'ana', 'luis', 'pepe', 'CarlitosMus');
+
+    memDb.prepare(`
+        INSERT INTO mus_situations
+        (id, roomId, p1, p2, p3, p4, addedBy)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run('situation1', 'Liga', 'CarlitosMus', 'ana', 'luis', 'pepe', 'CarlitosMus');
+
+    const insertPoint = memDb.prepare(`
+        INSERT INTO player_points
+        (id, player, points, source, room, reason, createdAt, account_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+    `);
+
+    insertPoint.run('mus-point', 'CarlitosMus', 10, 'juego', 'Liga', 'Mus', '2026-11-29T10:00:00Z');
+    insertPoint.run('elmas-point', 'CarlitosMus', 13, 'juego', 'DUBLIN', 'El MÁS', '2026-11-29T10:01:00Z');
+    insertPoint.run('manual-point', 'CarlitosMus', 7, 'manual', '', 'Manual', '2026-11-29T10:02:00Z');
+
+    const insertReward = memDb.prepare(`
+        INSERT INTO activity_point_rewards
+        (event_key, player_key, entry_id, createdAt, account_id)
+        VALUES (?, ?, ?, ?, NULL)
+    `);
+
+    insertReward.run('activity:mus:Liga:match-1', 'carlitosmus', 'mus-point', '2026-11-29T10:00:00Z');
+    insertReward.run('activity:elmas:DUBLIN:session-1', 'carlitosmus', 'elmas-point', '2026-11-29T10:01:00Z');
 
     const userAvatarCfg = JSON.stringify({ hairColor: 'rubio_claro', frameStyle: 'dorado' });
     const musAvatarCfg = JSON.stringify({ hairColor: 'moreno', frameStyle: 'pixel' });
@@ -322,8 +373,42 @@ test('Monigotes incluyen barbas diferenciadas, ropa, marcos elegibles y fusión 
     });
 
     assert.equal(res.ok, true);
+    assert.equal(res.accountIdentity.account_id, 'account-carlos');
+    assert.equal(res.accountIdentity.game, 'mus');
+    assert.equal(res.accountIdentity.player_key, 'carlos');
     assert.equal(res.matchesUpdated, 1);
     assert.equal(res.tournamentsUpdated, 1);
+    assert.equal(res.pointsUpdated, 1);
+    assert.equal(res.rewardsUpdated, 1);
+    assert.equal(res.unattributedPointsPreserved, 2);
+
+    // La autoría histórica se conserva en las tres tablas.
+    assert.equal(memDb.prepare('SELECT addedBy FROM mus_matches WHERE id=?').get('m1').addedBy, 'CarlitosMus');
+    assert.equal(memDb.prepare('SELECT addedBy FROM mus_pending_matches WHERE id=?').get('pending1').addedBy, 'CarlitosMus');
+    assert.equal(memDb.prepare('SELECT addedBy FROM mus_situations WHERE id=?').get('situation1').addedBy, 'CarlitosMus');
+
+    // Solo se asocia a la cuenta la recompensa identificada como actividad Mus.
+    assert.deepEqual(
+        memDb.prepare('SELECT player, points, account_id FROM player_points WHERE id=?').get('mus-point'),
+        { player: 'carlos', points: 10, account_id: 'account-carlos' }
+    );
+
+    assert.equal(
+        memDb.prepare('SELECT account_id FROM player_points WHERE id=?').get('elmas-point').account_id,
+        null
+    );
+    assert.equal(
+        memDb.prepare('SELECT account_id FROM player_points WHERE id=?').get('manual-point').account_id,
+        null
+    );
+    assert.equal(
+        memDb.prepare('SELECT player_key FROM activity_point_rewards WHERE entry_id=?').get('mus-point').player_key,
+        'carlos'
+    );
+    assert.equal(
+        memDb.prepare('SELECT player_key FROM activity_point_rewards WHERE entry_id=?').get('elmas-point').player_key,
+        'carlitosmus'
+    );
 
     // El jugador unificado está en mus_players como 'carlos' y no se perdió la partida
     assert.equal(memDb.prepare('SELECT name FROM mus_players WHERE name = ?').get('carlos')?.name, 'carlos');

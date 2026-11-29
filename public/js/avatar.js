@@ -3,9 +3,58 @@
 (function () {
     'use strict';
     const listeners = new Set();
+    const boundSockets = new WeakSet();
     let svgUid = 0;
 
+const PROFILE_EFFECT_PALETTES = Object.freeze([
+    ['amatista', 'Amatista', '#a855f7', '#e9d5ff'],
+    ['carmesi', 'Carmesí', '#e11d48', '#fecdd3'],
+    ['oceano', 'Océano', '#0284c7', '#bae6fd'],
+    ['esmeralda', 'Esmeralda', '#059669', '#a7f3d0'],
+    ['dorado', 'Dorado', '#d97706', '#fde68a'],
+    ['artico', 'Ártico', '#0ea5e9', '#e0f2fe'],
+    ['cobre', 'Cobre', '#c2410c', '#fed7aa'],
+    ['neon', 'Neón', '#84cc16', '#d9f99d'],
+    ['sakura', 'Sakura', '#db2777', '#fbcfe8'],
+    ['obsidiana', 'Obsidiana', '#475569', '#cbd5e1'],
+    ['turquesa', 'Turquesa', '#0d9488', '#99f6e4'],
+    ['solar', 'Solar', '#eab308', '#fef08a'],
+    ['violeta', 'Violeta', '#7c3aed', '#ddd6fe'],
+    ['rubi', 'Rubí', '#be123c', '#fda4af'],
+    ['galaxia', 'Galaxia', '#6366f1', '#c4b5fd']
+]);
+
+const PROFILE_EFFECT_MOTIFS = Object.freeze([
+    ['orbitas', 'Órbitas'],
+    ['estrellas', 'Estrellas'],
+    ['rayos', 'Rayos'],
+    ['burbujas', 'Burbujas'],
+    ['rombos', 'Rombos'],
+    ['particulas', 'Partículas'],
+    ['ondas', 'Ondas'],
+    ['corazones', 'Corazones'],
+    ['hexagonos', 'Hexágonos'],
+    ['llamas', 'Llamas']
+]);
+
+const PROFILE_EFFECT_ITEMS = Object.freeze(
+    PROFILE_EFFECT_PALETTES.flatMap((palette, paletteIndex) =>
+        PROFILE_EFFECT_MOTIFS.map((motif, motifIndex) => ({
+            value: 'effect_' +
+                String(paletteIndex + 1).padStart(2, '0') + '_' +
+                String(motifIndex + 1).padStart(2, '0'),
+            label: motif[1] + ' · ' + palette[1],
+            price: 35 + paletteIndex * 4 + motifIndex * 3,
+            motif: motif[0],
+            color: palette[2],
+            secondary: palette[3]
+        }))
+    )
+);
+
+
     const OPTIONS = {
+        profileEffect: [['ninguno', 'Sin efecto'], ...PROFILE_EFFECT_ITEMS.map(item => [item.value, item.label])],
         hairLength: [['muy_corto','Muy corto'],['corto','Corto'],['medio','Medio'],['largo','Largo'],['muy_largo','Muy largo']],
         hairTexture: [['liso','Liso'],['ondulado','Ondulado'],['rizado','Rizado'],['rastas','Rastas']],
         hairColor: [
@@ -130,7 +179,7 @@
         expression:'sonriente',clothing:'camiseta',clothingColor:'#8e44ad',glassesStyle:'clasicas',glassesColor:'#263449',glassesTint:'transparente',
         piercing:'ninguno',piercingColor:'#d9dce3',tattoo:'ninguno',tattooPosition:'mejilla_izquierda',tattooColor:'#263449',
         makeup:'ninguno',makeupColor:'#e879a5',headwear:'ninguno',headwearColor:'#8e44ad',frameStyle:'ninguno',frameColor:'#a855f7',
-        backgroundColor:'transparent',backgroundPattern:'ninguno',backgroundText:'MUS'
+        backgroundColor:'transparent',backgroundPattern:'ninguno',backgroundText:'MUS',profileEffect:'ninguno'
     };
 
     const COLORS = {
@@ -144,6 +193,49 @@
         azul_fantasia:'#2563eb',
         rosa_fantasia:'#db2777'
     };
+
+    const ITEM_PRICES = {
+        profileEffect: Object.fromEntries(PROFILE_EFFECT_ITEMS.map(item => [item.value, item.price])),
+        hairLength: { largo: 10, muy_largo: 15 },
+        hairTexture: { rizado: 10, rastas: 25 },
+        hairColor: { plateado: 20, azul_fantasia: 25, rosa_fantasia: 25 },
+        faceShape: { en_v: 10 },
+        beard: { perilla: 15, barba: 20, frondosa: 30 },
+        hairStyle: { librito: 15, tupe: 20, monete: 20, cresta: 30 },
+        expression: { morritos: 15, gamberra: 20, enfadada: 20, estrellas: 35 },
+        clothing: { deportiva: 20, chaleco: 25, camisa_corbata: 35, smoking: 50 },
+        glassesStyle: { grandes: 10, pequenas: 10, sol: 25, aviador: 30 },
+        glassesTint: { azul: 15, rosa: 15, amarillo: 15 },
+        piercing: {
+            oreja_aro: 15, oreja_pendiente: 15, nariz_lateral: 15,
+            nariz_aro: 20, ambas_orejas: 20, ceja: 20, labio: 20, septum: 25
+        },
+        tattoo: {
+            corazon: 15, estrella: 15, rayo: 20,
+            oros: 20, copas: 20, espadas: 20, bastos: 20,
+            grandes: 25, chicas: 25, mus: 30, trofeo: 40, corona: 45
+        },
+        makeup: { pecas: 10, colorete: 15, labios: 15, delineado: 20, sombra: 20 },
+        headwear: {
+            cinta: 15, bandana: 20, boina: 20, sombrero: 25,
+            auriculares: 30, casco_moto: 40, cuernos: 45, aureola: 50, corona: 75
+        },
+        frameStyle: { doble: 20, pixel: 30, neon: 40, dorado: 50, corona: 75 },
+        backgroundPattern: { puntos: 15, rayas: 15, cuadricula: 20, palabras: 40 }
+    };
+
+    const userEconomyCache = Object.create(null);
+
+    function getItemCost(field, value) {
+        const group = ITEM_PRICES[field];
+        if (!group) return 0;
+        const cost = Number(group[String(value)]);
+        return Number.isFinite(cost) && cost > 0 ? cost : 0;
+    }
+
+    function makeItemKey(field, value) {
+        return String(field || "") + ":" + String(value ?? "");
+    }
 
     const ALLOWED_COLORS = /^#[0-9a-f]{6}$/i;
     const nameKey = n => String(n || '').trim().toLowerCase();
@@ -167,6 +259,49 @@
 
     function escapeXml(s) {
         return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+    }
+
+
+    function renderProfileEffect(effect) {
+        const a = effect.color;
+        const b = effect.secondary;
+        let svg = '';
+
+        switch (effect.motif) {
+            case 'orbitas':
+                svg = '<ellipse cx="50" cy="50" rx="45" ry="43" fill="none" stroke="' + a + '" stroke-width="2.5" stroke-dasharray="5 4"/>' +
+                      '<ellipse cx="50" cy="50" rx="41" ry="38" fill="none" stroke="' + b + '" stroke-width="1.8" transform="rotate(-28 50 50)"/>';
+                break;
+            case 'estrellas':
+                svg = '<g fill="' + a + '" stroke="' + b + '" stroke-width="1.4"><path d="M13 16L16 23L23 26L16 29L13 36L10 29L3 26L10 23Z"/><path d="M86 15L89 22L96 25L89 28L86 35L83 28L76 25L83 22Z"/><path d="M13 72L16 79L23 82L16 85L13 92L10 85L3 82L10 79Z"/><path d="M86 70L89 77L96 80L89 83L86 90L83 83L76 80L83 77Z"/></g>';
+                break;
+            case 'rayos':
+                svg = '<g stroke="' + a + '" stroke-width="3" stroke-linecap="round" fill="none"><path d="M7 25L16 34L11 34L21 45"/><path d="M93 25L84 34L89 34L79 45"/><path d="M7 72L16 63L11 63L21 52"/><path d="M93 72L84 63L89 63L79 52"/></g>';
+                break;
+            case 'burbujas':
+                svg = '<g fill="none" stroke="' + a + '" stroke-width="2.5"><circle cx="12" cy="19" r="6"/><circle cx="87" cy="19" r="8"/><circle cx="11" cy="76" r="8"/><circle cx="88" cy="76" r="5"/><circle cx="91" cy="48" r="3"/><circle cx="8" cy="48" r="3"/></g>';
+                break;
+            case 'rombos':
+                svg = '<g fill="' + b + '" fill-opacity=".35" stroke="' + a + '" stroke-width="2"><polygon points="13,12 20,22 13,32 6,22"/><polygon points="87,12 94,22 87,32 80,22"/><polygon points="13,68 20,78 13,88 6,78"/><polygon points="87,68 94,78 87,88 80,78"/></g>';
+                break;
+            case 'particulas':
+                svg = '<g fill="' + a + '"><circle cx="10" cy="17" r="2"/><circle cx="19" cy="29" r="3"/><circle cx="89" cy="15" r="2.5"/><circle cx="81" cy="30" r="2"/><circle cx="9" cy="68" r="2.5"/><circle cx="19" cy="85" r="2"/><circle cx="91" cy="69" r="3"/><circle cx="81" cy="86" r="2"/><circle cx="50" cy="7" r="2.2"/><circle cx="50" cy="93" r="2.2"/></g>';
+                break;
+            case 'ondas':
+                svg = '<g fill="none" stroke="' + a + '" stroke-width="2.5"><path d="M5 18Q13 8 21 18T37 18"/><path d="M63 18Q71 8 79 18T95 18"/><path d="M5 82Q13 72 21 82T37 82"/><path d="M63 82Q71 72 79 82T95 82"/></g>';
+                break;
+            case 'corazones':
+                svg = '<g fill="' + a + '" stroke="' + b + '" stroke-width="1"><text x="12" y="29" font-size="17">♥</text><text x="78" y="29" font-size="17">♥</text><text x="12" y="89" font-size="17">♥</text><text x="78" y="89" font-size="17">♥</text></g>';
+                break;
+            case 'hexagonos':
+                svg = '<g fill="' + b + '" fill-opacity=".22" stroke="' + a + '" stroke-width="2"><polygon points="13,10 21,15 21,25 13,30 5,25 5,15"/><polygon points="87,10 95,15 95,25 87,30 79,25 79,15"/><polygon points="13,70 21,75 21,85 13,90 5,85 5,75"/><polygon points="87,70 95,75 95,85 87,90 79,85 79,75"/></g>';
+                break;
+            case 'llamas':
+                svg = '<g fill="' + a + '" fill-opacity=".65" stroke="' + b + '" stroke-width="1.2"><path d="M7 57Q1 43 12 32Q11 43 19 44Q25 55 15 68Q17 57 11 54Z"/><path d="M93 57Q99 43 88 32Q89 43 81 44Q75 55 85 68Q83 57 89 54Z"/><path d="M24 91Q19 82 26 74Q25 82 32 84Q36 91 29 97Z"/><path d="M76 91Q81 82 74 74Q75 82 68 84Q64 91 71 97Z"/></g>';
+                break;
+        }
+
+        return '<g opacity=".86" stroke-linecap="round" stroke-linejoin="round">' + svg + '</g>';
     }
 
     function isLightHex(hex) {
@@ -391,7 +526,9 @@
             frameSvg = `<rect x="3" y="5" width="94" height="92" rx="23" fill="none" stroke="${fc}" stroke-width="4.5"/><polygon points="37,9 41,2 46,7 50,1 54,7 59,2 63,9" fill="#facc15" stroke="#263449" stroke-width="1.5"/><circle cx="50" cy="95" r="3.2" fill="#facc15" stroke="#263449" stroke-width="1.3"/>`;
         }
 
-        const innerCharacter = `${bg}${pattern}${hairBack}${hairLengthExtra}${bodySvg}${face}${fringe}${textureSvg}<path d="M18 49Q8 43 14 57Q18 64 22 59M82 49Q92 43 86 57Q82 64 78 59" fill="#ffd2a6" stroke="#263449" stroke-width="2.5"/>${makeup}${eyes}${mouth}${beard}${tattoo}${glasses}${piercing}${hat}`;
+        const profileEffectMeta = PROFILE_EFFECT_ITEMS.find(item => item.value === c.profileEffect);
+        const profileEffectSvg = profileEffectMeta ? renderProfileEffect(profileEffectMeta) : '';
+        const innerCharacter = `${bg}${pattern}${profileEffectSvg}${hairBack}${hairLengthExtra}${bodySvg}${face}${fringe}${textureSvg}<path d="M18 49Q8 43 14 57Q18 64 22 59M82 49Q92 43 86 57Q82 64 78 59" fill="#ffd2a6" stroke="#263449" stroke-width="2.5"/>${makeup}${eyes}${mouth}${beard}${tattoo}${glasses}${piercing}${hat}`;
 
         const cleanSize = Number(size) || 36;
         const dataAttrs = override ? '' : ` data-avatar-user="${escapeXml(nameKey(name))}" data-avatar-size="${cleanSize}"`;
@@ -464,19 +601,53 @@
         const target = nameKey(playerName || window.app?.myPlayerName);
         if (!target) return;
         if (!canEditAvatar(target)) {
-            if (typeof window.app?.auth?.openRegister === 'function') window.app.auth.openRegister();
+            if (typeof window.app?.auth?.openRegister === "function") window.app.auth.openRegister();
             return;
         }
-        let modal = document.getElementById('userAvatarEditorModal');
+        let modal = document.getElementById("userAvatarEditorModal");
         if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'userAvatarEditorModal';
-            modal.className = 'modal-overlay';
+            modal = document.createElement("div");
+            modal.id = "userAvatarEditorModal";
+            modal.className = "modal-overlay";
             document.body.appendChild(modal);
         }
         let draft = getConfig(target);
-        let tab = 'cara';
+        let tab = "cara";
         let savedScrollTop = 0;
+        let busyUnlock = false;
+
+        if (!userEconomyCache[target]) {
+            userEconomyCache[target] = { loaded: false, points: null, unlocked: new Set() };
+        }
+        const eco = userEconomyCache[target];
+
+        // Marcar como desbloqueados los artículos ya guardados en su configuración actual
+        Object.keys(ITEM_PRICES).forEach(f => {
+            if (getItemCost(f, draft[f]) > 0) eco.unlocked.add(makeItemKey(f, draft[f]));
+        });
+
+        const isUnlocked = (field, value) => {
+            if (getItemCost(field, value) <= 0) return true;
+            return eco.unlocked.has(makeItemKey(field, value));
+        };
+
+        const getPendingUnlocks = () => {
+            const list = [];
+            Object.keys(ITEM_PRICES).forEach(field => {
+                const val = draft[field];
+                const cost = getItemCost(field, val);
+                if (cost > 0 && !isUnlocked(field, val)) {
+                    const pair = (OPTIONS[field] || []).find(([v]) => v === val);
+                    list.push({
+                        field,
+                        value: val,
+                        cost,
+                        label: pair ? pair[1] : String(val)
+                    });
+                }
+            });
+            return list;
+        };
 
         const tabIcons = {
             cara: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 15a4.5 4.5 0 0 0 7 0" stroke-linecap="round"/></svg>',
@@ -484,117 +655,176 @@
             ropa: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M8 4l4 2 4-2 5 4-2 4-3-1v9H8v-9l-3 1-2-4 5-4z" stroke-linejoin="round"/></svg>',
             accesorios: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 15h16M6 15a6 6 0 0 1 12 0" stroke-linecap="round"/></svg>',
             marco: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>',
-            fondo: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 3v18"/></svg>'
+            fondo: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 3v18"/></svg>',
+            efectos: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg>'
         };
 
         const categories = [
-            { id: 'cara', label: 'Cara', fields: ['expression', 'faceShape', 'eyeSize', 'glasses', 'glassesStyle', 'glassesTint'] },
-            { id: 'pelo', label: 'Pelo', fields: ['hairColor', 'hairLength', 'hairStyle', 'hairTexture', 'beard'] },
-            { id: 'ropa', label: 'Ropa', fields: ['clothing'] },
-            { id: 'accesorios', label: 'Accesorios', fields: ['headwear', 'piercing', 'tattoo', 'tattooPosition', 'makeup'] },
-            { id: 'marco', label: 'Marco', fields: ['frameStyle'] },
-            { id: 'fondo', label: 'Fondo', fields: ['backgroundPattern'] }
+            { id: "cara", label: "Cara", fields: ["expression", "faceShape", "eyeSize", "glasses", "glassesStyle", "glassesTint"] },
+            { id: "pelo", label: "Pelo", fields: ["hairColor", "hairLength", "hairStyle", "hairTexture", "beard"] },
+            { id: "ropa", label: "Ropa", fields: ["clothing"] },
+            { id: "accesorios", label: "Accesorios", fields: ["headwear", "piercing", "tattoo", "tattooPosition", "makeup"] },
+            { id: "marco", label: "Marco", fields: ["frameStyle"] },
+            { id: "fondo", label: "Fondo", fields: ["backgroundPattern"] },
+            { id: "efectos", label: "Efectos", fields: ["profileEffect"] }
         ];
 
         const titles = {
-            expression: 'Expresión facial',
-            faceShape: 'Forma del rostro',
-            eyeSize: 'Tamaño de ojos',
-            glasses: 'Uso de gafas',
-            glassesStyle: 'Montura de gafas',
-            glassesTint: 'Tinte de cristales',
-            hairColor: 'Color del cabello',
-            hairLength: 'Longitud del cabello',
-            hairTexture: 'Textura del cabello',
-            hairStyle: 'Peinado',
-            beard: 'Barba y bigote',
-            clothing: 'Estilo de vestimenta',
-            headwear: 'Sombreros y cabeza',
-            piercing: 'Piercings y pendientes',
-            tattoo: 'Tatuajes',
-            tattooPosition: 'Ubicación del tatuaje',
-            makeup: 'Maquillaje',
-            frameStyle: 'Estilo de marco',
-            backgroundPattern: 'Patrón de fondo'
+            expression: "Expresión facial",
+            faceShape: "Forma del rostro",
+            eyeSize: "Tamaño de ojos",
+            glasses: "Uso de gafas",
+            glassesStyle: "Montura de gafas",
+            glassesTint: "Tinte de cristales",
+            hairColor: "Color del cabello",
+            hairLength: "Longitud del cabello",
+            hairTexture: "Textura del cabello",
+            hairStyle: "Peinado",
+            beard: "Barba y bigote",
+            clothing: "Estilo de vestimenta",
+            headwear: "Sombreros y cabeza",
+            piercing: "Piercings y pendientes",
+            tattoo: "Tatuajes",
+            tattooPosition: "Ubicación del tatuaje",
+            makeup: "Maquillaje",
+            frameStyle: "Estilo de marco",
+            backgroundPattern: "Patrón de fondo",
+            profileEffect: "Efectos visuales"
         };
 
         const esc = escapeXml;
         const checkSvg = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3.5 8.5l3 3 6-6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-        const renderPreviewHtml = () => `
-            <div class="av-preview-stage">${renderSvg(target, 118, draft)}</div>
-            <div class="av-preview-meta">
-                <span class="av-badge-pill">VISTA PREVIA EN DIRECTO</span>
-                <strong>${esc(target)}</strong>
-                <small>Sincronizado en salas, Mus y clasificaciones</small>
-            </div>
-        `;
+        const renderPreviewHtml = () => {
+            const ptsText = eco.points === null ? "Cargando pts..." : `🏅 ${eco.points} pts disponibles`;
+            const pending = getPendingUnlocks();
+            const pendingTotal = pending.reduce((acc, x) => acc + x.cost, 0);
+            const pendingLine = pending.length
+                ? `<div class="av-pending-pill">🛒 ${pending.length} artículo(s) por desbloquear: <strong>${pendingTotal} pts</strong></div>`
+                : `<small>Sincronizado en salas, Mus y clasificaciones</small>`;
+            return `
+                <div class="av-preview-stage">${renderSvg(target, 118, draft)}</div>
+                <div class="av-preview-meta">
+                    <span class="av-badge-pill">${ptsText}</span>
+                    <strong>${esc(target)}</strong>
+                    ${pendingLine}
+                </div>
+            `;
+        };
+
+        const unlockSingleItem = (field, value, label, cost, onDone) => {
+            if (busyUnlock) return;
+            const socket = window.socket;
+            if (!socket?.connected) {
+                alert("No hay conexión con el servidor.");
+                return;
+            }
+            if (eco.points !== null && eco.points < cost) {
+                alert(`Puntos insuficientes para "${label}". Necesitas ${cost} pts y tienes ${eco.points} pts.`);
+                return;
+            }
+            if (!confirm(`¿Canjear "${label}" por ${cost} puntos?`)) return;
+
+            busyUnlock = true;
+            const sessionToken = localStorage.getItem("arcade_session_token") || localStorage.getItem("sessionToken") || window.app?.sessionToken || "";
+            socket.emit("avatar:unlockItem", { username: target, field, value, sessionToken }, res => {
+                busyUnlock = false;
+                if (!res?.success) {
+                    alert(res?.error || "No se pudo desbloquear el artículo.");
+                    return;
+                }
+                eco.loaded = true;
+                if (typeof res.totalPoints === "number") eco.points = res.totalPoints;
+                if (Array.isArray(res.unlockedItems)) {
+                    eco.unlocked = new Set(res.unlockedItems);
+                } else {
+                    eco.unlocked.add(makeItemKey(field, value));
+                }
+                if (typeof onDone === "function") onDone();
+                render(true);
+            });
+        };
 
         const render = (preserveScroll = true) => {
-            const prevContent = modal.querySelector('.av-content');
+            const prevContent = modal.querySelector(".av-content");
             if (preserveScroll && prevContent) {
                 savedScrollTop = prevContent.scrollTop;
             } else if (!preserveScroll) {
                 savedScrollTop = 0;
             }
 
-            const privileged = ['WHITELIST', 'ADMIN'].includes(window.app?.getUserRank?.()?.code);
+            const privileged = ["WHITELIST", "ADMIN"].includes(window.app?.getUserRank?.()?.code);
             const category = categories.find(x => x.id === tab) || categories[0];
 
             const cards = category.fields.flatMap(key => {
-                const values = (OPTIONS[key] || []).filter(([v]) => !(key === 'backgroundPattern' && v === 'palabras' && !privileged));
+                const values = (OPTIONS[key] || []).filter(([v]) => !(key === "backgroundPattern" && v === "palabras" && !privileged));
                 return values.length ? [`
                     <section class="av-group">
                         <h4>${esc(titles[key] || key)}</h4>
                         <div class="av-cards">${values.map(([value, label]) => {
                             const selected = draft[key] === value;
                             const val = String(value);
-                            return `<button type="button" class="av-choice ${selected ? 'selected' : ''}" data-field="${key}" data-value="${esc(val)}">
+                            const cost = getItemCost(key, value);
+                            const unlocked = isUnlocked(key, value);
+                            const locked = cost > 0 && !unlocked;
+                            const priceBadge = cost <= 0
+                                ? `<span class="av-price-tag free">Gratis</span>`
+                                : unlocked
+                                    ? `<span class="av-price-tag owned">✓ Tuyo</span>`
+                                    : `<span class="av-price-tag locked">🔒 ${cost} pts</span>`;
+                            return `<button type="button" class="av-choice ${selected ? "selected" : ""} ${locked ? "is-locked" : ""}" data-field="${key}" data-value="${esc(val)}">
+                                ${priceBadge}
                                 <span class="av-choice-thumb">${renderOptionThumb(draft, key, value)}</span>
                                 <span class="av-choice-label">${esc(label)}</span>
-                                ${selected ? `<i aria-hidden="true">${checkSvg}</i>` : ''}
+                                ${selected ? `<i aria-hidden="true">${checkSvg}</i>` : ""}
                             </button>`;
-                        }).join('')}</div>
+                        }).join("")}</div>
                     </section>
                 `] : [];
-            }).join('');
+            }).join("");
 
-            let colors = '';
-            const colorFields = tab === 'cara'
-                ? [['glassesColor', 'Color de montura']]
-                : tab === 'ropa'
-                    ? [['clothingColor', 'Color de la prenda']]
-                    : tab === 'accesorios'
-                        ? [['headwearColor', 'Color cabeza'], ['piercingColor', 'Color piercing'], ['tattooColor', 'Color tatuaje'], ['makeupColor', 'Color maquillaje']]
-                        : tab === 'marco'
-                            ? [['frameColor', 'Color del marco']]
-                            : tab === 'fondo'
-                                ? [['backgroundColor', 'Color de fondo']]
+            let colors = "";
+            const colorFields = tab === "cara"
+                ? [["glassesColor", "Color de montura"]]
+                : tab === "ropa"
+                    ? [["clothingColor", "Color de la prenda"]]
+                    : tab === "accesorios"
+                        ? [["headwearColor", "Color cabeza"], ["piercingColor", "Color piercing"], ["tattooColor", "Color tatuaje"], ["makeupColor", "Color maquillaje"]]
+                        : tab === "marco"
+                            ? [["frameColor", "Color del marco"]]
+                            : tab === "fondo"
+                                ? [["backgroundColor", "Color de fondo"]]
                                 : [];
 
             if (colorFields.length) {
-                const isTransparent = draft.backgroundColor === 'transparent';
+                const isTransparent = draft.backgroundColor === "transparent";
                 colors = `
                     <section class="av-group">
-                        <h4>Ajustes de color${tab === 'fondo' ? ' y texto' : ''}</h4>
+                        <h4>Ajustes de color${tab === "fondo" ? " y texto" : ""}</h4>
                         <div class="av-color-cards">
                             ${colorFields.map(([key, label]) => `
                                 <label class="av-color-card">
                                     <span>${label}</span>
-                                    <input type="color" data-color="${key}" value="${draft[key] === 'transparent' ? '#6d28d9' : draft[key]}">
+                                    <input type="color" data-color="${key}" value="${draft[key] === "transparent" ? "#6d28d9" : draft[key]}">
                                 </label>
-                            `).join('')}
-                            ${tab === 'fondo' ? `<button type="button" class="av-color-card av-transparent ${isTransparent ? 'selected' : ''}" id="avTransparent"><span>Fondo transparente</span>${isTransparent ? `<i>${checkSvg}</i>` : ''}</button>` : ''}
+                            `).join("")}
+                            ${tab === "fondo" ? `<button type="button" class="av-color-card av-transparent ${isTransparent ? "selected" : ""}" id="avTransparent"><span>Fondo transparente</span>${isTransparent ? `<i>${checkSvg}</i>` : ""}</button>` : ""}
                         </div>
-                        ${tab === 'fondo' && privileged ? `
+                        ${tab === "fondo" && privileged ? `
                             <div class="av-text-pattern">
                                 <label for="avBgText">Texto de fondo</label>
                                 <input id="avBgText" maxlength="16" placeholder="Ej: MUS, VIP..." value="${esc(draft.backgroundText)}">
                             </div>
-                        ` : ''}
+                        ` : ""}
                     </section>
                 `;
             }
+
+            const pendingList = getPendingUnlocks();
+            const pendingTotalCost = pendingList.reduce((sum, item) => sum + item.cost, 0);
+            const saveBtnLabel = pendingList.length > 0
+                ? `Desbloquear y guardar (${pendingTotalCost} pts)`
+                : "Guardar cambios";
 
             modal.innerHTML = `<style>
                 #userAvatarEditorModal.hidden { display: none !important; }
@@ -656,12 +886,22 @@
                 #userAvatarEditorModal .av-preview-meta { text-align: left; }
                 #userAvatarEditorModal .av-badge-pill {
                     display: inline-block;
-                    font-size: 0.64rem; font-weight: 800; letter-spacing: 0.08em;
-                    padding: 3px 8px; border-radius: 6px;
-                    background: rgba(142, 68, 173, 0.12);
-                    color: var(--accent-aa-purple, #6d28d9);
-                    border: 1px solid rgba(142, 68, 173, 0.28);
+                    font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em;
+                    padding: 3px 9px; border-radius: 999px;
+                    background: rgba(245, 158, 11, 0.16);
+                    color: #b45309;
+                    border: 1px solid rgba(245, 158, 11, 0.42);
                     margin-bottom: 5px;
+                }
+                #userAvatarEditorModal .av-pending-pill {
+                    display: inline-block;
+                    margin-top: 4px;
+                    font-size: 0.74rem;
+                    padding: 3px 8px;
+                    border-radius: 7px;
+                    background: rgba(126, 34, 206, 0.12);
+                    color: #6b21a8;
+                    border: 1px solid rgba(126, 34, 206, 0.3);
                 }
                 #userAvatarEditorModal .av-preview-meta strong {
                     display: block; font-size: 1.08rem; font-weight: 800;
@@ -671,7 +911,6 @@
                     display: block; font-size: 0.78rem;
                     color: var(--text-muted, #475569); margin-top: 2px;
                 }
-                /* TIER 1: Barra de navegación de secciones (plana, horizontal, sin aspecto de tarjeta) */
                 #userAvatarEditorModal .av-tabs {
                     flex-shrink: 0;
                     display: flex; align-items: stretch; gap: 4px;
@@ -719,14 +958,13 @@
                     text-transform: uppercase; letter-spacing: 0.07em;
                     color: var(--text-muted, #475569) !important; text-align: left;
                 }
-                /* TIER 2: Tarjetas de elección de opción con miniatura vectorial real */
                 #userAvatarEditorModal .av-cards {
                     display: grid; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 9px;
                 }
                 #userAvatarEditorModal .av-choice {
-                    position: relative; min-height: 86px; margin: 0;
-                    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-                    padding: 9px 6px 8px;
+                    position: relative; min-height: 98px; margin: 0;
+                    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+                    padding: 22px 6px 8px;
                     border: 1.5px solid var(--border-card, rgba(15, 23, 42, 0.16));
                     border-radius: 12px;
                     background: var(--bg-card, rgba(255, 255, 255, 0.86));
@@ -735,6 +973,10 @@
                     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
                     cursor: pointer;
                     transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+                }
+                #userAvatarEditorModal .av-choice.is-locked {
+                    border-style: dashed;
+                    border-color: rgba(217, 119, 6, 0.55);
                 }
                 #userAvatarEditorModal .av-choice:hover {
                     border-color: rgba(126, 34, 206, 0.55);
@@ -745,6 +987,24 @@
                     border: 2px solid #7e22ce;
                     background: linear-gradient(180deg, rgba(126, 34, 206, 0.14), rgba(126, 34, 206, 0.06));
                     box-shadow: 0 4px 12px -4px rgba(126, 34, 206, 0.35);
+                }
+                #userAvatarEditorModal .av-price-tag {
+                    position: absolute; left: 6px; top: 5px;
+                    font-size: 0.62rem; font-weight: 800;
+                    padding: 2px 6px; border-radius: 999px;
+                    line-height: 1.1;
+                }
+                #userAvatarEditorModal .av-price-tag.free {
+                    background: rgba(148, 163, 184, 0.2);
+                    color: #475569;
+                }
+                #userAvatarEditorModal .av-price-tag.owned {
+                    background: rgba(34, 197, 94, 0.18);
+                    color: #15803d;
+                }
+                #userAvatarEditorModal .av-price-tag.locked {
+                    background: rgba(245, 158, 11, 0.22);
+                    color: #b45309;
                 }
                 #userAvatarEditorModal .av-choice-thumb {
                     width: 48px; height: 48px;
@@ -764,7 +1024,7 @@
                     max-width: 100%;
                 }
                 #userAvatarEditorModal .av-choice i {
-                    position: absolute; right: 6px; top: 6px;
+                    position: absolute; right: 6px; top: 5px;
                     width: 17px; height: 17px; border-radius: 50%;
                     background: #7e22ce; color: #ffffff;
                     font-style: normal;
@@ -811,10 +1071,9 @@
                     color: var(--text-main, #0f172a);
                     font-weight: 700; font-size: 0.84rem;
                 }
-                /* TIER 3: Barra de acciones finales */
                 #userAvatarEditorModal .av-footer {
                     flex-shrink: 0;
-                    display: grid; grid-template-columns: 1fr 1fr 1.45fr; gap: 9px;
+                    display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 9px;
                     padding: 12px 16px;
                     background: var(--glass-subsurface, rgba(255, 255, 255, 0.78));
                     border-top: 1px solid var(--border-card, rgba(15, 23, 42, 0.12));
@@ -837,8 +1096,13 @@
                     font-weight: 800;
                     box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
                 }
+                #userAvatarEditorModal .av-footer #avSave.has-cost {
+                    background: #d97706;
+                    border-color: #d97706;
+                    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+                }
                 #userAvatarEditorModal .av-footer #avSave:hover {
-                    background: #15803d;
+                    filter: brightness(0.95);
                 }
                 @media (max-width: 520px) {
                     #userAvatarEditorModal { padding: 6px; }
@@ -848,7 +1112,7 @@
                     #userAvatarEditorModal .av-tabs { margin: 0 10px 8px; gap: 3px; }
                     #userAvatarEditorModal .av-tab { font-size: 0.72rem; padding: 7px 8px; }
                     #userAvatarEditorModal .av-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-                    #userAvatarEditorModal .av-choice { min-height: 78px; font-size: 0.7rem; padding: 7px 4px; }
+                    #userAvatarEditorModal .av-choice { min-height: 88px; font-size: 0.7rem; padding: 20px 4px 6px; }
                     #userAvatarEditorModal .av-choice-thumb { width: 42px; height: 42px; }
                     #userAvatarEditorModal .av-content { padding: 2px 10px 10px; }
                     #userAvatarEditorModal .av-footer { padding: 10px; gap: 6px; }
@@ -861,514 +1125,217 @@
                 </header>
                 <div class="av-preview">${renderPreviewHtml()}</div>
                 <nav class="av-tabs" role="tablist" aria-label="Secciones de personalización">${categories.map(c => `
-                    <button type="button" role="tab" aria-selected="${tab === c.id}" class="av-tab ${tab === c.id ? 'active' : ''}" data-tab="${c.id}">
-                        ${tabIcons[c.id] || ''}<span>${c.label}</span>
+                    <button type="button" role="tab" aria-selected="${tab === c.id}" class="av-tab ${tab === c.id ? "active" : ""}" data-tab="${c.id}">
+                        ${tabIcons[c.id] || ""}<span>${c.label}</span>
                     </button>
-                `).join('')}</nav>
+                `).join("")}</nav>
                 <main class="av-content">${cards}${colors}</main>
                 <footer class="av-footer">
                     <button type="button" id="avRandom">Aleatorio</button>
                     <button type="button" id="avReset">Restablecer</button>
-                    <button type="button" id="avSave">Guardar cambios</button>
+                    <button type="button" id="avSave" class="${pendingList.length > 0 ? "has-cost" : ""}">${saveBtnLabel}</button>
                 </footer>
             </div>`;
 
-            const nextContent = modal.querySelector('.av-content');
+            const nextContent = modal.querySelector(".av-content");
             if (nextContent && savedScrollTop > 0) {
                 nextContent.scrollTop = savedScrollTop;
             }
 
-            modal.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+            modal.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
                 tab = b.dataset.tab;
                 render(false);
             });
 
-            modal.querySelectorAll('[data-field]').forEach(b => b.onclick = () => {
-                const key = b.dataset.field, val = b.dataset.value;
-                draft[key] = key === 'glasses' ? (val === 'true') : val;
-                if (key === 'glassesStyle') draft.glasses = true;
+            modal.querySelectorAll("[data-field]").forEach(b => b.onclick = () => {
+                const key = b.dataset.field;
+                const val = key === "glasses" ? (b.dataset.value === "true") : b.dataset.value;
+                draft[key] = val;
+                if (key === "glassesStyle") draft.glasses = true;
                 render(true);
             });
 
-            modal.querySelectorAll('[data-color]').forEach(input => input.oninput = e => {
+            modal.querySelectorAll("[data-color]").forEach(input => input.oninput = e => {
                 draft[e.target.dataset.color] = e.target.value;
-                if (e.target.dataset.color === 'frameColor' && draft.frameStyle === 'ninguno') {
-                    draft.frameStyle = 'simple';
+                if (e.target.dataset.color === "frameColor" && draft.frameStyle === "ninguno") {
+                    draft.frameStyle = "simple";
                 }
                 render(true);
             });
 
-            modal.querySelector('#avClose').onclick = () => modal.classList.add('hidden');
-            modal.querySelector('#avTransparent')?.addEventListener('click', () => {
-                draft.backgroundColor = 'transparent';
+            modal.querySelector("#avClose").onclick = () => modal.classList.add("hidden");
+            modal.querySelector("#avTransparent")?.addEventListener("click", () => {
+                draft.backgroundColor = "transparent";
                 render(true);
             });
-            modal.querySelector('#avBgText')?.addEventListener('input', e => {
+            modal.querySelector("#avBgText")?.addEventListener("input", e => {
                 draft.backgroundText = e.target.value;
-                if (privileged && draft.backgroundPattern !== 'palabras') {
-                    draft.backgroundPattern = 'palabras';
+                if (privileged && draft.backgroundPattern !== "palabras") {
+                    draft.backgroundPattern = "palabras";
                 }
-                const previewNode = modal.querySelector('.av-preview');
+                const previewNode = modal.querySelector(".av-preview");
                 if (previewNode) previewNode.innerHTML = renderPreviewHtml();
             });
-            modal.querySelector('#avReset').onclick = () => {
+            modal.querySelector("#avReset").onclick = () => {
                 draft = { ...DEFAULT };
                 render(true);
             };
-            modal.querySelector('#avRandom').onclick = () => {
+            modal.querySelector("#avRandom").onclick = () => {
                 Object.entries(OPTIONS).forEach(([key, values]) => {
-                    const choices = values.filter(([v]) => !(key === 'backgroundPattern' && v === 'palabras' && !privileged));
-                    draft[key] = choices[Math.floor(Math.random() * choices.length)][0];
+                    const choices = values.filter(([v]) => !(key === "backgroundPattern" && v === "palabras" && !privileged) && isUnlocked(key, v));
+                    if (choices.length > 0) {
+                        draft[key] = choices[Math.floor(Math.random() * choices.length)][0];
+                    }
                 });
                 render(true);
             };
-            modal.querySelector('#avSave').onclick = () => {
+
+            const persistConfig = () => {
                 const cfg = clean(draft);
-                if (cfg.backgroundPattern === 'palabras' && !privileged) cfg.backgroundPattern = 'ninguno';
+                if (cfg.backgroundPattern === "palabras" && !privileged) cfg.backgroundPattern = "ninguno";
                 const socket = window.socket;
                 if (!socket?.connected) {
-                    alert('No hay conexión con el servidor. No se ha guardado.');
+                    alert("No hay conexión con el servidor. No se ha guardado.");
                     return;
                 }
-                const sessionToken = localStorage.getItem('arcade_session_token') || localStorage.getItem('sessionToken') || window.app?.sessionToken || '';
-                socket.emit('saveUserAvatar', { username: target, config: cfg, sessionToken }, res => {
+                const sessionToken = localStorage.getItem("arcade_session_token") || localStorage.getItem("sessionToken") || window.app?.sessionToken || "";
+                socket.emit("saveUserAvatar", { username: target, config: cfg, sessionToken }, res => {
                     if (!res?.success) {
-                        alert(res?.error || 'No se pudo guardar el monigote.');
+                        alert(res?.error || "No se pudo guardar el monigote.");
                         return;
                     }
                     const all = loadAll();
                     all[target] = cfg;
                     saveAll(all);
                     notify(target, cfg);
-                    modal.classList.add('hidden');
+                    modal.classList.add("hidden");
                 });
+            };
+
+            modal.querySelector("#avSave").onclick = () => {
+                const pending = getPendingUnlocks();
+                if (pending.length === 0) {
+                    persistConfig();
+                    return;
+                }
+                const totalCost = pending.reduce((sum, x) => sum + x.cost, 0);
+                if (eco.points !== null && eco.points < totalCost) {
+                    alert(`Puntos insuficientes. Necesitas ${totalCost} pts para desbloquear los artículos seleccionados y tienes ${eco.points} pts.`);
+                    return;
+                }
+                const names = pending.map(x => `• ${x.label} (${x.cost} pts)`).join("\n");
+                if (!confirm(`Vas a gastar ${totalCost} puntos para desbloquear:\n${names}\n\n¿Confirmar compra y guardar?`)) {
+                    return;
+                }
+                const socket = window.socket;
+                const sessionToken = localStorage.getItem("arcade_session_token") || localStorage.getItem("sessionToken") || window.app?.sessionToken || "";
+                const unlockNext = (idx) => {
+                    if (idx >= pending.length) {
+                        persistConfig();
+                        return;
+                    }
+                    const item = pending[idx];
+                    socket.emit("avatar:unlockItem", {
+                        username: target,
+                        field: item.field,
+                        value: item.value,
+                        sessionToken
+                    }, res => {
+                        if (!res?.success) {
+                            alert(res?.error || `No se pudo desbloquear "${item.label}".`);
+                            render(true);
+                            return;
+                        }
+                        if (typeof res.totalPoints === "number") eco.points = res.totalPoints;
+                        eco.unlocked.add(makeItemKey(item.field, item.value));
+                        unlockNext(idx + 1);
+                    });
+                };
+                unlockNext(0);
             };
         };
 
         render(false);
-        modal.classList.remove('hidden');
-    }
+        modal.classList.remove("hidden");
 
-    const ROOM_LABELS = {
-        mus: '🃏 Mus',
-        impostor: '🕵️ El Impostor',
-        isoitil: '📘 ISO / ITIL Challenge',
-        tabu: '🚫 Tabú',
-        lobo: '🐺 El Lobo',
-        anecdotas: '📖 Anécdotas',
-        elmas: '🏆 El Más...',
-        pinturilloImp: '🎨 Pinturillo Impostor',
-        cifrasyletras: '🔢 Cifras y Letras',
-        orden: '📊 En Orden',
-        contexto: '🧠 Contexto',
-        consejo: '⚖️ El Consejo',
-        fiesta: '🎉 Modo Fiesta',
-        trivial: '❓ Trivial',
-        fifa: '⚽ FIFA',
-        torres: '🏰 Torres',
-        darkstories: '🕯️ Dark Stories',
-        beber: '🍻 Yo Nunca / Beber',
-        tierlist: '🏅 Tier List',
-        torneos: '🏆 Torneos',
-        give: '🎁 Give',
-        hub: '🕹️ XarliesArcade'
-    };
-
-    function detectCurrentRoom() {
-        const app = window.app || {};
-        const screenId = String(app.currentScreenId || '');
-        const screenToRoom = {
-            musScreen: 'mus',
-            impostorLobby: 'impostor',
-            impostorGame: 'impostor',
-            isoitilScreen: 'isoitil',
-            tabuLobby: 'tabu',
-            tabuGame: 'tabu',
-            loboLobby: 'lobo',
-            loboGame: 'lobo',
-            anecdotasLobby: 'anecdotas',
-            anecdotasGame: 'anecdotas',
-            elmasLobby: 'elmas',
-            elmasGame: 'elmas',
-            pinturilloImpLobby: 'pinturilloImp',
-            pinturilloImpGame: 'pinturilloImp',
-            cylLobby: 'cifrasyletras',
-            cylGame: 'cifrasyletras',
-            ordenLobby: 'orden',
-            ordenGame: 'orden',
-            contextoScreen: 'contexto',
-            consejoScreen: 'consejo',
-            fiestaScreen: 'fiesta',
-            trivialScreen: 'trivial',
-            trivialLobby: 'trivial',
-            trivialGame: 'trivial',
-            fifaScreen: 'fifa',
-            torresLobby: 'torres',
-            torresGame: 'torres',
-            darkstoriesScreen: 'darkstories',
-            beberScreen: 'beber',
-            beberStatsScreen: 'beber',
-            tierlistScreen: 'tierlist',
-            torneosLobby: 'torneos',
-            torneosViewScreen: 'torneos',
-            giveScreen: 'give'
-        };
-        if (screenId && screenToRoom[screenId]) return screenToRoom[screenId];
-        if (app.currentRoom) return String(app.currentRoom);
-        if (typeof document !== 'undefined') {
-            for (const [sid, rKey] of Object.entries(screenToRoom)) {
-                const el = document.getElementById(sid);
-                if (el && !el.classList.contains('hidden')) return rKey;
-            }
-        }
-        return 'hub';
-    }
-
-    function openProfile(playerName, roomOverride) {
-        const target = nameKey(playerName);
-        if (!target || target === 'anónimo' || target === 'anonimo') return;
-        if (typeof document === 'undefined' || !document.body) return;
-
-        const roomKey = roomOverride || detectCurrentRoom();
-        const roomTitle = ROOM_LABELS[roomKey] || ('🎮 ' + roomKey);
-        const me = nameKey(window.app?.myPlayerName);
-        const isSelf = Boolean(me && me === target);
-        const musRoom = roomKey === 'mus' ? (window.app?.mus?.currentRoom || '') : '';
-
-        let modal = document.getElementById('userAvatarProfileModal');
-        if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'userAvatarProfileModal';
-            modal.className = 'modal-overlay';
-            document.body.appendChild(modal);
-        }
-
-        const esc = escapeXml;
-        const rankMap = {
-            ADMIN: { label: '👑 Admin', color: '#f59e0b' },
-            WHITELIST: { label: '⭐ Whitelist', color: '#38bdf8' },
-            REGISTERED: { label: '✅ Registrado', color: '#22c55e' },
-            GUEST: { label: '👤 Invitado', color: '#94a3b8' }
-        };
-
-        const renderModalContent = (loading, profile, errorMsg) => {
-            const rankInfo = rankMap[profile?.rank] || { label: 'Jugador', color: '#a855f7' };
-            let statsBodyHtml = '';
-
-            if (loading) {
-                statsBodyHtml = `<div class="avp-loading">⏳ Cargando estadísticas de ${esc(roomTitle)}...</div>`;
-            } else if (errorMsg) {
-                statsBodyHtml = `<div class="avp-loading">${esc(errorMsg)}</div>`;
-            } else if (roomKey === 'mus' && profile?.musStats) {
-                const ms = profile.musStats;
-                const deltaPrefix = ms.eloDelta > 0 ? '+' : '';
-                const deltaColor = ms.eloDelta > 0 ? '#22c55e' : (ms.eloDelta < 0 ? '#ef4444' : 'var(--text-muted, #64748b)');
-                const winStreakText = ms.currentWinStreak > 0 ? ('+' + ms.currentWinStreak + ' rondas') : '0 rondas';
-                const lossStreakText = ms.currentLossStreak > 0 ? ('-' + ms.currentLossStreak + ' rondas') : '0 rondas';
-
-                statsBodyHtml = `
-                    <div class="avp-section-label">📊 Estadísticas en ${esc(roomTitle)}${musRoom && musRoom !== 'GLOBAL' ? ' · ' + esc(musRoom) : ''}</div>
-                    <div class="avp-grid">
-                        <div class="avp-stat-card">
-                            <span class="avp-stat-title">🎯 Rondas ganadas</span>
-                            <strong class="avp-stat-value">${ms.roundsWon}</strong>
-                            <small class="avp-stat-sub">${ms.winRate}% WR · ${ms.matchesPlayed} partidas</small>
-                        </div>
-                        <div class="avp-stat-card">
-                            <span class="avp-stat-title">♟️ ELO</span>
-                            <strong class="avp-stat-value">${ms.elo}</strong>
-                            <small class="avp-stat-sub" style="color:${deltaColor}; font-weight:800;">Última: ${deltaPrefix}${ms.eloDelta}</small>
-                        </div>
-                        <div class="avp-stat-card avp-win">
-                            <span class="avp-stat-title">🔥 Racha victorias</span>
-                            <strong class="avp-stat-value" style="color:#22c55e;">${winStreakText}</strong>
-                            <small class="avp-stat-sub">Actual · Máx: +${ms.bestWinStreak}</small>
-                        </div>
-                        <div class="avp-stat-card avp-loss">
-                            <span class="avp-stat-title">❄️ Racha derrotas</span>
-                            <strong class="avp-stat-value" style="color:#ef4444;">${lossStreakText}</strong>
-                            <small class="avp-stat-sub">Actual · Peor: -${ms.bestLossStreak}</small>
-                        </div>
-                    </div>
-                `;
-            } else {
-                const visits = Number(profile?.roomVisits || 0);
-                const visitsLabel = visits === 1 ? '1 vez' : (visits + ' veces');
-                const lastDate = profile?.lastRoomAccess
-                    ? new Date(profile.lastRoomAccess).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
-                    : null;
-
-                statsBodyHtml = `
-                    <div class="avp-section-label">📊 Historial en esta sala</div>
-                    <div class="avp-single-stat">
-                        <div class="avp-single-icon">${esc(roomTitle.split(' ')[0] || '🎮')}</div>
-                        <div class="avp-single-info">
-                            <span class="avp-stat-title">Accesos históricos a ${esc(roomTitle)}</span>
-                            <strong class="avp-single-value">${visitsLabel}</strong>
-                            <small class="avp-stat-sub">${lastDate ? ('Último acceso: ' + esc(lastDate)) : 'Sin accesos previos registrados'}</small>
-                        </div>
-                    </div>
-                `;
-            }
-
-            const customizeBtnHtml = isSelf
-                ? `<button type="button" id="avpCustomizeBtn" class="avp-customize-btn">🧑 Personalizar mi monigote</button>`
-                : '';
-
-            modal.innerHTML = `<style>
-                #userAvatarProfileModal.hidden { display: none !important; }
-                #userAvatarProfileModal {
-                    position: fixed; inset: 0; z-index: 99990;
-                    background: rgba(8, 12, 22, 0.76);
-                    backdrop-filter: blur(8px);
-                    -webkit-backdrop-filter: blur(8px);
-                    display: flex; align-items: center; justify-content: center;
-                    padding: 14px;
+        if (window.socket?.connected) {
+            window.socket.emit("avatar:getState", { username: target }, res => {
+                if (!res?.success) return;
+                eco.loaded = true;
+                eco.points = Number(res.totalPoints || 0);
+                if (Array.isArray(res.unlockedItems)) {
+                    res.unlockedItems.forEach(k => eco.unlocked.add(k));
                 }
-                #userAvatarProfileModal .avp-card {
-                    width: min(420px, 100%);
-                    background: var(--glass-bg, linear-gradient(145deg, rgba(255,255,255,0.95), rgba(240,242,245,0.92)));
-                    backdrop-filter: var(--glass-blur, blur(20px) saturate(180%));
-                    -webkit-backdrop-filter: var(--glass-blur, blur(20px) saturate(180%));
-                    color: var(--text-main, #0f172a);
-                    border: 1px solid var(--border-card, rgba(15, 23, 42, 0.16));
-                    border-radius: var(--card-radius, 18px);
-                    box-shadow: var(--card-shadow-3d, 0 20px 50px rgba(0, 0, 0, 0.45));
-                    overflow: hidden;
-                    animation: avpPop 0.16s ease-out;
+                if (!modal.classList.contains("hidden")) {
+                    render(true);
                 }
-                @keyframes avpPop {
-                    from { opacity: 0; transform: scale(0.94) translateY(6px); }
-                    to { opacity: 1; transform: scale(1) translateY(0); }
-                }
-                #userAvatarProfileModal .avp-head {
-                    display: flex; align-items: center; justify-content: space-between;
-                    padding: 12px 16px;
-                    background: var(--glass-subsurface, rgba(255, 255, 255, 0.72));
-                    border-bottom: 1px solid var(--border-card, rgba(15, 23, 42, 0.12));
-                }
-                #userAvatarProfileModal .avp-head span {
-                    font-size: 0.78rem; font-weight: 800; text-transform: uppercase;
-                    letter-spacing: 0.06em; color: var(--text-muted, #475569);
-                }
-                #userAvatarProfileModal .avp-close {
-                    width: 32px; height: 32px; margin: 0; padding: 0;
-                    border-radius: 9px;
-                    border: 1px solid var(--border-card, rgba(15, 23, 42, 0.18));
-                    background: var(--bg-card, rgba(255,255,255,0.85));
-                    color: var(--text-main, #0f172a);
-                    font-weight: 800; cursor: pointer; display: grid; place-items: center;
-                }
-                #userAvatarProfileModal .avp-hero {
-                    display: flex; align-items: center; gap: 14px;
-                    padding: 16px;
-                }
-                #userAvatarProfileModal .avp-avatar-wrap {
-                    padding: 4px; border-radius: 26px;
-                    background: radial-gradient(circle, rgba(168,85,247,0.2) 0%, transparent 72%);
-                }
-                #userAvatarProfileModal .avp-identity { text-align: left; min-width: 0; }
-                #userAvatarProfileModal .avp-identity h3 {
-                    margin: 0 0 6px; font-size: 1.25rem; font-weight: 900;
-                    color: var(--text-main, #0f172a) !important;
-                    word-break: break-word;
-                }
-                #userAvatarProfileModal .avp-rank-pill {
-                    display: inline-block; font-size: 0.72rem; font-weight: 800;
-                    padding: 3px 10px; border-radius: 999px;
-                    background: rgba(15, 23, 42, 0.08);
-                    border: 1px solid currentColor;
-                }
-                #userAvatarProfileModal .avp-body { padding: 0 16px 16px; text-align: left; }
-                #userAvatarProfileModal .avp-section-label {
-                    font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
-                    letter-spacing: 0.06em; color: var(--text-muted, #475569);
-                    margin-bottom: 8px;
-                }
-                #userAvatarProfileModal .avp-loading {
-                    padding: 18px; text-align: center; font-size: 0.88rem;
-                    color: var(--text-muted, #475569);
-                    background: var(--glass-subsurface, rgba(255,255,255,0.65));
-                    border-radius: 14px;
-                }
-                #userAvatarProfileModal .avp-grid {
-                    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
-                }
-                #userAvatarProfileModal .avp-stat-card {
-                    padding: 10px 12px;
-                    border-radius: 14px;
-                    background: var(--glass-subsurface, rgba(255,255,255,0.75));
-                    border: 1px solid var(--border-card, rgba(15, 23, 42, 0.14));
-                    display: flex; flex-direction: column; gap: 2px;
-                }
-                #userAvatarProfileModal .avp-stat-title {
-                    font-size: 0.72rem; font-weight: 700; color: var(--text-muted, #475569);
-                }
-                #userAvatarProfileModal .avp-stat-value {
-                    font-size: 1.18rem; font-weight: 900; color: var(--text-main, #0f172a);
-                }
-                #userAvatarProfileModal .avp-stat-sub {
-                    font-size: 0.7rem; color: var(--text-muted, #64748b);
-                }
-                #userAvatarProfileModal .avp-single-stat {
-                    display: flex; align-items: center; gap: 12px;
-                    padding: 13px 14px; border-radius: 14px;
-                    background: var(--glass-subsurface, rgba(255,255,255,0.75));
-                    border: 1px solid var(--border-card, rgba(15, 23, 42, 0.14));
-                }
-                #userAvatarProfileModal .avp-single-icon { font-size: 2rem; }
-                #userAvatarProfileModal .avp-single-info { display: flex; flex-direction: column; gap: 2px; }
-                #userAvatarProfileModal .avp-single-value {
-                    font-size: 1.35rem; font-weight: 900; color: var(--text-main, #0f172a);
-                }
-                #userAvatarProfileModal .avp-customize-btn {
-                    width: 100%; margin: 12px 0 0; padding: 12px 14px;
-                    border: none; border-radius: var(--btn-radius, 12px);
-                    background: linear-gradient(135deg, #8e44ad, #6d28d9);
-                    color: #ffffff; font-weight: 800; font-size: 0.9rem;
-                    cursor: pointer;
-                    box-shadow: 0 6px 18px rgba(109, 40, 217, 0.35);
-                }
-                #userAvatarProfileModal .avp-customize-btn:hover { filter: brightness(1.06); }
-            </style>
-            <div class="avp-card" role="dialog" aria-modal="true" aria-label="Ficha de ${esc(target)}">
-                <div class="avp-head">
-                    <span>${esc(roomTitle)}</span>
-                    <button type="button" class="avp-close" id="avpCloseBtn" aria-label="Cerrar">✕</button>
-                </div>
-                <div class="avp-hero">
-                    <div class="avp-avatar-wrap">${renderSvg(target, 92, getConfig(target))}</div>
-                    <div class="avp-identity">
-                        <h3>${esc(target)}</h3>
-                        <span class="avp-rank-pill" style="color:${rankInfo.color};">${rankInfo.label}</span>
-                    </div>
-                </div>
-                <div class="avp-body">
-                    ${statsBodyHtml}
-                    ${customizeBtnHtml}
-                </div>
-            </div>`;
-
-            const closeModal = () => modal.classList.add('hidden');
-            modal.querySelector('#avpCloseBtn')?.addEventListener('click', closeModal);
-            modal.onclick = (e) => { if (e.target === modal) closeModal(); };
-            modal.querySelector('#avpCustomizeBtn')?.addEventListener('click', () => {
-                closeModal();
-                openEditor(target);
             });
-        };
-
-        const localMusStats = (roomKey === 'mus' && window.app?.mus && typeof window.app.mus.getPlayerClassificationSummary === 'function')
-            ? window.app.mus.getPlayerClassificationSummary(target)
-            : null;
-
-        const inferLocalRank = () => {
-            if (isSelf && typeof window.app?.getUserRank === 'function') {
-                return window.app.getUserRank().code || 'GUEST';
-            }
-            const admins = window.app?.mus?.adminUsers || ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'];
-            if (admins.includes(target)) return 'ADMIN';
-            if (Array.isArray(window.app?.musWhitelist) && window.app.musWhitelist.includes(target)) return 'WHITELIST';
-            return 'GUEST';
-        };
-
-        if (localMusStats) {
-            renderModalContent(false, { rank: inferLocalRank(), roomVisits: 0, musStats: localMusStats }, null);
-        } else {
-            renderModalContent(true, null, null);
         }
-        modal.classList.remove('hidden');
+    }
 
-        const socket = window.socket;
-        if (!socket || !socket.connected) {
-            if (!localMusStats) {
-                renderModalContent(false, { rank: inferLocalRank(), roomVisits: 0, musStats: null }, null);
-            }
+    const publicOptions = Object.fromEntries(
+        Object.entries(OPTIONS).map(([k, list]) => [k, list.map(([v]) => v)])
+    );
+
+    function openProfile(playerName) {
+        const target = nameKey(playerName || window.app?.myPlayerName);
+        if (!target) return;
+        if (window.app && typeof window.app.openPlayerProfile === "function") {
+            window.app.openPlayerProfile(target);
             return;
         }
-
-        socket.emit('getPlayerAvatarProfile', { username: target, room: roomKey, musRoom }, (res) => {
-            if (!res || !res.success || !res.profile) {
-                if (!localMusStats) {
-                    renderModalContent(false, null, res?.error || 'No se pudieron obtener los datos.');
-                }
-                return;
-            }
-            const mergedProfile = localMusStats
-                ? { ...res.profile, musStats: localMusStats }
-                : res.profile;
-            renderModalContent(false, mergedProfile, null);
-        });
+        openEditor(target);
     }
 
     function sync() {
-        const socket = window.socket;
-        if (!socket) return;
-        socket.emit("getUserAvatars", map => {
-            if (!map || typeof map !== "object") return;
-            const all = loadAll();
-            Object.entries(map).forEach(([u, c]) => { all[nameKey(u)] = clean(c); });
-            saveAll(all);
-            notify("*", null);
-        });
-        socket.on("userAvatarUpdated", p => {
-            if (!p?.username) return;
-            const all = loadAll();
-            all[nameKey(p.username)] = clean(p.config);
-            saveAll(all);
-            notify(nameKey(p.username), clean(p.config));
-        });
+        try {
+            if (window.socket && typeof window.socket.emit === "function") {
+                window.socket.emit("requestUserAvatars");
+            }
+            refreshDomAvatars();
+        } catch (_) {}
+    }
+
+    function attachSocket(socket) {
+        if (!socket || typeof socket.on !== "function" || typeof socket.emit !== "function") return false;
+        if (boundSockets.has(socket)) {
+            if (socket.connected) sync();
+            return true;
+        }
+        boundSockets.add(socket);
+
         socket.on("userAvatarsUpdate", map => {
-            if (!map || typeof map !== "object") return;
+            if (!map || typeof map !== "object" || Array.isArray(map)) return;
             const all = loadAll();
-            Object.entries(map).forEach(([u, c]) => { all[nameKey(u)] = clean(c); });
+            Object.entries(map).forEach(([username, config]) => {
+                const key = nameKey(username);
+                if (!key || key === "__proto__" || key === "constructor" || key === "prototype") return;
+                all[key] = clean(config);
+            });
             saveAll(all);
             notify("*", null);
         });
+
+        socket.on("connect", sync);
+        if (socket.connected) sync();
+        return true;
     }
 
     function installGlobalAvatarClickHandler() {
-        if (typeof document === 'undefined' || document.__userAvatarClickInstalled) return;
-        document.__userAvatarClickInstalled = true;
-
-        if (document.head && !document.getElementById('userAvatarInteractiveStyles')) {
-            const st = document.createElement('style');
-            st.id = 'userAvatarInteractiveStyles';
-            st.textContent = `
-                svg[data-avatar-user] {
-                    cursor: pointer;
-                    transition: transform 0.14s ease, filter 0.14s ease;
-                }
-                svg[data-avatar-user]:hover {
-                    transform: scale(1.08);
-                    filter: brightness(1.06);
-                }
-                #userAvatarEditorModal svg[data-avatar-user],
-                #userAvatarProfileModal svg[data-avatar-user] {
-                    cursor: default;
-                    transform: none !important;
-                    filter: none !important;
-                }
-            `;
-            document.head.appendChild(st);
-        }
-
-        document.addEventListener('click', (e) => {
-            const svgEl = e.target && typeof e.target.closest === 'function'
-                ? e.target.closest('svg[data-avatar-user]')
+        if (window.__avatarClickHandlerInstalled) return;
+        window.__avatarClickHandlerInstalled = true;
+        document.addEventListener("click", (ev) => {
+            const trigger = ev.target && typeof ev.target.closest === "function"
+                ? ev.target.closest("[data-avatar-user]")
                 : null;
-            if (!svgEl) return;
-            if (svgEl.closest('#userAvatarEditorModal') || svgEl.closest('#userAvatarProfileModal')) return;
-            const user = svgEl.getAttribute('data-avatar-user');
-            if (!user) return;
-            e.preventDefault();
-            e.stopPropagation();
-            openProfile(user);
-        }, true);
+            if (!trigger) return;
+            const user = trigger.getAttribute("data-avatar-user");
+            if (user) {
+                openProfile(user);
+            }
+        });
     }
 
-    const publicOptions = {};
-    Object.entries(OPTIONS).forEach(([k, arr]) => publicOptions[k] = arr.map(([value, label]) => ({ value, label })));
     window.UserAvatar = {
         options: publicOptions,
         CATALOG: OPTIONS,
@@ -1378,6 +1345,7 @@
         render: renderSvg,
         openEditor,
         openProfile,
+        attachSocket,
         onChange: cb => { if (typeof cb === 'function') listeners.add(cb); }
     };
 

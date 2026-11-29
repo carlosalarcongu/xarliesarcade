@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
+const activityRewards = require('../lib/activityRewards');
 
 const rooms = {};
 
@@ -235,6 +236,24 @@ function endGame(io, roomId) {
     const winningTeamPlayers = winner === 'DRAW' ? room.players : room.players.filter(p => p.team === winner);
     const mvpList = winningTeamPlayers.sort((a,b) => b.individualScore - a.individualScore).slice(0, 5);
 
+    activityRewards.awardActivity(io, {
+        game: 'tabu',
+        activityId: room.__pointsActivitySession?.id,
+        roomId,
+        rewards: room.players.map(p => {
+            const won = winner !== 'DRAW' && p.team === winner;
+            const mvp = mvpList[0] === p;
+
+            return {
+                player: p.name,
+                points: 5 + (won ? 5 : 0) + (mvp ? 3 : 0),
+                reason: 'Participación' +
+                    (won ? ' y victoria' : '') +
+                    (mvp ? ' y MVP' : '')
+            };
+        })
+    });
+
     io.to('tabu_' + roomId).emit('gameOver', { 
         winner, 
         finalScores: room.turnData.score,
@@ -321,6 +340,7 @@ const handleSocket = (io, socket) => {
                     return;
                 }
 
+                activityRewards.beginActivitySession(room, 'tabu', roomId);
                 room.turnData.score = { BLUE: 0, RED: 0 };
                 room.turnData.roundNumber = 0; 
                 room.turnData.currentTeam = 'RED'; 

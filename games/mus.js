@@ -2,7 +2,9 @@
 const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
+let musIo = null;
 const { ADMIN_USERNAMES, isSocketAdmin } = require('../lib/socketAuthorization');
+const activityRewards = require('../lib/activityRewards');
 
 // Asegurar que la tabla tiene las columnas de torneo
 try {
@@ -245,6 +247,30 @@ function insertConfirmedMusMatch(m) {
     db.prepare('INSERT INTO mus_matches (id, roomId, p1, p2, p3, p4, s1, s2, date, addedBy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(id, m.roomId, m.p1, m.p2, m.p3, m.p4, s1, s2, dateStr, m.addedBy || '');
 
+    const musWinners = s1 === s2
+        ? []
+        : (s1 > s2 ? [m.p1, m.p2] : [m.p3, m.p4]);
+
+    const winnerSet = new Set(
+        musWinners.map(player => String(player).trim().toLowerCase())
+    );
+
+    activityRewards.awardActivity(musIo, {
+        game: 'mus',
+        roomId: m.roomId,
+        activityId: 'match:' + id,
+        rewards: [m.p1, m.p2, m.p3, m.p4].map(player => {
+            const won = winnerSet.has(String(player).trim().toLowerCase());
+            return {
+                player,
+                points: 5 + (won ? 5 : 0),
+                reason: won
+                    ? 'Participación y victoria en Mus'
+                    : 'Participación en Mus'
+            };
+        })
+    });
+
     if (m.tourneyMatchId) {
         const rData = db.prepare('SELECT tournamentState FROM mus_rooms WHERE name = ? AND isTournament = 1').get(m.roomId);
         if (rData) {
@@ -306,7 +332,8 @@ function insertConfirmedMusMatch(m) {
 module.exports = {
     init: (io) => {},
     handleSocket: (io, socket) => {
-        socket.on('mus_action', (action) => {
+        musIo = io;
+        socket.on('mus_action', (action, callback) => {
             if (!action || typeof action !== 'object' || Array.isArray(action)) return;
             const authenticatedUser = socket.data?.authenticatedUsername || '';
             const reqUser = typeof action.user === 'string' ? action.user.trim().toLowerCase() : '';
@@ -318,23 +345,72 @@ module.exports = {
             }
 
             if (action.type === 'addRoom') {
-                if (!isAdmin) return socket.emit('mus_msg', 'No tienes permisos.');
-                if (typeof action.value !== 'string' || action.value.length > 100) return;
+                const reply = (result) => {
+                    if (typeof callback === 'function') callback(result);
+                    else if (!result.success) socket.emit('mus_msg', result.error);
+                };
+
+                if (!isAdmin && !isWhitelistedMusUser) {
+                    return reply({
+                        success: false,
+                        error: 'No tienes permisos para crear salas de Mus. Comprueba que tu sesión está autenticada y tu usuario figura en la whitelist.'
+                    });
+                }
+
+                if (typeof action.value !== 'string') {
+                    return reply({ success: false, error: 'El nombre de la sala no es válido.' });
+                }
+
                 const r = action.value.trim();
-                if (r) {
+                if (!r || r.length > 100) {
+                    return reply({ success: false, error: 'El nombre debe tener entre 1 y 100 caracteres.' });
+                }
+
+                try {
+                    const existing = db.prepare(
+                        'SELECT name FROM mus_rooms WHERE name = ? COLLATE NOCASE'
+                    ).get(r);
+
+                    if (existing) {
+                        return reply({
+                            success: false,
+                            error: 'Ya existe una sala con ese nombre: ' + existing.name
+                        });
+                    }
+
                     const isT = action.isTournament ? 1 : 0;
-                    // Al crear, inicializamos la sala con un array vacío de 'players' para que pueda albergar usuarios
                     const state = JSON.stringify({
                         config: action.config || {},
-                        description: action.description || '',
-                        players: [], pairs: [],
+                        description: typeof action.description === 'string' ? action.description.slice(0, 1000) : '',
+                        players: [],
+                        pairs: [],
                         phase: 'REGISTRATION',
-                        groups: {}, bracket: {},
+                        groups: {},
+                        bracket: {},
                         groupAssignments: {}
                     });
 
-                    db.prepare('INSERT OR IGNORE INTO mus_rooms (name, isTournament, tournamentState) VALUES (?, ?, ?)').run(r, isT, state);
-                    io.emit('mus_data', getFullMusData());
+                    const inserted = db.prepare(
+                        'INSERT INTO mus_rooms (name, isTournament, tournamentState) VALUES (?, ?, ?)'
+                    ).run(r, isT, state);
+
+                    if (inserted.changes !== 1) {
+                        return reply({ success: false, error: 'La base de datos no confirmó la creación de la sala.' });
+                    }
+
+                    const fullData = getFullMusData();
+                    io.emit('mus_data', fullData);
+
+                    console.log(`[Mus] Sala creada: ${r} por ${authenticatedUser}`);
+                    reply({ success: true, name: r });
+                } catch (error) {
+                    console.error('[Mus] Error creando sala:', error);
+                    reply({
+                        success: false,
+                        error: error.code === 'SQLITE_CONSTRAINT_UNIQUE'
+                            ? 'Ya existe una sala con ese nombre.'
+                            : 'Error de base de datos al crear la sala: ' + (error.message || 'error desconocido')
+                    });
                 }
             }
 
@@ -354,6 +430,113 @@ module.exports = {
                         db.prepare('INSERT OR IGNORE INTO mus_players (name) VALUES (?)').run(playerName);
                         io.emit('mus_data', getFullMusData());
                     }
+                }
+            }
+
+            // Alta explícita de jugadores existentes o nuevos en una sala.
+            if (action.type === 'addExistingPlayerToRoom' ||
+                action.type === 'createPlayerAndAddToRoom') {
+                const reply = result => {
+                    if (typeof callback === 'function') callback(result);
+                    else if (!result.success) socket.emit('mus_msg', result.error);
+                };
+
+                const roomName = typeof action.room === 'string' ? action.room.trim() : '';
+                const rawName = typeof action.value === 'string' ? action.value.trim() : '';
+                const normalized = value => String(value || '')
+                    .trim().toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\\u0300-\\u036f]/g, '')
+                    .replace(/\\s+/g, ' ');
+
+                if (!roomName || !rawName || rawName.length > 80) {
+                    return reply({ success: false, error: 'Sala o nombre de jugador no válido.' });
+                }
+
+                try {
+                    const roomData = db.prepare(
+                        'SELECT tournamentState FROM mus_rooms WHERE name = ?'
+                    ).get(roomName);
+
+                    if (!roomData) {
+                        return reply({ success: false, error: 'La sala seleccionada ya no existe.' });
+                    }
+
+                    const allPlayers = db.prepare(
+                        'SELECT name FROM mus_players ORDER BY name COLLATE NOCASE'
+                    ).all().map(row => row.name);
+
+                    const matchingPlayer = allPlayers.find(
+                        player => normalized(player) === normalized(rawName)
+                    );
+
+                    let canonicalName;
+
+                    if (action.type === 'addExistingPlayerToRoom') {
+                        if (!matchingPlayer) {
+                            return reply({
+                                success: false,
+                                error: 'Ese jugador ya no está en el catálogo. Actualiza la lista o créalo como nuevo.'
+                            });
+                        }
+                        canonicalName = matchingPlayer;
+                    } else {
+                        if (matchingPlayer) {
+                            return reply({
+                                success: false,
+                                error: 'Ya existe el jugador "' + matchingPlayer + '". Utiliza "Añadir existente".'
+                            });
+                        }
+
+                        canonicalName = rawName.replace(/\\s+/g, ' ');
+                    }
+
+                    let state;
+                    try {
+                        state = roomData.tournamentState
+                            ? JSON.parse(roomData.tournamentState)
+                            : { players: [] };
+                    } catch (_) {
+                        return reply({ success: false, error: 'El estado de la sala no se puede interpretar.' });
+                    }
+
+                    if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
+                    if (!Array.isArray(state.players)) state.players = [];
+
+                    if (state.players.some(player => normalized(player) === normalized(canonicalName))) {
+                        return reply({
+                            success: false,
+                            error: '"' + canonicalName + '" ya está inscrito en esta sala.'
+                        });
+                    }
+
+                    const addPlayer = db.transaction(() => {
+                        if (action.type === 'createPlayerAndAddToRoom') {
+                            db.prepare('INSERT INTO mus_players (name) VALUES (?)').run(canonicalName);
+                        }
+
+                        state.players.push(canonicalName);
+                        db.prepare(
+                            'UPDATE mus_rooms SET tournamentState = ? WHERE name = ?'
+                        ).run(JSON.stringify(state), roomName);
+                    });
+
+                    addPlayer();
+
+                    io.emit('mus_data', getFullMusData());
+                    console.log(
+                        `[Mus] Jugador ${action.type === 'createPlayerAndAddToRoom' ? 'creado' : 'añadido'}: ${canonicalName} en ${roomName}`
+                    );
+                    reply({ success: true, name: canonicalName, room: roomName });
+                } catch (error) {
+                    console.error('[Mus] Error gestionando jugador:', error);
+                    reply({
+                        success: false,
+                        error: error.code === 'SQLITE_CONSTRAINT_PRIMARYKEY' ||
+                               error.code === 'SQLITE_CONSTRAINT_UNIQUE'
+                            ? 'Ese jugador ya existe. Selecciónalo en la pestaña de jugadores existentes.'
+                            : 'No se pudo guardar el jugador: ' + (error.message || 'error desconocido')
+                    });
                 }
             }
 

@@ -16,7 +16,10 @@ process.on('exit', () => {
 
 module.exports = function loadGameIsolated(name) {
     Module._load = function (request, parent, isMain) {
-        if (request === 'better-sqlite3' && parent && parent.filename.includes(`${path.sep}games${path.sep}`)) {
+        if (request === 'better-sqlite3' && parent && (
+            parent.filename.includes(`${path.sep}games${path.sep}`) ||
+            path.resolve(parent.filename) === path.resolve(__dirname, '..', '..', 'lib', 'activityRewards.js')
+        )) {
             return class IsolatedDatabase {
                 constructor(_filename, ...options) { return new NativeDatabase(isolatedDbPath, ...options); }
             };

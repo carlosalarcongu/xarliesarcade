@@ -1,5 +1,6 @@
 const Utils = require('./utils');
 const DATA = require('./trivial_data');
+const activityRewards = require('../lib/activityRewards');
 
 const rooms = {};
 let io;
@@ -137,6 +138,7 @@ const handleSocket = (ioInstance, socket) => {
         }
         if (action.type === 'startGame' && isAdmin && room.phase === 'LOBBY') {
             if(room.teams.some(t => t.members.length > 0)) {
+                activityRewards.beginActivitySession(room, 'trivial', roomId);
                 room.phase = 'GAME';
                 room.activeTeamIndex = 0;
                 room.teams[0].turn = true;
@@ -226,6 +228,27 @@ const handleSocket = (ioInstance, socket) => {
                 addLog(room, logMsg, type);
 
                 if (activeTeam.cheeses.length >= 6) {
+                    const winningIds = new Set(
+                        (activeTeam.members || []).map(m => String(m.id))
+                    );
+                    const allMembers = room.teams.flatMap(t => t.members || []);
+
+                    activityRewards.awardActivity(io, {
+                        game: 'trivial',
+                        activityId: room.__pointsActivitySession?.id,
+                        roomId,
+                        rewards: allMembers.map(m => {
+                            const won = winningIds.has(String(m.id));
+                            return {
+                                player: m.name,
+                                points: 5 + (won ? 5 : 0),
+                                reason: won
+                                    ? 'Participación y victoria'
+                                    : 'Participación'
+                            };
+                        })
+                    });
+
                     room.phase = 'PODIUM';
                     addLog(room, `🏆 ${activeTeam.name} HA GANADO LA PARTIDA 🏆`, 'gold');
                     broadcast(roomId);

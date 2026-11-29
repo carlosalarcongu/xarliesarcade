@@ -1,6 +1,7 @@
 // public/js/main.js
 window.socket = io();
 const socket = window.socket;
+if (window.UserAvatar && typeof window.UserAvatar.attachSocket === 'function') window.UserAvatar.attachSocket(socket);
 
 if (!localStorage.getItem('arcade_uuid')) {
     localStorage.setItem('arcade_uuid', 'id-' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36));
@@ -226,11 +227,38 @@ window.app = {
         },
 
         openForgotPassword: () => {
+            const username = app.auth.pendingName;
             app.cancelPassword();
-            const pass = prompt(`¿Has olvidado la contraseña de "${app.auth.pendingName}"?\nEscribe aquí una NUEVA contraseña. Se enviará a los administradores para que la aprueben:`);
-            if (!pass || pass.length < 4) return alert("Operación cancelada o contraseña muy corta.");
-            socket.emit('submitAuthRequest', { type: 'forgot', username: app.auth.pendingName, password: pass, email: '' }, () => {
-                alert("Petición de cambio de contraseña enviada a los administradores.");
+
+            if (typeof app.mus?.openTextFormModal !== 'function') {
+                return alert('No se ha podido abrir el formulario de recuperación.');
+            }
+
+            app.mus.openTextFormModal({
+                title: '🔑 Recuperar contraseña',
+                description: `Escribe una nueva contraseña para la cuenta ${username}. La solicitud se enviará a los administradores.`,
+                submitLabel: 'Enviar solicitud',
+                fields: [{
+                    key: 'password',
+                    label: 'Nueva contraseña',
+                    type: 'password',
+                    placeholder: 'Nueva contraseña',
+                    maxLength: 128
+                }],
+                onSubmit: ({ password }) => {
+                    if (password.length < 4) {
+                        return alert('La contraseña debe tener al menos 4 caracteres.');
+                    }
+
+                    socket.emit('submitAuthRequest', {
+                        type: 'forgot',
+                        username,
+                        password,
+                        email: ''
+                    }, () => {
+                        alert('Petición de cambio de contraseña enviada a los administradores.');
+                    });
+                }
             });
         },
 
@@ -239,6 +267,8 @@ window.app = {
                 app.showScreen('authAdminScreen');
                 socket.emit('getAuthRequests', app.myPlayerName);
                 app.dbAdmin.init();
+                if (app.regAdmin) app.regAdmin.load();
+                if (app.points) app.points.loadAdminCandidates();
                 app.auth.loadAnnouncements();
             };
             const token = localStorage.getItem('arcade_session_token');
@@ -336,9 +366,11 @@ window.app = {
 
         load: () => {
             if (!socket || !socket.connected) return;
+            const sessionToken = localStorage.getItem('arcade_session_token') || app.sessionToken || '';
             socket.emit('admin_registry_action', {
                 action: 'list',
                 user: app.myPlayerName,
+                sessionToken,
                 filters: app.regAdmin.getFilters()
             });
         },
@@ -377,9 +409,11 @@ window.app = {
             document.querySelectorAll('.reg-edit-input:not([disabled])').forEach(inp => {
                 fields[inp.dataset.col] = inp.value;
             });
+            const sessionToken = localStorage.getItem('arcade_session_token') || app.sessionToken || '';
             socket.emit('admin_registry_action', {
                 action: 'update',
                 user: app.myPlayerName,
+                sessionToken,
                 table: item.table,
                 pkCol: item.pkCol,
                 pkVal: item.pkVal,
@@ -395,9 +429,11 @@ window.app = {
             const item = app.regAdmin.records[index];
             if (!item) return;
             if (!confirm('¿Eliminar este registro de ' + item.sourceLabel + '?')) return;
+            const sessionToken = localStorage.getItem('arcade_session_token') || app.sessionToken || '';
             socket.emit('admin_registry_action', {
                 action: 'delete',
                 user: app.myPlayerName,
+                sessionToken,
                 table: item.table,
                 pkCol: item.pkCol,
                 pkVal: item.pkVal,
@@ -483,7 +519,7 @@ window.app = {
         const input = modal ? modal.querySelector('input[type="password"]') : document.getElementById('adminPasswordInput');
         if (input) {
             input.value = '';
-            setTimeout(() => input.focus(), 100);
+            setTimeout(() => { input.focus({ preventScroll: true }); if (modal) modal.scrollTop = 0; }, 120);
         }
     },
 
@@ -643,7 +679,7 @@ window.app = {
             'fiestaScreen', 'isoitilScreen', 'statsSelectionScreen',
             'fifaScreen', 'torresLobby', 'torresGame',
             'darkstoriesScreen', 'beberScreen', 'beberStatsScreen',
-            'analyticsScreen', 'authAdminScreen', 'tierlistScreen', 'profileScreen',
+            'analyticsScreen', 'authAdminScreen', 'tierlistScreen', 'profileScreen', 'pointsScreen',
         ];
         
         screens.forEach(s => {
@@ -697,7 +733,7 @@ window.app = {
             const globalScreens = [
                 'analyticsScreen', 'musScreen', 'fifaScreen', 'beberScreen', 'beberStatsScreen', 
                 'contextoScreen', 'consejoScreen', 'fiestaScreen', 'darkstoriesScreen', 
-                'torneosLobby', 'torneosViewScreen', 'giveScreen', 'feedbackScreen', 'tierlistScreen'
+                'torneosLobby', 'torneosViewScreen', 'giveScreen', 'feedbackScreen', 'tierlistScreen', 'pointsScreen'
             ];
             
             const userRank = app.getUserRank();
@@ -788,7 +824,7 @@ window.app = {
         }
 
         // 1. SALAS GLOBALES (No requieren crear sala ni unirse a un lobby)
-        const globalRooms = ['feedback', 'mus', 'give', 'contexto', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics', 'tierlist'];
+        const globalRooms = ['feedback', 'mus', 'give', 'contexto', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics', 'tierlist', 'points'];
 
         if (globalRooms.includes(room)) {
             if(room === 'mus') { app.showScreen('musScreen'); if(app.mus.init) app.mus.init(); return; }
@@ -800,6 +836,7 @@ window.app = {
             if(room === 'darkstories') { app.showScreen('darkstoriesScreen'); if(app.darkstories.init) app.darkstories.init(); return; }
             if(room === 'beber') { app.showScreen('beberScreen'); if(app.beber.init) app.beber.init(); return; }
             if(room === 'analytics') { app.showScreen('analyticsScreen'); if(app.analytics.init) app.analytics.init(); return; }
+            if(room === 'points') { app.showScreen('pointsScreen'); if(app.points && app.points.init) app.points.init(); return; }
             
             // ---> AQUÍ ESTÁ EL ENRUTAMIENTO DIRECTO A LA TIER LIST
             if(room === 'tierlist') { 
@@ -1104,6 +1141,14 @@ window.app = {
                     </span>
                 </div>
 
+                <div id="profilePointsBox" style="margin:14px 0; padding:11px 12px; border-radius:12px; background:rgba(15,23,42,0.88); color:#f8fafc; border:1px solid rgba(241,196,15,0.45); text-align:left;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:0.8em; font-weight:800; color:#f1c40f; text-transform:uppercase;">🏅 Puntos acumulados</span>
+                        <strong id="profilePointsTotal" style="font-size:1.15em; color:#22c55e;">...</strong>
+                    </div>
+                    <div id="profilePointsRecent" style="margin-top:6px; font-size:0.78em; color:#cbd5e1;">Cargando historial...</div>
+                </div>
+
                 <div style="margin:15px 0;">
                     <div style="font-size:0.8em; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); text-align:left;">Permisos de tu cuenta</div>
                     ${perksHtml}
@@ -1111,40 +1156,197 @@ window.app = {
 
                 <div style="margin-top:20px;">
                     ${primaryActionBtn}
-                    <button type="button" onclick="app.changeName()" class="main-btn" style="background:#57606f; margin:0;">
-                        ✏️ Cambiar de Nombre / Cerrar Sesión
+                    <button type="button" onclick="app.changeName()" class="main-btn" style="background:#2563eb; margin:0 0 9px;">
+                        ✏️ Cambiar nombre de cuenta
+                    </button>
+                    <button type="button" onclick="app.logout()" class="main-btn" style="background:#57606f; margin:0;">
+                        🚪 Cerrar sesión / Cambiar de cuenta
                     </button>
                 </div>
             </div>
         `;
+
+        if (socket && name && name !== 'Anónimo') {
+            socket.emit('points:getPlayerHistory', { player: name, limit: 4 }, (res) => {
+                const totalEl = document.getElementById('profilePointsTotal');
+                const recentEl = document.getElementById('profilePointsRecent');
+                if (!totalEl || !recentEl) return;
+                if (!res || !res.success || !res.summary) {
+                    totalEl.textContent = '0 pts';
+                    recentEl.textContent = 'Sin movimientos registrados.';
+                    return;
+                }
+                const s = res.summary;
+                totalEl.textContent = `${s.totalPoints} pts`;
+                totalEl.style.color = s.totalPoints >= 0 ? '#22c55e' : '#ef4444';
+                if (!s.history || s.history.length === 0) {
+                    recentEl.innerHTML = 'Aún no tienes movimientos de puntos. <a href="javascript:void(0)" onclick="app.selectRoom(\'points\')" style="color:#f1c40f;">Ver ranking</a>';
+                } else {
+                    recentEl.innerHTML = s.history.map(h => {
+                        const sign = h.points >= 0 ? '+' : '';
+                        const col = h.points >= 0 ? '#22c55e' : '#ef4444';
+                        return `<div style="display:flex; justify-content:space-between; gap:6px; padding:2px 0;">
+                            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${window.escapeHtml(h.reason || h.source)}</span>
+                            <b style="color:${col}; flex-shrink:0;">${sign}${h.points} pts</b>
+                        </div>`;
+                    }).join('') + `<div style="margin-top:5px; text-align:right;"><a href="javascript:void(0)" onclick="app.selectRoom(\'points\')" style="color:#f1c40f; font-weight:700;">Ver ranking completo ➜</a></div>`;
+                }
+            });
+        }
+    },
+
+    openAccountRenameModal: () => {
+        if (!app.isAuthenticatedUser || !app.myPlayerName) {
+            return alert('Necesitas una cuenta registrada y verificada para cambiar tu nombre.');
+        }
+
+        socket.emit('account:getRenameStatus', {}, status => {
+            if (!status || !status.success) {
+                return alert(status?.error || 'No se pudo consultar tu disponibilidad.');
+            }
+
+            let modal = document.getElementById('accountRenameModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'accountRenameModal';
+                modal.className = 'modal-overlay arcade-top-modal hidden';
+                modal.innerHTML = `
+                    <div class="card arcade-top-modal-card"
+                         style="width:96%;max-width:420px;padding:20px;text-align:left;border:2px solid #60a5fa;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                            <h3 style="margin:0;color:#93c5fd;">✏️ Cambiar nombre</h3>
+                            <button type="button" id="accountRenameClose"
+                                    style="width:auto;padding:6px 11px;">✕</button>
+                        </div>
+                        <p style="color:#cbd5e1;font-size:.9em;margin:12px 0;">
+                            El cambio se aplicará a tu cuenta y a los registros vinculados a tu identidad.
+                        </p>
+                        <div id="accountRenameStatus"
+                             style="padding:11px;border-radius:10px;background:rgba(15,23,42,.8);color:#e2e8f0;font-size:.88em;margin-bottom:12px;"></div>
+                        <label for="accountRenameInput"
+                               style="display:block;color:#93c5fd;font-weight:800;margin-bottom:6px;">
+                            NUEVO NOMBRE
+                        </label>
+                        <input id="accountRenameInput" type="text" maxlength="32"
+                               autocapitalize="none" autocomplete="off" spellcheck="false"
+                               placeholder="Solo letras y números"
+                               style="width:100%;box-sizing:border-box;padding:13px;border-radius:10px;font-size:16px;">
+                        <p id="accountRenameError" role="status"
+                           style="color:#fca5a5;font-size:.85em;min-height:1.2em;"></p>
+                        <div style="display:flex;gap:9px;">
+                            <button type="button" id="accountRenameCancel"
+                                    class="kick-btn" style="flex:1;margin:0;">Cancelar</button>
+                            <button type="button" id="accountRenameSubmit"
+                                    class="main-btn" style="flex:1;margin:0;background:#2563eb;color:#fff;">
+                                Confirmar cambio
+                            </button>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+
+                modal.addEventListener('click', event => {
+                    if (event.target === modal) modal.classList.add('hidden');
+                });
+                document.getElementById('accountRenameClose').onclick =
+                    () => modal.classList.add('hidden');
+                document.getElementById('accountRenameCancel').onclick =
+                    () => modal.classList.add('hidden');
+
+                document.getElementById('accountRenameSubmit').onclick = () => {
+                    const input = document.getElementById('accountRenameInput');
+                    const error = document.getElementById('accountRenameError');
+                    const newName = String(input?.value || '').trim().toLowerCase();
+
+                    if (!/^[a-z0-9]{1,32}$/.test(newName)) {
+                        error.textContent = 'Usa entre 1 y 32 caracteres: solo letras y números.';
+                        input?.focus({ preventScroll: true });
+                        return;
+                    }
+
+                    const button = document.getElementById('accountRenameSubmit');
+                    button.disabled = true;
+                    button.textContent = 'Procesando...';
+                    error.textContent = '';
+
+                    socket.emit('account:rename', { newName }, result => {
+                        button.disabled = false;
+                        button.textContent = 'Confirmar cambio';
+
+                        if (!result || !result.success) {
+                            error.textContent = result?.error || 'No se pudo cambiar el nombre.';
+                            return;
+                        }
+
+                        modal.classList.add('hidden');
+                        app.myPlayerName = result.newName;
+                        app.isAuthenticatedUser = true;
+                        localStorage.setItem('global_username', result.newName);
+                        app.syncSession();
+
+                        if (typeof app.updateRestrictedButtons === 'function') {
+                            app.updateRestrictedButtons();
+                        }
+                        if (typeof app.renderProfileScreen === 'function') {
+                            app.renderProfileScreen();
+                        }
+                        if (app.points && typeof app.points.load === 'function') {
+                            app.points.load();
+                        }
+
+                        alert(result.cost > 0
+                            ? `Nombre cambiado a ${result.newName}. Se han descontado ${result.cost} puntos.`
+                            : `Nombre cambiado a ${result.newName}. Este cambio ha sido gratuito.`);
+                    });
+                };
+
+                document.getElementById('accountRenameInput').addEventListener('keydown', event => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        document.getElementById('accountRenameSubmit').click();
+                    }
+                });
+            }
+
+            const statusEl = document.getElementById('accountRenameStatus');
+            const input = document.getElementById('accountRenameInput');
+            const when = status.nextFreeAt
+                ? new Date(status.nextFreeAt).toLocaleString('es-ES')
+                : '';
+
+            statusEl.textContent = status.canRenameFree
+                ? `Tienes un cambio gratuito disponible. Saldo actual: ${status.points} puntos.`
+                : `El cambio cuesta 100 puntos. Saldo actual: ${status.points}. Próximo cambio gratuito: ${when}.`;
+
+            input.value = '';
+            document.getElementById('accountRenameError').textContent = '';
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus({ preventScroll: true }), 120);
+        });
     },
 
     changeName: () => {
-        if (app._changeNameLock && Date.now() - app._changeNameLock < 500) return;
-        app._changeNameLock = Date.now();
+        app.openAccountRenameModal();
+    },
 
-        if (app.isAuthenticatedUser) {
-            const confirmed = confirm("Tienes tu nombre protegido activado. Si lo cambias, tendrás que volver a introducir la contraseña la próxima vez. ¿Continuar?");
-            app._changeNameLock = Date.now();
-            if (!confirmed) return;
-        }
-
+    logout: () => {
         if (app.currentRoom) {
-             if (!confirm(`Para cambiar de nombre debes salir de la sala actual. ¿Continuar?`)) return;
-             app.goBackToHub(true); 
+            if (!confirm('Para cerrar sesión debes salir de la sala actual. ¿Continuar?')) return;
+            app.goBackToHub(true);
         }
+
         if (app.mus && app.mus.resetUI) app.mus.resetUI();
-        
+
         const oldTok = localStorage.getItem('arcade_session_token');
         if (oldTok) socket.emit('logoutSession', oldTok);
+
         localStorage.removeItem('global_username');
-        const uInp = document.getElementById('username');
-        if (uInp) uInp.value = '';
+        const input = document.getElementById('username');
+        if (input) input.value = '';
+
         app.myPlayerName = null;
         app.isAuthenticatedUser = false;
         app.currentRoom = null;
         app.currentRoomId = null;
-        
         app.renderLoginScreen(null);
     },
 
@@ -1231,10 +1433,23 @@ window.addEventListener('popstate', (event) => {
     }
 });
 
+socket.on('account:nameChanged', (data) => {
+    if (!data || typeof data.oldName !== 'string' || typeof data.newName !== 'string') return;
+    if (!app.isAuthenticatedUser ||
+        String(app.myPlayerName || '').trim().toLowerCase() !== data.oldName.toLowerCase()) return;
+
+    app.myPlayerName = data.newName;
+    localStorage.setItem('global_username', data.newName);
+    app.syncSession();
+    if (typeof app.updateRestrictedButtons === 'function') app.updateRestrictedButtons();
+    if (app.currentScreenId === 'profileScreen') app.renderProfileScreen();
+    if (app.points && app.currentScreenId === 'pointsScreen') app.points.load();
+});
+
 socket.on('forceKickIfUnregistered', (kickedName) => {
     if (app.myPlayerName === kickedName && !app.isAuthenticatedUser) {
         alert("⚠️ ATENCIÓN: Alguien acaba de registrar tu nickname oficialmente. Has sido desconectado.");
-        app.changeName(); 
+        app.logout();
     }
 });
 

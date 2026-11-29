@@ -226,6 +226,6 @@ test('Mus client prevents selecting duplicate players in Situation Descriptor wh
     assert.ok(alerts.some(a => /ya está seleccionado/i.test(a)));
 
     app.mus.situationDraft.players = ['Acebo', 'Tito', 'Tito', 'Luis'];
-    app.mus.clearSituationHands();
+    app.mus.saveCurrentSituation();
     assert.ok(alerts.some(a => /4 jugadores de la mesa deben ser distintos/i.test(a)));
 });

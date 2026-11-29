@@ -125,8 +125,8 @@
     </div>
 
     <!-- MODAL: CONFIRMACIÓN DE NORMALIZACIÓN / SIMILITUD DE NOMBRES (>=75%) -->
-    <div id="musNameSimilarityModal" class="hidden modal-overlay" style="align-items: center; padding: 16px; z-index: 100050;">
-        <div class="card mus-emerald-modal" style="width: 95%; max-width: 390px; padding: 18px; text-align: center;">
+    <div id="musNameSimilarityModal" class="hidden modal-overlay arcade-top-modal" style="align-items: center; padding: 16px; z-index: 100050;">
+        <div class="card mus-emerald-modal arcade-top-modal-card" style="width: 95%; max-width: 390px; padding: 18px; text-align: center;">
             <div style="font-size: 2em; margin-bottom: 6px;">🪪</div>
             <h3 style="margin: 0 0 8px 0; color: #fbbf24; font-size: 1.15em;">Posible Jugador Existente</h3>
             <p id="musSimilarityMsg" style="color: #e2e8f0; font-size: 0.9em; line-height: 1.45; margin-bottom: 16px;"></p>
@@ -138,9 +138,99 @@
         </div>
     </div>
 
+    <!-- MODAL: AÑADIR JUGADORES A UNA SALA DE MUS -->
+    <div id="musAddPlayerModal" class="hidden modal-overlay arcade-top-modal"
+         style="align-items:center;padding:14px;overflow-y:auto;z-index:100060;"
+         onclick="if(event.target===this) app.mus.closeAddPlayerModal()">
+        <div class="card mus-emerald-modal arcade-top-modal-card"
+             style="width:96%;max-width:440px;max-height:85vh;overflow-y:auto;text-align:left;padding:17px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+                <h3 style="margin:0;color:#fbbf24;font-size:1.15em;">👥 Jugadores de Mus</h3>
+                <button type="button" onclick="app.mus.closeAddPlayerModal()"
+                        aria-label="Cerrar"
+                        style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 12px;">✕</button>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:15px;">
+                <button type="button" id="musAddExistingTab"
+                        onclick="app.mus.setPlayerAddMode('existing')"
+                        class="main-btn selected" aria-pressed="true"
+                        style="margin:0;padding:11px 6px;background:#15803d;color:white;">
+                    👤 Añadir existente
+                </button>
+                <button type="button" id="musCreateNewTab"
+                        onclick="app.mus.setPlayerAddMode('new')"
+                        class="main-btn" aria-pressed="false"
+                        style="margin:0;padding:11px 6px;background:#334155;color:white;">
+                    ➕ Crear jugador
+                </button>
+            </div>
+
+            <div id="musAddExistingPanel">
+                <label for="musExistingPlayerSearch" style="display:block;color:#a7f3d0;font-weight:800;margin-bottom:7px;">
+                    BUSCAR JUGADOR REGISTRADO
+                </label>
+                <input id="musExistingPlayerSearch" type="search" maxlength="80"
+                       autocomplete="off" placeholder="Empieza a escribir un nombre..."
+                       oninput="app.mus.renderPlayerSearchResults()"
+                       style="width:100%;box-sizing:border-box;margin-bottom:12px;">
+                <div id="musExistingPlayerResults"
+                     style="max-height:42vh;overflow-y:auto;color:#cbd5e1;font-size:.9em;">
+                    Escribe para buscar jugadores registrados.
+                </div>
+            </div>
+
+            <div id="musCreateNewPanel" class="hidden">
+                <label for="musNewPlayerName" style="display:block;color:#a7f3d0;font-weight:800;margin-bottom:7px;">
+                    NOMBRE DEL NUEVO JUGADOR
+                </label>
+                <input id="musNewPlayerName" type="text" maxlength="80"
+                       autocomplete="off" placeholder="Nombre y apellidos..."
+                       style="width:100%;box-sizing:border-box;margin-bottom:12px;">
+                <button type="button" class="main-btn"
+                        onclick="app.mus.createNewPlayer()"
+                        style="width:100%;margin:0;background:#16a34a;color:#fff;padding:13px;">
+                    ✅ CREAR Y AÑADIR A LA SALA
+                </button>
+            </div>
+
+            <p id="musAddPlayerFeedback" role="status"
+               style="color:#fca5a5;font-size:.85em;margin:12px 0 0;"></p>
+        </div>
+    </div>
+
+    <!-- MODAL: FORMULARIOS DE TEXTO DE MUS -->
+    <div id="musTextFormModal"
+         class="hidden modal-overlay arcade-top-modal"
+         style="z-index:100080;"
+         onclick="if(event.target===this) app.mus.closeTextFormModal()">
+        <div class="card mus-emerald-modal arcade-top-modal-card"
+             style="width:96%;max-width:440px;padding:17px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+                <h3 id="musTextFormTitle" style="margin:0;color:#fbbf24;font-size:1.12em;">Editar datos</h3>
+                <button type="button" onclick="app.mus.closeTextFormModal()"
+                        aria-label="Cerrar"
+                        style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 12px;">✕</button>
+            </div>
+            <p id="musTextFormDescription" style="color:#a7f3d0;font-size:.85em;margin:0 0 13px;"></p>
+            <div id="musTextFormFields"></div>
+            <p id="musTextFormFeedback" role="status"
+               style="color:#fca5a5;font-size:.85em;margin:8px 0;"></p>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+                <button type="button" onclick="app.mus.closeTextFormModal()"
+                        class="kick-btn" style="flex:1;margin:0;">Cancelar</button>
+                <button type="button" onclick="app.mus.submitTextFormModal()"
+                        id="musTextFormSubmit"
+                        class="main-btn" style="flex:1;margin:0;background:#16a34a;color:white;">
+                    Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: ANOTAR PARTIDA (RÁPIDO E INTUITIVO) -->
-    <div id="musAddMatchModal" class="hidden modal-overlay" style="align-items: center; padding-top: 14px; overflow-y: auto; z-index: 100000;">
-        <div class="card mus-emerald-modal" style="position: relative; padding: 14px; border-radius: 20px; width: 96%; max-width: 430px;">
+    <div id="musAddMatchModal" class="hidden modal-overlay arcade-top-modal" style="align-items: center; padding-top: 14px; overflow-y: auto; z-index: 100000;">
+        <div class="card mus-emerald-modal arcade-top-modal-card" style="position: relative; padding: 14px; border-radius: 20px; width: 96%; max-width: 430px;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px;">
                 <div style="display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0;">
                     <span id="matchRoomIndicator" style="color: #fbbf24; font-size: 1.05em; font-weight: 800; line-height: 1.2; word-break: break-word;">Sala: ...</span>
@@ -208,8 +298,8 @@
         </div>
     </div>
 
-    <div id="musCreateRoomModal" class="hidden modal-overlay" style="align-items:flex-start; padding-top:30px; overflow-y:auto; z-index: 100000;">
-        <div class="card" style="width:95%; max-width:400px; background:#2f3542; border:2px solid #27ae60; text-align:left;">
+    <div id="musCreateRoomModal" class="hidden modal-overlay arcade-top-modal" style="align-items:flex-start; padding-top:30px; overflow-y:auto; z-index: 100000;">
+        <div class="card arcade-top-modal-card" style="width:95%; max-width:400px; background:#2f3542; border:2px solid #27ae60; text-align:left;">
             <h2 style="color:#27ae60; margin-top:0;">➕ Nueva Sala</h2>
             
             <label style="color:white; font-weight:bold; font-size:0.9em;">Nombre de la Sala / Torneo:</label>

@@ -1922,3 +1922,84 @@ html body #musScreen h2.mus-title-banner > button.mus-banner-back-arrow:active {
 #musScreen #musCheatSheetContainer p {
     color: #f1f5f9 !important;
 }
+
+
+/* ==========================================================================
+   MODALES DE ENTRADA: ARRIBA Y CENTRADOS, TAMBIÉN EN MÓVILES
+   ========================================================================== */
+.arcade-top-modal.modal-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding-top: max(14px, env(safe-area-inset-top)) !important;
+    padding-right: 14px !important;
+    padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+    padding-left: 14px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-top: 14px;
+}
+
+.arcade-top-modal > .arcade-top-modal-card {
+    position: relative !important;
+    flex: 0 0 auto !important;
+    width: min(96%, 440px) !important;
+    max-width: 440px !important;
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+#passwordModal {
+    z-index: 100200 !important;
+    background: rgba(0, 0, 0, .84) !important;
+}
+
+#passwordModal > .arcade-top-modal-card {
+    width: min(90%, 340px) !important;
+    max-width: 340px !important;
+}
+
+#musTextFormFields input,
+#passwordModal input {
+    font-size: 16px !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 600px) {
+    .arcade-top-modal.modal-overlay {
+        padding-top: max(10px, env(safe-area-inset-top)) !important;
+        padding-right: 10px !important;
+        padding-left: 10px !important;
+    }
+
+    .arcade-top-modal > .arcade-top-modal-card {
+        width: 100% !important;
+        max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    }
+}
+
+
+
+/* FIX: los modales superiores deben desaparecer al recibir la clase hidden */
+.arcade-top-modal.modal-overlay.hidden {
+    display: none !important;
+}
+
+.arcade-top-modal.modal-overlay:not(.hidden) {
+    display: flex !important;
+}

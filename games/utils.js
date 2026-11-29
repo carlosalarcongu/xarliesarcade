@@ -103,6 +103,8 @@ module.exports = {
                     if (players.length === 0 && onEmptyCallback) onEmptyCallback();
                 }
             }, graceMs);
+            // No mantener vivo Node.js únicamente por una sesión desconectada.
+            p.timeout.unref?.();
             return true;
         }
         return false;

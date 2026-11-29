@@ -12,8 +12,44 @@
             </summary>
             <div class="admin-section-body">
                 <p class="admin-help-text">
-                    Filtra y gestiona registros de estadísticas, salas y puntos (preparado para el sistema de puntos).
+                    Filtra y gestiona registros de estadísticas, salas y puntos de jugadores.
                 </p>
+
+
+                <div class="admin-inline-editor" style="border-color: rgba(241, 196, 15, 0.55); margin-bottom: 14px;">
+                    <div class="admin-inline-editor-head">
+                        <strong style="color:#facc15;">🏅 Asignar / Ajustar Puntos a Jugador</strong>
+                        <span style="font-size:0.74rem; color:#94a3b8;">Negativo para restar</span>
+                    </div>
+                    <div class="admin-filters-grid" style="margin-bottom:8px;">
+                        <div class="admin-filter-field">
+                            <label for="ptsAdminPlayerInput">Jugador</label>
+                            <input type="text" id="ptsAdminPlayerInput" list="pointsKnownPlayersList" placeholder="Nombre del jugador...">
+                        </div>
+                        <div class="admin-filter-field">
+                            <label for="ptsAdminAmountInput">Puntos (+/-)</label>
+                            <input type="number" id="ptsAdminAmountInput" step="1" placeholder="Ej: 15 o -5">
+                        </div>
+                        <div class="admin-filter-field">
+                            <label for="ptsAdminSourceInput">Categoría</label>
+                            <select id="ptsAdminSourceInput">
+                                <option value="manual">Manual / Admin</option>
+                                <option value="torneos">Torneos</option>
+                                <option value="juego">Juego / Partida</option>
+                                <option value="bonus">Bonus</option>
+                                <option value="penalizacion">Penalización</option>
+                            </select>
+                        </div>
+                        <div class="admin-filter-field">
+                            <label for="ptsAdminRoomInput">Sala / Juego (opcional)</label>
+                            <input type="text" id="ptsAdminRoomInput" placeholder="Ej: mus, torneos, fifa...">
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <input type="text" id="ptsAdminReasonInput" placeholder="Motivo del movimiento..." style="flex:1; min-width:170px; box-sizing:border-box; padding:8px 10px; border-radius:9px; border:1px solid rgba(148,163,184,0.35); background:#f8fafc; color:#0f172a; font-size:0.84rem; font-weight:600;">
+                        <button type="button" class="admin-btn-gold" onclick="app.points && app.points.submitFromAdmin()">➕ Registrar puntos</button>
+                    </div>
+                </div>
 
                 <div class="admin-filters-grid">
                     <div class="admin-filter-field">
@@ -23,7 +59,7 @@
                             <option value="games">Juegos (Stats y Salas)</option>
                             <option value="stats">Estadísticas</option>
                             <option value="rooms">Salas</option>
-                            <option value="points">Puntos (Preparado)</option>
+                            <option value="points">Puntos</option>
                         </select>
                     </div>
 

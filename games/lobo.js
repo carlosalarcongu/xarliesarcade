@@ -1,5 +1,6 @@
 const Utils = require('./utils');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
+const activityRewards = require('../lib/activityRewards');
 
 const rooms = {};
 
@@ -153,6 +154,27 @@ function checkWinCondition(io, roomId) {
             role: room.turnData[p.id] ? room.turnData[p.id].role : 'ESPECTADOR',
             isDead: p.isDead
         }));
+
+        activityRewards.awardActivity(io, {
+            game: 'lobo',
+            activityId: room.__pointsActivitySession?.id,
+            roomId,
+            rewards: fullList
+                .filter(p => p.role !== 'ESPECTADOR')
+                .map(p => {
+                    const won = winner === 'LOBOS'
+                        ? p.role === 'LOBO'
+                        : p.role !== 'LOBO';
+
+                    return {
+                        player: p.name,
+                        points: 5 + (won ? 5 : 0),
+                        reason: won
+                            ? 'Participación y victoria de tu bando'
+                            : 'Participación'
+                    };
+                })
+        });
 
         io.to('lobo_' + roomId).emit('loboGameOver', { winner, fullList });
         return true; 
@@ -310,6 +332,7 @@ const handleSocket = (io, socket) => {
                 });
             });
 
+            activityRewards.beginActivitySession(room, 'lobo', roomId);
             room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             broadcastRoom(io, roomId);
         }

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const Database = require('better-sqlite3');
-const { AVATAR_OPTIONS, DEFAULT_AVATAR_CONFIG, sanitizeAvatarConfig, getAllUserAvatars } = require('../lib/userAvatars');
+const { AVATAR_OPTIONS, AVATAR_ITEM_PRICES, AVATAR_ITEM_LABELS, DEFAULT_AVATAR_CONFIG, sanitizeAvatarConfig, getAllUserAvatars, getAvatarItemCost } = require('../lib/userAvatars');
 
 test('el modelo canónico conserva opciones antiguas y valida las nuevas dimensiones', () => {
     const db = new Database(':memory:');
@@ -28,12 +28,28 @@ test('la sanitización rechaza enums, colores y textos no permitidos y admite co
 });
 
 test('el renderizador global genera un monigote SVG caricaturesco con capas nuevas', () => {
-    const context = { window:{}, document:{readyState:'complete',getElementById(){return null;},createElement(){return {style:{},classList:{add(){},remove(){}}};},body:{appendChild(){}}}, console, setTimeout, Boolean, String, Object, Array };
+    const context = { window:{}, document:{readyState:'complete',addEventListener(){},getElementById(){return null;},createElement(){return {style:{},classList:{add(){},remove(){}}};},body:{appendChild(){}}}, console, setTimeout, Boolean, String, Object, Array };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','public','js','avatar.js'),'utf8'), context);
     const avatar = context.window.UserAvatar; assert.ok(avatar);
-    assert.deepEqual(Array.from(avatar.options.hairLength, x=>x.value), ['muy_corto','corto','medio','largo','muy_largo']);
-    assert.deepEqual(Array.from(avatar.options.expression, x=>x.value), ['sonriente','seria','morritos']);
+    assert.deepEqual(Array.from(avatar.options.hairLength), ['muy_corto','corto','medio','largo','muy_largo']);
+    assert.deepEqual(Array.from(avatar.options.expression), ['sonriente','seria','morritos','guino','sorprendida','gamberra','enfadada','estrellas']);
     const svg = avatar.render('Carlos', 100, {glasses:true,glassesStyle:'redondas',piercing:'septum',tattoo:'corazon',makeup:'colorete',headwear:'gorra',expression:'morritos',backgroundColor:'#123456'});
     assert.match(svg, /<svg/); assert.match(svg, /#123456/); assert.match(svg, /<ellipse/); assert.match(svg, /#8e44ad/);
     assert.match(avatar.render('Carlos', 40, {expression:'seria'}), /M42 70H58/);
+});
+
+
+test('el catálogo de efectos contiene 150 artículos únicos, etiquetados y comprables', () => {
+    const effects = AVATAR_OPTIONS.profileEffect.filter(value => value !== 'ninguno');
+    assert.equal(effects.length, 150);
+    assert.equal(new Set(effects).size, 150);
+
+    for (const value of effects) {
+        assert.ok(getAvatarItemCost('profileEffect', value) > 0, 'precio válido para ' + value);
+        assert.ok(AVATAR_ITEM_LABELS['profileEffect:' + value], 'etiqueta para ' + value);
+        assert.ok(Object.hasOwn(AVATAR_ITEM_PRICES.profileEffect, value));
+    }
+
+    assert.equal(sanitizeAvatarConfig({ profileEffect: effects[0] }).profileEffect, effects[0]);
+    assert.equal(sanitizeAvatarConfig({ profileEffect: 'efecto_inventado' }).profileEffect, 'ninguno');
 });

@@ -1,5 +1,6 @@
 const Utils = require('./utils');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
+const activityRewards = require('../lib/activityRewards');
 const crypto = require('node:crypto');
 
 const rooms = Object.create(null);
@@ -132,6 +133,7 @@ const handleSocket = (io, socket) => {
                 return;
             }
             
+            activityRewards.beginActivitySession(room, 'anecdotas', roomId);
             room.anecdoteQueue = room.players.map(p => ({ authorId: p.id, text: p.anecdote }));
             room.anecdoteQueue = room.anecdoteQueue.sort(() => Math.random() - 0.5);
             
@@ -190,6 +192,27 @@ const handleSocket = (io, socket) => {
                     room.roundStage = 'PODIUM';
                     
                     const sorted = [...room.players].sort((a,b) => b.score - a.score).slice(0, 3);
+
+                    const firstScore = sorted[0]?.score;
+                    const firstPlaces = new Set(
+                        room.players.filter(p => p.score === firstScore)
+                    );
+
+                    activityRewards.awardActivity(io, {
+                        game: 'anecdotas',
+                        activityId: room.__pointsActivitySession?.id,
+                        roomId,
+                        rewards: room.players.map(p => {
+                            const first = firstPlaces.has(p);
+                            return {
+                                player: p.name,
+                                points: 5 + (first ? 8 : 0),
+                                reason: first
+                                    ? 'Participación y primer puesto'
+                                    : 'Participación'
+                            };
+                        })
+                    });
                     io.to('anecdotas_' + roomId).emit('showPodium', sorted);
                     broadcastRoom(io, roomId);
 

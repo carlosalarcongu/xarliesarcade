@@ -16,6 +16,9 @@ const {
     getSocketRank,
     hasMinimumRank,
     setSocketClientUuid,
+    bindSocketGamePlayer,
+    isSocketBoundToGamePlayer,
+    clearSocketGamePlayerBinding,
     registerCreatedRoom,
     unregisterCreatedRoom,
     syncActiveRoomsSnapshot,
@@ -23,9 +26,18 @@ const {
     canSocketCreateRoom
 } = require('./lib/socketAuthorization');
 const { MAX_SOCKET_PAYLOAD_BYTES, createIncomingEventGuard } = require('./lib/socketEventGuard');
-const { sanitizeAvatarConfig, getAllUserAvatars } = require('./lib/userAvatars');
+const { sanitizeAvatarConfig, getAllUserAvatars, getUserAvatarUnlocks, getMissingAvatarUnlocks, unlockUserAvatarItem, AVATAR_ITEM_PRICES } = require('./lib/userAvatars');
 const { linkAppUserWithMusPlayer } = require('./lib/musUserLink');
+const { ensureAccountRenameSchema, getAccountRenameStatus, renameAccount } = require('./lib/accountRename');
+const { ensureAccountGameIdentitiesSchema } = require('./lib/accountGameIdentities');
 const { ensureRoomAccessTable, recordPlayerRoomAccess, getPlayerRoomProfile } = require('./lib/playerRoomStats');
+const {
+    ensurePlayerPointsTable,
+    awardPlayerPoints,
+    getPlayerPointsSummary,
+    getAccountPointsSummary,
+    getPointsLeaderboard
+} = require('./lib/playerPoints');
 
 function isAuthorizedAdminSocket(socket, db, token) {
     if (isSocketAdmin(socket)) return true;
@@ -73,22 +85,14 @@ app.get('/', (req, res) => {
 
 const db = new Database(path.join(__dirname, 'arcade.db'));
 ensureRoomAccessTable(db);
-db.exec(`
-    CREATE TABLE IF NOT EXISTS player_points (
-        id TEXT PRIMARY KEY,
-        player TEXT NOT NULL,
-        points INTEGER NOT NULL DEFAULT 0,
-        source TEXT NOT NULL DEFAULT 'manual',
-        room TEXT DEFAULT '',
-        reason TEXT DEFAULT '',
-        createdAt TEXT
-    )
-`);
+ensurePlayerPointsTable(db);
 
 db.prepare('CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password TEXT, email TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS mus_whitelist (username TEXT PRIMARY KEY)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS user_avatars (username TEXT PRIMARY KEY, config TEXT, updatedAt TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT, is_authenticated INTEGER, last_seen DATETIME)').run();
+ensureAccountRenameSchema(db);
+ensureAccountGameIdentitiesSchema(db);
 
 const REQ_FILE = path.join(__dirname, 'pending_requests.json');
 if (!fs.existsSync(REQ_FILE)) {
@@ -181,7 +185,8 @@ io.on('connection', (socket) => {
     const _origEmit = socket.emit.bind(socket);
     socket.emit = function(event, ...args) {
         if (event === 'joinedSuccess' && args[0] && typeof args[0] === 'object') {
-            const { room, roomId, isRejoin } = args[0];
+            const { room, roomId, isRejoin, playerId } = args[0];
+            bindSocketGamePlayer(socket, { playerId, room, roomId });
             if (!isRejoin && room && roomId && ROOM_GAMES_WITH_LOBBY.has(room)) {
                 registerCreatedRoom(socket, room, roomId);
             }
@@ -300,6 +305,100 @@ io.on('connection', (socket) => {
         }
     });
 
+
+
+    // =========================================================================
+    // ================= SISTEMA DE PUNTOS DE JUGADORES (player_points) ========
+    // =========================================================================
+    const collectKnownPointPlayers = () => {
+        const names = new Set();
+        const queries = [
+            "SELECT username AS n FROM users",
+            "SELECT name AS n FROM mus_players",
+            "SELECT name AS n FROM fifa_players",
+            "SELECT DISTINCT LOWER(TRIM(player)) AS n FROM player_points"
+        ];
+        for (const q of queries) {
+            try {
+                for (const r of db.prepare(q).all()) {
+                    const clean = String(r.n || "").trim().toLowerCase();
+                    if (clean && clean !== "anónimo" && clean !== "anonimo") names.add(clean);
+                }
+            } catch (_) {}
+        }
+        return Array.from(names).sort((a, b) => a.localeCompare(b, "es"));
+    };
+
+    socket.on("points:getLeaderboard", (options, callback) => {
+        const opts = (options && typeof options === "object" && !Array.isArray(options)) ? options : {};
+        try {
+            const data = getPointsLeaderboard(db, {
+                limit: opts.limit || 100,
+                source: opts.source || "all"
+            });
+            const knownPlayers = collectKnownPointPlayers();
+            const res = { success: true, ...data, knownPlayers };
+            if (typeof callback === "function") callback(res);
+            else socket.emit("points:leaderboardData", res);
+        } catch (err) {
+            const res = { success: false, error: err.message || "Error al cargar el ranking de puntos." };
+            if (typeof callback === "function") callback(res);
+            else socket.emit("points:leaderboardData", res);
+        }
+    });
+
+    socket.on("points:getPlayerHistory", (data, callback) => {
+        const reply = (res) => {
+            if (typeof callback === "function") callback(res);
+            else socket.emit("points:playerHistoryData", res);
+        };
+        const player = typeof data === "string"
+            ? data
+            : (data && typeof data === "object" && typeof data.player === "string" ? data.player : "");
+        const limit = (data && typeof data === "object" && data.limit) ? Number(data.limit) : 20;
+        if (!player.trim()) {
+            return reply({ success: false, error: "Jugador no especificado." });
+        }
+        try {
+            const summary = getPlayerPointsSummary(db, player, limit);
+            reply({ success: true, summary });
+        } catch (err) {
+            reply({ success: false, error: err.message || "No se pudo obtener el historial de puntos." });
+        }
+    });
+
+    socket.on("points:award", (data, callback) => {
+        const reply = (res) => {
+            if (typeof callback === "function") callback(res);
+            else socket.emit("points:awardResult", res);
+        };
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+            return reply({ success: false, error: "Solicitud no válida." });
+        }
+        if (!isAuthorizedAdminSocket(socket, db, data.sessionToken)) {
+            return reply({ success: false, error: "Acceso denegado. Solo los Super Administradores pueden asignar o ajustar puntos." });
+        }
+        try {
+            const adminActor = socket.data?.authenticatedUsername || "admin";
+            const rawReason = String(data.reason || "").trim();
+            const reasonWithActor = rawReason ? rawReason : `Asignado por ${adminActor}`;
+            const result = awardPlayerPoints(db, {
+                player: data.player,
+                points: Number(data.points),
+                source: data.source || "manual",
+                room: data.room || "",
+                reason: reasonWithActor
+            });
+            io.emit("points:updated", {
+                player: result.entry.player,
+                totalPoints: result.totalPoints,
+                entry: result.entry
+            });
+            reply({ success: true, ...result });
+        } catch (err) {
+            reply({ success: false, error: err.message || "Error al registrar los puntos." });
+        }
+    });
 
     // =========================================================================
     // ================= MANEJADOR DE REGISTROS (STATS, SALAS, PUNTOS) =========
@@ -584,6 +683,89 @@ io.on('connection', (socket) => {
           .run(data.token, socket.data.authenticatedUsername, 1);
     });
 
+
+    // --- CAMBIO GLOBAL DE NOMBRE DE CUENTA ---
+    socket.on('account:getRenameStatus', (_data, callback) => {
+        if (typeof callback !== 'function') return;
+        const username = socket.data?.authenticatedUsername;
+        if (typeof username !== 'string' || !username.trim()) {
+            return callback({ success: false, error: 'Debes verificar tu cuenta antes de cambiar el nombre.' });
+        }
+        try {
+            callback(getAccountRenameStatus(db, username));
+        } catch (err) {
+            callback({ success: false, error: err.message || 'No se pudo consultar el cambio de nombre.' });
+        }
+    });
+
+    socket.on('account:rename', (data, callback) => {
+        const reply = result => {
+            if (typeof callback === 'function') callback(result);
+        };
+
+        const username = socket.data?.authenticatedUsername;
+        if (typeof username !== 'string' || !username.trim()) {
+            return reply({ success: false, error: 'Debes verificar tu cuenta antes de cambiar el nombre.' });
+        }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            return reply({ success: false, error: 'Solicitud no válida.' });
+        }
+
+        try {
+            const account = db.prepare(`
+                SELECT account_id
+                FROM users
+                WHERE LOWER(TRIM(username))=?
+            `).get(username.trim().toLowerCase());
+
+            if (account && account.account_id) {
+                gamesModules.elmas.assertCanRenameAccountPlayer(
+                    account.account_id,
+                    data.newName
+                );
+            }
+
+            const result = renameAccount(db, {
+                username,
+                newName: data.newName
+            });
+
+            // Actualizar también los jugadores de El MÁS que sigan en memoria.
+            try {
+                gamesModules.elmas.renameAccountPlayer(
+                    result.accountId,
+                    result.newName,
+                    io
+                );
+            } catch (syncError) {
+                console.error('[Account Rename] Error actualizando salas El MÁS:', syncError);
+            }
+
+            // Mantener autenticadas todas las sesiones abiertas de esta cuenta.
+            for (const clientSocket of io.sockets.sockets.values()) {
+                if (clientSocket.data?.authenticatedUsername === result.oldName) {
+                    clientSocket.data.authenticatedUsername = result.newName;
+                    clientSocket.emit('account:nameChanged', {
+                        oldName: result.oldName,
+                        newName: result.newName
+                    });
+                }
+            }
+
+            io.emit('account:identityListChanged', {
+                oldName: result.oldName,
+                newName: result.newName
+            });
+
+            reply(result);
+        } catch (err) {
+            reply({
+                success: false,
+                error: err.message || 'No se pudo cambiar el nombre.'
+            });
+        }
+    });
+
     socket.on('checkAuthRequirement', (name, callback) => {
         if (typeof callback !== 'function') return;
         const username = typeof name === 'string' ? name.trim().toLowerCase() : '';
@@ -698,8 +880,13 @@ io.on('connection', (socket) => {
 
         if (request) {
             if (action === 'approve') {
-                db.prepare('INSERT OR REPLACE INTO users (username, password, email) VALUES (?, ?, ?)')
-                  .run(request.username, request.password, request.email);
+                db.prepare(`
+                    INSERT INTO users (username, password, email, account_id)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(username) DO UPDATE SET
+                        password=excluded.password,
+                        email=excluded.email
+                `).run(request.username, request.password, request.email, require('crypto').randomUUID());
                 if (request.type === 'register') io.emit('forceKickIfUnregistered', request.username);
             }
             reqs = reqs.filter(r => r.id !== reqId);
@@ -737,7 +924,8 @@ io.on('connection', (socket) => {
                 musPlayerName: data.musPlayerName,
                 dbFilePath: path.join(__dirname, 'arcade.db'),
                 backupDir: path.join(__dirname, 'backups'),
-                extraAppUsers: rawManagers
+                extraAppUsers: rawManagers,
+                linkedBy: socket.data.authenticatedUsername || null
             });
             const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
             io.emit('updateMusWhitelist', musWhitelist);
@@ -832,10 +1020,25 @@ io.on('connection', (socket) => {
             reply({ success: false, error: 'Solo puedes modificar tu propio monigote con cuenta verificada o siendo administrador.' }); return;
         }
         const cleanConfig = sanitizeAvatarConfig(data.config);
-        // Los fondos con patrones quedan reservados a usuarios de Mus/administradores.
         const isPrivileged = isAdmin || socket?.data?.isMusWhitelisted === true;
-        if (cleanConfig.backgroundPattern !== 'ninguno' && !isPrivileged) {
-            reply({ success: false, error: 'Los fondos con patrones son exclusivos para usuarios privilegiados.' }); return;
+        if (cleanConfig.backgroundPattern === 'palabras' && !isPrivileged) {
+            reply({ success: false, error: 'El patrón de palabras personalizadas es exclusivo para usuarios Whitelist o Administradores.' }); return;
+        }
+        const targetAccount = db.prepare(
+            'SELECT account_id FROM users WHERE LOWER(TRIM(username)) = ?'
+        ).get(target);
+
+        const missingUnlocks = getMissingAvatarUnlocks(
+            db, target, cleanConfig, targetAccount?.account_id || null
+        );
+        if (missingUnlocks.length > 0) {
+            const first = missingUnlocks[0];
+            reply({
+                success: false,
+                error: `Tienes ${missingUnlocks.length} artículo(s) sin desbloquear (ej: ${first.label} · ${first.cost} pts). Desbloquéalos con puntos antes de guardar.`,
+                missingUnlocks
+            });
+            return;
         }
         db.prepare('INSERT OR REPLACE INTO user_avatars (username, config, updatedAt) VALUES (?, ?, ?)')
           .run(target, JSON.stringify(cleanConfig), new Date().toISOString());
@@ -843,6 +1046,77 @@ io.on('connection', (socket) => {
         io.emit('userAvatarUpdated', { username: target, config: cleanConfig });
         io.emit('userAvatarsUpdate', allAvatars);
         reply({ success: true, username: target, config: cleanConfig });
+    });
+
+    socket.on('avatar:getState', (data, callback) => {
+        const reply = (res) => { if (typeof callback === 'function') callback(res); };
+        const username = typeof data === 'string' ? data.trim().toLowerCase() : String(data?.username || '').trim().toLowerCase();
+        if (!username) {
+            return reply({ success: false, error: 'Usuario no especificado.' });
+        }
+        try {
+            const account = db.prepare(`
+                SELECT account_id FROM users
+                WHERE LOWER(TRIM(username)) = ?
+            `).get(username);
+
+            const summary = account?.account_id
+                ? getAccountPointsSummary(db, account.account_id, 5)
+                : getPlayerPointsSummary(db, username, 5);
+
+            const unlockedItems = getUserAvatarUnlocks(
+                db, username, account?.account_id || null
+            );
+            reply({
+                success: true,
+                username,
+                totalPoints: summary.totalPoints,
+                unlockedItems,
+                prices: AVATAR_ITEM_PRICES
+            });
+        } catch (err) {
+            reply({ success: false, error: err.message || 'No se pudo cargar el estado del monigote.' });
+        }
+    });
+
+    socket.on('avatar:unlockItem', (data, callback) => {
+        const reply = (res) => { if (typeof callback === 'function') callback(res); };
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            return reply({ success: false, error: 'Solicitud no válida.' });
+        }
+        const target = String(data.username || '').trim().toLowerCase();
+        let verifiedUser = typeof socket?.data?.authenticatedUsername === 'string' ? socket.data.authenticatedUsername.trim().toLowerCase() : '';
+        if (!verifiedUser && typeof data.sessionToken === 'string' && data.sessionToken.length <= 512) {
+            try {
+                const sess = db.prepare('SELECT username FROM sessions WHERE token = ? AND is_authenticated = 1').get(data.sessionToken);
+                if (sess && typeof sess.username === 'string') verifiedUser = sess.username.trim().toLowerCase();
+            } catch (_) {}
+        }
+        const isAdmin = isAuthorizedAdminSocket(socket, db, data.sessionToken);
+        if (!target || (!isAdmin && (!verifiedUser || verifiedUser !== target))) {
+            return reply({ success: false, error: 'Debes iniciar sesión con tu cuenta registrada para canjear puntos.' });
+        }
+        try {
+            const account = db.prepare(`
+                SELECT account_id FROM users
+                WHERE LOWER(TRIM(username)) = ?
+            `).get(target);
+
+            const res = unlockUserAvatarItem(
+                db, target, data.field, data.value,
+                account?.account_id || null
+            );
+            if (!res.alreadyUnlocked && res.entry) {
+                io.emit('points:updated', {
+                    player: target,
+                    totalPoints: res.totalPoints,
+                    entry: res.entry
+                });
+            }
+            reply({ success: true, ...res });
+        } catch (err) {
+            reply({ success: false, error: err.message || 'No se pudo desbloquear el artículo.' });
+        }
     });
 
     socket.on('requestMusWhitelist', () => {
@@ -900,15 +1174,46 @@ io.on('connection', (socket) => {
         }
     });
 
-    socket.on('leaveGame', ({ playerId, room, roomId }) => {
+    socket.on('leaveGame', (data = {}) => {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+
+        const { playerId, room, roomId } = data;
+        if (!isSocketBoundToGamePlayer(socket, { playerId, room, roomId })) {
+            socket.emit('leaveGameResult', {
+                success: false,
+                error: 'No tienes permiso para abandonar la sesión de otro jugador.'
+            });
+            return;
+        }
+
         const module = gamesModules[room];
+        let handled = false;
+
         if (module && typeof module.handleLeave === 'function') {
             module.handleLeave(playerId, roomId, io);
-        } else {
-             if (room === 'lobo') require('./games/lobo').handleLeave(playerId, io);
-             else if (room === 'anecdotas') require('./games/anecdotas').handleLeave(playerId, io);
-             else if (room === 'elmas') require('./games/elmas').handleLeave(playerId, io);
-             else if (room === 'pinturilloImp') require('./games/pinturilloImp').handleLeave(playerId, io);
+            handled = true;
+        }
+
+        if (handled) {
+            clearSocketGamePlayerBinding(socket, { playerId, room, roomId });
+
+            const socketRoomPrefixes = {
+                impostor: 'impostor_',
+                lobo: 'lobo_',
+                anecdotas: 'anecdotas_',
+                elmas: 'elmas_',
+                tabu: 'tabu_',
+                pinturilloImp: 'pintu_',
+                cifrasyletras: 'cyl_',
+                orden: 'orden_',
+                torres: 'torres_',
+                trivial: 'trivial_',
+                fiesta: 'fiesta_'
+            };
+
+            const prefix = socketRoomPrefixes[room];
+            const socketRoom = prefix ? prefix + roomId : roomId;
+            if (socket.rooms?.has(socketRoom)) socket.leave(socketRoom);
         }
     });
 });

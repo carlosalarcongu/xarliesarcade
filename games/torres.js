@@ -1,5 +1,6 @@
 const Utils = require('./utils');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
+const activityRewards = require('../lib/activityRewards');
 
 const rooms = {};
 
@@ -229,6 +230,7 @@ const handleSocket = (io, socket) => {
                 p.word = wordPool.length > 0 ? wordPool.pop() : "Sin palabra";
             });
             
+            activityRewards.beginActivitySession(room, 'torres', roomId);
             room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             room.chatHistory = []; 
             
@@ -253,6 +255,19 @@ const handleSocket = (io, socket) => {
              if (action.type === 'revealResults') {
                 const winners = room.players.filter(p => p.isWinner).map(p => ({ name: p.name, word: p.word }));
                 const losers = room.players.filter(p => p.isDead).map(p => ({ name: p.name, word: p.word }));
+
+                activityRewards.awardActivity(io, {
+                    game: 'torres',
+                    activityId: room.__pointsActivitySession?.id,
+                    roomId,
+                    rewards: room.players.map(p => ({
+                        player: p.name,
+                        points: 5 + (p.isWinner ? 5 : 0),
+                        reason: p.isWinner
+                            ? 'Participación y victoria'
+                            : 'Participación'
+                    }))
+                });
                 io.to('torres_' + roomId).emit('torres_gameSummary', { winners, losers });
              }
         }

@@ -33,6 +33,15 @@ app.mus = {
         return app.isAuthenticatedUser === true && this.adminUsers.includes(safeUser);
     },
     
+    canCreateRoom: function() {
+        const safeUser = (app.myPlayerName || "").trim().toLowerCase();
+        const whitelist = Array.isArray(app.musWhitelist) ? app.musWhitelist : [];
+        return this.isAdmin() || (
+            app.isAuthenticatedUser === true &&
+            whitelist.some(name => String(name).trim().toLowerCase() === safeUser)
+        );
+    },
+
     emojis: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷','🕸','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮','🐕‍🦺','🐈','🐈‍⬛','🐓','🦃','🦚','🦜','🦢','🦩','🕊','🐇','🦝','🦨','🦡','🦦','🦫','🐁','🐀','🐿','🦔','🐉','🐲'],
 
     init: () => {
@@ -146,13 +155,14 @@ app.mus = {
 
     // --- CREACIÓN DE SALAS / TORNEOS ---
     createRoom: () => {
-        if (!app.mus.isAdmin()) {
-            return alert('🔒 Solo los administradores pueden crear salas o torneos.');
+        if (!app.mus.canCreateRoom()) {
+            return alert('🔒 Necesitas una cuenta autorizada en Mus para crear salas.');
         }
         document.getElementById('musCreateRoomModal').classList.remove('hidden');
     },
 
     submitCreateRoom: () => {
+        if (!app.mus.canCreateRoom()) return alert('No tienes permisos para crear salas de Mus.');
         const name = document.getElementById('mcRoomName').value.trim();
         if(!name) return alert("Ponle nombre a la sala.");
         
@@ -166,8 +176,23 @@ app.mus = {
             randomizeBracket: document.getElementById('mcRandBracket').checked
         };
 
-        socket.emit('mus_action', { type: 'addRoom', value: name, user: app.myPlayerName, isTournament, config, description });
-        document.getElementById('musCreateRoomModal').classList.add('hidden');
+        socket.emit('mus_action', {
+            type: 'addRoom',
+            value: name,
+            user: app.myPlayerName,
+            isTournament,
+            config,
+            description
+        }, (result) => {
+            if (!result || !result.success) {
+                alert(result?.error || 'No se pudo confirmar la creación de la sala.');
+                return;
+            }
+
+            document.getElementById('musCreateRoomModal').classList.add('hidden');
+            document.getElementById('mcRoomName').value = '';
+            alert('Sala creada correctamente: ' + result.name);
+        });
     },
 
     onViewModeChange: () => {
@@ -735,37 +760,296 @@ app.mus = {
     },
 
     addPlayer: () => {
-        const name = prompt("Nombre del nuevo jugador:");
-        if (name && name.trim() !== "") {
-            app.mus.resolvePlayerNameWithSimilarity(name.trim(), (finalName) => {
-                socket.emit('mus_action', {
-                    type: 'addPlayerToRoom',
-                    room: app.mus.currentRoom,
-                    value: finalName
-                });
-            });
+        const modal = document.getElementById('musAddPlayerModal');
+        if (!modal) return alert('No se encuentra el formulario de jugadores.');
+        if (!app.mus.currentRoom || app.mus.currentRoom === 'ABSOLUTA') {
+            return alert('Selecciona primero una sala concreta de Mus.');
         }
+        modal.classList.remove('hidden');
+        app.mus.setPlayerAddMode('existing');
+    },
+
+    closeAddPlayerModal: () => {
+        document.getElementById('musAddPlayerModal')?.classList.add('hidden');
+    },
+
+    setPlayerAddMode: (mode) => {
+        const existing = mode === 'existing';
+        document.getElementById('musAddExistingPanel')?.classList.toggle('hidden', !existing);
+        document.getElementById('musCreateNewPanel')?.classList.toggle('hidden', existing);
+
+        const existingBtn = document.getElementById('musAddExistingTab');
+        const newBtn = document.getElementById('musCreateNewTab');
+
+        if (existingBtn) {
+            existingBtn.classList.toggle('selected', existing);
+            existingBtn.setAttribute('aria-pressed', String(existing));
+        }
+        if (newBtn) {
+            newBtn.classList.toggle('selected', !existing);
+            newBtn.setAttribute('aria-pressed', String(!existing));
+        }
+
+        const feedback = document.getElementById('musAddPlayerFeedback');
+        if (feedback) feedback.textContent = '';
+
+        if (existing) {
+            const input = document.getElementById('musExistingPlayerSearch');
+            if (input) input.value = '';
+            app.mus.renderPlayerSearchResults();
+        } else {
+            const input = document.getElementById('musNewPlayerName');
+            if (input) input.focus();
+        }
+    },
+
+    renderPlayerSearchResults: () => {
+        const results = document.getElementById('musExistingPlayerResults');
+        const input = document.getElementById('musExistingPlayerSearch');
+        const feedback = document.getElementById('musAddPlayerFeedback');
+        if (!results || !input) return;
+
+        results.replaceChildren();
+
+        const query = app.mus.normalizeTextForCompare(input.value);
+        if (!query) {
+            results.textContent = 'Escribe para buscar jugadores registrados.';
+            return;
+        }
+
+        const room = app.mus.data?.rooms?.find(r => r.name === app.mus.currentRoom);
+        const members = new Set(
+            (Array.isArray(room?.state?.players) ? room.state.players : [])
+                .map(name => app.mus.normalizeTextForCompare(name))
+        );
+
+        const players = Array.isArray(app.mus.data?.players) ? app.mus.data.players : [];
+        const matches = [...new Set(players.filter(name =>
+            typeof name === 'string' &&
+            app.mus.normalizeTextForCompare(name).includes(query) &&
+            !members.has(app.mus.normalizeTextForCompare(name))
+        ))].sort((a, b) => {
+            const an = app.mus.normalizeTextForCompare(a);
+            const bn = app.mus.normalizeTextForCompare(b);
+            return Number(!an.startsWith(query)) - Number(!bn.startsWith(query)) ||
+                a.localeCompare(b, 'es');
+        }).slice(0, 30);
+
+        if (!matches.length) {
+            results.textContent = 'No hay jugadores disponibles que coincidan.';
+            return;
+        }
+
+        matches.forEach(name => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'main-btn';
+            button.style.cssText = 'width:100%;margin:0 0 7px;padding:12px;text-align:left;background:#174b35;color:#fff;border:1px solid #34d399;';
+            button.textContent = '👤 ' + name;
+            button.addEventListener('click', () => app.mus.addExistingPlayer(name));
+            results.appendChild(button);
+        });
+    },
+
+    addExistingPlayer: (name) => {
+        socket.emit('mus_action', {
+            type: 'addExistingPlayerToRoom',
+            room: app.mus.currentRoom,
+            value: name
+        }, result => {
+            const feedback = document.getElementById('musAddPlayerFeedback');
+            if (!result?.success) {
+                if (feedback) feedback.textContent = result?.error || 'No se pudo añadir el jugador.';
+                return;
+            }
+
+            app.mus.closeAddPlayerModal();
+            alert('Jugador añadido a la sala: ' + result.name);
+        });
+    },
+
+    createNewPlayer: () => {
+        const input = document.getElementById('musNewPlayerName');
+        const name = app.mus.formatDisplayPlayerName(input?.value || '');
+        const feedback = document.getElementById('musAddPlayerFeedback');
+
+        if (!name) {
+            if (feedback) feedback.textContent = 'Introduce un nombre.';
+            return;
+        }
+
+        socket.emit('mus_action', {
+            type: 'createPlayerAndAddToRoom',
+            room: app.mus.currentRoom,
+            value: name
+        }, result => {
+            if (!result?.success) {
+                if (feedback) feedback.textContent = result?.error || 'No se pudo crear el jugador.';
+                return;
+            }
+
+            app.mus.closeAddPlayerModal();
+            alert('Jugador creado y añadido: ' + result.name);
+        });
+    },
+
+    // Formularios propios de Mus: evitan los prompt nativos del navegador.
+    _textFormCallback: null,
+    _textFormFields: [],
+
+    openTextFormModal: (options = {}) => {
+        const modal = document.getElementById('musTextFormModal');
+        const container = document.getElementById('musTextFormFields');
+        const title = document.getElementById('musTextFormTitle');
+        const description = document.getElementById('musTextFormDescription');
+        const submit = document.getElementById('musTextFormSubmit');
+        const feedback = document.getElementById('musTextFormFeedback');
+
+        if (!modal || !container) {
+            alert('No se encuentra el formulario de Mus.');
+            return;
+        }
+
+        app.mus._textFormCallback = options.onSubmit;
+        app.mus._textFormFields = Array.isArray(options.fields) ? options.fields : [];
+
+        if (title) title.textContent = options.title || 'Editar datos';
+        if (description) description.textContent = options.description || '';
+        if (submit) submit.textContent = options.submitLabel || 'Guardar';
+        if (feedback) feedback.textContent = '';
+
+        container.replaceChildren();
+
+        app.mus._textFormFields.forEach((field, index) => {
+            const wrapper = document.createElement('div');
+            wrapper.style.cssText = 'margin-bottom:13px;width:100%;';
+
+            const label = document.createElement('label');
+            const input = document.createElement('input');
+            const inputId = 'musTextFormInput' + index;
+
+            label.htmlFor = inputId;
+            label.textContent = field.label || field.key;
+            label.style.cssText =
+                'display:block;color:#a7f3d0;font-weight:800;font-size:.85em;margin-bottom:6px;';
+
+            input.id = inputId;
+            input.type = ['text', 'password', 'number'].includes(field.type)
+                ? field.type : 'text';
+            input.dataset.formKey = field.key;
+            input.value = field.value == null ? '' : String(field.value);
+            input.placeholder = field.placeholder || '';
+            input.autocomplete = field.type === 'password' ? 'new-password' : 'off';
+            input.required = field.required !== false;
+            input.style.cssText =
+                'width:100%;box-sizing:border-box;margin:0;padding:13px;' +
+                'border-radius:10px;background:#0f3823;color:white;' +
+                'border:1px solid rgba(197,160,73,.65);font-size:16px;';
+
+            if (field.maxLength) input.maxLength = field.maxLength;
+            if (field.min != null) input.min = String(field.min);
+            if (field.max != null) input.max = String(field.max);
+            if (field.step != null) input.step = String(field.step);
+
+            input.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && app.mus._textFormFields.length === 1) {
+                    event.preventDefault();
+                    app.mus.submitTextFormModal();
+                }
+            });
+
+            wrapper.append(label, input);
+            container.appendChild(wrapper);
+        });
+
+        modal.classList.remove('hidden');
+        modal.scrollTop = 0;
+
+        const firstInput = container.querySelector('input');
+        if (firstInput) {
+            setTimeout(() => {
+                firstInput.focus({ preventScroll: true });
+                modal.scrollTop = 0;
+            }, 120);
+        }
+    },
+
+    closeTextFormModal: () => {
+        document.getElementById('musTextFormModal')?.classList.add('hidden');
+        app.mus._textFormCallback = null;
+        app.mus._textFormFields = [];
+    },
+
+    submitTextFormModal: () => {
+        const container = document.getElementById('musTextFormFields');
+        const feedback = document.getElementById('musTextFormFeedback');
+        if (!container) return;
+
+        const inputs = [...container.querySelectorAll('input')];
+        const values = {};
+
+        for (let i = 0; i < inputs.length; i++) {
+            const input = inputs[i];
+            const field = app.mus._textFormFields[i];
+            const value = input.value.trim();
+
+            if (field.required !== false && !value) {
+                if (feedback) feedback.textContent = 'Completa todos los campos obligatorios.';
+                input.focus({ preventScroll: true });
+                return;
+            }
+
+            if (input.type === 'number' && value !== '' && !Number.isFinite(Number(value))) {
+                if (feedback) feedback.textContent = 'Introduce un número válido.';
+                input.focus({ preventScroll: true });
+                return;
+            }
+
+            values[field.key] = value;
+        }
+
+        const callback = app.mus._textFormCallback;
+        app.mus.closeTextFormModal();
+
+        if (typeof callback === 'function') callback(values);
     },
 
     quickAddPlayerInMatch: () => {
-        const name = prompt("Nombre del jugador a añadir a la sala:");
-        if (name && name.trim() !== "") {
-            app.mus.resolvePlayerNameWithSimilarity(name.trim(), (finalName) => {
-                socket.emit('mus_action', {
-                    type: 'addPlayerToRoom',
-                    room: app.mus.currentRoom,
-                    value: finalName
-                });
-                if (!app.mus.currentMatchPlayers.includes(finalName)) {
-                    app.mus.currentMatchPlayers.push(finalName);
-                    app.mus.currentMatchPlayers.sort();
-                }
-                app.mus.updateMatchSelects();
-                app.mus.toggleQuickPlayerChip(finalName);
-            });
+        if (!app.mus.currentRoom || app.mus.currentRoom === 'ABSOLUTA') {
+            return alert('Selecciona primero una sala concreta de Mus.');
         }
-    },
 
+        app.mus.openTextFormModal({
+            title: '👤 Añadir jugador',
+            description: 'Escribe el nombre del jugador que quieres incorporar a esta sala.',
+            submitLabel: 'Buscar y añadir',
+            fields: [{
+                key: 'name',
+                label: 'Nombre del jugador',
+                placeholder: 'Nombre y apellidos...',
+                maxLength: 80
+            }],
+            onSubmit: ({ name }) => {
+                app.mus.resolvePlayerNameWithSimilarity(name, finalName => {
+                    socket.emit('mus_action', {
+                        type: 'addPlayerToRoom',
+                        room: app.mus.currentRoom,
+                        value: finalName
+                    });
+
+                    if (!Array.isArray(app.mus.currentMatchPlayers)) {
+                        app.mus.currentMatchPlayers = [];
+                    }
+                    if (!app.mus.currentMatchPlayers.includes(finalName)) {
+                        app.mus.currentMatchPlayers.push(finalName);
+                        app.mus.currentMatchPlayers.sort();
+                    }
+                    app.mus.updateMatchSelects();
+                    app.mus.toggleQuickPlayerChip(finalName);
+                });
+            }
+        });
+    },
 
     savePairsAndContinue: () => {
         const finalPairs = [];
@@ -1659,20 +1943,29 @@ app.mus = {
     },
 
     adminRenamePlayer: (oldName) => {
-        let newName = prompt(`Modificar nombre de "${oldName}":`, oldName);
-        if(newName && newName.trim() !== "" && newName !== oldName) {
-            // Normalizamos antes de enviar: "cARLOS" -> "Carlos"
-            newName = newName.trim();
-            const normalized = newName.charAt(0).toUpperCase() + newName.slice(1).toLowerCase();
-            
-            socket.emit('mus_action', { 
-                type: 'adminEditPlayer', 
-                user: app.myPlayerName, 
-                value: { oldName, newName: normalized } 
-            });
-        }
+        app.mus.openTextFormModal({
+            title: '✏️ Cambiar nombre del jugador',
+            description: 'El cambio se aplicará al registro global del jugador.',
+            submitLabel: 'Guardar nombre',
+            fields: [{
+                key: 'newName',
+                label: 'Nuevo nombre',
+                value: oldName,
+                maxLength: 80
+            }],
+            onSubmit: ({ newName }) => {
+                const normalized = app.mus.formatDisplayPlayerName(newName);
+                if (!normalized || normalized === oldName) return;
+
+                socket.emit('mus_action', {
+                    type: 'adminEditPlayer',
+                    user: app.myPlayerName,
+                    value: { oldName, newName: normalized }
+                });
+            }
+        });
     },
-    
+
     adminDeletePlayer: (name) => {
         if(confirm(`¿Seguro que quieres eliminar al jugador "${name}" de la lista?\n(Las partidas que haya jugado se mantendrán intactas en el historial)`)) {
             socket.emit('mus_action', { type: 'adminDeletePlayer', user: app.myPlayerName, value: name });
@@ -1680,22 +1973,35 @@ app.mus = {
     },
     
     adminEditMatchPlayers: (id) => {
-        // Aseguramos que la comparación sea entre Textos para evitar fallos
         const m = app.mus.data.matches.find(x => String(x.id) === String(id));
-        if(!m) return alert("Error: Partida no encontrada en los datos locales.");
-        
-        const p1 = prompt("Jugador 1 (Equipo 1):", m.p1) || m.p1;
-        const p2 = prompt("Jugador 2 (Equipo 1):", m.p2) || m.p2;
-        const p3 = prompt("Jugador 3 (Equipo 2):", m.p3) || m.p3;
-        const p4 = prompt("Jugador 4 (Equipo 2):", m.p4) || m.p4;
-        
-        if(confirm(`Nuevos equipos:\nAzul: ${p1} y ${p2}\nRojo: ${p3} y ${p4}\n\n¿Guardar cambios?`)) {
-            socket.emit('mus_action', { 
-                type: 'adminEditMatch', 
-                user: app.myPlayerName, 
-                value: { id: String(id), p1, p2, p3, p4, s1: m.s1, s2: m.s2 } 
-            });
-        }
+        if (!m) return alert("Error: Partida no encontrada en los datos locales.");
+
+        app.mus.openTextFormModal({
+            title: '👥 Editar jugadores de la partida',
+            description: 'Modifica los cuatro jugadores y guarda el resultado.',
+            submitLabel: 'Guardar cambios',
+            fields: [
+                { key: 'p1', label: 'Jugador 1 · Equipo Azul', value: m.p1, maxLength: 80 },
+                { key: 'p2', label: 'Jugador 2 · Equipo Azul', value: m.p2, maxLength: 80 },
+                { key: 'p3', label: 'Jugador 3 · Equipo Rojo', value: m.p3, maxLength: 80 },
+                { key: 'p4', label: 'Jugador 4 · Equipo Rojo', value: m.p4, maxLength: 80 }
+            ],
+            onSubmit: ({ p1, p2, p3, p4 }) => {
+                socket.emit('mus_action', {
+                    type: 'adminEditMatch',
+                    user: app.myPlayerName,
+                    value: {
+                        id: String(id),
+                        p1: app.mus.formatDisplayPlayerName(p1),
+                        p2: app.mus.formatDisplayPlayerName(p2),
+                        p3: app.mus.formatDisplayPlayerName(p3),
+                        p4: app.mus.formatDisplayPlayerName(p4),
+                        s1: m.s1,
+                        s2: m.s2
+                    }
+                });
+            }
+        });
     },
 
     adminEditMatchScore: (id) => {

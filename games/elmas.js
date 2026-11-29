@@ -5,6 +5,9 @@ const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
+const activityRewards = require('../lib/activityRewards');
+const crypto = require('node:crypto');
+const { linkAccountGameIdentity } = require('../lib/accountGameIdentities');
 
 const FEEDBACK_FILE = path.join(__dirname, '../feedback_log.txt');
 
@@ -42,7 +45,12 @@ function checkRoomInactivity(roomId) {
     
     if (activePlayers.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
+        room.inactivityTimer = setTimeout(
+            () => destroyRoom(roomId),
+            room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000
+        );
+        // La limpieza de salas no debe impedir cerrar el proceso.
+        room.inactivityTimer.unref?.();
     } else {
         if (room.inactivityTimer) {
             clearTimeout(room.inactivityTimer);
@@ -164,6 +172,7 @@ const handleSocket = (io, socket) => {
                     dbQuestions = ["¿Quién sobreviviría a un apocalipsis?", "¿Quién liga más?"];
                 }
                 
+                activityRewards.beginActivitySession(room, 'elmas', roomId);
                 room.questionsQueue = dbQuestions;
                 
                 room.currentRoundIndex = 0;
@@ -197,15 +206,37 @@ const handleSocket = (io, socket) => {
                     saveFeedback(room); 
                     
                     const sorted = [...room.players].sort((a,b) => b.score - a.score).slice(0, 3);
+
+                    const firstScore = sorted[0]?.score;
+                    const firstPlaces = new Set(
+                        room.players.filter(p => p.score === firstScore)
+                    );
+
+                    activityRewards.awardActivity(io, {
+                        game: 'elmas',
+                        activityId: room.__pointsActivitySession?.id,
+                        roomId,
+                        rewards: room.players.map(p => {
+                            const first = firstPlaces.has(p);
+                            return {
+                                player: p.name,
+                                points: 5 + (first ? 8 : 0),
+                                reason: first
+                                    ? 'Participación y primer puesto'
+                                    : 'Participación'
+                            };
+                        })
+                    });
                     io.to('elmas_' + roomId).emit('showPodium', sorted);
                     broadcastRoom(io, roomId);
 
-                    setTimeout(() => {
+                    const podiumResetTimer = setTimeout(() => {
                         // Solo resetear si sigue siendo PODIUM (el admin podría haber reseteado manual)
                         if (room && room.roundStage === 'PODIUM') {
                             performReset(io, roomId);
                         }
                     }, 10000);
+                    podiumResetTimer.unref?.();
 
                 } else {
                     room.roundStage = 'VOTING';
@@ -236,81 +267,245 @@ const handleSocket = (io, socket) => {
     });
 };
 
-const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
-    if ((!targetRoomId || targetRoomId === 'NEW' || !Object.prototype.hasOwnProperty.call(rooms, targetRoomId)) && !canSocketCreateRoom(socket)) {
-        return socket.emit('joinError', '🔒 Solo los usuarios registrados con cuenta verificada pueden crear salas. Inicia sesión o únete a una sala activa.');
-    }
-    const cleanName = nameRaw.replace(/👑|👤/g, '').trim();
-    const uuid = data.uuid || socket.id;
-    let room;
+function issueResumeToken(player) {
+    const token = crypto.randomBytes(32).toString('hex');
+    player.resumeTokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    return token;
+}
 
-    if (!targetRoomId || targetRoomId === 'NEW') {
-        if (Object.keys(rooms).length >= 4) return socket.emit('joinError', 'Máximo de salas alcanzado.');
-        const newId = Utils.getRandomCapital(Object.keys(rooms));
-        room = createRoom(newId);
+function hasValidResumeToken(player, token) {
+    if (
+        typeof token !== 'string' ||
+        !/^[a-f0-9]{64}$/i.test(token) ||
+        !player.resumeTokenHash
+    ) return false;
+
+    const candidate = crypto.createHash('sha256').update(token).digest();
+    const expected = Buffer.from(player.resumeTokenHash, 'hex');
+
+    return candidate.length === expected.length &&
+        crypto.timingSafeEqual(candidate, expected);
+}
+
+const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
+    if (!socket || !socket.data || !data ||
+        typeof data !== 'object' || Array.isArray(data)) {
+        return socket?.emit('joinError', 'Solicitud de entrada no válida.');
+    }
+
+    const authenticatedUsername =
+        typeof socket.data.authenticatedUsername === 'string'
+            ? socket.data.authenticatedUsername.trim().toLowerCase()
+            : '';
+
+    const requestedName = typeof nameRaw === 'string'
+        ? nameRaw.replace(/👑|👤/g, '').trim().toLowerCase()
+        : '';
+
+    // La identidad verificada por el servidor prevalece sobre el navegador.
+    const cleanName = authenticatedUsername || requestedName;
+
+    if (
+        !cleanName ||
+        cleanName.length > 32 ||
+        !(cleanName === 'administrador m' || /^[a-z0-9]+$/.test(cleanName))
+    ) {
+        return socket.emit('joinError', 'Nombre no válido.');
+    }
+
+    let accountId = null;
+
+    if (authenticatedUsername) {
+        const account = db.prepare(`
+            SELECT username, account_id
+            FROM users
+            WHERE LOWER(TRIM(username))=?
+        `).get(authenticatedUsername);
+
+        if (account) {
+            if (!account.account_id) {
+                return socket.emit('joinError', 'La cuenta todavía no tiene una identidad interna válida.');
+            }
+            accountId = account.account_id;
+        }
     } else {
-        room = rooms[targetRoomId];
-        if (!room) {
-             if (Object.keys(rooms).length < 4) room = createRoom(targetRoomId);
-             else return socket.emit('joinError', 'La sala no existe.');
+        // Un invitado no puede utilizar el nombre de una cuenta registrada.
+        const registeredAccount = db.prepare(`
+            SELECT 1 FROM users
+            WHERE LOWER(TRIM(username))=?
+            LIMIT 1
+        `).get(cleanName);
+
+        if (registeredAccount) {
+            return socket.emit('joinError', 'Ese nombre pertenece a una cuenta registrada. Inicia sesión.');
         }
     }
+
+    if (
+        targetRoomId !== null &&
+        targetRoomId !== undefined &&
+        targetRoomId !== '' &&
+        targetRoomId !== 'NEW' &&
+        (typeof targetRoomId !== 'string' ||
+            !/^[a-zA-Z0-9_-]{1,60}$/.test(targetRoomId) ||
+            ['__proto__', 'constructor', 'prototype'].includes(targetRoomId))
+    ) {
+        return socket.emit('joinError', 'Identificador de sala no válido.');
+    }
+
+    let room = null;
+    let newRoomId = null;
+
+    if (!targetRoomId || targetRoomId === 'NEW') {
+        if (Object.keys(rooms).length >= 4) {
+            return socket.emit('joinError', 'Máximo de salas alcanzado.');
+        }
+        newRoomId = Utils.getRandomCapital(Object.keys(rooms));
+    } else if (Object.hasOwn(rooms, targetRoomId)) {
+        room = rooms[targetRoomId];
+    } else {
+        if (Object.keys(rooms).length >= 4) {
+            return socket.emit('joinError', 'La sala no existe.');
+        }
+        newRoomId = targetRoomId;
+    }
+
+    if (room) {
+        const existingName = room.players.find(
+            player => player.name.trim().toLowerCase() === cleanName
+        );
+
+        if (existingName?.connected) {
+            return socket.emit('joinError', 'Nombre en uso.');
+        }
+
+        if (existingName && !existingName.connected) {
+            return socket.emit(
+                'joinError',
+                'Ya existe una sesión anterior con ese nombre. Recupera la sesión.'
+            );
+        }
+    }
+
+    // Vinculación explícita: nunca se deduce una cuenta por coincidencia de nombre.
+    if (accountId) {
+        try {
+            linkAccountGameIdentity(db, {
+                accountId,
+                game: 'elmas',
+                playerKey: cleanName,
+                linkedBy: authenticatedUsername
+            });
+        } catch (error) {
+            return socket.emit(
+                'joinError',
+                error.message || 'No se pudo vincular la identidad de la cuenta.'
+            );
+        }
+    }
+
+    if (newRoomId) room = createRoom(newRoomId);
+
+    const playerUuid = crypto.randomUUID();
+    const basePlayer = Utils.createPlayer(socket.id, cleanName);
+    const player = {
+        ...basePlayer,
+        uuid: playerUuid,
+        accountId,
+        votedFor: null,
+        score: 0
+    };
+
+    const resumeToken = issueResumeToken(player);
+
+    if (room.players.length === 0 || isSocketAdmin(socket)) {
+        player.isAdmin = true;
+    }
+
+    room.players.push(player);
 
     socket.join('elmas_' + room.id);
     Utils.setSocketGameRoom(socket, 'elmas', room.id);
-    socket.data.uuid = uuid;
+    socket.data.uuid = playerUuid;
 
-    let p = room.players.find(player => player.uuid === uuid);
+    socket.emit('joinedSuccess', {
+        playerId: player.id,
+        name: player.name,
+        room: 'elmas',
+        roomId: room.id,
+        resumeToken
+    });
 
-    if (p) {
-        if (p.timeout) clearTimeout(p.timeout);
-        p.socketId = socket.id;
-        p.connected = true;
-        p.name = cleanName;
-    } else {
-        const existingName = room.players.find(player => player.name.toLowerCase() === cleanName.toLowerCase());
-        if (existingName && existingName.connected) return socket.emit('joinError', 'Nombre en uso.');
-
-        const basePlayer = Utils.createPlayer(socket.id, cleanName);
-        p = { ...basePlayer, votedFor: null, score: 0 };
-        p.uuid = uuid;
-        
-        if (room.players.length === 0 || isSocketAdmin(socket)) {
-            p.isAdmin = true;
-        }
-
-        room.players.push(p);
-    }
-    
-    socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'elmas', roomId: room.id });
-    
     checkRoomInactivity(room.id);
     broadcastRoom(socket.server, room.id);
 };
 
 const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
-    const room = rooms[savedRoomId];
-    
-    if (!room) return socket.emit('sessionExpired');
-
-    const uuid = data.uuid;
-    const p = room.players.find(x => x.uuid === uuid || x.id === savedId);
-    
-    if (p) {
-        if (p.timeout) clearTimeout(p.timeout);
-        p.socketId = socket.id;
-        p.connected = true;
-        p.uuid = uuid || p.uuid;
-        
-        socket.join('elmas_' + room.id);
-        Utils.setSocketGameRoom(socket, 'elmas', room.id);
-        socket.data.uuid = p.uuid;
-        
-        socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'elmas', roomId: room.id, isRejoin: true });
-        broadcastRoom(socket.server, room.id);
-    } else {
-        socket.emit('sessionExpired');
+    if (
+        !socket ||
+        !socket.data ||
+        !data ||
+        typeof data !== 'object' ||
+        Array.isArray(data) ||
+        typeof savedRoomId !== 'string' ||
+        !Object.hasOwn(rooms, savedRoomId)
+    ) {
+        return socket?.emit('sessionExpired');
     }
+
+    const room = rooms[savedRoomId];
+
+    const player = room.players.find(
+        item => item.id === savedId &&
+            !item.connected &&
+            hasValidResumeToken(item, data.resumeToken)
+    );
+
+    if (!player) return socket.emit('sessionExpired');
+
+    // Una sesión registrada solo puede recuperarla su misma cuenta.
+    if (player.accountId) {
+        const authenticatedUsername =
+            typeof socket.data.authenticatedUsername === 'string'
+                ? socket.data.authenticatedUsername.trim().toLowerCase()
+                : '';
+
+        const account = authenticatedUsername
+            ? db.prepare(`
+                SELECT account_id
+                FROM users
+                WHERE LOWER(TRIM(username))=?
+            `).get(authenticatedUsername)
+            : null;
+
+        if (!account || account.account_id !== player.accountId) {
+            return socket.emit('sessionExpired');
+        }
+    }
+
+    if (player.timeout) clearTimeout(player.timeout);
+
+    player.socketId = socket.id;
+    player.connected = true;
+
+    // Rotación inmediata: el token anterior deja de ser válido.
+    const resumeToken = issueResumeToken(player);
+
+    socket.join('elmas_' + room.id);
+    Utils.setSocketGameRoom(socket, 'elmas', room.id);
+    socket.data.uuid = player.uuid;
+
+    socket.emit('joinedSuccess', {
+        playerId: player.id,
+        name: player.name,
+        room: 'elmas',
+        roomId: room.id,
+        isRejoin: true,
+        resumeToken
+    });
+
+    checkRoomInactivity(room.id);
+    broadcastRoom(socket.server, room.id);
 };
 
 const handleLeave = (playerId, roomId, io, forced = false) => { 
@@ -339,11 +534,76 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     }
 };
 
+
+function assertCanRenameAccountPlayer(accountId, newName) {
+    const accountKey = String(accountId || '').trim();
+    const targetName = String(newName || '').trim().toLowerCase();
+
+    if (!accountKey || !targetName) return true;
+
+    for (const room of Object.values(rooms)) {
+        const hasAccountPlayer = room.players.some(
+            player => player.accountId === accountKey
+        );
+
+        if (!hasAccountPlayer) continue;
+
+        const conflict = room.players.find(player =>
+            player.accountId !== accountKey &&
+            String(player.name || '').trim().toLowerCase() === targetName
+        );
+
+        if (conflict) {
+            throw new Error(
+                'Cambio cancelado: el nuevo nombre ya está ocupado en una sala activa de El MÁS.'
+            );
+        }
+    }
+
+    return true;
+}
+
+function renameAccountPlayer(accountId, newName, io) {
+    const accountKey = String(accountId || '').trim();
+    const targetName = String(newName || '').trim();
+
+    if (!accountKey || !targetName) return { roomsUpdated: 0 };
+
+    let roomsUpdated = 0;
+
+    for (const room of Object.values(rooms)) {
+        let changed = false;
+
+        for (const player of room.players) {
+            if (player.accountId !== accountKey || player.name === targetName) {
+                continue;
+            }
+
+            player.name = targetName;
+            changed = true;
+        }
+
+        if (changed) {
+            roomsUpdated++;
+
+            try {
+                broadcastRoom(io, room.id);
+            } catch (error) {
+                console.error('[El MÁS] No se pudo difundir un cambio de nombre:', error);
+            }
+        }
+    }
+
+    return { roomsUpdated };
+}
+
 module.exports = {
     init: (io) => {},
     handleSocket,
     handleJoin,
     handleRejoin,
+    assertCanRenameAccountPlayer,
+    renameAccountPlayer,
     handleLeave,
     getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'JUGANDO' : 'LOBBY' }))
 };
