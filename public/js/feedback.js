@@ -106,47 +106,54 @@ app.feedback = {
     renderAdminList: (history) => {
         const list = document.getElementById('feedbackList');
         if(!list) return;
-
-        if (history.length === 0) {
-            list.innerHTML = "<p style='text-align:center; color:#aaa;'>No hay feedback registrado en la base de datos.</p>";
+        const createText = (tag, text, style = '') => {
+            const node = document.createElement(tag);
+            node.textContent = text;
+            if (style) node.style.cssText = style;
+            return node;
+        };
+        list.replaceChildren();
+        if (!Array.isArray(history) || history.length === 0) {
+            list.appendChild(createText('p', 'No hay feedback registrado en la base de datos.', 'text-align:center;color:#aaa;'));
             return;
         }
 
-        let html = `<div style="display:flex; flex-direction:column; gap:10px; max-height: 60vh; overflow-y: auto;">`;
-        
-        history.forEach(item => {
-            const d = new Date(item.date);
-            const dateStr = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} ${d.getHours()}:${d.getMinutes()<10?'0':''}${d.getMinutes()}`;
-            
-            let contentHtml = "";
-            if (item.type === 'newword') {
-                contentHtml = `
-                    <div style="color:#74b9ff; font-size:0.8em; margin-bottom:5px;"><b>Categoría:</b> ${item.category || 'N/A'}</div>
-                    <div style="color:#2ed573; font-size:1.3em; font-weight:bold;">${item.word}</div>
-                    <div style="color:#aaa; font-style:italic; font-size:0.9em;">Pista: ${item.hint || 'Sin pista'}</div>
-                `;
+        const container = document.createElement('div');
+        container.style.cssText = 'display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto;';
+        history.slice(0, 500).forEach(item => {
+            const isWord = item.type === 'newword';
+            const card = document.createElement('div');
+            card.style.cssText = `background:#2f3542;padding:15px;border-radius:8px;border-left:4px solid ${isWord ? '#2ed573' : '#eccc68'};text-align:left;`;
+            const heading = document.createElement('div');
+            heading.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid #444;padding-bottom:5px;';
+            heading.append(createText('span', `👤 ${item.author || 'Anónimo'}`, 'color:#f1c40f;font-weight:bold;font-size:1.1em;'));
+            const date = new Date(item.date);
+            const dateLabel = Number.isNaN(date.getTime()) ? '' : `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+            heading.append(createText('span', dateLabel, 'color:#888;font-size:0.75em;'));
+            card.appendChild(heading);
+
+            if (isWord) {
+                card.append(createText('div', `Categoría: ${item.category || 'N/A'}`, 'color:#74b9ff;font-size:0.8em;margin-bottom:5px;'));
+                card.append(createText('div', item.word || '', 'color:#2ed573;font-size:1.3em;font-weight:bold;'));
+                card.append(createText('div', `Pista: ${item.hint || 'Sin pista'}`, 'color:#aaa;font-style:italic;font-size:0.9em;'));
             } else {
-                contentHtml = `
-                    <div style="color:#eccc68; font-size:0.8em; margin-bottom:5px;"><b>Mensaje general</b></div>
-                    <div style="color:#fff; background:#111; padding:10px; border-radius:5px; font-size:0.95em;">${item.text}</div>
-                `;
+                card.append(createText('div', item.type === 'bug' ? 'Reporte de error' : 'Mensaje general', 'color:#eccc68;font-size:0.8em;margin-bottom:5px;'));
+                card.append(createText('div', item.text || '', 'color:#fff;background:#111;padding:10px;border-radius:5px;font-size:0.95em;'));
             }
 
-            html += `
-            <div style="background:#2f3542; padding:15px; border-radius:8px; border-left:4px solid ${item.type === 'newword' ? '#2ed573' : '#eccc68'}; text-align:left;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid #444; padding-bottom:5px;">
-                    <span style="color:#f1c40f; font-weight:bold; font-size:1.1em;">👤 ${item.author}</span>
-                    <span style="color:#888; font-size:0.75em;">${dateStr}</span>
-                </div>
-                ${contentHtml}
-                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
-                    <button onclick="app.feedback.editEntry('${item.id}', '${item.type}')" style="background:#3498db; padding:6px 12px; font-size:0.8em; border-radius:5px; border:none; color:white; cursor:pointer; font-weight:bold;">✏️ Editar</button>
-                    <button onclick="app.feedback.deleteEntry('${item.id}')" style="background:#e74c3c; padding:6px 12px; font-size:0.8em; border-radius:5px; border:none; color:white; cursor:pointer; font-weight:bold;">🗑️ Borrar</button>
-                </div>
-            </div>`;
+            const actions = document.createElement('div');
+            actions.style.cssText = 'display:flex;justify-content:flex-end;gap:10px;margin-top:12px;';
+            const edit = createText('button', '✏️ Editar');
+            edit.type = 'button';
+            edit.addEventListener('click', () => app.feedback.editEntry(item.id, item.type));
+            const remove = createText('button', '🗑️ Borrar');
+            remove.type = 'button';
+            remove.addEventListener('click', () => app.feedback.deleteEntry(item.id));
+            actions.append(edit, remove);
+            card.appendChild(actions);
+            container.appendChild(card);
         });
-        html += `</div>`;
-        list.innerHTML = html;
+        list.appendChild(container);
     },
 
     deleteEntry: (id) => {

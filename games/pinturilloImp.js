@@ -2,8 +2,19 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
+const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const rooms = {}; 
+const CANVAS_SIZE = 300;
+const MAX_POINTS_PER_STROKE = 2000;
+const MAX_HISTORY_POINTS = 20000;
+
+function isCanvasPoint(value) {
+    return value && typeof value === 'object' && !Array.isArray(value) &&
+        Number.isFinite(value.x) && Number.isFinite(value.y) &&
+        value.x >= 0 && value.x <= CANVAS_SIZE &&
+        value.y >= 0 && value.y <= CANVAS_SIZE;
+}
 
 const getPublicCategories = () => {
     const rows = db.prepare(`SELECT DISTINCT categoria, aux1 FROM impostor_data`).all();
@@ -29,6 +40,7 @@ function ensureRoom(roomId) {
                 strokesThisTurn: 0 
             },
             canvasHistory: [],
+            canvasHistoryPoints: 0,
             currentStroke: [],
             chatHistory: [], 
             phase: 'LOBBY',
@@ -83,7 +95,8 @@ function nextTurn(room) {
 
 const handleSocket = (io, socket) => {
     socket.on('pintuImp_action', (action) => {
-        const roomId = socket.data.roomId;
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+        const roomId = Utils.getSocketGameRoom(socket, 'pinturilloImp');
         if (!roomId || !rooms[roomId]) return;
 
         const room = rooms[roomId];
@@ -144,9 +157,10 @@ const handleSocket = (io, socket) => {
 
             room.turnData.SUMMARY = { word: sel.word, impostors: impostorIds };
 
-            room.gameInProgress = true;
+            room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             room.phase = 'DRAW';
             room.canvasHistory = [];
+            room.canvasHistoryPoints = 0;
             room.currentStroke = [];
             room.chatHistory = [];
             room.turn.currentDrawer = room.turn.order[0];
@@ -158,16 +172,24 @@ const handleSocket = (io, socket) => {
         const isMyTurn = (room.phase === 'DRAW' && room.turn.currentDrawer === me.id);
 
         if (action.type === 'draw_start' && isMyTurn) {
-            room.currentStroke = [action.value];
-            socket.broadcast.to('pintu_' + roomId).emit('pintuImpDrawOp', { type: 'start', ...action.value });
+            if (isCanvasPoint(action.value) && room.canvasHistoryPoints < MAX_HISTORY_POINTS) {
+                room.currentStroke = [{ x: action.value.x, y: action.value.y }];
+                socket.broadcast.to('pintu_' + roomId).emit('pintuImpDrawOp', { type: 'start', ...room.currentStroke[0] });
+            }
         }
         if (action.type === 'draw_move' && isMyTurn) {
-            room.currentStroke.push(action.value);
-            socket.broadcast.to('pintu_' + roomId).emit('pintuImpDrawOp', { type: 'move', ...action.value });
+            if (room.currentStroke.length > 0 && isCanvasPoint(action.value) &&
+                room.currentStroke.length < MAX_POINTS_PER_STROKE &&
+                room.canvasHistoryPoints + room.currentStroke.length < MAX_HISTORY_POINTS) {
+                const point = { x: action.value.x, y: action.value.y };
+                room.currentStroke.push(point);
+                socket.broadcast.to('pintu_' + roomId).emit('pintuImpDrawOp', { type: 'move', ...point });
+            }
         }
         if (action.type === 'draw_end' && isMyTurn) {
-            if(room.currentStroke.length > 0) {
+            if (room.currentStroke.length > 0 && room.canvasHistoryPoints + room.currentStroke.length <= MAX_HISTORY_POINTS) {
                 room.canvasHistory.push(room.currentStroke);
+                room.canvasHistoryPoints += room.currentStroke.length;
                 room.turn.strokesThisTurn++; 
             }
             room.currentStroke = [];
@@ -175,7 +197,8 @@ const handleSocket = (io, socket) => {
         
         if (action.type === 'undo' && isMyTurn) {
             if (room.turn.strokesThisTurn > 0 && room.canvasHistory.length > 0) {
-                room.canvasHistory.pop();
+                const removedStroke = room.canvasHistory.pop();
+                room.canvasHistoryPoints = Math.max(0, room.canvasHistoryPoints - removedStroke.length);
                 room.turn.strokesThisTurn--; 
                 io.to('pintu_' + roomId).emit('pintuImpCanvasHistory', room.canvasHistory);
             }
@@ -187,6 +210,7 @@ const handleSocket = (io, socket) => {
         }
 
         if (action.type === 'chat') {
+            if (typeof action.value !== 'string') return;
             const msg = action.value.trim().substring(0, 50); 
             if(msg) {
                 const msgId = Date.now() + Math.random(); 
@@ -235,8 +259,11 @@ const handleSocket = (io, socket) => {
             }
         }
         if (action.type === 'reset' && me.isAdmin) {
-            room.gameInProgress = false;
+            room.gameInProgress = false; Utils.notifyHubRoomsChanged();
             room.phase = 'LOBBY';
+            room.canvasHistory = [];
+            room.canvasHistoryPoints = 0;
+            room.currentStroke = [];
             room.players.forEach(p => { p.votedFor = null; p.isDead = false; });
             broadcast(io, roomId);
         }
@@ -248,6 +275,9 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     const uuid = data.uuid || socket.id;
     let roomId = targetRoomId;
 
+    if ((!roomId || roomId === 'NEW' || !Object.prototype.hasOwnProperty.call(rooms, roomId)) && !canSocketCreateRoom(socket)) {
+        return socket.emit('joinError', '🔒 Solo los usuarios registrados con cuenta verificada pueden crear salas.');
+    }
     if (!roomId || roomId === 'NEW') {
         if (Object.keys(rooms).length >= 4) return socket.emit('joinError', 'Máximo de salas alcanzado.');
         roomId = Utils.getRandomCapital(Object.keys(rooms));
@@ -255,7 +285,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     const room = ensureRoom(roomId);
 
     socket.join('pintu_' + room.id);
-    socket.data.roomId = room.id;
+    Utils.setSocketGameRoom(socket, 'pinturilloImp', room.id);
     socket.data.uuid = uuid;
 
     let p = room.players.find(player => player.uuid === uuid);
@@ -274,8 +304,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p.isDead = false;
         p.votedFor = null;
 
-        const lowerName = cleanName.toLowerCase();
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero'].includes(lowerName)) {
+        if (room.players.length === 0 || isSocketAdmin(socket)) {
             p.isAdmin = true;
         }
         
@@ -306,7 +335,7 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         p.connected = true;
         p.uuid = uuid || p.uuid;
         
-        socket.data.roomId = savedRoomId;
+        Utils.setSocketGameRoom(socket, 'pinturilloImp', savedRoomId);
         socket.data.uuid = p.uuid;
         socket.join('pintu_' + savedRoomId);
         
@@ -338,13 +367,13 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     room.players = room.players.filter(p => p.id !== playerId);
     room.turn.order = room.turn.order.filter(id => id !== playerId);
     
-    if(room.players.length === 0) delete rooms[roomId];
+    if(room.players.length === 0) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
     else { 
         if(wasAdmin && room.players.length > 0) room.players[0].isAdmin = true; 
         broadcast(io, roomId); 
     }
 };
 
-const getRooms = () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'GAME' : 'LOBBY' }));
+const getRooms = () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'JUGANDO' : 'LOBBY' }));
 
 module.exports = { init: (io)=>{}, handleSocket, handleJoin, handleRejoin, handleLeave, getRooms };

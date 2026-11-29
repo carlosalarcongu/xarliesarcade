@@ -31,7 +31,7 @@ app.fifa = {
         const current = app.fifa.currentRoom;
         
         let html = `<option value="ABSOLUTA">⭐ GLOBAL</option>`;
-        app.fifa.data.rooms.forEach(r => html += `<option value="${r}">${r}</option>`);
+        app.fifa.data.rooms.forEach(r => html += `<option value="${window.escapeHtml(r)}">${window.escapeHtml(r)}</option>`);
         sel.innerHTML = html;
         sel.value = (app.fifa.data.rooms.includes(current) || current === 'ABSOLUTA') ? current : app.fifa.data.rooms[0];
         app.fifa.currentRoom = sel.value;
@@ -206,7 +206,7 @@ app.fifa = {
             html += `<tr>
                 <td style="display:flex; align-items:center; gap:5px;">
                     <span style="font-size:1.2em">${avatar}</span>
-                    <span>${r.name}</span>
+                    <span>${window.escapeHtml(r.name)}</span>
                 </td>
                 <td class="fifa-pts">${r.pts}</td>
                 <td>${r.pj}</td>
@@ -321,7 +321,7 @@ app.fifa = {
         
         improvements.slice(0, 5).forEach(i => {
             html += `<tr>
-                <td style="text-align:left;">${i.name}</td>
+                <td style="text-align:left;">${window.escapeHtml(i.name)}</td>
                 <td style="color:#2ed573; font-weight:bold;">+${i.diff}</td>
                 <td style="color:#aaa">${i.old}</td>
                 <td>${i.cur}</td>
@@ -349,15 +349,15 @@ app.fifa = {
             const dateStr = `${date.getDate()}/${date.getMonth()+1}`;
             
             let delBtn = "";
-            if (showDelete && (app.myPlayerName === "admin" || app.myPlayerName === "xarlie")) {
-                delBtn = `<button onclick="app.fifa.deleteMatch(${m.id})" style="background:transparent; border:none; font-size:0.8em;">🗑️</button>`;
+            if (showDelete && Number.isSafeInteger(Number(m.id)) && (app.myPlayerName === "admin" || app.myPlayerName === "xarlie")) {
+                delBtn = `<button onclick="app.fifa.deleteMatch(${Number(m.id)})" style="background:transparent; border:none; font-size:0.8em;">🗑️</button>`;
             }
 
             html += `<div class="fifa-match-card">
                 <div style="font-size:0.7em; color:#aaa; width:40px;">${dateStr}</div>
-                <div class="f-team">${m.p1}${m.p2!=='-'?' & '+m.p2:''}</div>
-                <div class="f-score">${m.s1} - ${m.s2}</div>
-                <div class="f-team">${m.p3}${m.p4!=='-'?' & '+m.p4:''}</div>
+                <div class="f-team">${window.escapeHtml(m.p1)}${m.p2!=='-'?' & '+window.escapeHtml(m.p2):''}</div>
+                <div class="f-score">${Number(m.s1)} - ${Number(m.s2)}</div>
+                <div class="f-team">${window.escapeHtml(m.p3)}${m.p4!=='-'?' & '+window.escapeHtml(m.p4):''}</div>
                 ${delBtn}
             </div>`;
         });
@@ -368,7 +368,7 @@ app.fifa = {
     renderPlayerSelects: () => {
         if (!app.fifa.data) return;
         const players = app.fifa.data.players;
-        const opts = `<option value="">-</option>` + players.map(p => `<option value="${p}">${p}</option>`).join('');
+        const opts = `<option value="">-</option>` + players.map(p => `<option value="${window.escapeHtml(p)}">${window.escapeHtml(p)}</option>`).join('');
         
         // Modal de añadir
         ['fifaP1', 'fifaP2', 'fifaP3', 'fifaP4'].forEach(id => {
@@ -377,7 +377,7 @@ app.fifa = {
         });
 
         // Selector 1vs1
-        const vsOpts = `<option value="">Selecciona...</option>` + players.map(p => `<option value="${p}">${p}</option>`).join('');
+        const vsOpts = `<option value="">Selecciona...</option>` + players.map(p => `<option value="${window.escapeHtml(p)}">${window.escapeHtml(p)}</option>`).join('');
         ['fifaP1vs', 'fifaP2vs'].forEach(id => {
             const el = document.getElementById(id);
             if(el) el.innerHTML = vsOpts;

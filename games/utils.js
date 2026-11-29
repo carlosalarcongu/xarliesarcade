@@ -6,7 +6,63 @@ const capitals = [
     "QUITO", "CARACAS", "LA HABANA", "EL CAIRO", "RABAT", "NAIROBI", "LUANDA", "PRETORIA", "MOSCU"
 ];
 
+let hubRoomsNotifier = null;
+
+const ROOM_ID_PATTERN = /^[A-Za-z0-9 _-]{1,40}$/;
+const RESERVED_ROOM_IDS = new Set(['__proto__', 'constructor', 'prototype']);
+
 module.exports = {
+    isValidRoomId: (roomId) => {
+        if (typeof roomId !== 'string') return false;
+        const trimmed = roomId.trim();
+        if (!trimmed || RESERVED_ROOM_IDS.has(trimmed.toLowerCase())) return false;
+        return ROOM_ID_PATTERN.test(trimmed);
+    },
+
+    registerHubRoomsNotifier: (fn) => {
+        hubRoomsNotifier = typeof fn === 'function' ? fn : null;
+    },
+
+    notifyHubRoomsChanged: () => {
+        if (typeof hubRoomsNotifier === 'function') {
+            try {
+                hubRoomsNotifier();
+            } catch (_) {}
+        }
+    },
+
+    setSocketGameRoom: (socket, gameKey, roomId) => {
+        if (!socket || !socket.data || typeof gameKey !== 'string') return;
+        if (!socket.data.gameRooms || typeof socket.data.gameRooms !== 'object') {
+            socket.data.gameRooms = {};
+        }
+        const prevRoomId = socket.data.gameRooms[gameKey];
+        if (roomId === null || roomId === undefined || roomId === '') {
+            delete socket.data.gameRooms[gameKey];
+            if (socket.data.roomId === prevRoomId) {
+                delete socket.data.roomId;
+            }
+        } else {
+            socket.data.gameRooms[gameKey] = roomId;
+            socket.data.roomId = roomId;
+        }
+    },
+
+    getSocketGameRoom: (socket, gameKey) => {
+        if (!socket || !socket.data || typeof gameKey !== 'string') return null;
+        if (socket.data.gameRooms && Object.prototype.hasOwnProperty.call(socket.data.gameRooms, gameKey)) {
+            return socket.data.gameRooms[gameKey];
+        }
+        return null;
+    },
+
+    cancelDisconnectTimeout: (player) => {
+        if (player && player.timeout) {
+            clearTimeout(player.timeout);
+            player.timeout = null;
+        }
+    },
+
     createPlayer: (socketId, name) => {
         return {
             id: socketId + '_' + Date.now(), // ID único persistente
@@ -31,23 +87,25 @@ module.exports = {
         return available[Math.floor(Math.random() * available.length)];
     },
 
-    // Gestión de desconexión genérica
-    handleDisconnect: (socketId, players, onEmptyCallback) => {
+    // Gestión de desconexión genérica (mantiene sesión 6h para partidas habladas con pantalla apagada)
+    handleDisconnect: (socketId, players, onEmptyCallback, options = {}) => {
         const p = players.find(x => x.socketId === socketId);
         if (p) {
             p.connected = false;
-            // Timeout de seguridad de 20 mins para borrar al usuario si no vuelve
-            if(p.timeout) clearTimeout(p.timeout);
-            
+            if (p.timeout) clearTimeout(p.timeout);
+
+            const graceMs = Number.isFinite(options.graceMs) ? options.graceMs : 6 * 60 * 60 * 1000;
             p.timeout = setTimeout(() => {
+                p.timeout = null;
                 const idx = players.findIndex(pl => pl.id === p.id);
-                if(idx !== -1) {
+                if (idx !== -1 && !players[idx].connected) {
                     players.splice(idx, 1);
-                    // Si al borrar el jugador la sala se queda vacía, ejecutamos el callback
                     if (players.length === 0 && onEmptyCallback) onEmptyCallback();
                 }
-            }, 600 * 1000); 
-            return true; // Hubo cambios (alguien se desconectó)
+            }, graceMs);
+            // No mantener vivo Node.js únicamente por una sesión desconectada.
+            p.timeout.unref?.();
+            return true;
         }
         return false;
     }

@@ -24,3 +24,15 @@ register.sh
 pending*
 pending_requests.json
 *.txt
+*chat*
+chat.zip
+import_whatsapp.js
+*whatsapp*
+tier_media
+*media
+*.jpg
+*.jpeg
+*.mp4
+
+backups/
+*.bak-*

@@ -1,0 +1,457 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const EventEmitter = require('node:events');
+const Database = require('better-sqlite3');
+const loadGameIsolated = require('./helpers/loadGameIsolated');
+const {
+    RANKS,
+    RANK_POLICIES,
+    BASE_USER_MAX_ACTIVE_ROOMS,
+    markSocketAuthenticated,
+    isSocketAdmin,
+    isSocketRegistered,
+    setSocketClientUuid,
+    registerCreatedRoom,
+    unregisterCreatedRoom,
+    clearCreatedRoomsForTests,
+    getActiveRoomsCountForSocket,
+    getRoomCreationStatus,
+    canSocketCreateRoom,
+    getSocketRank,
+    hasMinimumRank
+} = require('../lib/socketAuthorization');
+const { createEngine } = require('../games/isoItilChallenge');
+
+function createMockSocket(id, options = {}) {
+    const emitter = new EventEmitter();
+    const emitted = [];
+    const joined = new Set();
+    const enforceRooms = options.enforceRooms !== false;
+    const mockServer = options.server || {
+        on() {},
+        to() { return { emit() {} }; },
+        emit() {}
+    };
+
+    const sock = {
+        id,
+        handshake: { address: options.ip || '127.0.0.1' },
+        data: enforceRooms ? { enforceRegisteredRoomCreation: true } : {},
+        server: mockServer,
+        emitted,
+        joined,
+        on: emitter.on.bind(emitter),
+        emit(event, payload) {
+            emitted.push({ event, payload });
+            if (event === 'joinedSuccess' && payload && !payload.isRejoin && payload.room && payload.roomId) {
+                registerCreatedRoom(sock, payload.room, payload.roomId);
+            }
+            return true;
+        },
+        trigger(event, ...args) {
+            emitter.emit(event, ...args);
+        },
+        join(room) {
+            joined.add(room);
+        },
+        leave(room) {
+            joined.delete(room);
+        },
+        to() {
+            return { emit() {} };
+        }
+    };
+
+    if (options.uuid) {
+        setSocketClientUuid(sock, options.uuid);
+    }
+    return sock;
+}
+
+test('Jerarquía estricta de 4 rangos y políticas de acceso (ANONYMOUS < REGISTERED < WHITELIST < ADMIN)', () => {
+    const whitelist = new Set(['carlos']);
+
+    const anon = { data: {} };
+    assert.equal(getSocketRank(anon, { whitelistSet: whitelist }), RANKS.ANONYMOUS);
+    assert.equal(hasMinimumRank(anon, RANKS.ANONYMOUS, { whitelistSet: whitelist }), true);
+    assert.equal(hasMinimumRank(anon, RANKS.REGISTERED, { whitelistSet: whitelist }), false);
+    assert.equal(hasMinimumRank(anon, RANKS.WHITELIST, { whitelistSet: whitelist }), false);
+    assert.equal(hasMinimumRank(anon, RANKS.ADMIN, { whitelistSet: whitelist }), false);
+    assert.equal(RANK_POLICIES[RANKS.ANONYMOUS].maxActiveRooms, 1);
+    assert.equal(RANK_POLICIES[RANKS.ANONYMOUS].canCustomizeAvatar, false);
+
+    // Intento de suplantación por nombre sin verificar contraseña debe seguir siendo ANONYMOUS
+    const spoofedAdmin = { data: { username: 'xarlie' } };
+    assert.equal(getSocketRank(spoofedAdmin, { whitelistSet: whitelist }), RANKS.ANONYMOUS);
+    assert.equal(isSocketAdmin(spoofedAdmin), false);
+
+    const reg = { data: {} };
+    markSocketAuthenticated(reg, 'ana', true);
+    assert.equal(isSocketRegistered(reg), true);
+    assert.equal(getSocketRank(reg, { whitelistSet: whitelist }), RANKS.REGISTERED);
+    assert.equal(hasMinimumRank(reg, RANKS.REGISTERED, { whitelistSet: whitelist }), true);
+    assert.equal(hasMinimumRank(reg, RANKS.WHITELIST, { whitelistSet: whitelist }), false);
+    assert.equal(RANK_POLICIES[RANKS.REGISTERED].maxActiveRooms, Infinity);
+    assert.equal(RANK_POLICIES[RANKS.REGISTERED].canCustomizeAvatar, true);
+
+    const wl = { data: {} };
+    markSocketAuthenticated(wl, 'Carlos', true);
+    assert.equal(getSocketRank(wl, { whitelistSet: whitelist }), RANKS.WHITELIST);
+    assert.equal(hasMinimumRank(wl, RANKS.WHITELIST, { whitelistSet: whitelist }), true);
+    assert.equal(hasMinimumRank(wl, RANKS.ADMIN, { whitelistSet: whitelist }), false);
+
+    const admin = { data: {} };
+    markSocketAuthenticated(admin, 'xarlie', true);
+    assert.equal(isSocketAdmin(admin), true);
+    assert.equal(getSocketRank(admin, { whitelistSet: whitelist }), RANKS.ADMIN);
+    assert.equal(hasMinimumRank(admin, RANKS.ADMIN, { whitelistSet: whitelist }), true);
+});
+
+test('Usuarios base cumplen estrictamente el límite de 1 sala activa simultánea y pueden unirse a otras', () => {
+    clearCreatedRoomsForTests();
+    assert.equal(BASE_USER_MAX_ACTIVE_ROOMS, 1);
+
+    const setupDb = new Database(loadGameIsolated.databasePath);
+    setupDb.exec('CREATE TABLE IF NOT EXISTS impostor_data (categoria TEXT, aux1 TEXT)');
+    setupDb.close();
+    delete require.cache[require.resolve('../games/impostor')];
+    const impostor = loadGameIsolated('impostor');
+
+    const mockIo = { on() {}, to() { return { emit() {} }; }, emit() {} };
+    const engine = createEngine({ startCleanup: false });
+    engine.init(mockIo);
+
+    // 1. Usuario base crea su 1ª sala en Impostor -> PERMITIDO
+    const baseTab1 = createMockSocket('base-tab-1', { uuid: 'uuid-base-user-1', ip: '10.0.0.5', server: mockIo });
+    impostor.handleSocket(mockIo, baseTab1);
+    assert.equal(canSocketCreateRoom(baseTab1), true);
+
+    impostor.handleJoin(baseTab1, 'edgeaaa', 'NEW', {});
+    const firstRoom = baseTab1.emitted.find(e => e.event === 'joinedSuccess');
+    assert.ok(firstRoom, 'El usuario base debe poder crear su primera sala');
+    assert.equal(getActiveRoomsCountForSocket(baseTab1), 1);
+
+    // 2. El mismo usuario base (incluso desde una 2ª pestaña con mismo UUID) intenta crear otra sala -> BLOQUEADO
+    const baseTab2 = createMockSocket('base-tab-2', { uuid: 'uuid-base-user-1', ip: '10.0.0.5', server: mockIo });
+    const statusSecond = getRoomCreationStatus(baseTab2);
+    assert.equal(statusSecond.allowed, false);
+    assert.match(statusSecond.reason, /1\/1 sala activa/i);
+
+    // También bloqueado al intentar crear sala en ISO & ITIL Challenge
+    engine.handleSocket(mockIo, baseTab2);
+    let isoBlockedRes = null;
+    baseTab2.trigger('iso:host:create', { name: 'edgeaaa', mode: 'CLASSIC' }, (res) => { isoBlockedRes = res; });
+    assert.equal(isoBlockedRes?.ok, false);
+    assert.match(isoBlockedRes?.error || '', /Límite de usuario base/i);
+
+    // 3. Otro usuario base sí puede unirse a la sala activa existente
+    const guestJoiner = createMockSocket('guest-joiner', { uuid: 'uuid-guest-2', ip: '10.0.0.9', server: mockIo });
+    impostor.handleSocket(mockIo, guestJoiner);
+    impostor.handleJoin(guestJoiner, 'Invitado2', firstRoom.payload.roomId, {});
+    assert.ok(guestJoiner.emitted.some(e => e.event === 'joinedSuccess'), 'Un invitado debe poder unirse a salas activas');
+
+    // 4. Cuando se cierra/vacía la sala del usuario base, recupera su cupo de 1 sala
+    unregisterCreatedRoom('impostor', firstRoom.payload.roomId);
+    assert.equal(getActiveRoomsCountForSocket(baseTab2), 0);
+    assert.equal(canSocketCreateRoom(baseTab2), true);
+});
+
+test('Usuarios registrados, whitelist y admin pueden crear múltiples salas simultáneas sin límite', () => {
+    clearCreatedRoomsForTests();
+    const mockIo = { on() {}, to() { return { emit() {} }; }, emit() {} };
+    const engine = createEngine({ startCleanup: false });
+    engine.init(mockIo);
+
+    const regSocket = createMockSocket('reg-user-1', { uuid: 'uuid-reg-1', ip: '10.0.0.20', server: mockIo });
+    markSocketAuthenticated(regSocket, 'registrado', true);
+    engine.handleSocket(mockIo, regSocket);
+
+    const createdCodes = [];
+    for (let i = 1; i <= 3; i++) {
+        assert.equal(canSocketCreateRoom(regSocket), true);
+        let res = null;
+        regSocket.trigger('iso:host:create', { name: 'registrado', mode: 'CLASSIC' }, (r) => { res = r; });
+        assert.equal(res?.ok, true, `Usuario registrado debe poder crear sala #${i}`);
+        createdCodes.push(res.code);
+    }
+    assert.equal(createdCodes.length, 3);
+    createdCodes.forEach(c => unregisterCreatedRoom('isoitil', c));
+});
+
+test('FIFA permite consultar datos a invitados pero bloquea crear salas o partidos sin cuenta verificada', () => {
+    const db = new Database(loadGameIsolated.databasePath);
+    db.exec('DROP TABLE IF EXISTS fifa_rooms; DROP TABLE IF EXISTS fifa_players; DROP TABLE IF EXISTS fifa_matches;');
+    db.close();
+
+    delete require.cache[require.resolve('../games/fifa')];
+    const fifa = loadGameIsolated('fifa');
+    const io = { emit() {} };
+
+    const anon = createMockSocket('fifa-anon', { uuid: 'uuid-fifa-anon' });
+    fifa(io, anon);
+    anon.trigger('fifa_action', { type: 'addRoom', value: 'Liga Pirata' });
+    assert.ok(anon.emitted.some(e => e.event === 'fifa_msg' && /registrados/i.test(e.payload)));
+
+    const reg = createMockSocket('fifa-reg', { uuid: 'uuid-fifa-reg' });
+    markSocketAuthenticated(reg, 'jugadora', true);
+    fifa(io, reg);
+    reg.trigger('fifa_action', { type: 'addRoom', value: 'Liga Oficial' });
+    reg.trigger('fifa_action', { type: 'getData' });
+    const data = reg.emitted.find(e => e.event === 'fifa_data')?.payload;
+    assert.ok(data?.rooms?.includes('Liga Oficial'));
+});
+
+test('Personalización de Monigotes (UserAvatar) expone catálogo completo y solo permite editar a registrados', () => {
+    const avatarCode = fs.readFileSync(path.join(__dirname, '../public/js/avatar.js'), 'utf8');
+    const storage = {};
+    const sandbox = {
+        window: {
+            app: { isAuthenticatedUser: false, myPlayerName: 'invitado', getUserRank: () => ({ code: 'ANONYMOUS' }) },
+            escapeHtml: (s) => String(s)
+        },
+        document: {
+            readyState: 'complete',
+            addEventListener() {},
+            getElementById() { return null; },
+            createElement() { return { style: {}, querySelectorAll() { return []; }, querySelector() { return {}; }, classList: { remove() {}, add() {} } }; },
+            body: { appendChild() {} }
+        },
+        localStorage: {
+            getItem: (k) => storage[k] || null,
+            setItem: (k, v) => { storage[k] = String(v); }
+        },
+        confirm: () => false
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(avatarCode, sandbox);
+
+    const UA = sandbox.window.UserAvatar;
+    assert.ok(UA, 'UserAvatar debe exponerse en window');
+    assert.ok(UA.CATALOG.headwear.length >= 10);
+    assert.ok(UA.CATALOG.expression.length >= 8);
+    assert.ok(UA.CATALOG.clothing.length >= 6);
+    assert.ok(UA.CATALOG.beard.length >= 6);
+    assert.ok(UA.CATALOG.hairStyle.length >= 8);
+    assert.ok(UA.CATALOG.hairColor.length >= 8);
+    assert.ok(UA.CATALOG.frameStyle.length >= 6);
+    assert.ok(UA.CATALOG.backgroundPattern.length >= 5);
+
+    // Invitado no puede editar monigote
+    assert.equal(UA.canEditAvatar('invitado'), false);
+
+    // Usuario registrado sí puede editar su propio monigote
+    sandbox.window.app.isAuthenticatedUser = true;
+    sandbox.window.app.myPlayerName = 'registrado';
+    sandbox.window.app.getUserRank = () => ({ code: 'REGISTERED' });
+    assert.equal(UA.canEditAvatar('registrado'), true);
+    assert.equal(UA.canEditAvatar('otrousuario'), false);
+
+    const svg = UA.render('registrado', 64, { headwear: 'corona', expression: 'estrellas', clothing: 'smoking', beard: 'frondosa', frameStyle: 'neon', frameColor: '#2ed573' });
+    assert.match(svg, /<svg/);
+    assert.match(svg, /#2ed573/);
+});
+
+test('Ficheros de información para agentes integrados (AGENTS.md, CLAUDE.md, README.md) documentan los límites de rango', () => {
+    for (const docFile of ['AGENTS.md', 'CLAUDE.md', 'README.md']) {
+        const content = fs.readFileSync(path.join(__dirname, '..', docFile), 'utf8');
+        assert.match(content, /BASE_USER_MAX_ACTIVE_ROOMS = 1/, `${docFile} debe documentar BASE_USER_MAX_ACTIVE_ROOMS = 1`);
+        assert.match(content, /ANONYMOUS/, `${docFile} debe documentar el rango ANONYMOUS`);
+        assert.match(content, /REGISTERED/, `${docFile} debe documentar el rango REGISTERED`);
+        assert.match(content, /WHITELIST/, `${docFile} debe documentar el rango WHITELIST`);
+        assert.match(content, /ADMIN/, `${docFile} debe documentar el rango ADMIN`);
+    }
+});
+
+test('Monigotes incluyen barbas diferenciadas, ropa, marcos elegibles y fusión App <-> Mus preserva el avatar del usuario', () => {
+    const { AVATAR_OPTIONS, sanitizeAvatarConfig } = require('../lib/userAvatars');
+    const { linkAppUserWithMusPlayer } = require('../lib/musUserLink');
+
+    assert.ok(AVATAR_OPTIONS.beard.includes('bigote'));
+    assert.ok(AVATAR_OPTIONS.beard.includes('perilla'));
+    assert.ok(AVATAR_OPTIONS.beard.includes('tres_dias'));
+    assert.ok(AVATAR_OPTIONS.beard.includes('barba'));
+    assert.ok(AVATAR_OPTIONS.beard.includes('frondosa'));
+    assert.ok(AVATAR_OPTIONS.frameStyle.includes('neon'));
+    assert.ok(AVATAR_OPTIONS.frameStyle.includes('dorado'));
+    assert.ok(AVATAR_OPTIONS.clothing.includes('smoking'));
+
+    const sanitized = sanitizeAvatarConfig({
+        beard: 'frondosa',
+        frameStyle: 'neon',
+        frameColor: '#2ED573',
+        clothing: 'camisa_corbata',
+        clothingColor: '#1E90FF'
+    });
+    assert.equal(sanitized.beard, 'frondosa');
+    assert.equal(sanitized.frameStyle, 'neon');
+    assert.equal(sanitized.frameColor, '#2ed573');
+    assert.equal(sanitized.clothing, 'camisa_corbata');
+
+    // Simular fusión App <-> Mus en SQLite en memoria
+    const memDb = new Database(':memory:');
+    memDb.exec(`
+        CREATE TABLE users (username TEXT PRIMARY KEY, password TEXT, email TEXT, account_id TEXT UNIQUE);
+        CREATE TABLE user_avatars (username TEXT PRIMARY KEY, config TEXT, updatedAt TEXT);
+        CREATE TABLE mus_whitelist (username TEXT PRIMARY KEY);
+        CREATE TABLE mus_players (name TEXT PRIMARY KEY);
+        CREATE TABLE mus_matches (id TEXT PRIMARY KEY, roomId TEXT, p1 TEXT, p2 TEXT, p3 TEXT, p4 TEXT, s1 INTEGER, s2 INTEGER, date TEXT, addedBy TEXT);
+        CREATE TABLE mus_pending_matches (id TEXT PRIMARY KEY, roomId TEXT, p1 TEXT, p2 TEXT, p3 TEXT, p4 TEXT, s1 INTEGER, s2 INTEGER, date TEXT, addedBy TEXT, tourneyMatchId TEXT);
+        CREATE TABLE mus_situations (id TEXT PRIMARY KEY, roomId TEXT, p1 TEXT, p2 TEXT, p3 TEXT, p4 TEXT, manoIndex INTEGER, eightKings INTEGER, handsJson TEXT, chicos1 INTEGER, chicos2 INTEGER, tantos1 INTEGER, tantos2 INTEGER, lance TEXT, betAction TEXT, resultText TEXT, notes TEXT, analysisJson TEXT, createdAt TEXT, addedBy TEXT);
+        CREATE TABLE mus_rooms (name TEXT PRIMARY KEY, isTournament INTEGER DEFAULT 0, tournamentState TEXT);
+
+        CREATE TABLE player_points (
+            id TEXT PRIMARY KEY,
+            player TEXT NOT NULL,
+            points INTEGER NOT NULL,
+            source TEXT,
+            room TEXT,
+            reason TEXT,
+            createdAt TEXT,
+            account_id TEXT
+        );
+
+        CREATE TABLE activity_point_rewards (
+            event_key TEXT NOT NULL,
+            player_key TEXT NOT NULL,
+            entry_id TEXT NOT NULL UNIQUE,
+            createdAt TEXT NOT NULL,
+            account_id TEXT,
+            PRIMARY KEY (event_key, player_key)
+        );
+    `);
+
+    memDb.prepare('INSERT INTO users VALUES (?, ?, ?, ?)').run('carlos', 'secret', 'c@test.es', 'account-carlos');
+    memDb.prepare('INSERT INTO mus_players VALUES (?)').run('CarlitosMus');
+    memDb.prepare('INSERT INTO mus_matches VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run('m1', 'Liga', 'CarlitosMus', 'ana', 'luis', 'pepe', 3, 1, '2026-11-29', 'CarlitosMus');
+    memDb.prepare('INSERT INTO mus_rooms VALUES (?, ?, ?)').run('Torneo1', 1, JSON.stringify({ players: ['CarlitosMus', 'ana', 'luis', 'pepe'] }));
+
+    memDb.prepare(`
+        INSERT INTO mus_pending_matches
+        (id, roomId, p1, p2, p3, p4, addedBy)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run('pending1', 'Liga', 'CarlitosMus', 'ana', 'luis', 'pepe', 'CarlitosMus');
+
+    memDb.prepare(`
+        INSERT INTO mus_situations
+        (id, roomId, p1, p2, p3, p4, addedBy)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run('situation1', 'Liga', 'CarlitosMus', 'ana', 'luis', 'pepe', 'CarlitosMus');
+
+    const insertPoint = memDb.prepare(`
+        INSERT INTO player_points
+        (id, player, points, source, room, reason, createdAt, account_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+    `);
+
+    insertPoint.run('mus-point', 'CarlitosMus', 10, 'juego', 'Liga', 'Mus', '2026-11-29T10:00:00Z');
+    insertPoint.run('elmas-point', 'CarlitosMus', 13, 'juego', 'DUBLIN', 'El MÁS', '2026-11-29T10:01:00Z');
+    insertPoint.run('manual-point', 'CarlitosMus', 7, 'manual', '', 'Manual', '2026-11-29T10:02:00Z');
+
+    const insertReward = memDb.prepare(`
+        INSERT INTO activity_point_rewards
+        (event_key, player_key, entry_id, createdAt, account_id)
+        VALUES (?, ?, ?, ?, NULL)
+    `);
+
+    insertReward.run('activity:mus:Liga:match-1', 'carlitosmus', 'mus-point', '2026-11-29T10:00:00Z');
+    insertReward.run('activity:elmas:DUBLIN:session-1', 'carlitosmus', 'elmas-point', '2026-11-29T10:01:00Z');
+
+    const userAvatarCfg = JSON.stringify({ hairColor: 'rubio_claro', frameStyle: 'dorado' });
+    const musAvatarCfg = JSON.stringify({ hairColor: 'moreno', frameStyle: 'pixel' });
+    memDb.prepare('INSERT INTO user_avatars VALUES (?, ?, ?)').run('carlos', userAvatarCfg, '2026-11-29');
+    memDb.prepare('INSERT INTO user_avatars VALUES (?, ?, ?)').run('carlitosmus', musAvatarCfg, '2026-11-29');
+
+    const res = linkAppUserWithMusPlayer(memDb, {
+        appUsername: 'carlos',
+        musPlayerName: 'CarlitosMus',
+        dbFilePath: ':memory:'
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.accountIdentity.account_id, 'account-carlos');
+    assert.equal(res.accountIdentity.game, 'mus');
+    assert.equal(res.accountIdentity.player_key, 'carlos');
+    assert.equal(res.matchesUpdated, 1);
+    assert.equal(res.tournamentsUpdated, 1);
+    assert.equal(res.pointsUpdated, 1);
+    assert.equal(res.rewardsUpdated, 1);
+    assert.equal(res.unattributedPointsPreserved, 2);
+
+    // La autoría histórica se conserva en las tres tablas.
+    assert.equal(memDb.prepare('SELECT addedBy FROM mus_matches WHERE id=?').get('m1').addedBy, 'CarlitosMus');
+    assert.equal(memDb.prepare('SELECT addedBy FROM mus_pending_matches WHERE id=?').get('pending1').addedBy, 'CarlitosMus');
+    assert.equal(memDb.prepare('SELECT addedBy FROM mus_situations WHERE id=?').get('situation1').addedBy, 'CarlitosMus');
+
+    // Solo se asocia a la cuenta la recompensa identificada como actividad Mus.
+    assert.deepEqual(
+        memDb.prepare('SELECT player, points, account_id FROM player_points WHERE id=?').get('mus-point'),
+        { player: 'carlos', points: 10, account_id: 'account-carlos' }
+    );
+
+    assert.equal(
+        memDb.prepare('SELECT account_id FROM player_points WHERE id=?').get('elmas-point').account_id,
+        null
+    );
+    assert.equal(
+        memDb.prepare('SELECT account_id FROM player_points WHERE id=?').get('manual-point').account_id,
+        null
+    );
+    assert.equal(
+        memDb.prepare('SELECT player_key FROM activity_point_rewards WHERE entry_id=?').get('mus-point').player_key,
+        'carlos'
+    );
+    assert.equal(
+        memDb.prepare('SELECT player_key FROM activity_point_rewards WHERE entry_id=?').get('elmas-point').player_key,
+        'carlitosmus'
+    );
+
+    // El jugador unificado está en mus_players como 'carlos' y no se perdió la partida
+    assert.equal(memDb.prepare('SELECT name FROM mus_players WHERE name = ?').get('carlos')?.name, 'carlos');
+    assert.equal(memDb.prepare('SELECT name FROM mus_players WHERE name = ?').get('CarlitosMus'), undefined);
+    assert.equal(memDb.prepare('SELECT p1 FROM mus_matches WHERE id = ?').get('m1')?.p1, 'carlos');
+
+    // Prevalece el estilo del monigote del usuario ('carlos'), eliminando el de 'carlitosmus'
+    assert.equal(memDb.prepare('SELECT config FROM user_avatars WHERE username = ?').get('carlos')?.config, userAvatarCfg);
+    assert.equal(memDb.prepare('SELECT config FROM user_avatars WHERE username = ?').get('carlitosmus'), undefined);
+});
+
+test('Perfil al clicar monigote devuelve stats de Mus (rondas, ELO, rachas) e historial de accesos en otras salas', () => {
+    const { ensureRoomAccessTable, recordPlayerRoomAccess, getPlayerRoomProfile } = require('../lib/playerRoomStats');
+    const memDb = new Database(':memory:');
+    memDb.exec(`
+        CREATE TABLE users (username TEXT PRIMARY KEY, password TEXT, email TEXT);
+        CREATE TABLE mus_whitelist (username TEXT PRIMARY KEY);
+        CREATE TABLE mus_matches (id TEXT PRIMARY KEY, roomId TEXT, p1 TEXT, p2 TEXT, p3 TEXT, p4 TEXT, s1 INTEGER, s2 INTEGER, date TEXT, addedBy TEXT);
+        CREATE TABLE analytics (week TEXT, name TEXT, visits INTEGER, firstVisit TEXT, lastVisit TEXT, ips TEXT, userAgent TEXT, recentRooms TEXT, PRIMARY KEY(week, name));
+    `);
+
+    memDb.prepare('INSERT INTO users VALUES (?, ?, ?)').run('silvi', '1234', 's@test.es');
+    memDb.prepare('INSERT INTO analytics VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+        '2026-W48', 'silvi', 3, '2026-11-25T10:00:00Z', '2026-11-28T18:00:00Z', '[]', 'UA',
+        JSON.stringify(['impostor', 'tabu', 'impostor', 'isoitil'])
+    );
+
+    ensureRoomAccessTable(memDb);
+    recordPlayerRoomAccess(memDb, 'silvi', 'impostor');
+
+    memDb.prepare('INSERT INTO mus_matches VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run('1', 'Liga', 'xarlie', 'silvi', 'ana', 'luis', 3, 1, '2026-11-28', 'xarlie');
+    memDb.prepare('INSERT INTO mus_matches VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run('2', 'Liga', 'xarlie', 'silvi', 'ana', 'luis', 3, 0, '2026-11-29', 'xarlie');
+
+    const musProfile = getPlayerRoomProfile(memDb, { username: 'silvi', room: 'mus', authManagers: new Set(['xarlie']) });
+    assert.equal(musProfile.rank, 'REGISTERED');
+    assert.equal(musProfile.musStats.roundsWon, 6);
+    assert.ok(musProfile.musStats.elo > 1000);
+    assert.equal(musProfile.musStats.currentWinStreak, 6);
+    assert.equal(musProfile.musStats.currentLossStreak, 0);
+
+    const impProfile = getPlayerRoomProfile(memDb, { username: 'silvi', room: 'impostor', authManagers: new Set(['xarlie']) });
+    assert.equal(impProfile.roomVisits, 3);
+
+    const isoProfile = getPlayerRoomProfile(memDb, { username: 'silvi', room: 'isoitil', authManagers: new Set(['xarlie']) });
+    assert.equal(isoProfile.roomVisits, 1);
+});

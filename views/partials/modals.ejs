@@ -20,12 +20,12 @@
         </div>
     </div>
 
-<div id="passwordModal" class="modal-overlay hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; display:flex; justify-content:center; align-items:center;">
-        <div style="background:#2f3542; padding:20px; border-radius:10px; text-align:center; width:90%; max-width:300px; border: 2px solid #f1c40f;">
+<div id="passwordModal" class="modal-overlay arcade-top-modal hidden">
+        <div class="arcade-top-modal-card" style="background:#2f3542; padding:20px; border-radius:10px; text-align:center; width:90%; max-width:340px; border:2px solid #f1c40f;">
             <h3 style="color:#f1c40f; margin-bottom:15px;">👑 Cuenta Protegida</h3>
-            <p style="color:#aaa; font-size:0.9em; margin-bottom:15px;">Introduce la contraseña para verificar tu identidad:</p>
+            <p style="color:#aaa; font-size:0.9em; margin-bottom:15px;">Introduce la contraseña de <strong id="passwordModalUsername" style="color:#fff;"></strong> para verificar tu identidad:</p>
             
-            <input type="password" id="adminPasswordInput" placeholder="********" style="width:100%; padding:10px; margin-bottom:5px; border-radius:5px; border:none; text-align:center; font-size:1.2em;" onkeydown="if(event.key === 'Enter') app.submitPassword()">
+            <input type="password" id="adminPasswordInput" name="arcade_verify_pwd" autocomplete="new-password" placeholder="********" style="width:100%; padding:10px; margin-bottom:5px; border-radius:5px; border:none; text-align:center; font-size:1.2em;" onkeydown="if(event.key === 'Enter') app.submitPassword()">
             
             <div style="text-align: right; margin-bottom: 15px;">
                 <span onclick="app.auth.openForgotPassword()" style="color:#74b9ff; font-size:0.8em; cursor:pointer; text-decoration:underline;">Olvidé la contraseña</span>

@@ -87,7 +87,7 @@ socket.on('updateAnecdotasList', (data) => {
         players.forEach(p => {
             const li = document.createElement('li');
             const check = p.hasAnecdote ? '✅' : '⏳';
-            li.innerHTML = `<span>${p.name} ${p.isAdmin ? '👑' : ''}</span> <span>${p.score} pts ${check}</span>`;
+            li.innerHTML = `<span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''}</span> <span>${p.score} pts ${check}</span>`;
             
             if (app.anecdotas.iAmAdmin && !p.isAdmin) { 
                 li.innerHTML += `<button class="kick-btn" style="margin-left:10px" onclick="app.anecdotas.send('kick', { targetId: '${p.id}' })">Echar</button>`;
@@ -131,7 +131,7 @@ socket.on('updateAnecdotasList', (data) => {
             }
             
             const votedStatus = p.voted ? '<span style="font-size:0.8em">🗳️</span>' : '';
-            div.innerHTML = `<div style="font-weight:bold">${p.name}</div><div style="font-size:0.8em; color:#aaa">${p.score} pts ${votedStatus}</div>`;
+            div.innerHTML = `<div style="font-weight:bold; display:flex; align-items:center; justify-content:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)}</div><div style="font-size:0.8em; color:#aaa">${p.score} pts ${votedStatus}</div>`;
             
             div.onclick = () => app.anecdotas.vote(p.id);
             voteGrid.appendChild(div);

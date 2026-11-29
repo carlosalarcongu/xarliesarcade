@@ -144,7 +144,7 @@ socket.on('updateState', (data) => {
     if(list) {
         list.innerHTML = players.map(p => `
             <li>
-                <span>${p.name} ${p.isAdmin ? '👑' : ''} ${p.isObserver ? '👁️' : ''}</span>
+                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''} ${p.isObserver ? '👁️' : ''}</span>
                 ${app.impostor.iAmAdmin ? `<button class="kick-btn" style="padding:2px 6px; width:auto; margin-left:10px;" onclick="app.impostor.kick(event, '${p.id}')">❌</button>` : ''}
             </li>`).join('');
     }
@@ -175,12 +175,12 @@ socket.on('updateState', (data) => {
                 }
 
                 let html = `<div style="font-weight:bold; margin-bottom:2px; ${isTurn ? 'color:#0984e3' : ''}">
-                    ${p.name} ${isTurn ? '🖊️' : ''}
+                    ${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${isTurn ? '🖊️' : ''}
                 </div>`;
 
                 if (settings.silentMode && p.gameWord) {
-                    html += `<div style="font-size:0.9em; color:#00cec9; font-style:italic; margin-bottom:5px;">"${p.gameWord}"</div>`;
-                    spokenWordsHTML += `<span style="margin-right:10px;"><b>${p.name}:</b> <span style="color:#00cec9">"${p.gameWord}"</span></span>`;
+                    html += `<div style="font-size:0.9em; color:#00cec9; font-style:italic; margin-bottom:5px;">"${window.escapeHtml(p.gameWord)}"</div>`;
+                    spokenWordsHTML += `<span style="margin-right:10px;"><b>${window.escapeHtml(p.name)}:</b> <span style="color:#00cec9">"${window.escapeHtml(p.gameWord)}"</span></span>`;
                 } else if (settings.silentMode) {
                     html += `<div style="height:15px; margin-bottom:5px;"></div>`;
                 }
@@ -226,20 +226,20 @@ socket.on('updateState', (data) => {
                 logDiv.innerHTML = chatHistory.map(msg => {
                     if (msg.type === 'gameWord') {
                         return `<div style="margin-bottom:8px; border-left:3px solid #00cec9; padding-left:5px; background:rgba(0,206,201,0.1)">
-                            <div style="font-size:0.8em; color:#00cec9;">🖊️ PALABRA DE <b>${msg.name}</b>:</div>
-                            <div style="font-size:1.2em; color:#fff; font-weight:bold;">${msg.text}</div>
+                            <div style="font-size:0.8em; color:#00cec9;">🖊️ PALABRA DE <b>${window.escapeHtml(msg.name)}</b>:</div>
+                            <div style="font-size:1.2em; color:#fff; font-weight:bold;">${window.escapeHtml(msg.text)}</div>
                         </div>`;
                     } else if (msg.type === 'system_vote') {
                         return `<div style="margin-bottom:2px; color:#aaa; font-size:0.6em; font-style:italic;">
-                            👉 ${msg.name} ${msg.text}
+                            👉 ${window.escapeHtml(msg.name)} ${window.escapeHtml(msg.text)}
                         </div>`;
                     } else if (msg.type === 'system_elimination' || msg.type === 'system_ban') {
                         return `<div style="margin-bottom:5px; color:#ff4757; font-size:0.8em; background:rgba(255,71,87,0.1); padding:5px; border-radius:3px; border-left:2px solid #ff4757;">
-                            ${msg.text}
+                            ${window.escapeHtml(msg.text)}
                         </div>`;
                     } else {
                         return `<div style="margin-bottom:4px; color:#aaa; font-size:0.9em; word-break:break-word;">
-                            <span style="color:#74b9ff; font-weight:bold;">${msg.name}:</span> ${msg.text}
+                            <span style="color:#74b9ff; font-weight:bold;">${window.escapeHtml(msg.name)}:</span> ${window.escapeHtml(msg.text)}
                         </div>`;
                     }
                 }).join('');
@@ -376,9 +376,9 @@ socket.on('gameSummary', (data) => {
         div.style.fontSize = "1.2em";
         div.style.margin = "5px 0";
         if (imp.isDead) {
-            div.innerHTML = `<span style="text-decoration:line-through; color:#7f8fa6;">😈 ${imp.name}</span> <span style="font-size:0.8em; color:#ff4757;">(ELIMINADO)</span>`;
+            div.innerHTML = `<span style="text-decoration:line-through; color:#7f8fa6;">😈 ${window.escapeHtml(imp.name)}</span> <span style="font-size:0.8em; color:#ff4757;">(ELIMINADO)</span>`;
         } else {
-            div.innerHTML = `<span style="color:#ffeaa7; font-weight:bold;">😈 ${imp.name}</span>`;
+            div.innerHTML = `<span style="color:#ffeaa7; font-weight:bold;">😈 ${window.escapeHtml(imp.name)}</span>`;
         }
         list.appendChild(div);
     });

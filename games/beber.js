@@ -1,5 +1,6 @@
 const path = require('path');
 const Database = require('better-sqlite3');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
 
 // Conectamos con la nueva base de datos
 const db = new Database(path.join(__dirname, '../arcade.db'));
@@ -10,11 +11,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS beber_records (id TEXT PRIMARY KEY, user TEXT, drink TEXT, date TEXT);
 `);
 
-const isAdmin = (name) => {
-    if (!name) return false;
-    const lower = name.toLowerCase();
-    return lower === 'administrador m' || lower === 'xarlie';
-};
+const ADMIN_USERS = new Set(['administrador m', 'xarlie']);
 
 // Función auxiliar: lee la base de datos SQL y la empaqueta como la esperaba tu frontend
 const getFullData = () => {
@@ -32,6 +29,7 @@ module.exports = {
         });
 
         socket.on('beber_addDrink', (data) => {
+            if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.user !== 'string' || data.user.length > 64 || typeof data.drink !== 'string' || data.drink.length > 120) return;
             const id = String(Date.now() + Math.floor(Math.random() * 100000));
             const date = new Date().toISOString();
             
@@ -43,7 +41,7 @@ module.exports = {
         });
 
         socket.on('beber_deleteDrink', (data) => {
-            if (!isAdmin(data.admin)) return;
+            if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, ADMIN_USERS)) return;
             
             const stmt = db.prepare('DELETE FROM beber_records WHERE id = ?');
             stmt.run(String(data.id));
@@ -52,7 +50,7 @@ module.exports = {
         });
 
         socket.on('beber_addWhitelist', (data) => {
-            if (!isAdmin(data.admin)) return;
+            if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, ADMIN_USERS) || typeof data.name !== 'string' || data.name.length > 64) return;
             const name = data.name.trim();
             if (name) {
                 const stmt = db.prepare('INSERT OR IGNORE INTO beber_whitelist (name) VALUES (?)');
@@ -62,7 +60,7 @@ module.exports = {
         });
 
         socket.on('beber_removeWhitelist', (data) => {
-            if (!isAdmin(data.admin)) return;
+            if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, ADMIN_USERS) || typeof data.name !== 'string' || data.name.length > 64) return;
             
             const stmt = db.prepare('DELETE FROM beber_whitelist WHERE LOWER(name) = LOWER(?)');
             stmt.run(data.name);

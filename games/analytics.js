@@ -1,5 +1,7 @@
 const path = require('path');
 const Database = require('better-sqlite3');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
+const { recordPlayerRoomAccess } = require('../lib/playerRoomStats');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 
 function getWeekNumber(d) {
@@ -37,7 +39,8 @@ module.exports = {
         };
 
         socket.on('registerVisit', (name) => {
-            if (!name) return;
+            if (typeof name !== 'string' || !name.trim() || name.length > 100) return;
+            name = name.trim();
             const week = getWeekNumber(new Date());
             const ip = getIp();
             const userAgent = socket.handshake.headers['user-agent'] || 'Unknown';
@@ -58,7 +61,10 @@ module.exports = {
         });
 
         const registerRoom = (name, room) => {
-            if (!name || !room) return;
+            recordPlayerRoomAccess(db, name, room);
+            if (typeof name !== 'string' || typeof room !== 'string' || !name.trim() || !room.trim() || name.length > 100 || room.length > 100) return;
+            name = name.trim();
+            room = room.trim();
             const week = getWeekNumber(new Date());
             const record = db.prepare('SELECT recentRooms FROM analytics WHERE week = ? AND name = ?').get(week, name);
             
@@ -72,33 +78,30 @@ module.exports = {
             }
         };
 
-        socket.on('joinRoom', ({ name, room }) => registerRoom(name, room));
-        socket.on('registerRoomVisit', ({ name, room }) => registerRoom(name, room));
+        const handleRoomVisit = (data) => {
+            if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+            registerRoom(data.name, data.room);
+        };
+        socket.on('joinRoom', handleRoomVisit);
+        socket.on('registerRoomVisit', handleRoomVisit);
 
-        socket.on('analytics_requestData', (data) => {
-            if (!data || !data.admin) return;
-            const adminLower = data.admin.toLowerCase();
-            if (adminLower === 'administrador m' || adminLower === 'xarlie') {
+        socket.on('analytics_requestData', () => {
+            if (isSocketAdmin(socket, new Set(['administrador m', 'xarlie']))) {
                 socket.emit('analytics_data', getFullAnalytics());
             }
         });
 
         // --- BORRAR REGISTROS DE ANALYTICS ---
         socket.on('analytics_deleteRecord', (data) => {
-            if (!data || !data.admin) return;
-            const adminLower = data.admin.toLowerCase();
-            
-            if (['administrador m', 'xarlie'].includes(adminLower)) {
-                if (data.type === 'last') {
-                    // Borra solo el registro más reciente de ese usuario específico
-                    db.prepare('DELETE FROM analytics WHERE name = ? AND week = (SELECT MAX(week) FROM analytics WHERE name = ?)').run(data.name, data.name);
-                } else if (data.type === 'all') {
-                    // Borra absolutamente todo el historial de ese usuario
-                    db.prepare('DELETE FROM analytics WHERE name = ?').run(data.name);
-                }
-                
-                socket.emit('analytics_data', getFullAnalytics());
-            }
+            if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, new Set(['administrador m', 'xarlie']))) return;
+            if (data.type === 'last' && typeof data.name === 'string' && data.name.length <= 100) {
+                // Borra solo el registro más reciente de ese usuario específico
+                db.prepare('DELETE FROM analytics WHERE name = ? AND week = (SELECT MAX(week) FROM analytics WHERE name = ?)').run(data.name, data.name);
+            } else if (data.type === 'all' && typeof data.name === 'string' && data.name.length <= 100) {
+                // Borra absolutamente todo el historial de ese usuario
+                db.prepare('DELETE FROM analytics WHERE name = ?').run(data.name);
+            } else return;
+            socket.emit('analytics_data', getFullAnalytics());
         });
     },
     getRooms: () => []

@@ -87,25 +87,56 @@ Si quieres desplegar tu propia instancia de Xarlie's Arcade:
 
 ---
 
-## 📂 Estructura del Proyecto
+---
 
-```text
-xarliesarcade/
-├── public/                 # Archivos estáticos (Frontend)
-│   ├── css/
-│   │   └── style.css       # Sistema de estilos y variables de tema
-│   ├── js/
-│   │   ├── main.js         # Lógica core del cliente y UI routing
-│   │   ├── mus.js          # Lógica específica del Mus
-│   │   └── analytics.js    # Panel de analíticas avanzado
-│   ├── downloads/          # PDFs de torneos exportados
-│   └── fonts/              # Tipografías para PDFKit
-├── games/                  # Lógica de servidor por cada minijuego
-│   ├── impostor.js
-│   ├── mus.js
-│   ├── tabu.js
-│   └── ...
-├── views/                  # Vistas EJS (Layouts HTML)
-├── server.js               # Servidor principal Node/Express + Socket.io
-├── arcade.db               # Base de datos SQLite
-└── package.json            # Dependencias del proyecto
+## Jerarquía de Rangos y Límites de Salas
+
+> **AVISO CRÍTICO PARA AGENTES DE IA / DESARROLLADORES:**
+> Este documento define las reglas invariantes de seguridad, jerarquía de rangos y límites de creación de salas de **Xarlie's Arcade**. **NUNCA** elimines ni relajes estos límites al realizar refactorizaciones o añadir nuevos juegos.
+
+---
+
+## 1. Jerarquía de Rangos de Usuario (`lib/socketAuthorization.js`)
+
+La autorización en el servidor se deriva exclusivamente de la verificación de contraseña en `server.js` (`verifyPassword` / `initSession`), **nunca** del nombre enviado en un payload de cliente.
+
+| Nivel | Código (`RANKS`) | Identidad | Límite de Salas Activas | Monigote (`UserAvatar`) | Torneos | FIFA (Escritura) | Mus y Tier List | Panel Admin / BD / Analytics |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **0** | `ANONYMOUS` | Usuario base / invitado (sin contraseña) | **Máximo 1 sala activa simultánea** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`) | ❌ Bloqueado | ❌ Solo ver | ❌ Solo consulta | ❌ Bloqueado | ❌ Bloqueado |
+| **1** | `REGISTERED` | Usuario registrado con cuenta verificada | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos | ❌ Bloqueado | ❌ Bloqueado |
+| **2** | `WHITELIST` | Registrado + incluido en `mus_whitelist` | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos | ✅ Acceso completo | ❌ Bloqueado |
+| **3** | `ADMIN` | Super Admin (`xarlie`, `musero`, `japa`, `administrador m`, `administrador g`, `administrador de mus`) | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Control total | ✅ Control total | ✅ Acceso completo | ✅ Acceso total |
+
+---
+
+## 2. Reglas Invariantes de Creación de Salas
+
+1. **Límite de Usuarios Base (`ANONYMOUS`):**
+   - Un usuario base **puede crear como máximo 1 sala activa simultánea** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`).
+   - La identidad del propietario base se rastrea en servidor por `clientUuid` (`arcadeUUID`), IP de conexión y `socket.id` mediante `registerCreatedRoom(socket, game, roomId)`.
+   - Mientras esa sala siga activa, cualquier intento de crear una segunda sala (en el mismo juego o en otro, incluso desde otra pestaña) debe ser rechazado por `canSocketCreateRoom(socket)` / `getRoomCreationStatus(socket)`.
+   - Un usuario base **sí puede unirse** como participante a salas activas ya creadas por otros jugadores aunque tenga su cupo de creación ocupado.
+   - Al vaciarse o cerrarse su sala (`unregisterCreatedRoom(game, roomId)` / `syncActiveRoomsSnapshot`), el usuario base recupera su cupo de 1 sala.
+2. **Usuarios Verificados (`REGISTERED`, `WHITELIST`, `ADMIN`):**
+   - Pueden crear salas sin límite (`Infinity`).
+   - La sesión autenticada persiste mediante `arcade_session_token` en la tabla SQLite `sessions` (`initSession` / `updateSession`).
+3. **Integración de Nuevos Juegos Multijugador:**
+   - Todo juego con salas propias debe validar `canSocketCreateRoom(socket)` antes de instanciar una sala nueva y registrar/liberar la sala con `registerCreatedRoom` y `unregisterCreatedRoom`.
+
+---
+
+## 3. Personalización de Monigotes (`public/js/avatar.js`)
+
+- Implementado en `public/js/avatar.js` (`window.UserAvatar`) y persistido en SQLite (`user_avatars`) + `localStorage`.
+- **Control de acceso:** Solo los usuarios con rango `REGISTERED` o superior (`app.isAuthenticatedUser === true`) pueden abrir el editor (`UserAvatar.openEditor`) y guardar personalizaciones (`saveUserAvatar` en `server.js`).
+- **Categorías disponibles:** `hat` (12 opciones), `face` (10 expresiones), `body` (8 prendas/capas), `item` (10 objetos), `pose` (5 poses), `color` (10 colores) y `bg` (6 fondos).
+
+---
+
+## 4. Estructura del Proyecto y Verificación
+
+- **Servidor y Socket.IO:** `server.js`
+- **Autorización y Límites:** `lib/socketAuthorization.js`
+- **Módulos de Juegos (Backend):** `games/*.js` y `games/utils.js`
+- **Vistas y Clientes:** `views/index.ejs`, `views/partials/*.ejs`, `public/js/*.js`
+- **Suite de Tests:** Ejecutar siempre `npm test` y `node --test test/ranksAndPermissions.test.js` antes de reiniciar PM2 (`pm2 restart xarliesarcade`).

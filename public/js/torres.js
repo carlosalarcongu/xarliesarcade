@@ -104,7 +104,7 @@ socket.on('torres_updateState', (data) => {
     if(list) {
         list.innerHTML = players.map(p => `
             <li>
-                <span>${p.name} ${p.isAdmin ? '👑' : ''}</span>
+                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''}</span>
                 ${app.torres.iAmAdmin && p.id !== me?.id ? `<button class="kick-btn" style="padding:2px 6px; width:auto; margin-left:10px;" onclick="app.torres.kick('${p.id}')">❌</button>` : ''}
             </li>`).join('');
     }
@@ -124,7 +124,7 @@ socket.on('torres_updateState', (data) => {
         if (chuletasArea && chuletasList) {
             if (settings.chuletas && wordPool && wordPool.length > 0) {
                 chuletasArea.classList.remove('hidden');
-                chuletasList.innerHTML = wordPool.map(w => `<div style="padding:3px; border-bottom:1px solid #444;">${w}</div>`).join('');
+                chuletasList.innerHTML = wordPool.map(w => `<div style="padding:3px; border-bottom:1px solid #444;">${window.escapeHtml(w)}</div>`).join('');
             } else {
                 chuletasArea.classList.add('hidden');
                 chuletasList.innerHTML = "";
@@ -145,14 +145,14 @@ socket.on('torres_updateState', (data) => {
                 if (p.isWinner) div.style.border = "2px solid #f1c40f";
                 if (p.isDead) div.style.opacity = "0.5";
 
-                let html = `<div style="font-weight:bold; font-size:1.1em; color:#74b9ff;">${p.name}</div>`;
+                let html = `<div style="font-weight:bold; font-size:1.1em; color:#74b9ff; display:flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)}</div>`;
                 
                 if (p.isDead) {
                     html += `<div style="color:#ff4757; font-weight:bold;">💀 ELIMINADO</div>`;
                 } else if (p.isWinner) {
-                    html += `<div style="color:#f1c40f; font-weight:bold;">🏆 ¡GANADOR! (${p.word})</div>`;
+                    html += `<div style="color:#f1c40f; font-weight:bold;">🏆 ¡GANADOR! (${window.escapeHtml(p.word)})</div>`;
                 } else {
-                    html += `<div style="font-size:1.5em; font-weight:900; color:#fff; margin:5px 0;">${p.word}</div>`;
+                    html += `<div style="font-size:1.5em; font-weight:900; color:#fff; margin:5px 0;">${window.escapeHtml(p.word)}</div>`;
                 }
 
                 if (app.torres.iAmAdmin) {
@@ -175,7 +175,7 @@ socket.on('torres_updateState', (data) => {
                 if (chatHistory && logDiv) {
                     logDiv.innerHTML = chatHistory.map(msg => `
                         <div style="margin-bottom:4px; color:#aaa; font-size:0.9em;">
-                            <span style="color:#00cec9; font-weight:bold;">${msg.name}:</span> <span style="color:#fff;">${msg.text}</span>
+                            <span style="color:#00cec9; font-weight:bold;">${window.escapeHtml(msg.name)}:</span> <span style="color:#fff;">${window.escapeHtml(msg.text)}</span>
                         </div>
                     `).join('');
                     logDiv.scrollTop = logDiv.scrollHeight;
@@ -199,14 +199,14 @@ socket.on('torres_gameSummary', (data) => {
     const wList = document.getElementById('torresWinnersList');
     if(wList) {
         wList.innerHTML = data.winners.length > 0 
-            ? data.winners.map(w => `<div>🏆 <b style="color:#f1c40f">${w.name}</b> (${w.word})</div>`).join('')
+            ? data.winners.map(w => `<div>🏆 <b style="color:#f1c40f">${window.escapeHtml(w.name)}</b> (${window.escapeHtml(w.word)})</div>`).join('')
             : "<div style='color:#aaa'>Nadie ganó.</div>";
     }
 
     const lList = document.getElementById('torresLosersList');
     if(lList) {
         lList.innerHTML = data.losers.length > 0 
-            ? data.losers.map(l => `<div>💀 <b style="color:#ff4757">${l.name}</b> (${l.word})</div>`).join('')
+            ? data.losers.map(l => `<div>💀 <b style="color:#ff4757">${window.escapeHtml(l.name)}</b> (${window.escapeHtml(l.word)})</div>`).join('')
             : "<div style='color:#aaa'>Nadie fue eliminado.</div>";
     }
 });

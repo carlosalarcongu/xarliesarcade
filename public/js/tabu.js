@@ -70,7 +70,7 @@ socket.on('updateTabuState', (data) => {
                     const kickBtn = (app.tabu.iAmAdmin && p.id !== me.id) 
                         ? `<button onclick="app.tabu.kick('${p.id}')" style="background:none; border:none; color:red; cursor:pointer;">❌</button>` 
                         : '';
-                    return `<li><span>${p.name} ${p.isAdmin?'👑':''}</span> ${kickBtn}</li>`;
+                    return `<li><span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin?'👑':''}</span> ${kickBtn}</li>`;
                 }).join('');
             }
         };
@@ -255,5 +255,5 @@ socket.on('gameOver', (data) => {
     document.getElementById('finalScoreText').innerText = `${data.finalScores.BLUE} - ${data.finalScores.RED}`;
     
     const list = document.getElementById('mvpList');
-    list.innerHTML = data.mvp.map(p => `<li>${p.name} <span style="float:right">${p.individualScore} pts</span></li>`).join('');
+    list.innerHTML = data.mvp.map(p => `<li>${window.escapeHtml(p.name)} <span style="float:right">${Number(p.individualScore) || 0} pts</span></li>`).join('');
 });

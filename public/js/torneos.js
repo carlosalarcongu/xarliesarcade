@@ -377,7 +377,7 @@ app.torneos = {
                 const bData = JSON.parse(t.bracketData);
                 parts = bData.groups.flatMap(g => g.players).sort();
             }
-            const opts = `<option value="">-- Elige --</option>` + parts.map(p => `<option value="${p}">${p}</option>`).join('');
+            const opts = `<option value="">-- Elige --</option>` + parts.map(p => `<option value="${window.escapeHtml(p)}">${window.escapeHtml(p)}</option>`).join('');
             document.getElementById('trP1').innerHTML = opts; document.getElementById('trP2').innerHTML = opts;
         } else {
             leagueArea.classList.add('hidden'); bracketArea.classList.remove('hidden');
@@ -406,11 +406,11 @@ app.torneos = {
                 mSelect.innerHTML = `<option value="">-- No hay partidos jugables --</option>`; wSelect.innerHTML = ``;
             } else {
                 mSelect.innerHTML = `<option value="">-- Elige Partido --</option>` + 
-                    allMatches.map(m => `<option value="${m.id}">${m.label}: ${m.p1} vs ${m.p2} ${m.winner?'(Ya jugado)':''}</option>`).join('');
+                    allMatches.map(m => `<option value="${window.escapeHtml(m.id)}">${window.escapeHtml(m.label)}: ${window.escapeHtml(m.p1)} vs ${window.escapeHtml(m.p2)} ${m.winner?'(Ya jugado)':''}</option>`).join('');
                 
                 mSelect.onchange = () => {
                     const match = allMatches.find(m => String(m.id) === mSelect.value);
-                    if (match) wSelect.innerHTML = `<option value="">-- ¿Quién ganó? --</option><option value="${match.p1}">${match.p1}</option><option value="${match.p2}">${match.p2}</option>`;
+                    if (match) wSelect.innerHTML = `<option value="">-- ¿Quién ganó? --</option><option value="${window.escapeHtml(match.p1)}">${window.escapeHtml(match.p1)}</option><option value="${window.escapeHtml(match.p2)}">${window.escapeHtml(match.p2)}</option>`;
                 };
             }
         }
@@ -461,15 +461,22 @@ socket.on('torneos_data', (data) => {
         else {
             listArea.innerHTML = data.map(t => {
                 const s = JSON.parse(t.settings || "{}");
-                return `<div class="card" style="background:#222; border-left:4px solid #f1c40f; padding:15px; cursor:pointer; display:flex; gap:15px; align-items:center;" onclick="app.torneos.openTournament('${t.id}')">
-                    <div style="font-size:2em;">${s.icon || '🏆'}</div>
+                return `<div class="card" data-tournament-id="${window.escapeHtml(t.id)}" role="button" tabindex="0" style="background:#222; border-left:4px solid #f1c40f; padding:15px; cursor:pointer; display:flex; gap:15px; align-items:center;">
+                    <div style="font-size:2em;">${window.escapeHtml(s.icon || '🏆')}</div>
                     <div style="flex:1; text-align:left;">
-                        <h3 style="margin:0; color:#fff;">${t.name}</h3>
-                        <p style="margin:2px 0 0 0; color:#aaa; font-size:0.85em;">${t.format === 'LEAGUE'?'Liguilla':'Eliminatorias'} | <span style="color:#f1c40f;">${t.creator}</span></p>
+                        <h3 style="margin:0; color:#fff;">${window.escapeHtml(t.name)}</h3>
+                        <p style="margin:2px 0 0 0; color:#aaa; font-size:0.85em;">${t.format === 'LEAGUE'?'Liguilla':'Eliminatorias'} | <span style="color:#f1c40f;">${window.escapeHtml(t.creator)}</span></p>
                     </div>
                     <div style="font-size:1.5em; color:#555;">➡</div>
                 </div>`;
             }).join('');
+            listArea.querySelectorAll('[data-tournament-id]').forEach(card => {
+                const open = () => app.torneos.openTournament(card.dataset.tournamentId);
+                card.addEventListener('click', open);
+                card.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+                });
+            });
         }
     }
     if (app.torneos.currentTournament && !document.getElementById('torneosViewScreen').classList.contains('hidden')) {

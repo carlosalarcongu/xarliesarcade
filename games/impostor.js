@@ -2,6 +2,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
+const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const rooms = {};
 
@@ -27,7 +28,7 @@ function createRoom(roomId) {
 }
 
 function destroyRoom(roomId) {
-    if (rooms[roomId]) delete rooms[roomId];
+    if (rooms[roomId]) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
 }
 
 function checkRoomInactivity(roomId) {
@@ -36,7 +37,7 @@ function checkRoomInactivity(roomId) {
     const activePlayers = room.players.filter(p => p.connected);
     if (activePlayers.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => { destroyRoom(roomId); }, 20 * 60 * 1000); 
+        room.inactivityTimer = setTimeout(() => { destroyRoom(roomId); }, (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
     } else {
         if (room.inactivityTimer) { clearTimeout(room.inactivityTimer); room.inactivityTimer = null; }
     }
@@ -79,7 +80,8 @@ function broadcastRoom(io, roomId) {
         players: publicPlayers,
         gameInProgress: room.gameInProgress,
         settings: room.settings,
-        turnData: { ...room.turnData, currentTurn: currentTurnId }, 
+        // Los datos de roles/palabra secreta se envían solo por privateRole al jugador.
+        turnData: { currentTurn: currentTurnId },
         chatHistory: room.chatHistory, 
         roomId: roomId
     });
@@ -126,7 +128,8 @@ function notifyElimination(room, eliminatedPlayer) {
 
 const handleSocket = (io, socket) => {
     socket.on('impostor_action', (action) => {
-        const roomId = socket.data.roomId; 
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+        const roomId = Utils.getSocketGameRoom(socket, 'impostor'); 
         const room = rooms[roomId];
         if (!room) return;
 
@@ -226,7 +229,7 @@ const handleSocket = (io, socket) => {
                 p.chatBanUntil = null;
             });
             
-            room.gameInProgress = true;
+            room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             room.chatHistory = []; 
             
             room.turn.order = room.players.map(p => p.id).sort(() => Math.random() - 0.5);
@@ -338,7 +341,7 @@ const handleSocket = (io, socket) => {
              }
              
              if (action.type === 'reset') {
-                room.gameInProgress = false;
+                room.gameInProgress = false; Utils.notifyHubRoomsChanged();
                 room.chatHistory = [];
                 room.players.forEach(p => { 
                     p.isDead=false; p.votedFor=null; p.isObserver=false; 
@@ -356,7 +359,7 @@ const handleSocket = (io, socket) => {
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'impostor');
         if (rId && rooms[rId]) {
             const changed = Utils.handleDisconnect(socket.id, rooms[rId].players, () => { checkRoomInactivity(rId); });
             if (changed) broadcastRoom(io, rId);
@@ -365,6 +368,9 @@ const handleSocket = (io, socket) => {
 };
 
 const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
+    if ((!targetRoomId || targetRoomId === 'NEW' || !Object.prototype.hasOwnProperty.call(rooms, targetRoomId)) && !canSocketCreateRoom(socket)) {
+        return socket.emit('joinError', '🔒 Solo los usuarios registrados con cuenta verificada pueden crear salas. Inicia sesión o únete a una sala activa.');
+    }
     const cleanName = nameRaw.replace(/👑|👤/g, '').trim();
     const uuid = data.uuid || socket.id;
     let room;
@@ -374,15 +380,16 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         const newId = Utils.getRandomCapital(Object.keys(rooms));
         room = createRoom(newId);
     } else {
-        room = rooms[targetRoomId];
+        if (!Utils.isValidRoomId(targetRoomId)) return socket.emit('joinError', 'Código de sala no válido.');
+        room = Object.prototype.hasOwnProperty.call(rooms, targetRoomId) ? rooms[targetRoomId] : null;
         if (!room) {
-             if (Object.keys(rooms).length < 4) room = createRoom(targetRoomId);
-             else return socket.emit('joinError', 'La sala no existe.');
+            if (Object.keys(rooms).length < 4) room = createRoom(targetRoomId);
+            else return socket.emit('joinError', 'Máximo de salas alcanzado.');
         }
     }
 
     socket.join('impostor_' + room.id);
-    socket.data.roomId = room.id;
+    Utils.setSocketGameRoom(socket, 'impostor', room.id);
     socket.data.uuid = uuid;
 
     let p = room.players.find(player => player.uuid === uuid);
@@ -399,7 +406,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p = Utils.createPlayer(socket.id, cleanName);
         p.uuid = uuid;
         
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero'].includes(cleanName.toLowerCase())) {
+        if (room.players.length === 0 || isSocketAdmin(socket)) {
             p.isAdmin = true;
         }
         
@@ -426,7 +433,7 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         p.connected = true;
         p.uuid = uuid || p.uuid;
         socket.join('impostor_' + room.id);
-        socket.data.roomId = room.id;
+        Utils.setSocketGameRoom(socket, 'impostor', room.id);
         socket.data.uuid = p.uuid;
         socket.emit('impostorCategories', getPublicCategories());
         socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'impostor', roomId: room.id, isRejoin: true });
@@ -456,7 +463,7 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     }
     if (wasAdmin && room.players.length > 0) room.players[0].isAdmin = true;
     checkRoomInactivity(roomId);
-    if (room.players.length === 0) delete rooms[roomId];
+    if (room.players.length === 0) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
     else broadcastRoom(io, roomId);
 };
 

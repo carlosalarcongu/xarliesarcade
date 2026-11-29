@@ -1,4 +1,5 @@
 const Utils = require('./utils');
+const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const rooms = {};
 
@@ -42,6 +43,9 @@ const SEQUENCES = {
         data: ["Llenar olla", "Hervir agua", "Echar sal", "Echar pasta", "Esperar 10 min", "Escurrir", "Echar salsa", "Rallar queso", "Servir", "Comer", "Lavar platos"]
     }
 };
+const MAX_PLAYERS_PER_ROOM = 12;
+const ROOM_ID_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
+const RESERVED_ROOM_IDS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function createRoom(roomId) {
     rooms[roomId] = {
@@ -63,7 +67,7 @@ function createRoom(roomId) {
 }
 
 function destroyRoom(roomId) {
-    if (rooms[roomId]) delete rooms[roomId];
+    if (rooms[roomId]) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
 }
 
 function checkRoomInactivity(roomId) {
@@ -72,7 +76,7 @@ function checkRoomInactivity(roomId) {
     const active = room.players.filter(p => p.connected);
     if (active.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), 20 * 60 * 1000); 
+        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
     } else {
         if (room.inactivityTimer) {
             clearTimeout(room.inactivityTimer);
@@ -189,22 +193,24 @@ function getGameValues(category, difficulty, count) {
 
 const handleSocket = (io, socket) => {
     socket.on('orden_action', (action) => {
-        const roomId = socket.data.roomId;
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+        const roomId = Utils.getSocketGameRoom(socket, 'orden');
         const room = rooms[roomId];
         if (!room) return;
 
         const me = room.players.find(p => p.uuid === socket.data.uuid);
         if (!me) return;
 
-        if (me.isAdmin && action.type === 'updateSettings') {
-            if (action.category) room.settings.category = action.category;
-            if (action.difficulty) room.settings.difficulty = action.difficulty;
+        if (me.isAdmin && action.type === 'updateSettings' && room.state.phase === 'LOBBY') {
+            if (typeof action.category === 'string' && SEQUENCES[action.category]) room.settings.category = action.category;
+            if (['EASY', 'MEDIUM', 'HARD'].includes(action.difficulty)) room.settings.difficulty = action.difficulty;
             if (typeof action.chuletas !== 'undefined') room.settings.chuletas = !!action.chuletas;
             broadcast(io, roomId);
         }
 
-        if (me.isAdmin && action.type === 'start') {
+        if (me.isAdmin && action.type === 'start' && room.state.phase === 'LOBBY') {
             if (room.players.length < 2) return; 
+            if (room.players.length > MAX_PLAYERS_PER_ROOM) return socket.emit('joinError', `Máximo ${MAX_PLAYERS_PER_ROOM} jugadores por sala.`);
 
             const count = room.players.length;
             const values = getGameValues(room.settings.category, room.settings.difficulty, count);
@@ -226,7 +232,7 @@ const handleSocket = (io, socket) => {
 
             room.state.phase = 'PLAYING';
             room.state.readyCount = 0;
-            room.gameInProgress = true;
+            room.gameInProgress = true; Utils.notifyHubRoomsChanged();
 
             room.players.forEach(p => {
                 if(p.socketId) io.to(p.socketId).emit('ordenPrivate', room.state.assignedValues[p.id]);
@@ -239,7 +245,7 @@ const handleSocket = (io, socket) => {
             const targetId = action.targetId;
             const dir = action.dir; 
             
-            if (room.state.suggestions[targetId]) {
+            if ((dir === 'up' || dir === 'down') && room.state.suggestions[targetId]) {
                 room.state.suggestions[targetId][dir]++;
                 broadcast(io, roomId);
             }
@@ -318,14 +324,14 @@ const handleSocket = (io, socket) => {
 
         if (me.isAdmin && action.type === 'reset') {
             room.state.phase = 'LOBBY';
-            room.gameInProgress = false;
+            room.gameInProgress = false; Utils.notifyHubRoomsChanged();
             room.players.forEach(p => p.isReady = false);
             broadcast(io, roomId);
         }
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'orden');
         if (rId && rooms[rId]) {
             Utils.handleDisconnect(socket.id, rooms[rId].players, () => checkRoomInactivity(rId));
             broadcast(io, rId);
@@ -334,7 +340,11 @@ const handleSocket = (io, socket) => {
 };
 
 const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
-    const cleanName = nameRaw.replace(/👑|👤/g, '').trim();
+    if ((!targetRoomId || targetRoomId === 'NEW' || !Object.prototype.hasOwnProperty.call(rooms, targetRoomId)) && !canSocketCreateRoom(socket)) {
+        return socket.emit('joinError', '🔒 Solo los usuarios registrados con cuenta verificada pueden crear salas. Inicia sesión o únete a una sala activa.');
+    }
+    const cleanName = typeof nameRaw === 'string' ? nameRaw.replace(/👑|👤/g, '').trim().slice(0, 32) : '';
+    if (!cleanName) return socket.emit('joinError', 'Introduce un nombre válido.');
     const uuid = data.uuid || socket.id;
     let room;
 
@@ -343,6 +353,9 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         const newId = Utils.getRandomCapital(Object.keys(rooms));
         room = createRoom(newId);
     } else {
+        if (typeof targetRoomId !== 'string' || !ROOM_ID_PATTERN.test(targetRoomId) || RESERVED_ROOM_IDS.has(targetRoomId)) {
+            return socket.emit('joinError', 'Código de sala no válido.');
+        }
         room = rooms[targetRoomId];
         if (!room) {
              if (Object.keys(rooms).length < 4) room = createRoom(targetRoomId);
@@ -351,7 +364,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     }
 
     socket.join('orden_' + room.id);
-    socket.data.roomId = room.id;
+    Utils.setSocketGameRoom(socket, 'orden', room.id);
     socket.data.uuid = uuid;
 
     let p = room.players.find(player => player.uuid === uuid);
@@ -362,6 +375,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p.connected = true;
         p.name = cleanName;
     } else {
+        if (room.players.length >= MAX_PLAYERS_PER_ROOM) return socket.emit('joinError', `Máximo ${MAX_PLAYERS_PER_ROOM} jugadores por sala.`);
         const existingName = room.players.find(player => player.name.toLowerCase() === cleanName.toLowerCase());
         if (existingName && existingName.connected) return socket.emit('joinError', 'Nombre en uso.');
 
@@ -369,8 +383,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p.uuid = uuid;
         p.isReady = false;
         
-        const lowerName = cleanName.toLowerCase();
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero'].includes(lowerName)) {
+        if (room.players.length === 0 || isSocketAdmin(socket)) {
             p.isAdmin = true;
         }
 
@@ -400,7 +413,7 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         p.uuid = uuid || p.uuid;
         
         socket.join('orden_' + room.id);
-        socket.data.roomId = room.id;
+        Utils.setSocketGameRoom(socket, 'orden', room.id);
         socket.data.uuid = p.uuid;
         
         socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'orden', roomId: room.id, isRejoin: true });

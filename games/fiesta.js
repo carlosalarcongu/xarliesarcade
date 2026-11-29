@@ -5,8 +5,8 @@ const rooms = {};
 
 // Helper: Asegurar sala
 function ensureRoomAndPlayer(socket, targetRoomId = null) {
-    let rId = targetRoomId || socket.data.roomId || 'FIESTA-MAIN';
-    socket.data.roomId = rId;
+    let rId = targetRoomId || Utils.getSocketGameRoom(socket, 'fiesta') || 'FIESTA-MAIN';
+    Utils.setSocketGameRoom(socket, 'fiesta', rId);
 
     if (!rooms[rId]) {
         rooms[rId] = {
@@ -49,6 +49,7 @@ function broadcast(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('fiesta_action', (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         const room = ensureRoomAndPlayer(socket); 
         const roomId = room.id;
 
@@ -162,14 +163,14 @@ const handleSocket = (io, socket) => {
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'fiesta');
         if (rId && rooms[rId]) {
             // Usamos handleDisconnect con un callback para limpiar si queda vacía
             Utils.handleDisconnect(socket.id, rooms[rId].players, () => {
                 // Si la sala se queda sin jugadores CONECTADOS, programar destrucción rápida
                 const anyConnected = rooms[rId].players.some(p => p.connected);
                 if (!anyConnected) {
-                    delete rooms[rId];
+                    delete rooms[rId]; Utils.notifyHubRoomsChanged();
                     console.log(`[FIESTA] Sala ${rId} eliminada por desconexión total.`);
                 }
             });
@@ -213,7 +214,7 @@ const handleLeave = (playerId, roomId, io) => {
     // 2. Comprobar si la sala está vacía
     if (room.players.length === 0) {
         // Si no queda nadie, borrar la sala de memoria
-        delete rooms[roomId];
+        delete rooms[roomId]; Utils.notifyHubRoomsChanged();
         console.log(`[FIESTA] Sala ${roomId} eliminada (Vacía).`);
     } else {
         // Si quedan, avisarles

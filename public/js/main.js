@@ -1,6 +1,7 @@
 // public/js/main.js
 window.socket = io();
 const socket = window.socket;
+if (window.UserAvatar && typeof window.UserAvatar.attachSocket === 'function') window.UserAvatar.attachSocket(socket);
 
 if (!localStorage.getItem('arcade_uuid')) {
     localStorage.setItem('arcade_uuid', 'id-' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36));
@@ -8,6 +9,7 @@ if (!localStorage.getItem('arcade_uuid')) {
 window.arcadeUUID = localStorage.getItem('arcade_uuid');
 
 const GAME_RULES = {
+    isoitil: `🧠 ISO & ITIL CHALLENGE\n\n🎯 Objetivo:\nDemuestra tus conocimientos sobre ISO/IEC 20009, ISO/IEC 25000 (SQuaRE) e ITIL 4 en partidas multijugador.\n\n🕹️ Modalidades:\n• Clásico (Test): Acierta cuanto antes para sumar hasta 1.500 pts.\n• Ahorcado: Adivina el término técnico letra a letra.\n• Tabú ISO/ITIL: Explica el concepto sin decir las palabras prohibidas.\n• La Ruleta: Gira, compra vocales (150 pts) y resuelve el panel.\n\n👥 Equipos:\nPuedes jugar de forma individual o repartir la sala en equipos aleatorios o manuales.`,
     impostor: `🕵️ EL IMPOSTOR\n--------------------------------\n🎯 OBJETIVO\n- Civiles: Descubrir quién es el impostor.\n- Impostor: Descubrir la palabra secreta o sobrevivir sin ser detectado.\n\n🕹️ DINÁMICA\n1. Configuración: El admin elige número de impostores, categoría (ej. Comida) y si hay Pistas o no.\n\n2. Roles:\n   - Toca tu tarjeta para ver tu rol.\n   - Civiles ven la "Palabra Secreta" (ej. "Pizza").\n   - El Impostor ve "IMPOSTOR" (y una pista vaga si están activas).\n\n3. Descripción:\n   - Por turnos, cada jugador dice UNA sola palabra relacionada con la secreta.\n   - Civiles: Sed vagos para que el impostor no sepa la palabra, pero claros para que sepan que sois ciudadanos.\n   - Impostor: Escucha, deduce y miente para encajar.\n   \n4. Votación:\n   - Pulsad los nombres en la pantalla para votar al sospechoso.\n\n5. Resolución:\n   - Si se expulsa a todos los impostores: Ganan Civiles.\n   - Si el número de impostores es el mismo al de ciudadanos: Gana los Impostores.\n   - Si el Impostor es pillado, tiene una última oportunidad: ¡Adivinar la palabra! Si acierta, gana él.`,
     lobo: `🐺 EL LOBO (Werewolf)\n--------------------------------\n🎯 OBJETIVO\n- Pueblo: Eliminar a todos los Lobos.\n- Lobos: Eliminar al Pueblo hasta igualarlos en número.\n\n🕹️ DINÁMICA\n(Una persona que no esté en la sala actúa como Narrador y guía las fases de viva voz)\n(En el futuro se desarrollará un modo en el que cada jugador interactúe con la pantalla)\n\n1. Roles Especiales:\n   - 🔮 Vidente: Ve el rol de un jugador cada noche.\n   - 👧 Niña: Puede abrir los ojos con cuidado (si la pillan, muere).\n   - 💘 Cupido: Enamora a dos (si uno muere, el otro también).\n   - 🔫 Cazador: Si muere, mata a otro inmediatamente.\n\n2. La Noche (Ojos cerrados):\n   - El Admin despierta a los Lobos. Ellos miran su móvil (ven a sus compañeros) y eligen víctima en silencio.\n   - El Admin despierta a los roles especiales para sus acciones secuencialmente.\n\n3. El Día (Ojos abiertos):\n   - Se anuncia quién murió. Debate y acusaciones.\n   - Votación: Usad la interfaz para linchar a un sospechoso.\n   - El más votado muere y revela rol.`,
     anecdotas: `📜 ANÉCDOTAS\n--------------------------------\n🎯 OBJETIVO\nAdivinar de quién es la anécdota leída y ganar puntos.\n\n🕹️ DINÁMICA\n1. Escritura:\n   - Escribe una anécdota breve, secreto o historia (real o inventada).\n   - Pulsa "Listo".\n\n2. Lectura:\n   - El juego muestra una anécdota anónima en pantalla grande.\n   - Alguien la lee en voz alta.\n\n3. Votación:\n   - Vota en tu móvil quién crees que es el autor.\n   - No puedes votarte a ti mismo.\n\n4. Puntos:\n   - Ganas puntos si adivinas el autor.\n   - El autor gana puntos sial menos una persona acierta y al menos otra persona falla .`,
@@ -23,7 +25,7 @@ const GAME_RULES = {
 };
 
 const ROOM_EMOJIS = {
-    impostor: "🕵️", lobo: "🐺", anecdotas: "📜", elmas: "🏆", tabu: "🚫",
+    isoitil: "🧠", impostor: "🕵️", lobo: "🐺", anecdotas: "📜", elmas: "🏆", tabu: "🚫",
     pinturilloImp: "🎨", cifrasyletras: "🔣", feedback: "💌", orden: "🎌", 
     consejo: "🦉", fiesta: "🎉", torres: "🗼", darkstories: "📖", beber: "🍻", analytics: "📈"
 };
@@ -39,13 +41,111 @@ window.app = {
     categoriesCache: {},
     currentScreenId: 'hubScreen', 
 
+    getSessionToken: () => {
+        if (!app.sessionToken) {
+            let tok = localStorage.getItem('arcade_session_token');
+            if (!tok) {
+                tok = (typeof crypto !== 'undefined' && crypto.randomUUID)
+                    ? crypto.randomUUID()
+                    : ('tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 12));
+                localStorage.setItem('arcade_session_token', tok);
+            }
+            app.sessionToken = tok;
+        }
+        return app.sessionToken;
+    },
+
     syncSession: () => {
-        if (app.sessionToken) {
+        const token = app.getSessionToken();
+        if (token && app.myPlayerName) {
             socket.emit('updateSession', {
-                token: app.sessionToken,
+                token,
                 username: app.myPlayerName,
                 isAuthenticated: app.isAuthenticatedUser
             });
+        }
+    },
+
+    restoreAuthSession: (onDone) => {
+        const token = localStorage.getItem('arcade_session_token');
+        if (!token) {
+            if (typeof onDone === 'function') onDone(false);
+            return;
+        }
+        app.sessionToken = token;
+        socket.emit('initSession', token, (res) => {
+            if (res && res.success && res.session && res.session.is_authenticated && res.session.username) {
+                app.myPlayerName = res.session.username;
+                localStorage.setItem('global_username', res.session.username);
+                app.isAuthenticatedUser = true;
+                if (typeof app.updateRestrictedButtons === 'function') app.updateRestrictedButtons();
+                if (app.currentScreenId === 'authAdminScreen' && app.auth) {
+                    socket.emit('getAuthRequests', app.myPlayerName);
+                    app.dbAdmin.init();
+                if (app.regAdmin) app.regAdmin.load();
+                    app.auth.loadAnnouncements();
+                } else if (app.currentScreenId === 'analyticsScreen' && app.analytics) {
+                    app.analytics.init();
+                }
+                if (typeof onDone === 'function') onDone(true);
+            } else {
+                if (typeof onDone === 'function') onDone(false);
+            }
+        });
+    },
+
+    getUserRank: () => {
+        const lowerName = (app.myPlayerName || '').trim().toLowerCase();
+        const isSuperAdmin = app.isAuthenticatedUser === true && ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'].includes(lowerName);
+        if (isSuperAdmin) {
+            return { code: 'ADMIN', label: 'Super Admin', badge: '👑 Super Admin', color: '#f1c40f' };
+        }
+        const inWhitelist = app.isAuthenticatedUser === true && Array.isArray(app.musWhitelist) && app.musWhitelist.includes(lowerName);
+        if (inWhitelist) {
+            return { code: 'WHITELIST', label: 'Whitelist', badge: '⭐ Whitelist', color: '#00cec9' };
+        }
+        if (app.isAuthenticatedUser === true && lowerName) {
+            return { code: 'REGISTERED', label: 'Registrado', badge: '✅ Registrado', color: '#2ed573' };
+        }
+        return { code: 'ANONYMOUS', label: 'Invitado', badge: '👤 Invitado', color: '#a4b0be' };
+    },
+
+    canCreateRoomsClient: () => true,
+
+    updateRestrictedButtons: () => {
+        const rank = app.getUserRank();
+        const hasWhitelistAccess = rank.code === 'ADMIN' || rank.code === 'WHITELIST';
+
+        const musCard = document.getElementById('cardMusStats');
+        const musIcon = document.getElementById('musLockIcon');
+        if (musCard) {
+            if (!hasWhitelistAccess) {
+                musCard.classList.add('disabled');
+                if (musIcon) musIcon.textContent = '🔒';
+                musCard.onclick = () => {
+                    alert("🔒 Acceso Restringido.\nSolo usuarios verificados en la Whitelist pueden acceder a Mus.");
+                };
+            } else {
+                musCard.classList.remove('disabled');
+                if (musIcon) musIcon.textContent = '➜';
+                musCard.onclick = () => app.selectRoom('mus');
+            }
+        }
+
+        const btn = document.getElementById('tierlistBtn');
+        const tlIcon = document.getElementById('tierlistLockIcon');
+        if (btn) {
+            if (!hasWhitelistAccess) {
+                btn.classList.add('disabled');
+                if (tlIcon) tlIcon.textContent = '🔒';
+                btn.onclick = () => {
+                    alert("🔒 Acceso Restringido.\nSolo usuarios verificados en la Whitelist pueden acceder a la Tier List.");
+                };
+            } else {
+                btn.classList.remove('disabled');
+                if (tlIcon) tlIcon.textContent = '➜';
+                btn.onclick = () => app.selectRoom('tierlist');
+            }
         }
     },
 
@@ -127,19 +227,63 @@ window.app = {
         },
 
         openForgotPassword: () => {
+            const username = app.auth.pendingName;
             app.cancelPassword();
-            const pass = prompt(`¿Has olvidado la contraseña de "${app.auth.pendingName}"?\nEscribe aquí una NUEVA contraseña. Se enviará a los administradores para que la aprueben:`);
-            if (!pass || pass.length < 4) return alert("Operación cancelada o contraseña muy corta.");
-            socket.emit('submitAuthRequest', { type: 'forgot', username: app.auth.pendingName, password: pass, email: '' }, () => {
-                alert("Petición de cambio de contraseña enviada a los administradores.");
+
+            if (typeof app.mus?.openTextFormModal !== 'function') {
+                return alert('No se ha podido abrir el formulario de recuperación.');
+            }
+
+            app.mus.openTextFormModal({
+                title: '🔑 Recuperar contraseña',
+                description: `Escribe una nueva contraseña para la cuenta ${username}. La solicitud se enviará a los administradores.`,
+                submitLabel: 'Enviar solicitud',
+                fields: [{
+                    key: 'password',
+                    label: 'Nueva contraseña',
+                    type: 'password',
+                    placeholder: 'Nueva contraseña',
+                    maxLength: 128
+                }],
+                onSubmit: ({ password }) => {
+                    if (password.length < 4) {
+                        return alert('La contraseña debe tener al menos 4 caracteres.');
+                    }
+
+                    socket.emit('submitAuthRequest', {
+                        type: 'forgot',
+                        username,
+                        password,
+                        email: ''
+                    }, () => {
+                        alert('Petición de cambio de contraseña enviada a los administradores.');
+                    });
+                }
             });
         },
 
         openAdminPanel: () => {
-            app.showScreen('authAdminScreen');
-            socket.emit('getAuthRequests', app.myPlayerName);
-            app.dbAdmin.init();
-            app.auth.loadAnnouncements();
+            const loadAdminData = () => {
+                app.showScreen('authAdminScreen');
+                socket.emit('getAuthRequests', app.myPlayerName);
+                app.dbAdmin.init();
+                if (app.regAdmin) app.regAdmin.load();
+                if (app.points) app.points.loadAdminCandidates();
+                app.auth.loadAnnouncements();
+            };
+            const token = localStorage.getItem('arcade_session_token');
+            if (token) {
+                socket.emit('initSession', token, (res) => {
+                    if (res && res.success && res.session && res.session.is_authenticated) {
+                        app.isAuthenticatedUser = true;
+                        loadAdminData();
+                    } else if (app.myPlayerName) {
+                        app.showPasswordModal(app.myPlayerName, loadAdminData);
+                    }
+                });
+            } else if (app.myPlayerName) {
+                app.showPasswordModal(app.myPlayerName, loadAdminData);
+            }
         },
 
         resolveRequest: (reqId, action) => {
@@ -154,7 +298,7 @@ window.app = {
             
             if (!text) return alert("Debes escribir un texto para la novedad.");
             
-            socket.emit('adminUpdateNews', { user: app.myPlayerName, room: room, text: text });
+            socket.emit('adminUpdateNews', { user: app.myPlayerName, sessionToken: localStorage.getItem('arcade_session_token') || app.sessionToken || '', room: room, text: text });
             alert("✅ Novedad publicada. Todos los usuarios la verán en su menú principal.");
             document.getElementById('adminNewsText').value = ""; // Limpiar textarea
         },
@@ -190,6 +334,116 @@ window.app = {
         },
     },
     
+    regAdmin: {
+        records: [],
+        editingItem: null,
+
+        getFilters: () => ({
+            group: document.getElementById('regFilterGroup')?.value || 'all',
+            game: document.getElementById('regFilterGame')?.value || 'all',
+            source: document.getElementById('regFilterSource')?.value || 'all',
+            player: (document.getElementById('regFilterPlayer')?.value || '').trim()
+        }),
+
+        onGroupChange: () => {
+            const group = document.getElementById('regFilterGroup')?.value || 'all';
+            const gameSel = document.getElementById('regFilterGame');
+            if (gameSel && group === 'points') {
+                gameSel.value = 'puntos';
+            } else if (gameSel && group === 'all') {
+                gameSel.value = 'all';
+            }
+            app.regAdmin.load();
+        },
+
+        resetFilters: () => {
+            if (document.getElementById('regFilterGroup')) document.getElementById('regFilterGroup').value = 'all';
+            if (document.getElementById('regFilterGame')) document.getElementById('regFilterGame').value = 'all';
+            if (document.getElementById('regFilterSource')) document.getElementById('regFilterSource').value = 'all';
+            if (document.getElementById('regFilterPlayer')) document.getElementById('regFilterPlayer').value = '';
+            app.regAdmin.load();
+        },
+
+        load: () => {
+            if (!socket || !socket.connected) return;
+            const sessionToken = localStorage.getItem('arcade_session_token') || app.sessionToken || '';
+            socket.emit('admin_registry_action', {
+                action: 'list',
+                user: app.myPlayerName,
+                sessionToken,
+                filters: app.regAdmin.getFilters()
+            });
+        },
+
+        startEdit: (index) => {
+            const item = app.regAdmin.records[index];
+            if (!item || !item.raw) return;
+            app.regAdmin.editingItem = item;
+            const area = document.getElementById('regEditArea');
+            const meta = document.getElementById('regEditMeta');
+            const fieldsBox = document.getElementById('regEditFields');
+            if (!area || !meta || !fieldsBox) return;
+
+            meta.textContent = item.sourceLabel + ' · ' + item.table;
+            const entries = Object.entries(item.raw);
+            fieldsBox.innerHTML = entries.map(([col, val]) => {
+                const isPk = col === item.pkCol || (item.secondaryPkCol && col === item.secondaryPkCol);
+                const strVal = val === null || val === undefined ? '' : String(val);
+                return '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+                    '<label style="color:#cbd5e1; font-size:0.8em; min-width:105px;">' + window.escapeHtml(col) + '</label>' +
+                    '<input type="text" class="reg-edit-input" data-col="' + window.escapeHtml(col) + '" value="' + window.escapeHtml(strVal) + '" ' + (isPk ? 'disabled' : '') + ' style="flex:1; padding:6px 8px; border-radius:5px; border:1px solid #475569; background:' + (isPk ? '#334155' : '#fff') + '; color:' + (isPk ? '#94a3b8' : '#000') + '; font-size:0.82em;">' +
+                '</div>';
+            }).join('');
+            area.classList.remove('hidden');
+        },
+
+        cancelEdit: () => {
+            app.regAdmin.editingItem = null;
+            document.getElementById('regEditArea')?.classList.add('hidden');
+        },
+
+        saveEdit: () => {
+            const item = app.regAdmin.editingItem;
+            if (!item) return;
+            const fields = {};
+            document.querySelectorAll('.reg-edit-input:not([disabled])').forEach(inp => {
+                fields[inp.dataset.col] = inp.value;
+            });
+            const sessionToken = localStorage.getItem('arcade_session_token') || app.sessionToken || '';
+            socket.emit('admin_registry_action', {
+                action: 'update',
+                user: app.myPlayerName,
+                sessionToken,
+                table: item.table,
+                pkCol: item.pkCol,
+                pkVal: item.pkVal,
+                secondaryPkCol: item.secondaryPkCol,
+                secondaryPkVal: item.secondaryPkVal,
+                fields,
+                filters: app.regAdmin.getFilters()
+            });
+            app.regAdmin.cancelEdit();
+        },
+
+        deleteItem: (index) => {
+            const item = app.regAdmin.records[index];
+            if (!item) return;
+            if (!confirm('¿Eliminar este registro de ' + item.sourceLabel + '?')) return;
+            const sessionToken = localStorage.getItem('arcade_session_token') || app.sessionToken || '';
+            socket.emit('admin_registry_action', {
+                action: 'delete',
+                user: app.myPlayerName,
+                sessionToken,
+                table: item.table,
+                pkCol: item.pkCol,
+                pkVal: item.pkVal,
+                secondaryPkCol: item.secondaryPkCol,
+                secondaryPkVal: item.secondaryPkVal,
+                filters: app.regAdmin.getFilters()
+            });
+        }
+    },
+
     dbAdmin: {
         currentTable: '',
         
@@ -255,13 +509,17 @@ window.app = {
     },
 
     showPasswordModal: (name, callback) => {
-        app.auth.pendingName = name;
+        const cleanName = (name || '').trim().toLowerCase();
+        app.auth.pendingName = cleanName;
         app.auth.pendingCallback = callback;
-        document.getElementById('passwordModal').classList.remove('hidden');
-        const input = document.getElementById('adminPasswordInput');
+        const modal = document.getElementById('passwordModal');
+        if (modal) modal.classList.remove('hidden');
+        const userLabel = document.getElementById('passwordModalUsername');
+        if (userLabel) userLabel.textContent = cleanName;
+        const input = modal ? modal.querySelector('input[type="password"]') : document.getElementById('adminPasswordInput');
         if (input) {
             input.value = '';
-            setTimeout(() => input.focus(), 100);
+            setTimeout(() => { input.focus({ preventScroll: true }); if (modal) modal.scrollTop = 0; }, 120);
         }
     },
 
@@ -271,21 +529,28 @@ window.app = {
     },
 
     submitPassword: () => {
-        const pwd = document.getElementById('adminPasswordInput').value;
-        const name = app.auth.pendingName;
+        const modal = document.getElementById('passwordModal');
+        const input = modal ? modal.querySelector('input[type="password"]') : document.getElementById('adminPasswordInput');
+        const pwd = input ? input.value : '';
+        const name = (app.auth.pendingName || app.myPlayerName || '').trim().toLowerCase();
         const callback = app.auth.pendingCallback;
-        
+
         if (!pwd) return alert("Introduce la contraseña.");
+        if (!name) return alert("Nombre de usuario no especificado.");
 
         socket.emit('verifyPassword', { username: name, password: pwd }, (response) => {
-            if (!response.success) {
+            if (!response || !response.success) {
                 alert("Contraseña incorrecta.");
-                document.getElementById('adminPasswordInput').value = '';
+                if (input) input.value = '';
                 return;
             }
-            app.isAuthenticatedUser = true; 
+            app.myPlayerName = name;
+            localStorage.setItem('global_username', name);
+            app.isAuthenticatedUser = true;
             app.syncSession();
-            document.getElementById('passwordModal').classList.add('hidden');
+            if (typeof app.updateRestrictedButtons === 'function') app.updateRestrictedButtons();
+            if (modal) modal.classList.add('hidden');
+            if (input) input.value = '';
             if (callback) callback();
         });
     },
@@ -299,11 +564,13 @@ window.app = {
 
     initFloatingWidget: () => {
         const widget = document.getElementById('floatingUserWidget');
-        if(!widget) return;
+        if (!widget) return;
         let isDragging = false;
-        let hasMoved = false; 
-        let offsetX, offsetY;
-        let startX, startY; 
+        let hasMoved = false;
+        let offsetX = 0;
+        let offsetY = 0;
+        let startX = 0;
+        let startY = 0;
 
         const startDrag = (x, y) => {
             isDragging = true;
@@ -313,38 +580,62 @@ window.app = {
             const rect = widget.getBoundingClientRect();
             offsetX = x - rect.left;
             offsetY = y - rect.top;
+            widget.style.setProperty('left', `${rect.left}px`, 'important');
+            widget.style.setProperty('top', `${rect.top}px`, 'important');
+            widget.style.setProperty('right', 'auto', 'important');
+            widget.style.setProperty('bottom', 'auto', 'important');
+            widget.style.setProperty('width', 'max-content', 'important');
             widget.style.cursor = 'grabbing';
             widget.style.transition = 'none';
         };
 
         const moveDrag = (x, y) => {
             if (!isDragging) return;
-            if (Math.abs(x - startX) > 5 || Math.abs(y - startY) > 5) hasMoved = true;
-            
-            let newX = x - offsetX;
-            let newY = y - offsetY;
-            newX = Math.max(0, Math.min(window.innerWidth - widget.offsetWidth, newX));
-            newY = Math.max(0, Math.min(window.innerHeight - widget.offsetHeight, newY));
-            widget.style.left = `${newX}px`;
-            widget.style.top = `${newY}px`;
-            widget.style.right = 'auto';
+            if (Math.abs(x - startX) > 4 || Math.abs(y - startY) > 4) hasMoved = true;
+
+            const maxX = Math.max(0, window.innerWidth - widget.offsetWidth);
+            const maxY = Math.max(0, window.innerHeight - widget.offsetHeight);
+            const newX = Math.max(0, Math.min(maxX, x - offsetX));
+            const newY = Math.max(0, Math.min(maxY, y - offsetY));
+            widget.style.setProperty('left', `${newX}px`, 'important');
+            widget.style.setProperty('top', `${newY}px`, 'important');
+            widget.style.setProperty('right', 'auto', 'important');
+            widget.style.setProperty('bottom', 'auto', 'important');
         };
 
         const endDrag = () => {
             if (!isDragging) return;
             isDragging = false;
             widget.style.cursor = 'grab';
+            widget.style.transition = '';
             if (!hasMoved) {
-                setTimeout(() => app.changeName(), 50); 
+                setTimeout(() => app.openProfile(), 50);
             }
         };
 
-        widget.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
-        window.addEventListener('mousemove', e => { if(isDragging) { e.preventDefault(); moveDrag(e.clientX, e.clientY); } });
-        window.addEventListener('mouseup', endDrag);
-        widget.addEventListener('touchstart', e => { startDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
-        window.addEventListener('touchmove', e => { if (isDragging) { e.preventDefault(); moveDrag(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+        widget.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            startDrag(e.clientX, e.clientY);
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            moveDrag(e.clientX, e.clientY);
+        }, { passive: false });
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+
+        widget.addEventListener('touchstart', (e) => {
+            if (!e.touches || !e.touches[0]) return;
+            startDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+        window.addEventListener('touchmove', (e) => {
+            if (!isDragging || !e.touches || !e.touches[0]) return;
+            e.preventDefault();
+            moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
         window.addEventListener('touchend', endDrag);
+        window.addEventListener('touchcancel', endDrag);
     },
 
     resetVisuals: () => {
@@ -364,6 +655,7 @@ window.app = {
         document.getElementById('ordenControls')?.classList.remove('hidden');
         
         document.getElementById('fiestaScreen')?.classList.add('hidden');
+        document.getElementById('isoitilScreen')?.classList.add('hidden');
         if(app.fiesta && app.fiesta.hideAll) app.fiesta.hideAll(); 
         else {
              const fIds = ['fiestaMenu', 'fiestaGameORACULO', 'fiestaGameRONDA', 'fiestaGamePUERTA', 'fiestaGameACUSADO', 'fiestaGameCONEXION', 'fiestaGameCADENA'];
@@ -384,10 +676,10 @@ window.app = {
             'ordenLobby', 'ordenGame',
             'giveScreen', 'musScreen',
             'contextoScreen', 'consejoScreen',
-            'fiestaScreen', 'statsSelectionScreen',
+            'fiestaScreen', 'isoitilScreen', 'statsSelectionScreen',
             'fifaScreen', 'torresLobby', 'torresGame',
             'darkstoriesScreen', 'beberScreen', 'beberStatsScreen',
-            'analyticsScreen', 'authAdminScreen'
+            'analyticsScreen', 'authAdminScreen', 'tierlistScreen', 'profileScreen', 'pointsScreen',
         ];
         
         screens.forEach(s => {
@@ -435,28 +727,30 @@ window.app = {
             const playerName = app.myPlayerName || "Anónimo";
             
             // 1. Pantallas de Menú / Perfil
-            const profileScreens = ['hubScreen', 'loginScreen', 'statsSelectionScreen', 'authAdminScreen'];
+            const profileScreens = ['hubScreen', 'loginScreen', 'profileScreen', 'statsSelectionScreen', 'authAdminScreen'];
             
             // 2. Pantallas Globales (Juegos sin sala del servidor)
             const globalScreens = [
                 'analyticsScreen', 'musScreen', 'fifaScreen', 'beberScreen', 'beberStatsScreen', 
                 'contextoScreen', 'consejoScreen', 'fiestaScreen', 'darkstoriesScreen', 
-                'torneosLobby', 'torneosViewScreen', 'giveScreen', 'feedbackScreen'
+                'torneosLobby', 'torneosViewScreen', 'giveScreen', 'feedbackScreen', 'tierlistScreen', 'pointsScreen'
             ];
             
+            const userRank = app.getUserRank();
+            const miniAv = window.UserAvatar ? window.UserAvatar.render(playerName, 20) : '';
+
             if (profileScreens.includes(id)) {
-                // Estado 1: Hub y Perfil
                 if (widgetText) {
                     widgetText.innerHTML = `
-                        <div style="font-size:0.8em; opacity:0.8; text-transform:uppercase;">Tu Perfil</div>
-                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-green);">👤 ${playerName}</div>
+                        <div style="font-size:0.75em; opacity:0.9; color:${userRank.color}; font-weight:bold;">${userRank.badge}</div>
+                        <div style="font-weight:bold; font-size:1.05em; color:var(--accent-green); display:inline-flex; align-items:center; gap:5px; justify-content:flex-end;">${miniAv} <span>${window.escapeHtml(playerName)}</span></div>
                     `;
                 }
             } else if (globalScreens.includes(id) || !app.currentRoom) {
-                // Estado 2: Juegos Globales (Solo muestra el nombre)
                 if (widgetText) {
                     widgetText.innerHTML = `
-                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-green);">👤 ${playerName}</div>
+                        <div style="font-size:0.72em; opacity:0.85; color:${userRank.color}; font-weight:bold;">${userRank.badge}</div>
+                        <div style="font-weight:bold; font-size:1.05em; color:var(--accent-green); display:inline-flex; align-items:center; gap:5px; justify-content:flex-end;">${miniAv} <span>${window.escapeHtml(playerName)}</span></div>
                     `;
                 }
             } else {
@@ -464,7 +758,7 @@ window.app = {
                 const roomDisplayNames = {
                     'impostor': 'El Impostor', 'tabu': 'Tabú', 'elmas': 'El MÁS...',
                     'orden': 'Orden', 'anecdotas': 'Anécdotas', 'cifrasyletras': 'Cifras y Letras',
-                    'pinturilloImp': 'El Falso Artista', 'torres': 'Torres', 'trivial': 'Trivial'
+                    'pinturilloImp': 'El Falso Artista', 'torres': 'Torres', 'trivial': 'Trivial', 'isoitil': 'ISO & ITIL Challenge'
                 };
                 
                 const roomName = roomDisplayNames[app.currentRoom] || app.currentRoom;
@@ -472,14 +766,18 @@ window.app = {
                 
                 if (widgetText) {
                     widgetText.innerHTML = `
-                        <div style="font-size:0.8em; opacity:0.8; text-transform:uppercase;">${roomEmoji} ${roomName}</div>
-                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-blue);">${playerName} - ${app.currentRoomId || '-'}</div>
+                        <div style="font-size:0.8em; opacity:0.8; text-transform:uppercase;">${roomEmoji} ${window.escapeHtml(roomName)}</div>
+                        <div style="font-weight:bold; font-size:1.1em; color:var(--accent-blue);">${window.escapeHtml(playerName)} - ${window.escapeHtml(app.currentRoomId || '-')}</div>
                     `;
                 }
             }
         }
         
         window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (id === 'statsSelectionScreen') {
+            app.updateRestrictedButtons();
+        }
 
         // if (id === 'statsSelectionScreen') {
         //     const musCard = document.getElementById('cardMusStats');
@@ -501,12 +799,34 @@ window.app = {
         return null;
     },
 
+
+    resumeActiveRoom: () => {
+        if (app.currentRoom === 'isoitil' && app.isoitil && typeof app.isoitil.resumeSession === 'function') {
+            app.isoitil.resumeSession();
+            return;
+        }
+        const room = app.currentRoom || app.findActiveSession();
+        if (!room || app.currentScreenId === 'hubScreen') return;
+        const savedId = localStorage.getItem(room + '_playerId');
+        const savedRoomId = localStorage.getItem(room + '_roomId');
+        const resumeToken = localStorage.getItem(room + '_resumeToken');
+        if (savedId && savedRoomId) {
+            app.myPlayerId = savedId;
+            app.currentRoom = room;
+            app.currentRoomId = savedRoomId;
+            socket.emit('rejoin', { savedId, savedRoom: room, savedRoomId, uuid: window.arcadeUUID, resumeToken });
+        }
+    },
+
     selectRoom: (room) => {
         if (app.myPlayerName) {
             socket.emit('registerRoomVisit', { name: app.myPlayerName, room: room });
         }
 
-        if (['feedback', 'mus', 'give', 'contexto', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics'].includes(room)) {
+        // 1. SALAS GLOBALES (No requieren crear sala ni unirse a un lobby)
+        const globalRooms = ['feedback', 'mus', 'give', 'contexto', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics', 'tierlist', 'points'];
+
+        if (globalRooms.includes(room)) {
             if(room === 'mus') { app.showScreen('musScreen'); if(app.mus.init) app.mus.init(); return; }
             if(room === 'fifa') { app.showScreen('fifaScreen'); if(app.fifa.init) app.fifa.init(); return; }
             if(room === 'give') { app.showScreen('giveScreen'); return; }
@@ -516,6 +836,14 @@ window.app = {
             if(room === 'darkstories') { app.showScreen('darkstoriesScreen'); if(app.darkstories.init) app.darkstories.init(); return; }
             if(room === 'beber') { app.showScreen('beberScreen'); if(app.beber.init) app.beber.init(); return; }
             if(room === 'analytics') { app.showScreen('analyticsScreen'); if(app.analytics.init) app.analytics.init(); return; }
+            if(room === 'points') { app.showScreen('pointsScreen'); if(app.points && app.points.init) app.points.init(); return; }
+            
+            // ---> AQUÍ ESTÁ EL ENRUTAMIENTO DIRECTO A LA TIER LIST
+            if(room === 'tierlist') { 
+                app.showScreen('tierlistScreen'); 
+                if(app.tierlist && app.tierlist.init) app.tierlist.init(); 
+                return; 
+            }
             
             if (room === 'fiesta') {
                  const name = app.myPlayerName || "Fiestero";
@@ -532,14 +860,30 @@ window.app = {
             }
         }
         
+        // 2. JUEGOS NORMALES (Piden crear o unirse a una sala)
+        if (room === 'isoitil') {
+            app.currentRoom = 'isoitil';
+            let savedIso = null;
+            try { savedIso = JSON.parse(localStorage.getItem('isoItilChallengeSession') || 'null'); } catch (_) {}
+            if (savedIso && savedIso.code && savedIso.token) {
+                app.showScreen('isoitilScreen');
+                if (app.isoitil && app.isoitil.init) app.isoitil.init(true);
+                return;
+            }
+            socket.emit('requestHubRooms');
+            app.renderLoginScreen('isoitil');
+            return;
+        }
+
         const savedId = localStorage.getItem(room + '_playerId');
         const savedRoomId = localStorage.getItem(room + '_roomId');
+        const resumeToken = localStorage.getItem(room + '_resumeToken');
         
         if (savedId && savedRoomId) {
             app.myPlayerId = savedId;
             app.currentRoom = room;
             app.currentRoomId = savedRoomId;
-            socket.emit('rejoin', { savedId, savedRoom: room, savedRoomId, uuid: window.arcadeUUID });
+            socket.emit('rejoin', { savedId, savedRoom: room, savedRoomId, uuid: window.arcadeUUID, resumeToken });
         } 
         else {
             app.currentRoom = room;
@@ -551,7 +895,8 @@ window.app = {
     renderLoginScreen: (room) => {
         const titleEl = document.getElementById('loginTitle');
         const emoji = (room && ROOM_EMOJIS[room]) ? ROOM_EMOJIS[room] : "👤";
-        const roomName = room ? (room.charAt(0).toUpperCase() + room.slice(1)) : "Perfil";
+        const DISPLAY_NAMES = { isoitil: "ISO & ITIL Challenge", impostor: "El Impostor", elmas: "El MÁS...", tabu: "Tabú", anecdotas: "Anécdotas", cifrasyletras: "Cifras y Letras", pinturilloImp: "Falso Artista" };
+        const roomName = room ? (DISPLAY_NAMES[room] || (room.charAt(0).toUpperCase() + room.slice(1))) : "Perfil";
         
         if(titleEl) titleEl.innerText = `${roomName} ${emoji}`;
         
@@ -571,6 +916,9 @@ window.app = {
         const roomSelect = document.getElementById('roomSelectionArea');
         const nameDisplay = document.getElementById('displayName');
 
+        const isoOpts = document.getElementById('isoitilCreateOptions');
+        if (isoOpts) isoOpts.classList.toggle('hidden', room !== 'isoitil');
+
         if (app.myPlayerName) {
             nameEntry.classList.add('hidden');
             roomSelect.classList.remove('hidden');
@@ -581,11 +929,46 @@ window.app = {
             setTimeout(() => document.getElementById('username')?.focus(), 100);
         }
 
+        if (roomSelect) {
+            const rank = app.getUserRank();
+            let rankBar = document.getElementById('loginRankBanner');
+            if (!rankBar) {
+                rankBar = document.createElement('div');
+                rankBar.id = 'loginRankBanner';
+                rankBar.style.cssText = 'margin: 10px 0 14px 0; padding: 10px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255,255,255,0.14); text-align: left; font-size: 0.85em;';
+                roomSelect.insertBefore(rankBar, roomSelect.firstChild);
+            }
+            const safeMyName = window.escapeHtml(app.myPlayerName || '');
+            const avatarPreview = (window.UserAvatar && app.myPlayerName) ? window.UserAvatar.render(app.myPlayerName, 26) : '';
+            rankBar.innerHTML = app.isAuthenticatedUser
+                ? `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            ${avatarPreview}
+                            <div>
+                                <div style="font-weight:bold; color:${rank.color};">${rank.badge}</div>
+                                <div style="font-size:0.82em; color:#cbd5e1;">Cuenta verificada · Salas ilimitadas</div>
+                            </div>
+                        </div>
+                        <button type="button" data-player="${safeMyName}" onclick="window.UserAvatar && window.UserAvatar.openEditor(this.dataset.player)" style="width:auto; margin:0; padding:6px 10px; font-size:0.8em; background:#8e44ad; color:#fff;">🧑 Mi Monigote</button>
+                   </div>`
+                : `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div>
+                            <div style="font-weight:bold; color:${rank.color};">${rank.badge}</div>
+                            <div style="font-size:0.82em; color:#cbd5e1;">Límite base: <strong>1 sala activa</strong>. Registra tu nombre para salas ilimitadas y personalizar tu monigote.</div>
+                        </div>
+                        <button type="button" onclick="app.auth.openRegister()" style="width:auto; margin:0; padding:6px 10px; font-size:0.8em; background:#3498db; color:#fff;">📝 Registrarme</button>
+                   </div>`;
+        }
+
         app.showScreen('loginScreen');
     },
 
     editName: () => {
+        const oldTok = localStorage.getItem('arcade_session_token');
+        if (oldTok) socket.emit('logoutSession', oldTok);
         localStorage.removeItem('global_username');
+        const uInp = document.getElementById('username');
+        if (uInp) uInp.value = '';
         app.myPlayerName = null;
         app.isAuthenticatedUser = false;
         const input = document.getElementById('username');
@@ -625,13 +1008,17 @@ window.app = {
         const targetId = roomIdOverride || app.pendingRoomId || null;
         app.pendingRoomId = null; 
 
+        const nameEntryArea = document.getElementById('nameEntryArea');
+        const nameEntryVisible = nameEntryArea && !nameEntryArea.classList.contains('hidden');
         const nameInput = document.getElementById('username');
         let name = "";
 
-        if (nameInput && nameInput.value.trim().length > 0) {
+        if (app.myPlayerName && !nameEntryVisible) {
+            name = app.myPlayerName.trim().toLowerCase();
+        } else if (nameInput && nameInput.value.trim().length > 0) {
             name = nameInput.value.trim().toLowerCase();
         } else if (app.myPlayerName) {
-            name = app.myPlayerName.toLowerCase();
+            name = app.myPlayerName.trim().toLowerCase();
         }
 
         if (!name) return alert('¡Ponte un nombre!');
@@ -643,7 +1030,13 @@ window.app = {
             localStorage.setItem('global_username', name);
             app.myPlayerName = name; 
             socket.emit('registerVisit', name);
-            if (app.currentRoom) {
+            if (app.currentRoom === 'isoitil') {
+                if (targetId && targetId !== 'NEW') {
+                    app.isoitil.joinRoomByCapital(targetId, name);
+                } else {
+                    app.isoitil.createGame();
+                }
+            } else if (app.currentRoom) {
                 socket.emit('joinRoom', { name, room: app.currentRoom, roomId: targetId, uuid: window.arcadeUUID });
             } else {
                 app.showScreen('hubScreen');
@@ -678,23 +1071,282 @@ window.app = {
         }
     },
 
-    changeName: () => {
-        if (app.isAuthenticatedUser) {
-            if(!confirm("Tienes tu nombre protegido activado. Si lo cambias, tendrás que volver a introducir la contraseña la próxima vez. ¿Continuar?")) return;
+    openProfile: () => {
+        if (!app.myPlayerName) {
+            app.renderLoginScreen(null);
+            return;
+        }
+        app.renderProfileScreen();
+        app.showScreen('profileScreen');
+    },
+
+    renderProfileScreen: () => {
+        let screen = document.getElementById('profileScreen');
+        if (!screen) {
+            screen = document.createElement('div');
+            screen.id = 'profileScreen';
+            screen.className = 'hidden';
+            const hub = document.getElementById('hubScreen');
+            if (hub && hub.parentNode) {
+                hub.parentNode.insertBefore(screen, hub.nextSibling);
+            } else {
+                document.body.appendChild(screen);
+            }
         }
 
-        if (app.currentRoom) {
-             if (!confirm(`Para cambiar de nombre debes salir de la sala actual. ¿Continuar?`)) return;
-             app.goBackToHub(true); 
+        const name = app.myPlayerName || 'Anónimo';
+        const safeName = window.escapeHtml(name);
+        const rank = app.getUserRank();
+        const isVerified = app.isAuthenticatedUser === true;
+        const avatarHtml = window.UserAvatar ? window.UserAvatar.render(name, 84) : '<div style="font-size:3em;">👤</div>';
+
+        const perksHtml = isVerified
+            ? `<ul style="list-style:none; padding:0; margin:12px 0 0 0; text-align:left; font-size:0.88em; color:#dfe6e9; display:flex; flex-direction:column; gap:6px;">
+                    <li>✅ Nickname protegido con contraseña</li>
+                    <li>✅ Crear y unirse a todas las salas de juego</li>
+                    <li>✅ Personalizar tu propio Monigote</li>
+                    <li>✅ Crear torneos personalizados</li>
+                    <li>${(rank.code === 'WHITELIST' || rank.code === 'ADMIN') ? '✅ Acceso a Mus y Tier List (Whitelist)' : '🔒 Mus y Tier List (requiere Whitelist)'}</li>
+               </ul>`
+            : `<ul style="list-style:none; padding:0; margin:12px 0 0 0; text-align:left; font-size:0.88em; color:#dfe6e9; display:flex; flex-direction:column; gap:6px;">
+                    <li>✅ Crear y unirse a todas las salas de juego</li>
+                    <li>✅ Consultar rankings públicos (FIFA)</li>
+                    <li>🔒 Personalizar tu Monigote (requiere cuenta registrada)</li>
+                    <li>🔒 Proteger tu nombre con contraseña y crear torneos</li>
+               </ul>`;
+
+        const primaryActionBtn = isVerified
+            ? `<button type="button" data-player="${safeName}" onclick="window.UserAvatar && window.UserAvatar.openEditor(this.dataset.player)" class="main-btn" style="background:#8e44ad; margin-bottom:10px;">
+                    🧑 Personalizar mi Monigote
+               </button>`
+            : `<button type="button" onclick="app.auth.openRegister()" class="main-btn" style="background:#3498db; margin-bottom:10px;">
+                    📝 Registrar y Proteger mi Nombre
+               </button>`;
+
+        screen.innerHTML = `
+            <div class="back-nav">
+                <button onclick="app.goBackToHub(false)">⬅ Volver al Inicio</button>
+            </div>
+
+            <h2 style="color:#ffa502; margin-bottom:15px;">👤 Mi Perfil</h2>
+
+            <div class="card" style="max-width:440px; margin:0 auto; border:2px solid ${rank.color};">
+                <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding-bottom:15px; border-bottom:1px solid rgba(255,255,255,0.12);">
+                    <div style="background:rgba(15,23,42,0.85); padding:14px; border-radius:50%; border:2px solid ${rank.color}; display:flex; align-items:center; justify-content:center;">
+                        ${avatarHtml}
+                    </div>
+                    <div style="font-size:1.5em; font-weight:bold; color:#fff;">${safeName}</div>
+                    <span style="background:rgba(15,23,42,0.9); color:${rank.color}; border:1px solid ${rank.color}; padding:4px 12px; border-radius:20px; font-size:0.85em; font-weight:bold;">
+                        ${rank.badge}
+                    </span>
+                </div>
+
+                <div id="profilePointsBox" style="margin:14px 0; padding:11px 12px; border-radius:12px; background:rgba(15,23,42,0.88); color:#f8fafc; border:1px solid rgba(241,196,15,0.45); text-align:left;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:0.8em; font-weight:800; color:#f1c40f; text-transform:uppercase;">🏅 Puntos acumulados</span>
+                        <strong id="profilePointsTotal" style="font-size:1.15em; color:#22c55e;">...</strong>
+                    </div>
+                    <div id="profilePointsRecent" style="margin-top:6px; font-size:0.78em; color:#cbd5e1;">Cargando historial...</div>
+                </div>
+
+                <div style="margin:15px 0;">
+                    <div style="font-size:0.8em; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); text-align:left;">Permisos de tu cuenta</div>
+                    ${perksHtml}
+                </div>
+
+                <div style="margin-top:20px;">
+                    ${primaryActionBtn}
+                    <button type="button" onclick="app.changeName()" class="main-btn" style="background:#2563eb; margin:0 0 9px;">
+                        ✏️ Cambiar nombre de cuenta
+                    </button>
+                    <button type="button" onclick="app.logout()" class="main-btn" style="background:#57606f; margin:0;">
+                        🚪 Cerrar sesión / Cambiar de cuenta
+                    </button>
+                </div>
+            </div>
+        `;
+
+        if (socket && name && name !== 'Anónimo') {
+            socket.emit('points:getPlayerHistory', { player: name, limit: 4 }, (res) => {
+                const totalEl = document.getElementById('profilePointsTotal');
+                const recentEl = document.getElementById('profilePointsRecent');
+                if (!totalEl || !recentEl) return;
+                if (!res || !res.success || !res.summary) {
+                    totalEl.textContent = '0 pts';
+                    recentEl.textContent = 'Sin movimientos registrados.';
+                    return;
+                }
+                const s = res.summary;
+                totalEl.textContent = `${s.totalPoints} pts`;
+                totalEl.style.color = s.totalPoints >= 0 ? '#22c55e' : '#ef4444';
+                if (!s.history || s.history.length === 0) {
+                    recentEl.innerHTML = 'Aún no tienes movimientos de puntos. <a href="javascript:void(0)" onclick="app.selectRoom(\'points\')" style="color:#f1c40f;">Ver ranking</a>';
+                } else {
+                    recentEl.innerHTML = s.history.map(h => {
+                        const sign = h.points >= 0 ? '+' : '';
+                        const col = h.points >= 0 ? '#22c55e' : '#ef4444';
+                        return `<div style="display:flex; justify-content:space-between; gap:6px; padding:2px 0;">
+                            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${window.escapeHtml(h.reason || h.source)}</span>
+                            <b style="color:${col}; flex-shrink:0;">${sign}${h.points} pts</b>
+                        </div>`;
+                    }).join('') + `<div style="margin-top:5px; text-align:right;"><a href="javascript:void(0)" onclick="app.selectRoom(\'points\')" style="color:#f1c40f; font-weight:700;">Ver ranking completo ➜</a></div>`;
+                }
+            });
         }
+    },
+
+    openAccountRenameModal: () => {
+        if (!app.isAuthenticatedUser || !app.myPlayerName) {
+            return alert('Necesitas una cuenta registrada y verificada para cambiar tu nombre.');
+        }
+
+        socket.emit('account:getRenameStatus', {}, status => {
+            if (!status || !status.success) {
+                return alert(status?.error || 'No se pudo consultar tu disponibilidad.');
+            }
+
+            let modal = document.getElementById('accountRenameModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'accountRenameModal';
+                modal.className = 'modal-overlay arcade-top-modal hidden';
+                modal.innerHTML = `
+                    <div class="card arcade-top-modal-card"
+                         style="width:96%;max-width:420px;padding:20px;text-align:left;border:2px solid #60a5fa;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                            <h3 style="margin:0;color:#93c5fd;">✏️ Cambiar nombre</h3>
+                            <button type="button" id="accountRenameClose"
+                                    style="width:auto;padding:6px 11px;">✕</button>
+                        </div>
+                        <p style="color:#cbd5e1;font-size:.9em;margin:12px 0;">
+                            El cambio se aplicará a tu cuenta y a los registros vinculados a tu identidad.
+                        </p>
+                        <div id="accountRenameStatus"
+                             style="padding:11px;border-radius:10px;background:rgba(15,23,42,.8);color:#e2e8f0;font-size:.88em;margin-bottom:12px;"></div>
+                        <label for="accountRenameInput"
+                               style="display:block;color:#93c5fd;font-weight:800;margin-bottom:6px;">
+                            NUEVO NOMBRE
+                        </label>
+                        <input id="accountRenameInput" type="text" maxlength="32"
+                               autocapitalize="none" autocomplete="off" spellcheck="false"
+                               placeholder="Solo letras y números"
+                               style="width:100%;box-sizing:border-box;padding:13px;border-radius:10px;font-size:16px;">
+                        <p id="accountRenameError" role="status"
+                           style="color:#fca5a5;font-size:.85em;min-height:1.2em;"></p>
+                        <div style="display:flex;gap:9px;">
+                            <button type="button" id="accountRenameCancel"
+                                    class="kick-btn" style="flex:1;margin:0;">Cancelar</button>
+                            <button type="button" id="accountRenameSubmit"
+                                    class="main-btn" style="flex:1;margin:0;background:#2563eb;color:#fff;">
+                                Confirmar cambio
+                            </button>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+
+                modal.addEventListener('click', event => {
+                    if (event.target === modal) modal.classList.add('hidden');
+                });
+                document.getElementById('accountRenameClose').onclick =
+                    () => modal.classList.add('hidden');
+                document.getElementById('accountRenameCancel').onclick =
+                    () => modal.classList.add('hidden');
+
+                document.getElementById('accountRenameSubmit').onclick = () => {
+                    const input = document.getElementById('accountRenameInput');
+                    const error = document.getElementById('accountRenameError');
+                    const newName = String(input?.value || '').trim().toLowerCase();
+
+                    if (!/^[a-z0-9]{1,32}$/.test(newName)) {
+                        error.textContent = 'Usa entre 1 y 32 caracteres: solo letras y números.';
+                        input?.focus({ preventScroll: true });
+                        return;
+                    }
+
+                    const button = document.getElementById('accountRenameSubmit');
+                    button.disabled = true;
+                    button.textContent = 'Procesando...';
+                    error.textContent = '';
+
+                    socket.emit('account:rename', { newName }, result => {
+                        button.disabled = false;
+                        button.textContent = 'Confirmar cambio';
+
+                        if (!result || !result.success) {
+                            error.textContent = result?.error || 'No se pudo cambiar el nombre.';
+                            return;
+                        }
+
+                        modal.classList.add('hidden');
+                        app.myPlayerName = result.newName;
+                        app.isAuthenticatedUser = true;
+                        localStorage.setItem('global_username', result.newName);
+                        app.syncSession();
+
+                        if (typeof app.updateRestrictedButtons === 'function') {
+                            app.updateRestrictedButtons();
+                        }
+                        if (typeof app.renderProfileScreen === 'function') {
+                            app.renderProfileScreen();
+                        }
+                        if (app.points && typeof app.points.load === 'function') {
+                            app.points.load();
+                        }
+
+                        alert(result.cost > 0
+                            ? `Nombre cambiado a ${result.newName}. Se han descontado ${result.cost} puntos.`
+                            : `Nombre cambiado a ${result.newName}. Este cambio ha sido gratuito.`);
+                    });
+                };
+
+                document.getElementById('accountRenameInput').addEventListener('keydown', event => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        document.getElementById('accountRenameSubmit').click();
+                    }
+                });
+            }
+
+            const statusEl = document.getElementById('accountRenameStatus');
+            const input = document.getElementById('accountRenameInput');
+            const when = status.nextFreeAt
+                ? new Date(status.nextFreeAt).toLocaleString('es-ES')
+                : '';
+
+            statusEl.textContent = status.canRenameFree
+                ? `Tienes un cambio gratuito disponible. Saldo actual: ${status.points} puntos.`
+                : `El cambio cuesta 100 puntos. Saldo actual: ${status.points}. Próximo cambio gratuito: ${when}.`;
+
+            input.value = '';
+            document.getElementById('accountRenameError').textContent = '';
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus({ preventScroll: true }), 120);
+        });
+    },
+
+    changeName: () => {
+        app.openAccountRenameModal();
+    },
+
+    logout: () => {
+        if (app.currentRoom) {
+            if (!confirm('Para cerrar sesión debes salir de la sala actual. ¿Continuar?')) return;
+            app.goBackToHub(true);
+        }
+
         if (app.mus && app.mus.resetUI) app.mus.resetUI();
-        
+
+        const oldTok = localStorage.getItem('arcade_session_token');
+        if (oldTok) socket.emit('logoutSession', oldTok);
+
         localStorage.removeItem('global_username');
+        const input = document.getElementById('username');
+        if (input) input.value = '';
+
         app.myPlayerName = null;
         app.isAuthenticatedUser = false;
         app.currentRoom = null;
         app.currentRoomId = null;
-        
         app.renderLoginScreen(null);
     },
 
@@ -708,7 +1360,9 @@ window.app = {
         if (forceLogout) {
              const r = app.currentRoom;
              const rid = app.currentRoomId;
-             if (r && rid) {
+             if (r === 'isoitil' && app.isoitil && typeof app.isoitil.clearLocalSession === 'function') {
+                 app.isoitil.clearLocalSession(true);
+             } else if (r && rid) {
                  const id = localStorage.getItem(r + '_playerId');
                  if (id) socket.emit('leaveGame', { playerId: id, room: r, roomId: rid });
                  localStorage.removeItem(r + '_playerId');
@@ -718,6 +1372,7 @@ window.app = {
              app.currentRoomId = null;
              app.myPlayerId = null;
              app.showScreen('hubScreen', skipHistory);
+             socket.emit('requestHubRooms');
         } else {
             app.currentRoom = null; 
             app.showScreen('hubScreen', skipHistory);
@@ -778,10 +1433,23 @@ window.addEventListener('popstate', (event) => {
     }
 });
 
+socket.on('account:nameChanged', (data) => {
+    if (!data || typeof data.oldName !== 'string' || typeof data.newName !== 'string') return;
+    if (!app.isAuthenticatedUser ||
+        String(app.myPlayerName || '').trim().toLowerCase() !== data.oldName.toLowerCase()) return;
+
+    app.myPlayerName = data.newName;
+    localStorage.setItem('global_username', data.newName);
+    app.syncSession();
+    if (typeof app.updateRestrictedButtons === 'function') app.updateRestrictedButtons();
+    if (app.currentScreenId === 'profileScreen') app.renderProfileScreen();
+    if (app.points && app.currentScreenId === 'pointsScreen') app.points.load();
+});
+
 socket.on('forceKickIfUnregistered', (kickedName) => {
     if (app.myPlayerName === kickedName && !app.isAuthenticatedUser) {
         alert("⚠️ ATENCIÓN: Alguien acaba de registrar tu nickname oficialmente. Has sido desconectado.");
-        app.changeName(); 
+        app.logout();
     }
 });
 
@@ -791,6 +1459,10 @@ socket.on('authRequestsList', (data) => {
     
     const requests = data.requests || [];
     const musWhitelist = data.musWhitelist || [];
+    const registeredUsers = data.registeredUsers || [];
+    const superAdminAccounts = Array.isArray(data.superAdmins) ? data.superAdmins : [];
+    const musPlayers = data.musPlayers || [];
+    const allAppAccounts = [...superAdminAccounts, ...registeredUsers];
     
     let reqHtml = `<div class="admin-glass-box">
         <h3 class="admin-gold-title">🆕 Peticiones de Cuenta</h3>`;
@@ -804,12 +1476,12 @@ socket.on('authRequestsList', (data) => {
             reqHtml += `
             <div class="admin-glass-item" style="border-left: 4px solid ${color};">
                 <div style="font-weight:bold; color:${color}; margin-bottom:5px; -webkit-text-stroke:0;">${typeEmoji}</div>
-                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Usuario:</span> <b style="font-size:1.1em">${r.username}</b></div>
-                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Clave:</span> <span style="font-family:monospace; color:var(--accent-red); -webkit-text-stroke:0;">${r.password}</span></div>
-                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Email:</span> <span style="-webkit-text-stroke:0;">${r.email || '<i>N/A</i>'}</span></div>
+                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Usuario:</span> <b style="font-size:1.1em">${window.escapeHtml(r.username)}</b></div>
+                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Clave:</span> <span style="font-family:monospace; color:var(--accent-red); -webkit-text-stroke:0;">${window.escapeHtml(r.password)}</span></div>
+                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Email:</span> <span style="-webkit-text-stroke:0;">${r.email ? window.escapeHtml(r.email) : '<i>N/A</i>'}</span></div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
-                    <button onclick="app.auth.resolveRequest('${r.id}', 'reject')" class="main-btn" style="background:var(--accent-red); padding:8px; margin:0;">❌ RECHAZAR</button>
-                    <button onclick="app.auth.resolveRequest('${r.id}', 'approve')" class="main-btn" style="background:var(--accent-green); padding:8px; margin:0;">✅ ACEPTAR</button>
+                    <button data-request-id="${window.escapeHtml(r.id)}" onclick="app.auth.resolveRequest(this.dataset.requestId, 'reject')" class="main-btn" style="background:var(--accent-red); padding:8px; margin:0;">❌ RECHAZAR</button>
+                    <button data-request-id="${window.escapeHtml(r.id)}" onclick="app.auth.resolveRequest(this.dataset.requestId, 'approve')" class="main-btn" style="background:var(--accent-green); padding:8px; margin:0;">✅ ACEPTAR</button>
                 </div>
             </div>`;
         });
@@ -827,8 +1499,8 @@ socket.on('authRequestsList', (data) => {
     musWhitelist.forEach(name => {
         musHtml += `
             <li class="admin-glass-item" style="display:flex; justify-content:space-between; align-items:center; padding:10px 15px; margin-bottom:8px;">
-                <b style="font-size:1.1em;">${name}</b>
-                <button class="kick-btn" onclick="if(confirm('¿Quitar acceso a ${name}?')) socket.emit('removeMusWhitelist', {admin: app.myPlayerName, name: '${name}'})" style="background:var(--accent-red); padding:6px 12px; width:auto; margin:0; font-size:0.8em; box-shadow:none;">Eliminar</button>
+                <b style="font-size:1.1em;">${window.escapeHtml(name)}</b>
+                <button data-mus-name="${window.escapeHtml(name)}" class="kick-btn" onclick="if(confirm('¿Quitar acceso a ' + this.dataset.musName + '?')) socket.emit('removeMusWhitelist', {admin: app.myPlayerName, name: this.dataset.musName})" style="background:var(--accent-red); padding:6px 12px; width:auto; margin:0; font-size:0.8em; box-shadow:none;">Eliminar</button>
             </li>`;
     });
     
@@ -836,7 +1508,104 @@ socket.on('authRequestsList', (data) => {
     
     musHtml += `</ul></div>`;
 
-    list.innerHTML = reqHtml + musHtml;
+    const superAdmins = new Set(['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa']);
+    let usersHtml = `<div class="admin-glass-box">
+        <h3 class="admin-gold-title">👥 Usuarios Registrados y Rangos (${registeredUsers.length})</h3>
+        <ul style="list-style:none; padding:0; margin:0; max-height:300px; overflow-y:auto;">`;
+
+    registeredUsers.forEach(u => {
+        const uname = String(u.username || '').toLowerCase();
+        const safeU = window.escapeHtml(uname);
+        const isSuper = superAdmins.has(uname);
+        const isWl = musWhitelist.includes(uname);
+        const badge = isSuper
+            ? '<span style="color:#f1c40f; font-weight:bold;">👑 Super Admin</span>'
+            : isWl
+                ? '<span style="color:#00cec9; font-weight:bold;">⭐ Whitelist</span>'
+                : '<span style="color:#2ed573; font-weight:bold;">✅ Registrado</span>';
+        const wlBtn = isSuper ? '' : isWl
+            ? `<button data-u="${safeU}" onclick="socket.emit('removeMusWhitelist', {admin: app.myPlayerName, name: this.dataset.u})" style="background:#e67e22; padding:4px 8px; font-size:0.75em; width:auto; margin:0;">Quitar WL</button>`
+            : `<button data-u="${safeU}" onclick="socket.emit('addMusWhitelist', {admin: app.myPlayerName, name: this.dataset.u})" style="background:#00cec9; color:#111; padding:4px 8px; font-size:0.75em; width:auto; margin:0;">+ Whitelist</button>`;
+        const delBtn = isSuper ? '' : `<button data-u="${safeU}" onclick="if(confirm('¿Eliminar cuenta registrada ' + this.dataset.u + '?')) socket.emit('deleteRegisteredUser', {username: this.dataset.u})" style="background:var(--accent-red); padding:4px 8px; font-size:0.75em; width:auto; margin:0;">🗑️</button>`;
+
+        usersHtml += `
+            <li class="admin-glass-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; margin-bottom:8px; flex-wrap:wrap;">
+                <div>
+                    <b style="font-size:1em;">${safeU}</b>
+                    <div style="font-size:0.8em;">${badge}</div>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">${wlBtn}${delBtn}</div>
+            </li>`;
+    });
+
+    if (registeredUsers.length === 0) usersHtml += "<p style='color:var(--text-muted); text-align:center;'>No hay usuarios registrados.</p>";
+    usersHtml += `</ul></div>`;
+
+
+    const userOptionsHtml = allAppAccounts.map(u => {
+        const un = window.escapeHtml(String(u.username || '').toLowerCase());
+        const badge = u.isSuperAdmin ? ' (Super Admin)' : '';
+        return `<option value="${un}">${un}${badge}</option>`;
+    }).join('');
+
+    const musOptionsHtml = musPlayers.map(p => {
+        const pname = typeof p === 'string' ? p : p.name;
+        const mcount = typeof p === 'object' && p !== null ? Number(p.matches || 0) : 0;
+        const safeP = window.escapeHtml(pname);
+        const alreadyExact = allAppAccounts.some(u => String(u.username || '').toLowerCase() === pname);
+        const tag = alreadyExact ? ' · ✅ Enlazado' : ` · ${mcount} partidas`;
+        return `<option value="${safeP}">${safeP}${tag}</option>`;
+    }).join('');
+
+    let linkHtml = `<div id="linkMusUserBox" class="admin-glass-box">
+        <h3 class="admin-gold-title">🔗 Enlazar Usuario App ↔ Jugador Mus</h3>
+        <p style="font-size:0.84em; color:var(--text-muted); margin:0 0 12px 0; -webkit-text-stroke:0;">
+            Unifica un jugador histórico de Mus dentro de una cuenta registrada de la aplicación sin perder partidas ni estadísticas. Se crea una copia de seguridad automática de la base de datos y <b>prevalece el monigote del usuario registrado</b>.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            <div>
+                <label style="display:block; font-size:0.8em; font-weight:bold; margin-bottom:4px; -webkit-text-stroke:0;">1. Usuario registrado en la App (destino):</label>
+                <select id="linkAppUserSelect" style="width:100%; margin:0; padding:10px; border-radius:var(--btn-radius); background:var(--bg-main); color:var(--text-main); border:1px solid var(--border-input);">
+                    <option value="">-- Seleccionar usuario registrado --</option>
+                    ${userOptionsHtml}
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.8em; font-weight:bold; margin-bottom:4px; -webkit-text-stroke:0;">2. Jugador existente en Mus (origen a unificar):</label>
+                <select id="linkMusPlayerSelect" style="width:100%; margin:0; padding:10px; border-radius:var(--btn-radius); background:var(--bg-main); color:var(--text-main); border:1px solid var(--border-input);">
+                    <option value="">-- Seleccionar jugador de Mus --</option>
+                    ${musOptionsHtml}
+                </select>
+            </div>
+            <button type="button" id="btnExecuteLinkMusUser" class="main-btn" style="margin:4px 0 0 0; background:linear-gradient(45deg, #6c5ce7, #a55eea); color:#fff;">
+                🔗 Unificar en Usuario de la App
+            </button>
+        </div>
+    </div>`;
+
+    list.innerHTML = reqHtml + linkHtml + musHtml + usersHtml;
+
+    const linkBtn = document.getElementById('btnExecuteLinkMusUser');
+    if (linkBtn) {
+        linkBtn.onclick = () => {
+            const appUser = document.getElementById('linkAppUserSelect')?.value || '';
+            const musPlayer = document.getElementById('linkMusPlayerSelect')?.value || '';
+            if (!appUser || !musPlayer) {
+                return alert('Selecciona tanto el usuario registrado de la App como el jugador de Mus.');
+            }
+            const msg = `¿Unificar al jugador de Mus "${musPlayer}" dentro del usuario de la App "${appUser}"?\n\n• Se creará una copia de seguridad automática de arcade.db.\n• Todas las partidas, torneos y situaciones de "${musPlayer}" pasarán a "${appUser}".\n• Prevalecerá el estilo de monigote de "${appUser}".`;
+            if (!confirm(msg)) return;
+            linkBtn.disabled = true;
+            socket.emit('adminLinkMusUser', { appUsername: appUser, musPlayerName: musPlayer }, (res) => {
+                linkBtn.disabled = false;
+                if (!res || !res.success) {
+                    return alert('❌ ' + (res?.error || 'No se pudo completar el enlace.'));
+                }
+                const r = res.result || {};
+                alert(`✅ Usuarios unificados correctamente en "${r.appUsername}".\n• Registros de partidas migrados: ${r.matchesUpdated || 0}\n• Situaciones migradas: ${r.situationsUpdated || 0}\n• Torneos actualizados: ${r.tournamentsUpdated || 0}\n• Backup guardado en: ${r.backupPath || 'backups/'}`);
+            });
+        };
+    }
 });
 
 socket.on('hubRoomsUpdate', (rooms) => {
@@ -848,9 +1617,9 @@ socket.on('hubRoomsUpdate', (rooms) => {
             let html = "<h3>Salas Activas</h3><div class='hub-grid'>";
             rooms.forEach(r => {
                 html += `
-                <div class="hub-card" style="border-left-color: #00cec9; padding: 10px;" onclick="app.selectActiveRoom('${r.game}', '${r.id}')">
-                    <div style="font-weight:bold; color:var(--text-main);">${ROOM_EMOJIS[r.game] || '🎮'} ${r.id}</div>
-                    <div style="font-size:0.8em; color:var(--text-muted);">${r.players} Jugadores - ${r.status}</div>
+                <div class="hub-card" style="border-left-color: #00cec9; padding: 10px;" data-game="${window.escapeHtml(r.game)}" data-room="${window.escapeHtml(r.id)}" onclick="app.selectActiveRoom(this.dataset.game, this.dataset.room)">
+                    <div style="font-weight:bold; color:var(--text-main);">${ROOM_EMOJIS[r.game] || '🎮'} ${window.escapeHtml(r.id)}</div>
+                    <div style="font-size:0.8em; color:var(--text-muted);">${Number(r.players) || 0} Jugadores - ${window.escapeHtml(r.status)}</div>
                 </div>`;
             });
             html += "</div>";
@@ -868,12 +1637,12 @@ socket.on('hubRoomsUpdate', (rooms) => {
             let html = "";
             myGameRooms.forEach(r => {
                 html += `
-                <div class="hub-card" style="border-left-color: var(--accent-green); padding: 15px; margin-bottom:10px;" onclick="app.joinGame('${r.id}')">
+                <div class="hub-card" style="border-left-color: var(--accent-green); padding: 15px; margin-bottom:10px;" data-room="${window.escapeHtml(r.id)}" onclick="app.joinGame(this.dataset.room)">
                     <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-                        <span style="font-weight:bold; font-size:1.2em; color:var(--text-main);">${r.id}</span>
-                        <span style="background:var(--admin-row); padding:2px 8px; border-radius:5px; font-size:0.8em; color:var(--text-muted);">${r.status}</span>
+                        <span style="font-weight:bold; font-size:1.2em; color:var(--text-main);">${window.escapeHtml(r.id)}</span>
+                        <span style="background:var(--admin-row); padding:2px 8px; border-radius:5px; font-size:0.8em; color:var(--text-muted);">${window.escapeHtml(r.status)}</span>
                     </div>
-                    <div style="font-size:0.9em; color:var(--text-muted); text-align:left; width:100%; margin-top:5px;">👤 ${r.players} Jugadores</div>
+                    <div style="font-size:0.9em; color:var(--text-muted); text-align:left; width:100%; margin-top:5px;">👤 ${r.players} Jugadores${r.mode ? ' · ' + window.escapeHtml(r.mode) : ''}</div>
                 </div>`;
             });
             gameContainer.innerHTML = html;
@@ -894,6 +1663,7 @@ app.selectActiveRoom = (game, roomId) => {
 socket.on('joinedSuccess', (data) => {
     localStorage.setItem(data.room + '_playerId', data.playerId);
     localStorage.setItem(data.room + '_roomId', data.roomId);
+    if (data.resumeToken) localStorage.setItem(data.room + '_resumeToken', data.resumeToken);
     
     app.myPlayerId = data.playerId;
     app.currentRoom = data.room;
@@ -925,6 +1695,7 @@ socket.on('sessionExpired', () => {
     if (app.currentRoom) {
         localStorage.removeItem(app.currentRoom + '_playerId');
         localStorage.removeItem(app.currentRoom + '_roomId');
+        localStorage.removeItem(app.currentRoom + '_resumeToken');
     }
     app.myPlayerId = null;
     app.currentRoom = null;
@@ -945,6 +1716,7 @@ app.musWhitelist = [];
 
 socket.on('updateMusWhitelist', (list) => {
     app.musWhitelist = list;
+    if (app.updateRestrictedButtons) app.updateRestrictedButtons();
     if (app.currentScreenId === 'hubScreen' || app.currentScreenId === 'statsSelectionScreen') {
         app.showScreen(app.currentScreenId, true); 
     }
@@ -983,7 +1755,7 @@ socket.on('hideHubNews', () => {
 socket.on('db_admin_tables', (tables) => {
     const select = document.getElementById('dbTableSelect');
     if(!select) return;
-    select.innerHTML = '<option value="">-- Seleccionar Tabla --</option>' + tables.map(t => `<option value="${t}">${t}</option>`).join('');
+    select.innerHTML = '<option value="">-- Seleccionar Tabla --</option>' + tables.map(t => `<option value="${window.escapeHtml(t)}">${window.escapeHtml(t)}</option>`).join('');
 });
 
 socket.on('db_admin_result', (res) => {
@@ -991,11 +1763,11 @@ socket.on('db_admin_result', (res) => {
     if(!tableEl) return;
     
     if (res.error) {
-        tableEl.innerHTML = `<tr><td style="color:#ff4757; padding:15px;">❌ Error: ${res.error}</td></tr>`;
+        tableEl.innerHTML = `<tr><td style="color:#ff4757; padding:15px;">❌ Error: ${window.escapeHtml(res.error)}</td></tr>`;
         return;
     }
     if (res.message) {
-        tableEl.innerHTML = `<tr><td style="color:#2ed573; padding:15px; font-weight:bold;">✅ ${res.message}</td></tr>`;
+        tableEl.innerHTML = `<tr><td style="color:#2ed573; padding:15px; font-weight:bold;">✅ ${window.escapeHtml(res.message)}</td></tr>`;
         if (res.refresh && res.table) {
             setTimeout(() => {
                 document.getElementById('dbTableSelect').value = res.table;
@@ -1005,6 +1777,7 @@ socket.on('db_admin_result', (res) => {
         return;
     }
     
+    app.dbAdmin.lastRows = Array.isArray(res.data) ? res.data : [];
     const rows = res.data;
     if (!rows || rows.length === 0) {
         tableEl.innerHTML = `<tr><td style="color:#aaa; padding:15px; text-align:center;">La tabla está vacía o no hay resultados.</td></tr>`;
@@ -1015,11 +1788,14 @@ socket.on('db_admin_result', (res) => {
     // Intenta buscar una columna clave para el botón borrar. Preferencia: id, id_unitario, name, o la primera.
     let pk = cols.find(c => ['id', 'id_unitario', 'name'].includes(c.toLowerCase())) || cols[0];
     
-    let html = `<thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}<th>Acciones</th></tr></thead><tbody>`;
+    let html = `<thead><tr>${cols.map(c => `<th>${window.escapeHtml(c)}</th>`).join('')}<th>Acciones</th></tr></thead><tbody>`;
     rows.forEach(r => {
-        const pkValue = r[pk] ? r[pk].toString().replace(/'/g, "\\'") : '';
-        html += `<tr>${cols.map(c => `<td title="${r[c]}">${r[c] !== null ? r[c] : '<i>NULL</i>'}</td>`).join('')}
-        <td><button onclick="app.dbAdmin.deleteRow('${res.table}', '${pk}', '${pkValue}')" style="background:#e74c3c; padding:4px 8px; font-size:0.9em; border:none; border-radius:3px; color:white; cursor:pointer;" title="Borrar Fila">❌</button></td>
+        const pkValue = r[pk] == null ? '' : String(r[pk]);
+        html += `<tr>${cols.map(c => `<td title="${window.escapeHtml(r[c])}">${r[c] !== null ? window.escapeHtml(r[c]) : '<i>NULL</i>'}</td>`).join('')}
+        <td style="white-space:nowrap;">
+        <button data-table="${window.escapeHtml(res.table)}" data-pk-column="${window.escapeHtml(pk)}" data-pk-value="${window.escapeHtml(pkValue)}" onclick="app.dbAdmin.startRowEdit(this.dataset.table, this.dataset.pkColumn, this.dataset.pkValue)" style="background:#38bdf8; padding:4px 7px; font-size:0.85em; border:none; border-radius:3px; color:#000; font-weight:bold; cursor:pointer; margin-right:4px;" title="Editar Fila">✏️</button>
+        <button data-table="${window.escapeHtml(res.table)}" data-pk-column="${window.escapeHtml(pk)}" data-pk-value="${window.escapeHtml(pkValue)}" onclick="app.dbAdmin.deleteRow(this.dataset.table, this.dataset.pkColumn, this.dataset.pkValue)" style="background:#e74c3c; padding:4px 7px; font-size:0.85em; border:none; border-radius:3px; color:white; cursor:pointer;" title="Borrar Fila">❌</button>
+    </td>
         </tr>`;
     });
     html += `</tbody>`;
@@ -1034,8 +1810,8 @@ socket.on('db_admin_columns', (res) => {
     
     fields.innerHTML = res.columns.map(c => `
         <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label style="color:#aaa; font-size:0.85em; width:120px; text-align:left; overflow:hidden; text-overflow:ellipsis;">${c}</label>
-            <input type="text" class="db-insert-input" data-col="${c}" placeholder="Valor..." style="flex:1; padding:8px; border-radius:3px; border:none; outline:none; background:#fff; color:#000;">
+            <label style="color:#aaa; font-size:0.85em; width:120px; text-align:left; overflow:hidden; text-overflow:ellipsis;">${window.escapeHtml(c)}</label>
+            <input type="text" class="db-insert-input" data-col="${window.escapeHtml(c)}" placeholder="Valor..." style="flex:1; padding:8px; border-radius:3px; border:none; outline:none; background:#fff; color:#000;">
         </div>
     `).join('');
     
@@ -1057,11 +1833,11 @@ socket.on('adminAnnouncementList', (announcements) => {
             const statusColor = isExpired ? '#ff4757' : (isActive ? '#2ed573' : '#ffa502');
             html += `
                 <div style="background:#333; padding:10px; margin-bottom:10px; border-radius:5px; border-left:4px solid ${statusColor};">
-                    <p style="margin:0 0 5px 0; color:#fff; font-size:0.9em;">${ann.text}</p>
-                    <p style="margin:0; color:#aaa; font-size:0.8em;">Sala: ${ann.room} | Estado: <span style="color:${statusColor};">${status}</span></p>
+                    <p style="margin:0 0 5px 0; color:#fff; font-size:0.9em;">${window.escapeHtml(ann.text)}</p>
+                    <p style="margin:0; color:#aaa; font-size:0.8em;">Sala: ${window.escapeHtml(ann.room)} | Estado: <span style="color:${statusColor};">${status}</span></p>
                     <div style="display:flex; gap:5px; margin-top:5px;">
-                        <button onclick="app.auth.toggleAnnouncement('${ann.id}')" style="background:${isActive ? '#ffa502' : '#2ed573'}; padding:4px 8px; font-size:0.8em; border:none; border-radius:3px; color:white; cursor:pointer;">${isActive ? 'Desactivar' : 'Activar'}</button>
-                        <button onclick="app.auth.deleteAnnouncement('${ann.id}')" style="background:#e74c3c; padding:4px 8px; font-size:0.8em; border:none; border-radius:3px; color:white; cursor:pointer;">Eliminar</button>
+                        <button data-announcement-id="${window.escapeHtml(ann.id)}" onclick="app.auth.toggleAnnouncement(this.dataset.announcementId)" style="background:${isActive ? '#ffa502' : '#2ed573'}; padding:4px 8px; font-size:0.8em; border:none; border-radius:3px; color:white; cursor:pointer;">${isActive ? 'Desactivar' : 'Activar'}</button>
+                        <button data-announcement-id="${window.escapeHtml(ann.id)}" onclick="app.auth.deleteAnnouncement(this.dataset.announcementId)" style="background:#e74c3c; padding:4px 8px; font-size:0.8em; border:none; border-radius:3px; color:white; cursor:pointer;">Eliminar</button>
                     </div>
                 </div>
             `;
@@ -1080,6 +1856,14 @@ socket.on('adminAnnouncementResult', (res) => {
         app.auth.hideAddAnnouncementForm();
     }
 });
+
+if (window.UserAvatar && typeof window.UserAvatar.onChange === 'function') {
+    window.UserAvatar.onChange(() => {
+        if (app.currentScreenId === 'profileScreen' && typeof app.renderProfileScreen === 'function') {
+            app.renderProfileScreen();
+        }
+    });
+}
 
 window.onload = function() {
     if (!localStorage.getItem('legal_accepted')) {
@@ -1103,13 +1887,12 @@ window.onload = function() {
             localStorage.setItem('global_username', correctedName);
             app.myPlayerName = correctedName; 
             
-            socket.emit('checkAuthRequirement', correctedName, (res) => {
-                if (res.needsPassword) {
-                    app.isAuthenticatedUser = true;
-                } else {
+            app.restoreAuthSession((restored) => {
+                if (!restored) {
                     app.isAuthenticatedUser = false;
                 }
-                if(app.currentScreenId) app.showScreen(app.currentScreenId, true);
+                if (typeof app.updateRestrictedButtons === 'function') app.updateRestrictedButtons();
+                if (app.currentScreenId) app.showScreen(app.currentScreenId, true);
             });
             
             socket.emit('registerVisit', correctedName);
@@ -1137,11 +1920,14 @@ window.onload = function() {
     socket.emit('requestHubNews'); // Solicitamos la noticia actual al cargar
     
     setInterval(() => {
-        if (!document.getElementById('hubScreen').classList.contains('hidden') || 
-            !document.getElementById('loginScreen').classList.contains('hidden')) {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        const hub = document.getElementById('hubScreen');
+        const login = document.getElementById('loginScreen');
+        if ((hub && !hub.classList.contains('hidden')) ||
+            (login && !login.classList.contains('hidden'))) {
             socket.emit('requestHubRooms');
         }
-    }, 5000);
+    }, 15000);
 
     const activeSession = app.findActiveSession();
     if (activeSession) {
@@ -1151,3 +1937,80 @@ window.onload = function() {
     }
 };
 
+
+
+let _hasConnectedOnce = false;
+socket.on('connect', () => {
+    if (!_hasConnectedOnce) {
+        _hasConnectedOnce = true;
+        return;
+    }
+    if (app && typeof app.restoreAuthSession === 'function') {
+        app.restoreAuthSession();
+    }
+    if (app && typeof app.resumeActiveRoom === 'function') {
+        app.resumeActiveRoom();
+    }
+});
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        if (!socket.connected) {
+            socket.connect();
+        } else if (app && typeof app.resumeActiveRoom === 'function') {
+            app.resumeActiveRoom();
+        }
+    }
+});
+
+
+socket.on('admin_registry_result', (res) => {
+    const listEl = document.getElementById('regResultsContainer');
+    const countEl = document.getElementById('regAdminCount');
+    if (!listEl) return;
+
+    if (res.error) {
+        listEl.innerHTML = '<div class="admin-empty-state" style="color:#f87171;">Error: ' + window.escapeHtml(res.error) + '</div>';
+        return;
+    }
+
+    if (Array.isArray(res.records)) {
+        app.regAdmin.records = res.records;
+        if (countEl) countEl.textContent = res.records.length + ' registro(s)';
+
+        if (!res.records.length) {
+            listEl.innerHTML = '<div class="admin-empty-state">No hay registros que coincidan con el filtro.</div>';
+            return;
+        }
+
+        const formatShortDate = (rawDate) => {
+            if (!rawDate) return '';
+            const d = new Date(rawDate);
+            if (Number.isNaN(d.getTime())) return String(rawDate).slice(0, 16);
+            const pad = n => String(n).padStart(2, '0');
+            return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+        };
+
+        listEl.innerHTML = res.records.map((r, idx) => {
+            const metaParts = [];
+            if (r.players) metaParts.push('Jugadores: ' + r.players);
+            if (r.room) metaParts.push('Sala: ' + r.room);
+            const dateStr = formatShortDate(r.date);
+
+            return '<div class="admin-record-card">' +
+                '<div class="admin-record-top">' +
+                    '<span class="admin-record-source">' + window.escapeHtml(r.sourceLabel) + '</span>' +
+                    (dateStr ? '<span class="admin-record-date">' + window.escapeHtml(dateStr) + '</span>' : '') +
+                '</div>' +
+                '<div class="admin-record-summary">' + window.escapeHtml(r.summary) + '</div>' +
+                '<div class="admin-record-bottom">' +
+                    '<span class="admin-record-meta">' + window.escapeHtml(metaParts.join(' · ') || r.table) + '</span>' +
+                    '<div class="admin-record-actions">' +
+                        '<button type="button" class="admin-act-edit" onclick="app.regAdmin.startEdit(' + idx + ')">Editar</button>' +
+                        '<button type="button" class="admin-act-del" onclick="app.regAdmin.deleteItem(' + idx + ')">Borrar</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+});

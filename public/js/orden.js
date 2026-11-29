@@ -117,7 +117,7 @@ socket.on('updateOrden', (data) => {
         const list = document.getElementById('ordenPlayerList');
         list.innerHTML = players.map(p => `
             <li>
-                <span>${p.name} ${p.isAdmin?'👑':''}</span>
+                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin?'👑':''}</span>
                 ${app.orden.iAmAdmin && !p.isAdmin ? `<button class="kick-btn" style="padding:2px 8px; width:auto;" onclick="app.orden.send('kick',{targetId:'${p.id}'})">❌</button>` : ''}
             </li>
         `).join('');
@@ -161,7 +161,7 @@ socket.on('updateOrden', (data) => {
                             <span style="color:#00cec9; font-weight:bold; min-width:20px;">${idx + 1}.</span>
                             <div style="display:flex; flex-direction:column; line-height:1.2;">
                                 <span style="font-size:1.1em;">${item.val}</span>
-                                <span style="font-size:0.8em; color:#aaa; font-style:italic;">(${item.name})</span>
+                                <span style="font-size:0.8em; color:#aaa; font-style:italic;">(${window.escapeHtml(item.name)})</span>
                             </div>
                         </li>`;
                 });
@@ -193,8 +193,8 @@ socket.on('updateOrden', (data) => {
                 li.style.alignItems = "flex-start";
                 li.innerHTML = `
                     <div style="width:100%; display:flex; justify-content:space-between; font-weight:bold;">
-                        <span>${index+1}. ${p.name}</span>
-                        ${p.value ? `<span style="color:#e1b12c">${p.value.val}</span>` : ''}
+                        <span>${index+1}. ${window.escapeHtml(p.name)}</span>
+                        ${p.value ? `<span style="color:#e1b12c">${window.escapeHtml(p.value.val)}</span>` : ''}
                     </div>
                 `;
             } else {
@@ -210,7 +210,7 @@ socket.on('updateOrden', (data) => {
                     <div style="display:flex; align-items:center; gap:10px; flex:1;">
                         <span style="font-weight:bold; font-size:1.2em; width:20px;">${index+1}</span>
                         <div style="display:flex; flex-direction:column;">
-                            <span style="font-weight:bold;">${p.name}</span>
+                            <span style="font-weight:bold; display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)}</span>
                             <span style="font-size:0.8em; color:#aaa;">${readyIcon}</span>
                         </div>
                     </div>

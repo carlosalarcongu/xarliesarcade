@@ -3,6 +3,8 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
+const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
+const activityRewards = require('../lib/activityRewards');
 
 const rooms = {};
 
@@ -40,7 +42,7 @@ function createRoom(roomId) {
 function destroyRoom(roomId) {
     if (rooms[roomId]) {
         if (rooms[roomId].turnInterval) clearInterval(rooms[roomId].turnInterval);
-        delete rooms[roomId];
+        delete rooms[roomId]; Utils.notifyHubRoomsChanged();
     }
 }
 
@@ -51,7 +53,7 @@ function checkRoomInactivity(roomId) {
     
     if (activePlayers.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), 20 * 60 * 1000); 
+        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
     } else {
         if (room.inactivityTimer) {
             clearTimeout(room.inactivityTimer);
@@ -72,12 +74,17 @@ function broadcastRoom(io, roomId) {
         individualScore: p.individualScore
     }));
 
-    io.to('tabu_' + roomId).emit('updateTabuState', {
-        players: publicPlayers,
-        gameInProgress: room.gameInProgress,
-        isPaused: room.isPaused,
-        turnData: room.turnData,
-        settings: room.settings
+    const { currentCard, ...sharedTurnData } = room.turnData;
+    room.players.forEach(player => {
+        if (!player.socketId || !player.connected) return;
+        const maySeeCard = player.id === room.turnData.describerId || player.team !== room.turnData.currentTeam;
+        io.to(player.socketId).emit('updateTabuState', {
+            players: publicPlayers,
+            gameInProgress: room.gameInProgress,
+            isPaused: room.isPaused,
+            turnData: { ...sharedTurnData, currentCard: maySeeCard ? currentCard : null },
+            settings: room.settings
+        });
     });
 }
 
@@ -85,7 +92,7 @@ function performReset(io, roomId) {
     const room = rooms[roomId];
     if (!room) return;
 
-    room.gameInProgress = false;
+    room.gameInProgress = false; Utils.notifyHubRoomsChanged();
     room.isPaused = false;
     if (room.turnInterval) clearInterval(room.turnInterval);
     
@@ -229,6 +236,24 @@ function endGame(io, roomId) {
     const winningTeamPlayers = winner === 'DRAW' ? room.players : room.players.filter(p => p.team === winner);
     const mvpList = winningTeamPlayers.sort((a,b) => b.individualScore - a.individualScore).slice(0, 5);
 
+    activityRewards.awardActivity(io, {
+        game: 'tabu',
+        activityId: room.__pointsActivitySession?.id,
+        roomId,
+        rewards: room.players.map(p => {
+            const won = winner !== 'DRAW' && p.team === winner;
+            const mvp = mvpList[0] === p;
+
+            return {
+                player: p.name,
+                points: 5 + (won ? 5 : 0) + (mvp ? 3 : 0),
+                reason: 'Participación' +
+                    (won ? ' y victoria' : '') +
+                    (mvp ? ' y MVP' : '')
+            };
+        })
+    });
+
     io.to('tabu_' + roomId).emit('gameOver', { 
         winner, 
         finalScores: room.turnData.score,
@@ -246,7 +271,8 @@ function endGame(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('tabu_action', (action) => {
-        const roomId = socket.data.roomId;
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+        const roomId = Utils.getSocketGameRoom(socket, 'tabu');
         const room = rooms[roomId];
         if (!room) return socket.emit('tabu_error', 'Sala no encontrada.');
 
@@ -255,16 +281,34 @@ const handleSocket = (io, socket) => {
 
         if (action.type === 'joinTeam') {
             if (room.gameInProgress && room.turnData.status !== 'ENDED') return;
+            if (!['BLUE', 'RED'].includes(action.team)) return;
             me.team = action.team; 
             broadcastRoom(io, roomId);
         }
 
         if (me.isAdmin) {
             if (action.type === 'updateSettings') {
-                if (action.rounds) room.settings.totalRounds = parseInt(action.rounds);
-                if (action.duration) room.settings.turnDuration = parseInt(action.duration);
-                if (action.skips) room.settings.skipsPerTurn = parseInt(action.skips);
-                if (typeof action.pauseOn !== 'undefined') room.settings.pauseBetweenRounds = !!action.pauseOn;
+                const updates = {};
+                if (action.rounds !== undefined) {
+                    const rounds = Number(action.rounds);
+                    if (!Number.isInteger(rounds) || rounds < 1 || rounds > 20) return;
+                    updates.totalRounds = rounds;
+                }
+                if (action.duration !== undefined) {
+                    const duration = Number(action.duration);
+                    if (!Number.isInteger(duration) || duration < 15 || duration > 300) return;
+                    updates.turnDuration = duration;
+                }
+                if (action.skips !== undefined) {
+                    const skips = Number(action.skips);
+                    if (!Number.isInteger(skips) || skips < 0 || skips > 10) return;
+                    updates.skipsPerTurn = skips;
+                }
+                if (action.pauseOn !== undefined) {
+                    if (typeof action.pauseOn !== 'boolean') return;
+                    updates.pauseBetweenRounds = action.pauseOn;
+                }
+                Object.assign(room.settings, updates);
                 broadcastRoom(io, roomId);
             }
 
@@ -296,13 +340,14 @@ const handleSocket = (io, socket) => {
                     return;
                 }
 
+                activityRewards.beginActivitySession(room, 'tabu', roomId);
                 room.turnData.score = { BLUE: 0, RED: 0 };
                 room.turnData.roundNumber = 0; 
                 room.turnData.currentTeam = 'RED'; 
                 room.turnData.teamIndex = { BLUE: 0, RED: 0 };
                 room.players.forEach(p => p.individualScore = 0);
 
-                room.gameInProgress = true;
+                room.gameInProgress = true; Utils.notifyHubRoomsChanged();
                 room.isPaused = false;
                 nextTurn(io, roomId);
             }
@@ -345,7 +390,7 @@ const handleSocket = (io, socket) => {
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'tabu');
         if (rId && rooms[rId]) {
             const changed = Utils.handleDisconnect(socket.id, rooms[rId].players, () => {
                 checkRoomInactivity(rId);
@@ -356,6 +401,9 @@ const handleSocket = (io, socket) => {
 };
 
 const handleJoin = (socket, nameRaw, targetRoomId) => {
+    if ((!targetRoomId || targetRoomId === 'NEW' || !Object.prototype.hasOwnProperty.call(rooms, targetRoomId)) && !canSocketCreateRoom(socket)) {
+        return socket.emit('joinError', '🔒 Solo los usuarios registrados con cuenta verificada pueden crear salas. Inicia sesión o únete a una sala activa.');
+    }
     const cleanName = nameRaw.replace(/👑|👤/g, '').trim();
     let room;
 
@@ -364,15 +412,16 @@ const handleJoin = (socket, nameRaw, targetRoomId) => {
         const newId = Utils.getRandomCapital(Object.keys(rooms));
         room = createRoom(newId);
     } else {
-        room = rooms[targetRoomId];
+        if (!Utils.isValidRoomId(targetRoomId)) return socket.emit('joinError', 'Código de sala no válido.');
+        room = Object.prototype.hasOwnProperty.call(rooms, targetRoomId) ? rooms[targetRoomId] : null;
         if (!room) {
-             if (Object.keys(rooms).length < 4) room = createRoom(targetRoomId);
-             else return socket.emit('joinError', 'La sala no existe.');
+            if (Object.keys(rooms).length < 4) room = createRoom(targetRoomId);
+            else return socket.emit('joinError', 'Máximo de salas alcanzado.');
         }
     }
 
     socket.join('tabu_' + room.id);
-    socket.data.roomId = room.id;
+    Utils.setSocketGameRoom(socket, 'tabu', room.id);
 
     const existing = room.players.find(p => p.name.toLowerCase() === cleanName.toLowerCase());
     if (existing) {
@@ -383,7 +432,7 @@ const handleJoin = (socket, nameRaw, targetRoomId) => {
     const basePlayer = Utils.createPlayer(socket.id, cleanName);
     const newPlayer = { ...basePlayer, team: null, individualScore: 0 };
     
-    if(room.players.length === 0 || cleanName.toLowerCase() === 'admin') newPlayer.isAdmin = true;
+    if(room.players.length === 0 || isSocketAdmin(socket)) newPlayer.isAdmin = true;
     
     room.players.push(newPlayer);
     
@@ -404,7 +453,7 @@ const handleRejoin = (socket, savedId, savedRoomId) => {
         p.connected = true;
         
         socket.join('tabu_' + room.id);
-        socket.data.roomId = room.id;
+        Utils.setSocketGameRoom(socket, 'tabu', room.id);
         
         socket.emit('joinedSuccess', { playerId: savedId, name: p.name, room: 'tabu', roomId: room.id, isRejoin: true });
         

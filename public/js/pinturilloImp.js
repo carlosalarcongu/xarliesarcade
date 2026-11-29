@@ -232,10 +232,20 @@ app.pinturilloImp = {
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
             return { x: clientX - rect.left, y: clientY - rect.top };
         };
+        if (app.pinturilloImp._canvasListeners) {
+            const prev = app.pinturilloImp._canvasListeners;
+            window.removeEventListener('mousemove', prev.move);
+            window.removeEventListener('touchmove', prev.touchMove);
+            window.removeEventListener('mouseup', prev.end);
+            window.removeEventListener('touchend', prev.end);
+        }
+        const touchMove = (e) => { if (drawing) e.preventDefault(); move(e); };
+        app.pinturilloImp._canvasListeners = { move, touchMove, end };
+
         canvas.onmousedown = start;
         canvas.ontouchstart = (e) => { e.preventDefault(); start(e); };
         window.addEventListener('mousemove', move);
-        window.addEventListener('touchmove', (e) => { if(drawing) e.preventDefault(); move(e); }, {passive: false});
+        window.addEventListener('touchmove', touchMove, { passive: false });
         window.addEventListener('mouseup', end);
         window.addEventListener('touchend', end);
     },
@@ -279,7 +289,7 @@ socket.on('pintuImpUpdate', (data) => {
     if (inGameList) {
         inGameList.innerHTML = players.map(p => {
             let row = `<li style="justify-content:space-between;">
-                <span>${p.name} ${p.isAdmin ? '👑' : ''} ${p.isDead ? '💀' : ''}</span>`;
+                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''} ${p.isDead ? '💀' : ''}</span>`;
             if (app.pinturilloImp.iAmAdmin && p.id !== (me?.id)) {
                 row += `<button class="kick-btn" style="width:auto; padding:5px 10px; font-size:0.8em;" onclick="app.pinturilloImp.kick(event, '${p.id}')">ECHAR</button>`;
             }
@@ -314,7 +324,7 @@ socket.on('pintuImpUpdate', (data) => {
             document.getElementById('pintuHints').disabled = false;
         }
 
-        document.getElementById('pintuImpList').innerHTML = players.map(p => `<li>${p.name} ${p.isAdmin?'👑':''} ${app.pinturilloImp.iAmAdmin && !p.isAdmin ? `<button class="kick-btn" style="width:auto; padding:2px 8px;" onclick="app.pinturilloImp.kick(event, '${p.id}')">❌</button>`:''}</li>`).join('');
+        document.getElementById('pintuImpList').innerHTML = players.map(p => `<li><span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin?'👑':''}</span> ${app.pinturilloImp.iAmAdmin && !p.isAdmin ? `<button class="kick-btn" style="width:auto; padding:2px 8px;" onclick="app.pinturilloImp.kick(event, '${p.id}')">❌</button>`:''}</li>`).join('');
         
         const ac = document.getElementById('pintuImpAdminControls');
         const wm = document.getElementById('pintuImpWaitMsg');
@@ -359,7 +369,7 @@ socket.on('pintuImpUpdate', (data) => {
             if(p.isDead) btn.classList.add('dead');
             if(me && me.votedFor === p.id) btn.classList.add('selected');
 
-            let html = `<div style="font-weight:bold; font-size:0.8em">${p.name}</div>`;
+            let html = `<div style="font-weight:bold; font-size:0.8em; display:flex; align-items:center; justify-content:center; gap:4px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 20) : ''} ${window.escapeHtml(p.name)}</div>`;
             if(p.isDead) html += `<div class="eliminated-text">MUERTO<br><span style="color:#74b9ff; font-size:0.7em">${p.revealedRole||''}</span></div>`;
             else {
                 if(p.hasVoted) html += `<div class="voted-tick" style="font-size:0.8em; top:2px; right:2px;">✔</div>`;
@@ -386,7 +396,7 @@ socket.on('pintuImpUpdate', (data) => {
 
 socket.on('pintuImpCategories', (cats) => {
     const sel = document.getElementById('pintuCategory');
-    if(sel) sel.innerHTML = cats.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+    if(sel) sel.innerHTML = cats.map(c => `<option value="${window.escapeHtml(c.id)}">${window.escapeHtml(c.label)}</option>`).join('');
 });
 socket.on('pintuImpRole', (data) => {
     document.getElementById('pintuImpRoleTitle').innerText = data.role;
@@ -404,6 +414,6 @@ socket.on('pintuImpDrawOp', (op) => {
 socket.on('pintuImpSummary', (d) => {
     document.getElementById('pintuImpSummaryModal').classList.remove('hidden');
     document.getElementById('pintuImpSumWord').innerText = d.word;
-    document.getElementById('pintuImpSumImpostors').innerHTML = d.impostors.map(i=>`<div>${i.name}</div>`).join('');
+    document.getElementById('pintuImpSumImpostors').innerHTML = d.impostors.map(i=>`<div>${window.escapeHtml(i.name)}</div>`).join('');
 });
 socket.on('forceRefresh', () => location.reload());

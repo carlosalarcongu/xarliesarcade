@@ -1,4 +1,6 @@
 const Utils = require('./utils');
+const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
+const activityRewards = require('../lib/activityRewards');
 
 const rooms = {};
 
@@ -128,7 +130,7 @@ function createRoom(roomId) {
 }
 
 function destroyRoom(roomId) {
-    if (rooms[roomId]) delete rooms[roomId];
+    if (rooms[roomId]) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
 }
 
 function checkRoomInactivity(roomId) {
@@ -137,7 +139,7 @@ function checkRoomInactivity(roomId) {
     const activePlayers = room.players.filter(p => p.connected);
     if (activePlayers.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => { destroyRoom(roomId); }, 20 * 60 * 1000); 
+        room.inactivityTimer = setTimeout(() => { destroyRoom(roomId); }, (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
     } else {
         if (room.inactivityTimer) { clearTimeout(room.inactivityTimer); room.inactivityTimer = null; }
     }
@@ -184,7 +186,8 @@ function broadcastRoom(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('torres_action', (action) => {
-        const roomId = socket.data.roomId; 
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+        const roomId = Utils.getSocketGameRoom(socket, 'torres'); 
         const room = rooms[roomId];
         if (!room) return;
 
@@ -227,7 +230,8 @@ const handleSocket = (io, socket) => {
                 p.word = wordPool.length > 0 ? wordPool.pop() : "Sin palabra";
             });
             
-            room.gameInProgress = true;
+            activityRewards.beginActivitySession(room, 'torres', roomId);
+            room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             room.chatHistory = []; 
             
             broadcastRoom(io, roomId);
@@ -251,13 +255,26 @@ const handleSocket = (io, socket) => {
              if (action.type === 'revealResults') {
                 const winners = room.players.filter(p => p.isWinner).map(p => ({ name: p.name, word: p.word }));
                 const losers = room.players.filter(p => p.isDead).map(p => ({ name: p.name, word: p.word }));
+
+                activityRewards.awardActivity(io, {
+                    game: 'torres',
+                    activityId: room.__pointsActivitySession?.id,
+                    roomId,
+                    rewards: room.players.map(p => ({
+                        player: p.name,
+                        points: 5 + (p.isWinner ? 5 : 0),
+                        reason: p.isWinner
+                            ? 'Participación y victoria'
+                            : 'Participación'
+                    }))
+                });
                 io.to('torres_' + roomId).emit('torres_gameSummary', { winners, losers });
              }
         }
 
         if (me.isAdmin) {
              if (action.type === 'reset') {
-                room.gameInProgress = false;
+                room.gameInProgress = false; Utils.notifyHubRoomsChanged();
                 room.chatHistory = [];
                 room.players.forEach(p => { p.isDead=false; p.isWinner=false; p.word=null; });
                 io.to('torres_' + roomId).emit('torres_resetGame');
@@ -270,7 +287,7 @@ const handleSocket = (io, socket) => {
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'torres');
         if (rId && rooms[rId]) {
             const changed = Utils.handleDisconnect(socket.id, rooms[rId].players, () => { checkRoomInactivity(rId); });
             if (changed) {
@@ -284,6 +301,9 @@ const handleSocket = (io, socket) => {
 };
 
 const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
+    if ((!targetRoomId || targetRoomId === 'NEW' || !Object.prototype.hasOwnProperty.call(rooms, targetRoomId)) && !canSocketCreateRoom(socket)) {
+        return socket.emit('joinError', '🔒 Solo los usuarios registrados con cuenta verificada pueden crear salas. Inicia sesión o únete a una sala activa.');
+    }
     const cleanName = nameRaw.replace(/👑|👤/g, '').trim();
     const uuid = data.uuid || socket.id;
     let room;
@@ -301,7 +321,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     }
     
     socket.join('torres_' + room.id);
-    socket.data.roomId = room.id; 
+    Utils.setSocketGameRoom(socket, 'torres', room.id); 
     socket.data.uuid = uuid;
     
     let p = room.players.find(player => player.uuid === uuid);
@@ -318,7 +338,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p = Utils.createPlayer(socket.id, cleanName);
         p.uuid = uuid;
         
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero'].includes(cleanName.toLowerCase())) {
+        if (room.players.length === 0 || isSocketAdmin(socket)) {
             p.isAdmin = true;
         }
         
@@ -342,7 +362,7 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         p.socketId = socket.id;
         p.connected = true;
         socket.join('torres_' + room.id);
-        socket.data.roomId = room.id;
+        Utils.setSocketGameRoom(socket, 'torres', room.id);
         socket.data.uuid = uuid || p.uuid;
         socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'torres', roomId: room.id, isRejoin: true });
         checkRoomInactivity(room.id);
@@ -368,7 +388,7 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     }
 
     checkRoomInactivity(roomId);
-    if (room.players.length === 0) delete rooms[roomId];
+    if (room.players.length === 0) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
     else broadcastRoom(io, roomId);
 };
 

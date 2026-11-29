@@ -1,5 +1,8 @@
 const path = require('path');
+const { randomUUID } = require('crypto');
 const Database = require('better-sqlite3');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
+const ADMIN_USERS = new Set(['musero', 'xarlie', 'administrador m']);
 const db = new Database(path.join(__dirname, '../arcade.db'));
 
 db.prepare(`
@@ -33,61 +36,61 @@ module.exports = {
         });
 
         socket.on('sendFeedback', (data) => {
-            const id = String(Date.now());
+            if (!data || typeof data !== 'object' || Array.isArray(data) ||
+                !['newword', 'bug', 'general'].includes(data.type) || !data.content ||
+                typeof data.content !== 'object' || Array.isArray(data.content)) return;
+            const id = randomUUID();
             const date = new Date().toISOString();
+            const author = typeof data.author === 'string' ? data.author.trim().slice(0, 64) : 'Anónimo';
+            const content = data.content;
+            const value = (field, max) => typeof content[field] === 'string' ? content[field].trim().slice(0, max) : '';
             
             db.prepare(`
                 INSERT INTO feedback (id, author, type, category, word, hint, text, date)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             `).run(
                 id, 
-                data.author || 'Anónimo', 
+                author || 'Anónimo',
                 data.type, 
-                data.content.category || '',
-                data.content.word || '',
-                data.content.hint || '',
-                data.content.text || '',
+                value('category', 100),
+                value('word', 120),
+                value('hint', 500),
+                value('text', 2000),
                 date
             );
         });
 
         socket.on('getFeedback', () => {
-            const history = db.prepare('SELECT * FROM feedback ORDER BY date DESC').all();
+            if (!isSocketAdmin(socket, ADMIN_USERS)) return;
+            const history = db.prepare('SELECT * FROM feedback ORDER BY date DESC LIMIT 500').all();
             socket.emit('feedbackHistory', history);
         });
 
         socket.on('deleteFeedback', (data) => {
-            const { id, user } = data;
-            const reqUser = user ? user.toLowerCase() : "";
-            const isAdmin = ["musero", "xarlie", "administrador m"].includes(reqUser);
+            if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.id !== 'string' || !isSocketAdmin(socket, ADMIN_USERS)) return;
             
-            if (isAdmin) {
-                db.prepare('DELETE FROM feedback WHERE id = ?').run(id);
-                const history = db.prepare('SELECT * FROM feedback ORDER BY date DESC').all();
-                io.emit('feedbackHistory', history);
-            }
+            db.prepare('DELETE FROM feedback WHERE id = ?').run(data.id);
+            const history = db.prepare('SELECT * FROM feedback ORDER BY date DESC LIMIT 500').all();
+            io.emit('feedbackHistory', history);
         });
 
         socket.on('editFeedback', (data) => {
-            const { id, user, content } = data;
-            const reqUser = user ? user.toLowerCase() : "";
-            const isAdmin = ["musero", "xarlie", "administrador m"].includes(reqUser);
+            if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.id !== 'string' || !data.content || typeof data.content !== 'object' || Array.isArray(data.content) || !isSocketAdmin(socket, ADMIN_USERS)) return;
             
-            if (isAdmin) {
-                db.prepare(`
+            const content = data.content;
+            db.prepare(`
                     UPDATE feedback 
                     SET category = ?, word = ?, hint = ?, text = ?
                     WHERE id = ?
                 `).run(
-                    content.category || '',
-                    content.word || '',
-                    content.hint || '',
-                    content.text || '',
-                    id
-                );
-                const history = db.prepare('SELECT * FROM feedback ORDER BY date DESC').all();
-                io.emit('feedbackHistory', history);
-            }
+                    typeof content.category === 'string' ? content.category.slice(0, 100) : '',
+                    typeof content.word === 'string' ? content.word.slice(0, 120) : '',
+                    typeof content.hint === 'string' ? content.hint.slice(0, 500) : '',
+                    typeof content.text === 'string' ? content.text.slice(0, 2000) : '',
+                    data.id
+            );
+            const history = db.prepare('SELECT * FROM feedback ORDER BY date DESC LIMIT 500').all();
+            io.emit('feedbackHistory', history);
         });
     }
 };

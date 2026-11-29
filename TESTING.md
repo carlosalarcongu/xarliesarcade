@@ -1,0 +1,47 @@
+# Testing
+
+## Commands
+
+- `npm test` runs the complete Node test discovery suite.
+- `npm run test:game -- trivial` runs Trivial's focused tests. Use any registered game key, for example `npm run test:game -- orden`, `npm run test:game -- lobo`, or `npm run test:game -- isoItilChallenge`.
+- `npm run test:contracts` runs the module registration smoke checks for the 22 legacy game modules.
+- `npm run build` from `mus-frontend/` builds the Vue/Vite Mus client.
+- `npm audit` checks the dependency tree; the lockfile currently uses an override for a patched transitive `qs` release.
+- `npm run load:iso-smoke` measures isolated in-process ISO game engine room/join work. It does not measure Socket.IO transport, HTTP, or network throughput.
+
+The global test runner loads every `*.test.js` file through the `node:test` API in one process so TAP reports each case rather than counting only test files.
+
+The focused suites currently exercise ISO & ITIL Challenge, Trivial, Orden, and Consejo. The legacy contract suite verifies module loading, handler registration, and null-action rejection for the main action event in 16 modules; it is not a substitute for gameplay, authorization, concurrency, or reconnection tests. Each legacy module opens SQLite against a temporary database in this suite. Tests do not open `arcade.db`.
+
+## Current coverage and limits
+
+- ISO & ITIL Challenge: question bank invariants, room creation/join, answer flow, round changes, timer, scoring, disconnection/rejoin, isolation, and completion.
+- Trivial: hub join contract, name bounds, admin assignment, malformed/out-of-order actions, team/start flow, and two-room isolation.
+- Orden: name/room validation, malformed actions, settings validation, suggestions, capacity limits, and start flow.
+- Consejo: room/name validation, malformed input, name bounds, topic setup, and a static regression check for safe text rendering.
+- Contexto: HTML escaping, server-side authorization for ranking reset, safe text rendering, and malformed input rejection before external API calls.
+- Lobo/Tabú: sala creadora-admin y rechazo de suplantación; Lobo prueba acciones null en sala activa y claves de ajustes arbitrarias, y Tabú prueba equipos y settings válidos/inválidos.
+- Impostor/El MÁS/Falso Artista/Torres/Cifras y Letras/Orden: permisos de anfitrión ante nombres reservados, principal verificado y rechazo de payload null en sala activa.
+- Shared HTML safety: entity escaping edge cases, helper load order, and checks for dynamic values in eleven game rendering paths, including Trivial team/member names and game-log content.
+- Shared Socket.IO guard: oversized packets and unserializable payloads are rejected before dispatch; token-bucket rate limiting is tested for burst exhaustion, refill, and independent per-connection state.
+- Main action payloads: null, arrays, strings, and unknown action objects with a 4 KiB field are checked for 16 legacy modules. Mus, Tierlist, Contexto, Fiesta, and FIFA needed explicit guards discovered by null checks.
+- Socket authorization: verified principal allowlist, client identity spoof rejection, failed-auth clearing, and static wiring checks for global admin routes.
+- Persistent administration: Beber, Feedback, and FIFA reject spoofed admin/user payloads; Feedback also rejects malformed submissions and checks stored text uses DOM text nodes. Analytics rejects malformed/oversized tracking values and spoofed deletion; Tierlist rejects spoofed deletion. Successful Analytics/Tierlist administrative database mutations still lack runtime tests.
+- Torneos: verified creator identity, private visibility filtering, edit authorization, result mutation, and deletion ownership in an isolated SQLite database.
+- Mus: verified socket principal/whitelist authorization, rejects forged admin and owner identities, and permits an authorized owner to remove their match using isolated SQLite databases.
+- Dark Stories: catalog initialization is deferred to `init` and safely repeatable; isolated catalog keeps 45 IDs after two initialization calls.
+- Anécdotas: malformed action handling, room creator permissions, score calculation, duplicate reveal prevention, reset timer cleanup, server-issued one-time reconnect token validation/rotation, connected-session takeover rejection, and rejected-join room isolation.
+- FIFA client: VM-based execution of room/player selectors, ranking, match cards, and improvement table with hostile stored values.
+- Dark Stories client: VM-based execution of category cards, story/answer rendering, and completed-story controls with hostile catalog values.
+- Main shell: VM-based execution of account-request, hub-room, database-result, whitelist, and announcement renderers with hostile payloads.
+- Mus client: VM-based execution of room, registration, group assignment, group standings, and recent-match renderers with hostile stored names.
+- Impostor: isolated SQLite match start confirms the public state exposes only the active turn and each socket receives only its own private role payload.
+- Tabú: isolated SQLite turn start verifies per-socket card visibility for the describer, active-team guesser, and opposing team.
+- Impostor/El MÁS/Falso Artista: creator/admin assignment, reserved-name spoof rejection, verified platform admin, and null-action rejection after joining.
+- Consejo: room/name validation, malformed input, name bounds, topic setup, and a static regression check for safe text rendering.
+- Other legacy modules: module import and event registration only.
+- Latest complete run: `npm test` reported 150 passing tests and 0 failures; `npm run test:contracts` reported 86 passing tests and 0 failures.
+- No real-browser visual tests, production traffic tests, or external-service tests are configured.
+- Isolated engine smoke sample: 80 rooms × 10 players took 44.21–61.92 ms and used 2.03–2.23 MB observed heap delta over five runs. Runtime variation is material; this is an engine-only sample, not a capacity claim or a reliable optimization baseline.
+
+When adding game tests, use `node:test` and deterministic fake sockets/timers. Database-backed tests must redirect SQLite to a disposable temp directory. Never point test mutations at the repository `arcade.db` or call external RCON/API services.

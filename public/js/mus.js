@@ -8,15 +8,40 @@ app.mus = {
     dayByDayLimit: 0,
     min3RoundsActive: false,
     normalizeActive: false,
+    metricMode: 'wr',
+    situationDraft: {
+        players: ['', '', '', ''],
+        manoIndex: 0,
+        eightKings: true,
+        hands: [[], [], [], []],
+        activeSeat: 0,
+        chicos1: 0,
+        chicos2: 0,
+        tantos1: 0,
+        tantos2: 0,
+        lance: 'grande',
+        betAction: 'Órdago',
+        resultText: '',
+        notes: ''
+    },
     rachasPlayerSelected: "",
 
     adminUsers: ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'],
 
     isAdmin: function() {
         const safeUser = (app.myPlayerName || "").toLowerCase();
-        return this.adminUsers.includes(safeUser);
+        return app.isAuthenticatedUser === true && this.adminUsers.includes(safeUser);
     },
     
+    canCreateRoom: function() {
+        const safeUser = (app.myPlayerName || "").trim().toLowerCase();
+        const whitelist = Array.isArray(app.musWhitelist) ? app.musWhitelist : [];
+        return this.isAdmin() || (
+            app.isAuthenticatedUser === true &&
+            whitelist.some(name => String(name).trim().toLowerCase() === safeUser)
+        );
+    },
+
     emojis: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷','🕸','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮','🐕‍🦺','🐈','🐈‍⬛','🐓','🦃','🦚','🦜','🦢','🦩','🕊','🐇','🦝','🦨','🦡','🦦','🦫','🐁','🐀','🐿','🦔','🐉','🐲'],
 
     init: () => {
@@ -32,6 +57,14 @@ app.mus = {
             if (vm && !vm.querySelector('option[value="administracion"]')) {
                 const optAdmin = document.createElement('option'); optAdmin.value = 'administracion'; optAdmin.innerHTML = '⚙️ Administración'; vm.appendChild(optAdmin);
             }
+        }
+        if (window.UserAvatar && typeof window.UserAvatar.onChange === 'function') {
+            window.UserAvatar.onChange(() => {
+                const musScreen = document.getElementById('musScreen');
+                if (musScreen && !musScreen.classList.contains('hidden')) {
+                    app.mus.changeView();
+                }
+            });
         }
         app.mus.refresh();
     },
@@ -77,7 +110,7 @@ app.mus = {
         let html = `<option value="ABSOLUTA">⭐ ABSOLUTA (Todas)</option>`;
         app.mus.data.rooms.forEach(r => {
             const icon = r.isTournament ? '🏆 ' : '';
-            html += `<option value="${r.name}">${icon}${r.name}</option>`;
+            html += `<option value="${window.escapeHtml(r.name)}">${icon}${window.escapeHtml(r.name)}</option>`;
         });
         sel.innerHTML = html;
         
@@ -96,20 +129,40 @@ app.mus = {
         app.mus.changeView(); 
     },
 
+    toggleFilters: () => {
+        const card = document.getElementById('musFiltersCard') || document.querySelector('#musScreen .mus-filters-card');
+        const btn = document.getElementById('musToggleFiltersBtn');
+        if (!card) return;
+        const willShow = card.classList.contains('hidden');
+        card.classList.toggle('hidden', !willShow);
+        if (btn) {
+            btn.classList.toggle('is-active', willShow);
+            btn.setAttribute('aria-pressed', willShow ? 'true' : 'false');
+        }
+    },
+
     toggleControls: () => {
         const area = document.getElementById('musControlsArea');
-        if (area) area.classList.toggle('hidden');
+        const btn = document.getElementById('musToggleEditBtn');
+        if (!area) return;
+        const willShow = area.classList.contains('hidden');
+        area.classList.toggle('hidden', !willShow);
+        if (btn) {
+            btn.classList.toggle('is-active', willShow);
+            btn.setAttribute('aria-pressed', willShow ? 'true' : 'false');
+        }
     },
 
     // --- CREACIÓN DE SALAS / TORNEOS ---
     createRoom: () => {
-        if (!app.mus.isAdmin()) {
-            return alert('🔒 Solo los administradores pueden crear salas o torneos.');
+        if (!app.mus.canCreateRoom()) {
+            return alert('🔒 Necesitas una cuenta autorizada en Mus para crear salas.');
         }
         document.getElementById('musCreateRoomModal').classList.remove('hidden');
     },
 
     submitCreateRoom: () => {
+        if (!app.mus.canCreateRoom()) return alert('No tienes permisos para crear salas de Mus.');
         const name = document.getElementById('mcRoomName').value.trim();
         if(!name) return alert("Ponle nombre a la sala.");
         
@@ -123,8 +176,173 @@ app.mus = {
             randomizeBracket: document.getElementById('mcRandBracket').checked
         };
 
-        socket.emit('mus_action', { type: 'addRoom', value: name, user: app.myPlayerName, isTournament, config, description });
-        document.getElementById('musCreateRoomModal').classList.add('hidden');
+        socket.emit('mus_action', {
+            type: 'addRoom',
+            value: name,
+            user: app.myPlayerName,
+            isTournament,
+            config,
+            description
+        }, (result) => {
+            if (!result || !result.success) {
+                alert(result?.error || 'No se pudo confirmar la creación de la sala.');
+                return;
+            }
+
+            document.getElementById('musCreateRoomModal').classList.add('hidden');
+            document.getElementById('mcRoomName').value = '';
+            alert('Sala creada correctamente: ' + result.name);
+        });
+    },
+
+    onViewModeChange: () => {
+        const vm = document.getElementById('musViewMode');
+        if (!vm) return;
+        if (vm.value === 'ranking_elo') {
+            app.mus.metricMode = 'elo';
+        } else if (vm.value === 'ranking_player' || vm.value === 'ranking_pair') {
+            app.mus.metricMode = 'wr';
+        }
+        app.mus.changeView();
+    },
+
+    setMetricMode: (metric) => {
+        app.mus.metricMode = metric === 'elo' ? 'elo' : 'wr';
+        const vm = document.getElementById('musViewMode');
+        if (vm) {
+            if (app.mus.metricMode === 'elo' && vm.value === 'ranking_player') {
+                vm.value = 'ranking_elo';
+            } else if (app.mus.metricMode === 'wr' && vm.value === 'ranking_elo') {
+                vm.value = 'ranking_player';
+            }
+        }
+        app.mus.changeView();
+    },
+
+    renderCheatSheet: () => {
+        const box = document.getElementById('musCheatSheetContainer');
+        if (!box) return;
+
+        const roomData = app.mus.data?.rooms?.find(r => r.name === app.mus.currentRoom);
+        const isTournament = Boolean(roomData && roomData.isTournament);
+        const vm = document.getElementById('musViewMode');
+        const mode = vm ? vm.value : 'ranking_player';
+        const isElo = app.mus.metricMode === 'elo' || mode === 'ranking_elo';
+
+        let title = '📘 Chuleta de esta vista';
+        let items = [];
+
+        if (isTournament) {
+            title = '🏆 Chuleta · Modo Torneo';
+            items = [
+                ['Cómo leer', 'Muestra el estado del torneo en curso (inscripciones, fase de grupos o cuadro eliminatorio).'],
+                ['PTS', 'Puntos de clasificación sumados por partidos ganados en la fase de grupos.'],
+                ['G / P', 'Partidos ganados y partidos perdidos en el grupo.'],
+                ['Dif', 'Diferencia acumulada de rondas (chicos a favor menos chicos en contra).']
+            ];
+        } else if ((mode === 'ranking_player' || mode === 'ranking_pair' || mode === 'ranking_elo') && isElo) {
+            title = '♟️ Chuleta · Ranking ELO (Ajedrez)';
+            items = [
+                ['Cómo leer', 'Ordena por fuerza competitiva real. Ganar a rivales con más ELO suma más puntos; perder ante rivales con menos ELO resta más.'],
+                ['ELO', 'Puntuación actual (todos parten de Base 1000). En individual se promedia el ELO de cada pareja para estimar la victoria esperada: E = 1 / (1 + 10^((R_rival - R_propio)/400)).'],
+                ['Δ (Delta)', 'Variación de puntos obtenida en la última partida disputada: Δ = 32 × M_margen × (Resultado - E), donde M_margen bonifica hasta +15% según la diferencia de rondas.'],
+                ['R.G. / R.P.', 'Total de rondas (chicos) ganadas y perdidas en las partidas computadas.'],
+                ['Filtros inferiores', '+3 Rondas exige partidas de al menos 3 chicos; Día a Día permite rebobinar la clasificación partida a partida.']
+            ];
+        } else if (mode === 'ranking_player' || mode === 'ranking_pair') {
+            title = mode === 'ranking_pair' ? '🏆 Chuleta · Ranking Parejas (% WR)' : '👤 Chuleta · Ranking Individual (% WR)';
+            items = [
+                ['Cómo leer', 'Clasifica de mayor a menor efectividad por rondas. En empate de % WR desempata el volumen de rondas (mayor si >50%, menor si <50%) y después el DGP.'],
+                ['% WR', 'Porcentaje de rondas ganadas sobre el total disputado: (R.G. ÷ (R.G. + R.P.)) × 100. Mide chicos ganados, no partidas completas.'],
+                ['DGP', 'Diferencia de Juegos/Rondas (R.G. - R.P.). Saldo neto positivo o negativo de chicos.'],
+                ['R.G. / R.P.', 'Rondas (chicos) ganadas y rondas perdidas acumuladas en la sala y periodo filtrados.'],
+                ['Filtros inferiores', '+3 Rondas filtra partidas con ≥3 chicos; Normalizar simula todos contra todos (40% historial + 60% últimos 14 días + 30% cara a cara); Día a Día rebobina el historial.']
+            ];
+        } else if (mode === 'situation_descriptor') {
+            title = '🧠 Chuleta · Descriptor de Situaciones';
+            items = [
+                ['Cómo leer', 'Configura los 4 asientos (Azul vs Roja), quién es ✋ MANO, cartas, chicos, tantos y lance para resolver quién gana cada lance.'],
+                ['Regla de Mano', 'En cualquier empate exacto (Grande, Chica, Pares, Juego o Punto), gana siempre quien sea o esté más cerca de la Mano en sentido antihorario.'],
+                ['8 Reyes / Valor', 'Con 8 Reyes, los 3 valen como Reyes (R) y los 2 como Ases (A). Para Juego/Punto: R, C y S valen 10; 7 a 4 su valor; A vale 1.'],
+                ['4 Lances', 'Grande/Chica comparan las 4 cartas ordenadas; Pares puntúa Duples (3) > Medias (2) > Pares (1); Juego (≥31) puntúa 31 (3) > 32 (2) > 40..33 (2), y si nadie llega se juega al Punto (1).']
+            ];
+        } else if (mode === 'recent_log') {
+            title = '📝 Chuleta · Historial de Partidas';
+            items = [
+                ['Cómo leer', 'Lista cronológica de partidas registradas (de más reciente a más antigua) según la sala y periodo elegidos.'],
+                ['Marcador', 'Indica las rondas (chicos) ganadas por cada pareja. En verde figura la pareja ganadora y en rojo la perdedora.'],
+                ['Sala y Fecha', 'Muestra el día de registro y la sala o torneo donde se jugó cada encuentro.']
+            ];
+        } else if (mode === 'examinar_persona') {
+            const subP = document.getElementById('musExamTypeP')?.value || 'vs_win';
+            if (subP === 'best_partner') {
+                title = '🔬 Chuleta · Mejor Compañero';
+                items = [
+                    ['Cómo leer', 'Ordena de mejor a peor los compañeros con los que ha jugado la persona seleccionada.'],
+                    ['% WR Conjunto', 'Porcentaje de rondas ganadas formando pareja juntos: (R.G. juntos ÷ Rondas totales juntos) × 100.'],
+                    ['DGP y Partidas', 'Saldo neto de rondas (R.G. - R.P.) y número de encuentros disputados como dúo.']
+                ];
+            } else if (subP === 'best_rival') {
+                title = '🔬 Chuleta · Mejor Rival';
+                items = [
+                    ['Cómo leer', 'Muestra el rendimiento del jugador examinado cada vez que se enfrenta a cada oponente.'],
+                    ['% WR vs Rival', 'Porcentaje de rondas ganadas por el jugador examinado contra ese rival (alto = rival favorable; bajo = rival más duro).'],
+                    ['Balance Rondas', 'Rondas ganadas y perdidas en los duelos directos entre ambos.']
+                ];
+            } else {
+                title = '🔬 Chuleta · Evolución % Victorias (Persona)';
+                items = [
+                    ['Cómo leer', 'Traza la evolución histórica del rendimiento del jugador partida a partida frente a la línea base del 50%.'],
+                    ['Punto de la curva', 'En cada partida recalcula el % WR acumulado hasta ese momento: (R.G. acumuladas ÷ Rondas totales acumuladas) × 100.']
+                ];
+            }
+        } else if (mode === 'examinar_pareja') {
+            const subPair = document.getElementById('musExamTypePair')?.value || 'vs_pair_win';
+            if (subPair === 'vs_pair_performance') {
+                title = '🔬 Chuleta · Desempeño vs Rivales (Pareja)';
+                items = [
+                    ['Cómo leer', 'Desglosa el historial de la pareja elegida contra cada dúo rival al que se ha enfrentado.'],
+                    ['% WR y DGP', 'Porcentaje de rondas ganadas frente a ese dúo concreto y diferencia neta de chicos (R.G. - R.P.).']
+                ];
+            } else {
+                title = '🔬 Chuleta · Evolución % Victorias (Pareja)';
+                items = [
+                    ['Cómo leer', 'Muestra cómo ha evolucionado el porcentaje acumulado de rondas ganadas por esta pareja a lo largo de sus partidas.'],
+                    ['Línea 50%', 'Sirve de referencia para ver en qué tramos la pareja ha estado por encima o por debajo del equilibrio.']
+                ];
+            }
+        } else if (mode === 'rachas') {
+            title = '🔥 Chuleta · Rachas y Curiosidades';
+            items = [
+                ['Más Viciados (7d)', 'Suma total de rondas jugadas (R.G. + R.P.) por cada jugador en los últimos 7 días.'],
+                ['Rachas (+ / - Rondas)', 'Rondas ganadas o perdidas de forma consecutiva en partidas seguidas (se excluyen partidas de ≤1 ronda). "AÚN ACTIVA" indica que la racha sigue abierta.'],
+                ['Mayores Palizas', 'Top 15 de partidas ordenadas por mayor diferencia de rondas (|R.G. - R.P.|).'],
+                ['Curiosidades', 'Recoge las parejas con más rondas acumuladas juntas y la irregularidad (desviación típica de diferencia de rondas por partida).']
+            ];
+        } else if (mode === 'predictor') {
+            title = '🔮 Chuleta · Predictor de Partidas';
+            items = [
+                ['Cómo leer', 'Estima la probabilidad de victoria de la Pareja 1 frente a la Pareja 2 antes de empezar la partida.'],
+                ['Cálculo', 'Combina el rendimiento histórico (% WR de rondas) de jugadores y parejas, su forma reciente y los enfrentamientos directos previos entre ellos.']
+            ];
+        } else if (mode === 'administracion') {
+            title = '⚙️ Chuleta · Administración';
+            items = [
+                ['Cómo leer', 'Panel exclusivo para administradores de sala para auditar y corregir datos.'],
+                ['Acciones', 'Permite editar marcadores, eliminar partidas duplicadas y normalizar nombres para unificar estadísticas.']
+            ];
+        }
+
+        box.innerHTML =
+            '<details class="card mus-filters-card mus-cheatsheet-card" open style="padding: 10px 12px; margin: 0; text-align: left;">' +
+                '<summary style="cursor: pointer; font-weight: 900; font-size: 0.84rem; color: #fbbf24; list-style: none; display: flex; justify-content: space-between; align-items: center;">' +
+                    '<span>' + title + '</span>' +
+                    '<span style="font-size: 0.72rem; color: #a7f3d0; font-weight: 700;">Tocar para plegar/ver</span>' +
+                '</summary>' +
+                '<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; gap: 6px; font-size: 0.76rem; line-height: 1.38; color: #e2e8f0;">' +
+                    items.map(([k, v]) => '<div><strong style="color: #6ee7b7;">' + k + ':</strong> ' + v + '</div>').join('') +
+                '</div>' +
+            '</details>';
     },
 
     // --- GESTIÓN DE VISTAS (TORNEO VS NORMAL) ---
@@ -156,13 +374,24 @@ app.mus = {
         } else {
             // ES UNA SALA NORMAL
             tArea.classList.add('hidden');
-            if(viewFilters) viewFilters.classList.remove('hidden');
-            if(normalControls) normalControls.classList.remove('hidden');
+            const filtersBtn = document.getElementById('musToggleFiltersBtn');
+            const editBtn = document.getElementById('musToggleEditBtn');
+            const activeFiltersCard = document.getElementById('musFiltersCard') || viewFilters;
+            if (activeFiltersCard) {
+                const filtersActive = !filtersBtn || filtersBtn.getAttribute('aria-pressed') !== 'false';
+                activeFiltersCard.classList.toggle('hidden', !filtersActive);
+            }
+            if (normalControls) {
+                const editActive = editBtn && editBtn.getAttribute('aria-pressed') === 'true';
+                normalControls.classList.toggle('hidden', !editActive);
+            }
             
             const mode = document.getElementById('musViewMode').value;
+            if (mode === 'ranking_elo') app.mus.metricMode = 'elo';
             container.innerHTML = "";
 
-            if (mode === 'ranking_pair' || mode === 'ranking_player') app.mus.renderRanking(container, mode);
+            if (mode === 'ranking_pair' || mode === 'ranking_player' || mode === 'ranking_elo') app.mus.renderRanking(container, mode === 'ranking_pair' ? 'ranking_pair' : 'ranking_player');
+            else if (mode === 'situation_descriptor') app.mus.renderSituationDescriptor(container);
             else if (mode === 'recent_log') app.mus.renderLog(container, 'ALL');
             else if (mode === 'examinar_persona') { if(divExamPlayer) divExamPlayer.classList.remove('hidden'); app.mus.renderPlayerSelects(); app.mus.runAnalysis(); }
             else if (mode === 'examinar_pareja') { if(divExamPair) divExamPair.classList.remove('hidden'); app.mus.renderPlayerSelects(); app.mus.runAnalysis(); }
@@ -170,6 +399,8 @@ app.mus = {
             else if (mode === 'predictor') app.mus.renderPredictor(container);
             else if (mode === 'administracion') app.mus.renderAdminPanel(container);
         }
+        if (app.mus.renderPendingMatches) app.mus.renderPendingMatches();
+        if (app.mus.renderCheatSheet) app.mus.renderCheatSheet();
     },
 
     // --- DASHBOARD DE TORNEO ---
@@ -202,7 +433,7 @@ app.mus = {
                     
                     <div style="display:flex; gap:10px; margin-bottom:10px;">
                         <input type="text" id="tAddPlayerName" placeholder="Nombre..." style="flex:1; padding:10px; border-radius:5px; border:none;" autocomplete="off">
-                        <button class="main-btn" style="width:auto; margin:0;" onclick="app.mus.tourneyAction('addPlayer')">Añadir</button>
+                        <button class="main-btn" style="width:auto; margin:0;" onclick="app.mus.tourneyAction(\'addPlayer\')">Añadir</button>
                     </div>
                     
                     ${isAdmin ? `<button class="kick-btn" style="background:#f39c12; color:#000; border:none; padding:8px; margin-bottom:15px; width:100%; font-weight:bold; border-radius:5px;" onclick="app.mus.loadPredefinedPlayers()">⚡ Cargar Plantilla (12 Jugadores)</button>` : ''}
@@ -210,8 +441,8 @@ app.mus = {
                     <ul style="list-style:none; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:5px;">
                         ${state.players.map(p => `
                             <li style="background:#222; padding:8px; border-radius:5px; display:flex; justify-content:space-between; align-items:center;">
-                                <span style="color:white; font-weight:bold; font-size:0.9em;">${app.mus.getAvatar(p)} ${p}</span>
-                                ${isAdmin ? `<button style="background:transparent; border:none; color:#ff4757; font-size:1.2em; padding:0; cursor:pointer;" onclick="app.mus.tourneyAction('removePlayer', '${p}')">✖</button>` : ''}
+                                <span style="color:white; font-weight:bold; font-size:0.9em;">${app.mus.getAvatar(p)} ${window.escapeHtml(p)}</span>
+                                ${isAdmin ? `<button data-player="${window.escapeHtml(p)}" style="background:transparent; border:none; color:#ff4757; font-size:1.2em; padding:0; cursor:pointer;" onclick="app.mus.tourneyAction(\'removePlayer\', this.dataset.player)">✖</button>` : ''}
                             </li>
                         `).join('')}
                     </ul>
@@ -249,7 +480,7 @@ app.mus = {
                     const pairText = currentPairs[idx] || '';
                     const parts = pairText.split(' y ').map(x => x.trim()).filter(Boolean);
                     const shuffled = app.mus.shuffleArray(parts);
-                    html += `<li style="background:#222; color:#fff; padding:8px; border-radius:5px; margin-bottom:6px;">${shuffled.join(' y ')}</li>`;
+                    html += `<li style="background:#222; color:#fff; padding:8px; border-radius:5px; margin-bottom:6px;">${window.escapeHtml(shuffled.join(' y '))}</li>`;
                 });
                 html += `</ul>`;
                 html += `<button class="main-btn" style="width:100%; margin-top:12px;" onclick="app.mus.proceedToGroupAssignment()">▶️ Continuar</button>`;
@@ -284,11 +515,11 @@ app.mus = {
                         if (isEmpty) {
                             html += `<div style="background:#2f3640; color:#ddd; border-radius:6px; padding:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
                                 <span style="font-size:0.85em;">${label} vacío</span>
-                                <select style="background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:4px;" onchange="app.mus.assignToEmptySlot(${idx}, this.value, ${slotPosition})"><option value="">-- seleccionar --</option>${unassigned.map(x => `<option value="${x}">${x}</option>`).join('')}</select>
+                                <select style="background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:4px;" onchange="app.mus.assignToEmptySlot(${idx}, this.value, ${slotPosition})"><option value="">-- seleccionar --</option>${unassigned.map(x => `<option value="${window.escapeHtml(x)}">${window.escapeHtml(x)}</option>`).join('')}</select>
                             </div>`;
                         } else {
                             html += `<div style="background:#333; color:#fff; border-radius:6px; padding:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
-                                <span style="font-weight:bold;">${playerName}</span>
+                                <span style="font-weight:bold;">${window.escapeHtml(playerName)}</span>
                                 <button class="kick-btn" style="background:#e74c3c; width:24px; height:24px; border:none; border-radius:50%; font-size:0.8em; line-height:1;" onclick="app.mus.removePlayerFromPair(${idx}, ${slotPosition})">✖</button>
                             </div>`;
                         }
@@ -299,7 +530,7 @@ app.mus = {
             }
 
             if (unassigned.length > 0) {
-                html += `<div style="margin-top:10px; color:#f1c40f;">Jugadores sin pareja: ${unassigned.join(', ')}</div>`;
+                html += `<div style="margin-top:10px; color:#f1c40f;">Jugadores sin pareja: ${window.escapeHtml(unassigned.join(', '))}</div>`;
             }
 
             html += `</div>`;
@@ -321,7 +552,7 @@ app.mus = {
             } else if (state.config && state.config.format === 'GROUPS') {
                 pairList.forEach(pair => {
                     const selected = assignments[pair] || '';
-                    html += `<div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;"><span style="flex:1; color:#fff;">${pair}</span><select style="background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:4px;" onchange="app.mus.tourneyAction('assignPairToGroup', { pair: '${pair}', group: this.value })">`;
+                    html += `<div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;"><span style="flex:1; color:#fff;">${window.escapeHtml(pair)}</span><select data-pair="${window.escapeHtml(pair)}" style="background:#333; color:#fff; border:1px solid #555; border-radius:4px; padding:4px;" onchange="app.mus.assignTournamentPair(this)">`;
                     html += `<option value="">Sin grupo</option>`;
                     for (let i = 1; i <= groupCount; i++) {
                         html += `<option value="${i}" ${selected == i ? 'selected' : ''}>Grupo ${i}</option>`;
@@ -332,7 +563,7 @@ app.mus = {
                 html += `<p style="color:#aaa;">Formato eliminatorias: ya se ha generado el cuadro.</p>`;
             }
 
-            html += `<div style="display:flex; gap:8px; margin-top:12px;"><button class="main-btn" style="flex:1;" onclick="app.mus.finalizeGroupAssignmentUI()">▶️ Finalizar Asignación</button><button class="kick-btn" style="flex:1;" onclick="app.mus.tourneyAction('start', null)">⟲ Reiniciar</button></div>`;
+            html += `<div style="display:flex; gap:8px; margin-top:12px;"><button class="main-btn" style="flex:1;" onclick="app.mus.finalizeGroupAssignmentUI()">▶️ Finalizar Asignación</button><button class="kick-btn" style="flex:1;" onclick="app.mus.tourneyAction(\'start\', null)">⟲ Reiniciar</button></div>`;
             html += `</div>`;
             cArea.innerHTML = html;
         }
@@ -344,24 +575,24 @@ app.mus = {
             Object.keys(state.groups).forEach(gName => {
                 const g = state.groups[gName];
                 html += `<div class="card" style="background:#222; border-left:4px solid #3498db; padding:15px;">
-                    <h3 style="color:#3498db; margin-top:0;">Grupo ${gName}</h3>
+                    <h3 style="color:#3498db; margin-top:0;">Grupo ${window.escapeHtml(gName)}</h3>
                     <table class="mus-table" style="width:100%; margin-bottom:15px;">
                         <tr><th>Pareja</th><th>PTS</th><th>G</th><th>P</th><th>Dif</th></tr>
                         ${g.standings.map(s => `<tr>
-                            <td style="text-align:left; font-weight:bold;">${s.pair}</td>
-                            <td style="color:#f1c40f; font-weight:900;">${s.pts}</td>
-                            <td style="color:#2ed573;">${s.w}</td><td style="color:#ff4757;">${s.l}</td>
-                            <td>${s.diff > 0 ? '+'+s.diff : s.diff}</td>
+                            <td style="text-align:left; font-weight:bold;">${window.escapeHtml(s.pair)}</td>
+                            <td style="color:#f1c40f; font-weight:900;">${Number(s.pts) || 0}</td>
+                            <td style="color:#2ed573;">${Number(s.w) || 0}</td><td style="color:#ff4757;">${Number(s.l) || 0}</td>
+                            <td>${Number(s.diff) > 0 ? '+' + Number(s.diff) : Number(s.diff) || 0}</td>
                         </tr>`).join('')}
                     </table>
                     <h4 style="color:#aaa;">Partidos del Grupo:</h4>
                     <div style="display:flex; flex-direction:column; gap:5px;">
                         ${g.matches.map(m => `
                             <div style="background:#1e272e; padding:10px; border-radius:5px; display:flex; justify-content:space-between; align-items:center; ${m.winner?'opacity:0.6;':''}">
-                                <div style="flex:1; text-align:right; font-size:0.9em; ${m.winner===m.p1?'color:#2ed573; font-weight:bold;':''}">${m.p1}</div>
+                                <div style="flex:1; text-align:right; font-size:0.9em; ${m.winner===m.p1?'color:#2ed573; font-weight:bold;':''}">${window.escapeHtml(m.p1)}</div>
                                 <div style="padding:0 10px; font-weight:bold; color:#f1c40f;">${m.winner ? `${m.s1} - ${m.s2}` : 'vs'}</div>
-                                <div style="flex:1; text-align:left; font-size:0.9em; ${m.winner===m.p2?'color:#2ed573; font-weight:bold;':''}">${m.p2}</div>
-                                ${!m.winner && !m.p1.includes('BYE') && !m.p2.includes('BYE') ? `<button class="main-btn" style="width:auto; padding:5px 10px; margin:0; font-size:0.8em; background:#2ed573;" onclick="app.mus.showAddMatchModal('${m.id}')">JUGAR</button>` : ''}
+                                <div style="flex:1; text-align:left; font-size:0.9em; ${m.winner===m.p2?'color:#2ed573; font-weight:bold;':''}">${window.escapeHtml(m.p2)}</div>
+                                ${!m.winner && !m.p1.includes('BYE') && !m.p2.includes('BYE') ? `<button class="main-btn" data-match-id="${window.escapeHtml(m.id)}" style="width:auto; padding:5px 10px; margin:0; font-size:0.8em; background:#2ed573;" onclick="app.mus.showAddMatchModal(this.dataset.matchId)">JUGAR</button>` : ''}
                             </div>
                         `).join('')}
                     </div>
@@ -387,10 +618,10 @@ app.mus = {
                 (round.matches || []).forEach(m => {
                     const border = m.winner ? 'border-color:#555;' : 'border-color:#e1b12c; box-shadow:0 0 10px rgba(225,177,44,0.3);';
                     html += `<div class="card" style="padding:10px; background:#222; border:2px solid; ${border} margin:0;">
-                        <div style="font-size:0.9em; ${m.winner===m.p1?'color:#2ed573; font-weight:bold;':(m.winner?'color:#555; text-decoration:line-through;':'color:#fff;')} border-bottom:1px solid #444; padding-bottom:5px; margin-bottom:5px;">${m.p1 || '???'}</div>
-                        <div style="font-size:0.9em; ${m.winner===m.p2?'color:#2ed573; font-weight:bold;':(m.winner?'color:#555; text-decoration:line-through;':'color:#fff;')}">${m.p2 || '???'}</div>
-                        <div style="margin-top:8px; font-size:0.9em; color:#f1c40f; font-weight:700;">${(m.s1 || m.s2 || m.winner) ? `${m.s1} - ${m.s2}` : 'sin resultado'}</div>
-                        ${!m.winner && m.p1 && m.p2 && m.p1!=='???' && m.p2!=='???' && !m.p1.includes('BYE') && !m.p2.includes('BYE') ? `<button class="main-btn" style="width:100%; padding:5px; margin-top:10px; font-size:0.8em; background:#2ed573;" onclick="app.mus.showAddMatchModal('${m.id}')">JUGAR</button>` : ''}
+                        <div style="font-size:0.9em; ${m.winner===m.p1?'color:#2ed573; font-weight:bold;':(m.winner?'color:#555; text-decoration:line-through;':'color:#fff;')} border-bottom:1px solid #444; padding-bottom:5px; margin-bottom:5px;">${window.escapeHtml(m.p1 || '???')}</div>
+                        <div style="font-size:0.9em; ${m.winner===m.p2?'color:#2ed573; font-weight:bold;':(m.winner?'color:#555; text-decoration:line-through;':'color:#fff;')}">${window.escapeHtml(m.p2 || '???')}</div>
+                        <div style="margin-top:8px; font-size:0.9em; color:#f1c40f; font-weight:700;">${(m.s1 || m.s2 || m.winner) ? `${Number(m.s1) || 0} - ${Number(m.s2) || 0}` : 'sin resultado'}</div>
+                        ${!m.winner && m.p1 && m.p2 && m.p1!=='???' && m.p2!=='???' && !m.p1.includes('BYE') && !m.p2.includes('BYE') ? `<button class="main-btn" data-match-id="${window.escapeHtml(m.id)}" style="width:100%; padding:5px; margin-top:10px; font-size:0.8em; background:#2ed573;" onclick="app.mus.showAddMatchModal(this.dataset.matchId)">JUGAR</button>` : ''}
                     </div>`;
                 });
                 html += `</div>`;
@@ -399,7 +630,7 @@ app.mus = {
             if (state.bracket.champion) {
                 html += `<div style="display:flex; flex-direction:column; justify-content:center; padding-left:20px;">
                     <h2 style="color:#f1c40f; margin:0; text-align:center;">🏆 CAMPEÓN</h2>
-                    <div class="card" style="background:#f1c40f; color:#000; font-weight:900; font-size:1.5em; text-align:center;">${state.bracket.champion}</div>
+                    <div class="card" style="background:#f1c40f; color:#000; font-weight:900; font-size:1.5em; text-align:center;">${window.escapeHtml(state.bracket.champion)}</div>
                 </div>`;
             }
             html += `</div>`;
@@ -435,15 +666,389 @@ app.mus = {
         app.mus.changeView();
     },
 
-    addPlayer: () => {
-        const name = prompt("Nombre del nuevo jugador:");
-        if (name && name.trim() !== "") {
-            socket.emit('mus_action', { 
-                type: 'addPlayerToRoom', 
-                room: app.mus.currentRoom, 
-                value: name.trim() 
-            });
+    normalizeTextForCompare: (str) => {
+        return String(str || '')
+            .trim()
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/\s+/g, ' ');
+    },
+
+    formatDisplayPlayerName: (str) => {
+        const clean = String(str || '').trim().replace(/\s+/g, ' ');
+        if (!clean) return '';
+        return clean.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    },
+
+    computeNameSimilarity: (a, b) => {
+        const s1 = app.mus.normalizeTextForCompare(a);
+        const s2 = app.mus.normalizeTextForCompare(b);
+        if (!s1 || !s2) return 0;
+        if (s1 === s2) return 1;
+        const m = s1.length;
+        const n = s2.length;
+        const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+        for (let i = 0; i <= m; i++) dp[i][0] = i;
+        for (let j = 0; j <= n; j++) dp[0][j] = j;
+        for (let i = 1; i <= m; i++) {
+            for (let j = 1; j <= n; j++) {
+                const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+                dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+            }
         }
+        const maxLen = Math.max(m, n);
+        return maxLen === 0 ? 1 : (1 - dp[m][n] / maxLen);
+    },
+
+    findClosestPlayerMatch: (rawName) => {
+        const fromPlayers = (app.mus.data && Array.isArray(app.mus.data.players)) ? app.mus.data.players : [];
+        const fromMatches = (app.mus.data && Array.isArray(app.mus.data.matches))
+            ? app.mus.data.matches.flatMap(m => [m.p1, m.p2, m.p3, m.p4])
+            : [];
+        const existing = Array.from(new Set([...fromPlayers, ...fromMatches].filter(Boolean)));
+        let best = null;
+        for (const candidate of existing) {
+            const sim = app.mus.computeNameSimilarity(rawName, candidate);
+            if (!best || sim > best.similarity) {
+                best = { name: candidate, similarity: sim };
+            }
+        }
+        return best;
+    },
+
+    resolvePlayerNameWithSimilarity: (rawName, onConfirmed) => {
+        const formatted = app.mus.formatDisplayPlayerName(rawName);
+        if (!formatted) return;
+
+        const best = app.mus.findClosestPlayerMatch(formatted);
+        if (best && best.similarity === 1) {
+            onConfirmed(best.name, true);
+            return;
+        }
+
+        if (best && best.similarity >= 0.75) {
+            const pct = Math.round(best.similarity * 100);
+            const modal = document.getElementById('musNameSimilarityModal');
+            const msgEl = document.getElementById('musSimilarityMsg');
+            const useBtn = document.getElementById('musSimUseExistingBtn');
+            const createBtn = document.getElementById('musSimCreateNewBtn');
+
+            if (modal && msgEl && useBtn && createBtn) {
+                msgEl.innerHTML = 'Has introducido <b>"' + window.escapeHtml(formatted) + '"</b>, que tiene un <b>' + pct + '%</b> de coincidencia con el jugador ya registrado <b>"' + window.escapeHtml(best.name) + '"</b>.<br><br>¿Se trata de la misma persona?';
+                useBtn.textContent = '✅ Sí, usar "' + best.name + '"';
+                createBtn.textContent = '➕ No, crear "' + formatted + '" como nuevo';
+
+                useBtn.onclick = () => {
+                    modal.classList.add('hidden');
+                    onConfirmed(best.name, true);
+                };
+                createBtn.onclick = () => {
+                    modal.classList.add('hidden');
+                    onConfirmed(formatted, false);
+                };
+                modal.classList.remove('hidden');
+                return;
+            }
+            if (confirm('"' + formatted + '" coincide en un ' + pct + '% con "' + best.name + '".\nAceptar = Usar "' + best.name + '" | Cancelar = Crear "' + formatted + '" como distinto.')) {
+                onConfirmed(best.name, true);
+                return;
+            }
+        }
+
+        onConfirmed(formatted, false);
+    },
+
+    addPlayer: () => {
+        const modal = document.getElementById('musAddPlayerModal');
+        if (!modal) return alert('No se encuentra el formulario de jugadores.');
+        if (!app.mus.currentRoom || app.mus.currentRoom === 'ABSOLUTA') {
+            return alert('Selecciona primero una sala concreta de Mus.');
+        }
+        modal.classList.remove('hidden');
+        app.mus.setPlayerAddMode('existing');
+    },
+
+    closeAddPlayerModal: () => {
+        document.getElementById('musAddPlayerModal')?.classList.add('hidden');
+    },
+
+    setPlayerAddMode: (mode) => {
+        const existing = mode === 'existing';
+        document.getElementById('musAddExistingPanel')?.classList.toggle('hidden', !existing);
+        document.getElementById('musCreateNewPanel')?.classList.toggle('hidden', existing);
+
+        const existingBtn = document.getElementById('musAddExistingTab');
+        const newBtn = document.getElementById('musCreateNewTab');
+
+        if (existingBtn) {
+            existingBtn.classList.toggle('selected', existing);
+            existingBtn.setAttribute('aria-pressed', String(existing));
+        }
+        if (newBtn) {
+            newBtn.classList.toggle('selected', !existing);
+            newBtn.setAttribute('aria-pressed', String(!existing));
+        }
+
+        const feedback = document.getElementById('musAddPlayerFeedback');
+        if (feedback) feedback.textContent = '';
+
+        if (existing) {
+            const input = document.getElementById('musExistingPlayerSearch');
+            if (input) input.value = '';
+            app.mus.renderPlayerSearchResults();
+        } else {
+            const input = document.getElementById('musNewPlayerName');
+            if (input) input.focus();
+        }
+    },
+
+    renderPlayerSearchResults: () => {
+        const results = document.getElementById('musExistingPlayerResults');
+        const input = document.getElementById('musExistingPlayerSearch');
+        const feedback = document.getElementById('musAddPlayerFeedback');
+        if (!results || !input) return;
+
+        results.replaceChildren();
+
+        const query = app.mus.normalizeTextForCompare(input.value);
+        if (!query) {
+            results.textContent = 'Escribe para buscar jugadores registrados.';
+            return;
+        }
+
+        const room = app.mus.data?.rooms?.find(r => r.name === app.mus.currentRoom);
+        const members = new Set(
+            (Array.isArray(room?.state?.players) ? room.state.players : [])
+                .map(name => app.mus.normalizeTextForCompare(name))
+        );
+
+        const players = Array.isArray(app.mus.data?.players) ? app.mus.data.players : [];
+        const matches = [...new Set(players.filter(name =>
+            typeof name === 'string' &&
+            app.mus.normalizeTextForCompare(name).includes(query) &&
+            !members.has(app.mus.normalizeTextForCompare(name))
+        ))].sort((a, b) => {
+            const an = app.mus.normalizeTextForCompare(a);
+            const bn = app.mus.normalizeTextForCompare(b);
+            return Number(!an.startsWith(query)) - Number(!bn.startsWith(query)) ||
+                a.localeCompare(b, 'es');
+        }).slice(0, 30);
+
+        if (!matches.length) {
+            results.textContent = 'No hay jugadores disponibles que coincidan.';
+            return;
+        }
+
+        matches.forEach(name => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'main-btn';
+            button.style.cssText = 'width:100%;margin:0 0 7px;padding:12px;text-align:left;background:#174b35;color:#fff;border:1px solid #34d399;';
+            button.textContent = '👤 ' + name;
+            button.addEventListener('click', () => app.mus.addExistingPlayer(name));
+            results.appendChild(button);
+        });
+    },
+
+    addExistingPlayer: (name) => {
+        socket.emit('mus_action', {
+            type: 'addExistingPlayerToRoom',
+            room: app.mus.currentRoom,
+            value: name
+        }, result => {
+            const feedback = document.getElementById('musAddPlayerFeedback');
+            if (!result?.success) {
+                if (feedback) feedback.textContent = result?.error || 'No se pudo añadir el jugador.';
+                return;
+            }
+
+            app.mus.closeAddPlayerModal();
+            alert('Jugador añadido a la sala: ' + result.name);
+        });
+    },
+
+    createNewPlayer: () => {
+        const input = document.getElementById('musNewPlayerName');
+        const name = app.mus.formatDisplayPlayerName(input?.value || '');
+        const feedback = document.getElementById('musAddPlayerFeedback');
+
+        if (!name) {
+            if (feedback) feedback.textContent = 'Introduce un nombre.';
+            return;
+        }
+
+        socket.emit('mus_action', {
+            type: 'createPlayerAndAddToRoom',
+            room: app.mus.currentRoom,
+            value: name
+        }, result => {
+            if (!result?.success) {
+                if (feedback) feedback.textContent = result?.error || 'No se pudo crear el jugador.';
+                return;
+            }
+
+            app.mus.closeAddPlayerModal();
+            alert('Jugador creado y añadido: ' + result.name);
+        });
+    },
+
+    // Formularios propios de Mus: evitan los prompt nativos del navegador.
+    _textFormCallback: null,
+    _textFormFields: [],
+
+    openTextFormModal: (options = {}) => {
+        const modal = document.getElementById('musTextFormModal');
+        const container = document.getElementById('musTextFormFields');
+        const title = document.getElementById('musTextFormTitle');
+        const description = document.getElementById('musTextFormDescription');
+        const submit = document.getElementById('musTextFormSubmit');
+        const feedback = document.getElementById('musTextFormFeedback');
+
+        if (!modal || !container) {
+            alert('No se encuentra el formulario de Mus.');
+            return;
+        }
+
+        app.mus._textFormCallback = options.onSubmit;
+        app.mus._textFormFields = Array.isArray(options.fields) ? options.fields : [];
+
+        if (title) title.textContent = options.title || 'Editar datos';
+        if (description) description.textContent = options.description || '';
+        if (submit) submit.textContent = options.submitLabel || 'Guardar';
+        if (feedback) feedback.textContent = '';
+
+        container.replaceChildren();
+
+        app.mus._textFormFields.forEach((field, index) => {
+            const wrapper = document.createElement('div');
+            wrapper.style.cssText = 'margin-bottom:13px;width:100%;';
+
+            const label = document.createElement('label');
+            const input = document.createElement('input');
+            const inputId = 'musTextFormInput' + index;
+
+            label.htmlFor = inputId;
+            label.textContent = field.label || field.key;
+            label.style.cssText =
+                'display:block;color:#a7f3d0;font-weight:800;font-size:.85em;margin-bottom:6px;';
+
+            input.id = inputId;
+            input.type = ['text', 'password', 'number'].includes(field.type)
+                ? field.type : 'text';
+            input.dataset.formKey = field.key;
+            input.value = field.value == null ? '' : String(field.value);
+            input.placeholder = field.placeholder || '';
+            input.autocomplete = field.type === 'password' ? 'new-password' : 'off';
+            input.required = field.required !== false;
+            input.style.cssText =
+                'width:100%;box-sizing:border-box;margin:0;padding:13px;' +
+                'border-radius:10px;background:#0f3823;color:white;' +
+                'border:1px solid rgba(197,160,73,.65);font-size:16px;';
+
+            if (field.maxLength) input.maxLength = field.maxLength;
+            if (field.min != null) input.min = String(field.min);
+            if (field.max != null) input.max = String(field.max);
+            if (field.step != null) input.step = String(field.step);
+
+            input.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && app.mus._textFormFields.length === 1) {
+                    event.preventDefault();
+                    app.mus.submitTextFormModal();
+                }
+            });
+
+            wrapper.append(label, input);
+            container.appendChild(wrapper);
+        });
+
+        modal.classList.remove('hidden');
+        modal.scrollTop = 0;
+
+        const firstInput = container.querySelector('input');
+        if (firstInput) {
+            setTimeout(() => {
+                firstInput.focus({ preventScroll: true });
+                modal.scrollTop = 0;
+            }, 120);
+        }
+    },
+
+    closeTextFormModal: () => {
+        document.getElementById('musTextFormModal')?.classList.add('hidden');
+        app.mus._textFormCallback = null;
+        app.mus._textFormFields = [];
+    },
+
+    submitTextFormModal: () => {
+        const container = document.getElementById('musTextFormFields');
+        const feedback = document.getElementById('musTextFormFeedback');
+        if (!container) return;
+
+        const inputs = [...container.querySelectorAll('input')];
+        const values = {};
+
+        for (let i = 0; i < inputs.length; i++) {
+            const input = inputs[i];
+            const field = app.mus._textFormFields[i];
+            const value = input.value.trim();
+
+            if (field.required !== false && !value) {
+                if (feedback) feedback.textContent = 'Completa todos los campos obligatorios.';
+                input.focus({ preventScroll: true });
+                return;
+            }
+
+            if (input.type === 'number' && value !== '' && !Number.isFinite(Number(value))) {
+                if (feedback) feedback.textContent = 'Introduce un número válido.';
+                input.focus({ preventScroll: true });
+                return;
+            }
+
+            values[field.key] = value;
+        }
+
+        const callback = app.mus._textFormCallback;
+        app.mus.closeTextFormModal();
+
+        if (typeof callback === 'function') callback(values);
+    },
+
+    quickAddPlayerInMatch: () => {
+        if (!app.mus.currentRoom || app.mus.currentRoom === 'ABSOLUTA') {
+            return alert('Selecciona primero una sala concreta de Mus.');
+        }
+
+        app.mus.openTextFormModal({
+            title: '👤 Añadir jugador',
+            description: 'Escribe el nombre del jugador que quieres incorporar a esta sala.',
+            submitLabel: 'Buscar y añadir',
+            fields: [{
+                key: 'name',
+                label: 'Nombre del jugador',
+                placeholder: 'Nombre y apellidos...',
+                maxLength: 80
+            }],
+            onSubmit: ({ name }) => {
+                app.mus.resolvePlayerNameWithSimilarity(name, finalName => {
+                    socket.emit('mus_action', {
+                        type: 'addPlayerToRoom',
+                        room: app.mus.currentRoom,
+                        value: finalName
+                    });
+
+                    if (!Array.isArray(app.mus.currentMatchPlayers)) {
+                        app.mus.currentMatchPlayers = [];
+                    }
+                    if (!app.mus.currentMatchPlayers.includes(finalName)) {
+                        app.mus.currentMatchPlayers.push(finalName);
+                        app.mus.currentMatchPlayers.sort();
+                    }
+                    app.mus.updateMatchSelects();
+                    app.mus.toggleQuickPlayerChip(finalName);
+                });
+            }
+        });
     },
 
     savePairsAndContinue: () => {
@@ -492,11 +1097,24 @@ app.mus = {
         app.mus.tourneyAction('proceedToGroupAssignment', null);
     },
 
+    assignTournamentPair: (select) => {
+        if (!select || !select.dataset) return;
+        app.mus.tourneyAction('assignPairToGroup', { pair: select.dataset.pair, group: select.value });
+    },
+
     tourneyAction: (action, payload) => {
         // Solo sobrescribimos payload con el input si NO se está mandando por código (como en la plantilla)
         if (action === 'addPlayer' && typeof payload !== 'string') {
             const inputEl = document.getElementById('tAddPlayerName');
-            if (inputEl) payload = inputEl.value.trim();
+            if (inputEl) {
+                const rawVal = inputEl.value.trim();
+                if (!rawVal) return;
+                inputEl.value = '';
+                app.mus.resolvePlayerNameWithSimilarity(rawVal, (finalName) => {
+                    app.mus.tourneyAction('addPlayer', finalName);
+                });
+                return;
+            }
         }
 
         if (!payload && !['start','advanceToBracket','proceedToGroupAssignment','finalizeGroupAssignment','deleteTournament'].includes(action)) return;
@@ -582,8 +1200,8 @@ app.mus = {
             div.style.cssText = 'background:#222; padding:10px; border-radius:5px; margin-bottom:10px;';
             div.innerHTML = `
                 <strong>Pareja ${idx+1}:</strong><br>
-                <input type="text" value="${parts[0] || ''}" placeholder="Jugador 1" style="width:45%; margin-right:5%; padding:5px;">
-                <input type="text" value="${parts[1] || ''}" placeholder="Jugador 2" style="width:45%; padding:5px;">
+                <input type="text" value="${window.escapeHtml(parts[0] || '')}" placeholder="Jugador 1" style="width:45%; margin-right:5%; padding:5px;">
+                <input type="text" value="${window.escapeHtml(parts[1] || '')}" placeholder="Jugador 2" style="width:45%; padding:5px;">
             `;
             list.appendChild(div);
         });
@@ -651,9 +1269,9 @@ app.mus = {
                 div.style.cssText = 'background:#222; padding:10px; border-radius:5px; margin-bottom:10px;';
                 const title = m.fromState ? `${m.p1} vs ${m.p2}` : `${m.p1} y ${m.p2} vs ${m.p3} y ${m.p4}`;
                 div.innerHTML = `
-                    <strong>${title}</strong><br>
+                    <strong>${window.escapeHtml(title)}</strong><br>
                     Resultado: <input type="number" value="${m.s1 || 0}" min="0" style="width:40px;"> - <input type="number" value="${m.s2 || 0}" min="0" style="width:40px;">
-                    <input type="hidden" value="${m.id}">
+                    <input type="hidden" value="${window.escapeHtml(m.id)}">
                 `;
                 list.appendChild(div);
             });
@@ -709,12 +1327,12 @@ app.mus = {
                 const div = document.createElement('div');
                 div.style.cssText = 'background:#222; padding:10px; border-radius:5px; margin-bottom:10px;';
                 div.innerHTML = `
-                    <strong>${pair}:</strong>
+                    <strong>${window.escapeHtml(pair)}:</strong>
                     <select style="margin-left:10px; padding:5px;">
                         <option value="">Sin asignar</option>
-                        ${Object.keys(state.groups || {}).map(g => `<option value="${g}" ${g === currentGroup ? 'selected' : ''}>Grupo ${g}</option>`).join('')}
+                        ${Object.keys(state.groups || {}).map(g => `<option value="${window.escapeHtml(g)}" ${g === currentGroup ? 'selected' : ''}>Grupo ${window.escapeHtml(g)}</option>`).join('')}
                     </select>
-                    <input type="hidden" value="${pair}">
+                    <input type="hidden" value="${window.escapeHtml(pair)}">
                 `;
                 list.appendChild(div);
             });
@@ -737,14 +1355,14 @@ app.mus = {
                     const currentP1 = pairCandidates.includes(m.p1) ? m.p1 : '';
                     const currentP2 = pairCandidates.includes(m.p2) ? m.p2 : '';
 
-                    const options = ['<option value="">--Selecciona--</option>'].concat(pairCandidates.map(p => `<option value="${p}" ${p===currentP1?'selected':''}>${p}</option>`)).join('');
-                    const options2 = ['<option value="">--Selecciona--</option>'].concat(pairCandidates.map(p => `<option value="${p}" ${p===currentP2?'selected':''}>${p}</option>`)).join('');
+                    const options = ['<option value="">--Selecciona--</option>'].concat(pairCandidates.map(p => `<option value="${window.escapeHtml(p)}" ${p===currentP1?'selected':''}>${window.escapeHtml(p)}</option>`)).join('');
+                    const options2 = ['<option value="">--Selecciona--</option>'].concat(pairCandidates.map(p => `<option value="${window.escapeHtml(p)}" ${p===currentP2?'selected':''}>${window.escapeHtml(p)}</option>`)).join('');
 
                     div.innerHTML = `
-                        <strong>${m.id}:</strong><br>
+                        <strong>${window.escapeHtml(m.id)}:</strong><br>
                         P1: <select data-field="p1" style="width:40%; margin-right:5px; padding:5px;">${options}</select>
                         P2: <select data-field="p2" style="width:40%; padding:5px;">${options2}</select><br>
-                        <input type="hidden" value="${m.id}" data-match-id="true">
+                        <input type="hidden" value="${window.escapeHtml(m.id)}" data-match-id="true">
                     `;
                     list.appendChild(div);
                 });
@@ -827,18 +1445,85 @@ app.mus = {
         return roomMatches.filter(m => new Date(m.date) >= limitDate);
     },
 
+    canConfirmMatches: () => {
+        const lowerName = (app.myPlayerName || '').toLowerCase();
+        return Boolean(app.mus.isAdmin() || (app.musWhitelist && app.musWhitelist.includes(lowerName)));
+    },
+
+    confirmPendingMatch: (id) => {
+        if (!app.mus.canConfirmMatches()) return alert('No tienes permisos para confirmar partidas.');
+        socket.emit('mus_action', { type: 'confirmPendingMatch', id: String(id), user: app.myPlayerName });
+    },
+
+    rejectPendingMatch: (id) => {
+        if (!app.mus.canConfirmMatches()) return alert('No tienes permisos para rechazar partidas.');
+        if (!confirm('¿Rechazar y eliminar esta partida pendiente?')) return;
+        socket.emit('mus_action', { type: 'rejectPendingMatch', id: String(id), user: app.myPlayerName });
+    },
+
+    renderPendingMatches: () => {
+        const box = document.getElementById('musPendingMatchesContainer');
+        if (!box) return;
+        const allPending = Array.isArray(app.mus.data?.pendingMatches) ? app.mus.data.pendingMatches : [];
+        const roomPending = app.mus.currentRoom === 'ABSOLUTA'
+            ? allPending
+            : allPending.filter(m => m.roomId === app.mus.currentRoom);
+
+        if (allPending.length === 0) {
+            box.innerHTML = '';
+            return;
+        }
+
+        if (!app.mus.canConfirmMatches()) {
+            if (roomPending.length === 0) {
+                box.innerHTML = '';
+                return;
+            }
+            box.innerHTML =
+                '<div class="card" style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(251, 191, 36, 0.45); padding: 9px 12px; margin: 0; text-align: left; font-size: 0.78rem; color: #fde68a;">' +
+                    '⏳ <strong>' + roomPending.length + (roomPending.length === 1 ? ' partida pendiente' : ' partidas pendientes') + ' de confirmación</strong> por un usuario autorizado en esta sala.' +
+                '</div>';
+            return;
+        }
+
+        const listToShow = roomPending.length > 0 ? roomPending : allPending;
+        box.innerHTML =
+            '<div class="card" style="background: rgba(120, 53, 15, 0.35); border: 1.5px solid #f59e0b; padding: 10px 12px; margin: 0; text-align: left;">' +
+                '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">' +
+                    '<span style="font-weight: 900; font-size: 0.84rem; color: #fbbf24;">⏳ Partidas pendientes de confirmar (' + listToShow.length + ')</span>' +
+                '</div>' +
+                '<div style="display: flex; flex-direction: column; gap: 8px;">' +
+                    listToShow.map(pm => {
+                        const d = new Date(pm.date);
+                        const dateStr = isNaN(d.getTime()) ? '' : (d.getDate() + '/' + (d.getMonth() + 1) + ' ' + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes());
+                        return '<div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 10px; padding: 8px 10px;">' +
+                            '<div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #cbd5e1; margin-bottom: 4px;">' +
+                                '<span>🏠 <strong>' + window.escapeHtml(pm.roomId) + '</strong> · 👤 ' + window.escapeHtml(pm.addedBy || 'Invitado') + '</span>' +
+                                '<span>' + window.escapeHtml(dateStr) + '</span>' +
+                            '</div>' +
+                            '<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">' +
+                                '<div style="font-size: 0.82rem; color: #fff; font-weight: 700;">' +
+                                    '<span style="color: #93c5fd;">' + window.escapeHtml(pm.p1) + ' y ' + window.escapeHtml(pm.p2) + '</span> ' +
+                                    '<span style="color: #fbbf24; font-weight: 900;">(' + Number(pm.s1) + ' - ' + Number(pm.s2) + ')</span> ' +
+                                    '<span style="color: #fca5a5;">' + window.escapeHtml(pm.p3) + ' y ' + window.escapeHtml(pm.p4) + '</span>' +
+                                '</div>' +
+                                '<div style="display: flex; gap: 6px;">' +
+                                    '<button type="button" data-pending-id="' + window.escapeHtml(pm.id) + '" onclick="app.mus.confirmPendingMatch(this.dataset.pendingId)" style="background: #16a34a; color: #fff; border: none; border-radius: 8px; padding: 5px 9px; font-size: 0.75rem; font-weight: 800; cursor: pointer;">✅ Confirmar</button>' +
+                                    '<button type="button" data-pending-id="' + window.escapeHtml(pm.id) + '" onclick="app.mus.rejectPendingMatch(this.dataset.pendingId)" style="background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 5px 9px; font-size: 0.75rem; font-weight: 800; cursor: pointer;">🗑️ Rechazar</button>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>';
+                    }).join('') +
+                '</div>' +
+            '</div>';
+    },
+
     showAddMatchModal: (tourneyMatchId = null) => {
         if(!app.myPlayerName) return alert("Identifícate primero.");
 
-        // --- VERIFICACIÓN DE PERMISOS (ADMIN O WHITELIST) ---
-        const lowerName = app.myPlayerName.toLowerCase();
-        const isAdm = app.mus.isAdmin();
-        const isInWhitelist = app.musWhitelist && app.musWhitelist.includes(lowerName);
-        
-        if (!isAdm && !isInWhitelist) {
-            return alert("🚫 No tienes permisos para registrar partidas. Pide a un administrador que te añada a la lista blanca.");
-        }
-        // ----------------------------------------------------
+        const canConfirm = app.mus.canConfirmMatches();
+        const noticeEl = document.getElementById('musPendingMatchNotice');
+        if (noticeEl) noticeEl.classList.toggle('hidden', canConfirm);
 
         if(app.mus.currentRoom === 'ABSOLUTA') return alert("Selecciona una sala específica.");
         
@@ -911,28 +1596,118 @@ app.mus = {
         el.innerText = val;
     },
 
-    currentMatchPlayers: [], 
+    setScore: (team, value) => {
+        const el = document.getElementById('musS' + team);
+        if (el) el.innerText = Math.max(0, parseInt(value, 10) || 0);
+    },
+
+    fillLastMatchPlayers: () => {
+        const roomMatches = app.mus.getRoomMatches().slice().sort((a, b) => Number(b.id) - Number(a.id));
+        if (!roomMatches.length) return alert('No hay partidas previas en esta sala.');
+        const last = roomMatches[0];
+        [last.p1, last.p2, last.p3, last.p4].forEach(p => {
+            if (p && !app.mus.currentMatchPlayers.includes(p)) {
+                app.mus.currentMatchPlayers.push(p);
+            }
+        });
+        app.mus.currentMatchPlayers.sort();
+        app.mus.forceSelectValue('musP1', last.p1);
+        app.mus.forceSelectValue('musP2', last.p2);
+        app.mus.forceSelectValue('musP3', last.p3);
+        app.mus.forceSelectValue('musP4', last.p4);
+        app.mus.updateMatchSelects();
+    },
+
+    swapMatchTeams: () => {
+        const p2 = document.getElementById('musP2')?.value || '';
+        const p3 = document.getElementById('musP3')?.value || '';
+        if (document.getElementById('musP2')) document.getElementById('musP2').value = p3;
+        if (document.getElementById('musP3')) document.getElementById('musP3').value = p2;
+        app.mus.updateMatchSelects();
+    },
+
+    clearMatchForm: () => {
+        ['musP1', 'musP2', 'musP3', 'musP4'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        app.mus.setScore(1, 0);
+        app.mus.setScore(2, 0);
+        app.mus.updateMatchSelects();
+    },
+
+    toggleQuickPlayerChip: (playerName) => {
+        const ids = ['musP1', 'musP2', 'musP3', 'musP4'];
+        const existingId = ids.find(id => document.getElementById(id)?.value === playerName);
+        if (existingId) {
+            document.getElementById(existingId).value = '';
+            app.mus.updateMatchSelects();
+            return;
+        }
+        const emptyId = ids.find(id => !document.getElementById(id)?.value);
+        if (!emptyId) return;
+        app.mus.forceSelectValue(emptyId, playerName);
+        app.mus.updateMatchSelects();
+    },
+
+    updateMatchModalClock: () => {
+        const dtEl = document.getElementById('matchCurrentDateTime');
+        if (!dtEl) return;
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        dtEl.textContent = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + ' · ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+    },
+
+    renderQuickPlayerChips: () => {
+        app.mus.updateMatchModalClock();
+        const box = document.getElementById('musQuickPlayerChips');
+        if (!box) return;
+        const selected = ['musP1', 'musP2', 'musP3', 'musP4'].map(id => document.getElementById(id)?.value || '');
+        const freq = {};
+        const sourceMatches = (app.mus.data && Array.isArray(app.mus.data.matches)) ? app.mus.data.matches : app.mus.getRoomMatches();
+        sourceMatches.forEach(m => {
+            [m.p1, m.p2, m.p3, m.p4].forEach(p => {
+                const key = String(p || '').trim().toLowerCase();
+                if (key) freq[key] = (freq[key] || 0) + 1;
+            });
+        });
+        const ordered = [...app.mus.currentMatchPlayers].sort((a, b) => {
+            const fa = freq[String(a || '').trim().toLowerCase()] || 0;
+            const fb = freq[String(b || '').trim().toLowerCase()] || 0;
+            return (fb - fa) || a.localeCompare(b);
+        });
+        box.innerHTML = ordered.map(p => {
+            const idx = selected.indexOf(p);
+            const isTeam1 = idx === 0 || idx === 1;
+            const isTeam2 = idx === 2 || idx === 3;
+            const badge = isTeam1 ? '<span style="font-size:0.82em;">🔵</span>' : (isTeam2 ? '<span style="font-size:0.82em;">🔴</span>' : '');
+            const activeClass = isTeam1 ? 'is-team1' : (isTeam2 ? 'is-team2' : '');
+            const avatarSvg = window.UserAvatar ? window.UserAvatar.render(p, 18) : '';
+            return '<button type="button" class="mus-player-chip ' + activeClass + '" style="display:inline-flex; align-items:center; gap:5px; padding:4px 9px;" data-player="' + window.escapeHtml(p) + '" onclick="app.mus.toggleQuickPlayerChip(this.dataset.player)">' +
+                badge +
+                '<span style="display:inline-flex; align-items:center; pointer-events:none;">' + avatarSvg + '</span>' +
+                '<span>' + window.escapeHtml(p) + '</span>' +
+            '</button>';
+        }).join('');
+    },
+
+    currentMatchPlayers: [],
 
     renderMatchPlayerSelects: () => {
         if (!app.mus.data) return;
-        
+
         let playersToList = [];
-        
+
         if (app.mus.currentRoom === 'ABSOLUTA') {
-            // Si estamos en ABSOLUTA, mostramos todos los jugadores históricos
             playersToList = [...app.mus.data.players];
         } else {
-            // Si estamos en una sala específica, obtenemos SOLO los jugadores inscritos en esa sala
             const roomData = app.mus.data.rooms.find(r => r.name === app.mus.currentRoom);
             if (roomData && roomData.state && roomData.state.players) {
                 playersToList = [...roomData.state.players];
             } else {
-                // Si la sala está vacía de players (no debería, pero por seguridad)
                 playersToList = [];
             }
-            
-            // Siempre añadimos al array temporal a los que ya han jugado alguna partida en esta sala,
-            // por si acaso jugaron pero se borraron de la lista de inscritos.
+
             const roomMatches = app.mus.getRoomMatches();
             roomMatches.forEach(m => {
                 if(!playersToList.includes(m.p1)) playersToList.push(m.p1);
@@ -941,18 +1716,31 @@ app.mus = {
                 if(!playersToList.includes(m.p4)) playersToList.push(m.p4);
             });
         }
-        
-        playersToList.sort();
-        app.mus.currentMatchPlayers = playersToList; 
+
+        const allMatchesForSort = (app.mus.data && Array.isArray(app.mus.data.matches)) ? app.mus.data.matches : [];
+        const globalFreq = {};
+        allMatchesForSort.forEach(m => {
+            [m.p1, m.p2, m.p3, m.p4].forEach(p => {
+                const k = String(p || '').trim().toLowerCase();
+                if (k) globalFreq[k] = (globalFreq[k] || 0) + 1;
+            });
+        });
+        playersToList.sort((a, b) => {
+            const fa = globalFreq[String(a || '').trim().toLowerCase()] || 0;
+            const fb = globalFreq[String(b || '').trim().toLowerCase()] || 0;
+            return (fb - fa) || a.localeCompare(b);
+        });
+        app.mus.currentMatchPlayers = playersToList;
 
         ['musP1', 'musP2', 'musP3', 'musP4'].forEach(id => {
             const el = document.getElementById(id);
             if(el) {
-                el.innerHTML = `<option value="">-- Elige --</option>` + playersToList.map(p => `<option value="${p}">${p}</option>`).join('');
+                el.innerHTML = '<option value="">-- Elige --</option>' + playersToList.map(p => '<option value="' + window.escapeHtml(p) + '">' + window.escapeHtml(p) + '</option>').join('');
                 el.value = "";
                 el.setAttribute("onchange", "app.mus.updateMatchSelects()");
             }
         });
+        app.mus.renderQuickPlayerChips();
     },
 
     updateMatchSelects: () => {
@@ -963,15 +1751,16 @@ app.mus = {
             const el = document.getElementById(id);
             if (!el) return;
             const currentVal = el.value;
-            
-            let html = `<option value="">-- Elige --</option>`;
+
+            let html = '<option value="">-- Elige --</option>';
             app.mus.currentMatchPlayers.forEach(p => {
                 if (!selectedValues.includes(p) || p === currentVal) {
-                    html += `<option value="${p}" ${p === currentVal ? 'selected' : ''}>${p}</option>`;
+                    html += '<option value="' + window.escapeHtml(p) + '" ' + (p === currentVal ? 'selected' : '') + '>' + window.escapeHtml(p) + '</option>';
                 }
             });
             el.innerHTML = html;
         });
+        app.mus.renderQuickPlayerChips();
     },
 
     // --- FUNCIONES DE ANÁLISIS, RANKING Y LOGS ---
@@ -1014,7 +1803,7 @@ app.mus = {
             <label style="color:#aaa; font-size:0.8em; margin-right:5px;">Filtrar autor:</label>
             <select id="logAuthorFilter" onchange="app.mus.renderLog(document.getElementById('musStatsContainer'), this.value)" style="padding:5px; border-radius:5px; background:#222; color:#fff; border:1px solid #444;">
                 <option value="ALL">🌟 Todos</option>
-                ${authors.map(a => `<option value="${a}" ${a===filterAuthor?'selected':''}>${a}</option>`).join('')}
+                ${authors.map(a => `<option value="${window.escapeHtml(a)}" ${a===filterAuthor?'selected':''}>${window.escapeHtml(a)}</option>`).join('')}
             </select>
         </div>
         <div class="mus-table-wrapper"><table class="mus-table">
@@ -1028,7 +1817,7 @@ app.mus = {
         matches.forEach(m => {
             const d = new Date(m.date);
             const dateStr = `${d.getDate()}/${d.getMonth()+1} ${d.getHours()}:${d.getMinutes()<10?'0':''}${d.getMinutes()}`;
-            const res = `<span style="color:#74b9ff">${m.p1}+${m.p2}</span> (${m.s1}) <br>vs<br> <span style="color:#ff7675">${m.p3}+${m.p4}</span> (${m.s2})`;
+            const res = `<span style="color:#74b9ff">${window.escapeHtml(m.p1)}+${window.escapeHtml(m.p2)}</span> (${Number(m.s1) || 0}) <br>vs<br> <span style="color:#ff7675">${window.escapeHtml(m.p3)}+${window.escapeHtml(m.p4)}</span> (${Number(m.s2) || 0})`;
             let delBtn = "";
             
             const reqUser = app.myPlayerName ? app.myPlayerName.toLowerCase() : "";
@@ -1037,12 +1826,12 @@ app.mus = {
             const isOwner = reqUser !== "" && reqUser === addedByUser;
 
             if (isAdmin || isOwner) {
-                delBtn = `<button onclick="if(confirm('¿Borrar partida?')) socket.emit('mus_action', { type: 'deleteMatch', id: ${m.id}, user: app.myPlayerName })" style="padding:4px 8px; background:#e74c3c; font-size:0.8em; cursor:pointer;">🗑️</button>`;
+                delBtn = `<button data-match-id="${window.escapeHtml(m.id)}" onclick="if(confirm('¿Borrar partida?')) socket.emit('mus_action', { type: 'deleteMatch', id: this.dataset.matchId, user: app.myPlayerName })" style="padding:4px 8px; background:#e74c3c; font-size:0.8em; cursor:pointer;">🗑️</button>`;
             }
             html += `<tr>
                 <td style="font-size:0.8em; color:#aaa">${dateStr}</td>
                 <td style="line-height:1.2">${res}</td>
-                <td style="font-size:0.8em; color:#e1b12c">${m.addedBy || '?'}</td>
+                <td style="font-size:0.8em; color:#e1b12c">${window.escapeHtml(m.addedBy || '?')}</td>
                 <td>${delBtn}</td>
             </tr>`;
         });
@@ -1103,11 +1892,17 @@ app.mus = {
         html += `<h4 style="color:#aaa; border-bottom:1px solid #444; padding-bottom:5px; text-align:left;">👤 Jugadores</h4>`;
         html += `<ul style="list-style:none; padding:0; text-align:left; max-height: 250px; overflow-y: auto;">`;
         app.mus.data.players.forEach(p => {
-            html += `<li style="margin-bottom:5px; background:#222; padding:8px; border-radius:5px; display:flex; justify-content:space-between; align-items:center;">
-                <span style="color:#fff; font-weight:bold;">${p}</span>
-                <div style="display:flex; gap:5px;">
-                    <button onclick="app.mus.adminRenamePlayer('${p}')" style="background:#3498db; padding:4px 8px; font-size:0.8em; width:auto;">✏️ Modificar</button>
-                    <button onclick="app.mus.adminDeletePlayer('${p}')" style="background:#e74c3c; padding:4px 8px; font-size:0.8em; width:auto;">🗑️ Eliminar</button>
+            const safeP = window.escapeHtml(p);
+            const miniMonigote = window.UserAvatar ? window.UserAvatar.render(p, 22) : '';
+            html += `<li style="margin-bottom:8px; background:rgba(15, 23, 42, 0.88); border:1px solid rgba(255, 255, 255, 0.12); padding:10px 12px; border-radius:10px; display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; align-items:center; gap:6px; width:100%; min-width:0;">
+                    <span style="color:#fff; font-weight:800; font-size:0.96em; word-break:break-word;">${safeP}</span>
+                    ${miniMonigote}
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; width:100%;">
+                    <button type="button" data-player="${safeP}" onclick="window.UserAvatar && window.UserAvatar.openEditor(this.dataset.player)" style="flex:1; min-width:92px; background:#8e44ad; color:#fff; padding:6px 8px; font-size:0.78em; margin:0;">🧑 Monigote</button>
+                    <button type="button" data-player="${safeP}" onclick="app.mus.adminRenamePlayer(this.dataset.player)" style="flex:1; min-width:92px; background:#3498db; color:#fff; padding:6px 8px; font-size:0.78em; margin:0;">✏️ Modificar</button>
+                    <button type="button" data-player="${safeP}" onclick="app.mus.adminDeletePlayer(this.dataset.player)" style="flex:1; min-width:86px; background:#e74c3c; color:#fff; padding:6px 8px; font-size:0.78em; margin:0;">🗑️ Eliminar</button>
                 </div>
             </li>`;
         });
@@ -1148,20 +1943,29 @@ app.mus = {
     },
 
     adminRenamePlayer: (oldName) => {
-        let newName = prompt(`Modificar nombre de "${oldName}":`, oldName);
-        if(newName && newName.trim() !== "" && newName !== oldName) {
-            // Normalizamos antes de enviar: "cARLOS" -> "Carlos"
-            newName = newName.trim();
-            const normalized = newName.charAt(0).toUpperCase() + newName.slice(1).toLowerCase();
-            
-            socket.emit('mus_action', { 
-                type: 'adminEditPlayer', 
-                user: app.myPlayerName, 
-                value: { oldName, newName: normalized } 
-            });
-        }
+        app.mus.openTextFormModal({
+            title: '✏️ Cambiar nombre del jugador',
+            description: 'El cambio se aplicará al registro global del jugador.',
+            submitLabel: 'Guardar nombre',
+            fields: [{
+                key: 'newName',
+                label: 'Nuevo nombre',
+                value: oldName,
+                maxLength: 80
+            }],
+            onSubmit: ({ newName }) => {
+                const normalized = app.mus.formatDisplayPlayerName(newName);
+                if (!normalized || normalized === oldName) return;
+
+                socket.emit('mus_action', {
+                    type: 'adminEditPlayer',
+                    user: app.myPlayerName,
+                    value: { oldName, newName: normalized }
+                });
+            }
+        });
     },
-    
+
     adminDeletePlayer: (name) => {
         if(confirm(`¿Seguro que quieres eliminar al jugador "${name}" de la lista?\n(Las partidas que haya jugado se mantendrán intactas en el historial)`)) {
             socket.emit('mus_action', { type: 'adminDeletePlayer', user: app.myPlayerName, value: name });
@@ -1169,22 +1973,35 @@ app.mus = {
     },
     
     adminEditMatchPlayers: (id) => {
-        // Aseguramos que la comparación sea entre Textos para evitar fallos
         const m = app.mus.data.matches.find(x => String(x.id) === String(id));
-        if(!m) return alert("Error: Partida no encontrada en los datos locales.");
-        
-        const p1 = prompt("Jugador 1 (Equipo 1):", m.p1) || m.p1;
-        const p2 = prompt("Jugador 2 (Equipo 1):", m.p2) || m.p2;
-        const p3 = prompt("Jugador 3 (Equipo 2):", m.p3) || m.p3;
-        const p4 = prompt("Jugador 4 (Equipo 2):", m.p4) || m.p4;
-        
-        if(confirm(`Nuevos equipos:\nAzul: ${p1} y ${p2}\nRojo: ${p3} y ${p4}\n\n¿Guardar cambios?`)) {
-            socket.emit('mus_action', { 
-                type: 'adminEditMatch', 
-                user: app.myPlayerName, 
-                value: { id: String(id), p1, p2, p3, p4, s1: m.s1, s2: m.s2 } 
-            });
-        }
+        if (!m) return alert("Error: Partida no encontrada en los datos locales.");
+
+        app.mus.openTextFormModal({
+            title: '👥 Editar jugadores de la partida',
+            description: 'Modifica los cuatro jugadores y guarda el resultado.',
+            submitLabel: 'Guardar cambios',
+            fields: [
+                { key: 'p1', label: 'Jugador 1 · Equipo Azul', value: m.p1, maxLength: 80 },
+                { key: 'p2', label: 'Jugador 2 · Equipo Azul', value: m.p2, maxLength: 80 },
+                { key: 'p3', label: 'Jugador 3 · Equipo Rojo', value: m.p3, maxLength: 80 },
+                { key: 'p4', label: 'Jugador 4 · Equipo Rojo', value: m.p4, maxLength: 80 }
+            ],
+            onSubmit: ({ p1, p2, p3, p4 }) => {
+                socket.emit('mus_action', {
+                    type: 'adminEditMatch',
+                    user: app.myPlayerName,
+                    value: {
+                        id: String(id),
+                        p1: app.mus.formatDisplayPlayerName(p1),
+                        p2: app.mus.formatDisplayPlayerName(p2),
+                        p3: app.mus.formatDisplayPlayerName(p3),
+                        p4: app.mus.formatDisplayPlayerName(p4),
+                        s1: m.s1,
+                        s2: m.s2
+                    }
+                });
+            }
+        });
     },
 
     adminEditMatchScore: (id) => {
@@ -1208,20 +2025,300 @@ app.mus = {
         }
     },
 
-    renderRanking: (container, mode) => {
+    computeChessEloStats: (matchesToProcess, mode) => {
+        const BASE_ELO = 1000;
+        const K_FACTOR = 32;
+        const ratings = {};
+        const lastDelta = {};
+        const peaks = {};
+
+        const ensure = (key) => {
+            if (ratings[key] === undefined) {
+                ratings[key] = BASE_ELO;
+                lastDelta[key] = 0;
+                peaks[key] = BASE_ELO;
+            }
+        };
+
+        const ordered = [...matchesToProcess].sort((a, b) => Number(a.id) - Number(b.id));
+
+        ordered.forEach(m => {
+            const s1 = Number(m.s1) || 0;
+            const s2 = Number(m.s2) || 0;
+            if (s1 + s2 === 0) return;
+
+            const totalRounds = s1 + s2;
+            const actual1 = s1 > s2 ? 1 : (s1 < s2 ? 0 : 0.5);
+            const movMultiplier = s1 === s2 ? 1 : (1 + 0.15 * (Math.abs(s1 - s2) / totalRounds));
+            const team1Players = [m.p1, m.p2].filter(Boolean);
+            const team2Players = [m.p3, m.p4].filter(Boolean);
+            if (!team1Players.length || !team2Players.length) return;
+
+            const isPairMode = mode === 'ranking_pair';
+            const k1 = isPairMode ? [m.p1, m.p2].sort().join(' y ') : null;
+            const k2 = isPairMode ? [m.p3, m.p4].sort().join(' y ') : null;
+
+            if (isPairMode) {
+                ensure(k1);
+                ensure(k2);
+                const r1 = ratings[k1];
+                const r2 = ratings[k2];
+                const expected1 = 1 / (1 + Math.pow(10, (r2 - r1) / 400));
+                const delta = K_FACTOR * movMultiplier * (actual1 - expected1);
+                ratings[k1] += delta;
+                lastDelta[k1] = delta;
+                peaks[k1] = Math.max(peaks[k1], ratings[k1]);
+                ratings[k2] -= delta;
+                lastDelta[k2] = -delta;
+                peaks[k2] = Math.max(peaks[k2], ratings[k2]);
+            } else {
+                team1Players.forEach(ensure);
+                team2Players.forEach(ensure);
+                const avg1 = team1Players.reduce((acc, p) => acc + ratings[p], 0) / team1Players.length;
+                const avg2 = team2Players.reduce((acc, p) => acc + ratings[p], 0) / team2Players.length;
+                const expected1 = 1 / (1 + Math.pow(10, (avg2 - avg1) / 400));
+                const delta = K_FACTOR * movMultiplier * (actual1 - expected1);
+                team1Players.forEach(p => {
+                    ratings[p] += delta;
+                    lastDelta[p] = delta;
+                    peaks[p] = Math.max(peaks[p], ratings[p]);
+                });
+                team2Players.forEach(p => {
+                    ratings[p] -= delta;
+                    lastDelta[p] = -delta;
+                    peaks[p] = Math.max(peaks[p], ratings[p]);
+                });
+            }
+        });
+
+        return { ratings, lastDelta, peaks, base: BASE_ELO };
+    },
+
+    computeStreaksEngine: (matchesToProcess, mode) => {
+        const ascMatches = [...matchesToProcess].sort((a, b) => Number(a.id) - Number(b.id));
+        const streaks = {};
+        const allWinStreaks = [];
+        const allLossStreaks = [];
+
+        ascMatches.forEach(m => {
+            if (m.s1 + m.s2 <= 1) return;
+            let t1Won = null;
+            if (m.s1 > m.s2) t1Won = true;
+            else if (m.s1 < m.s2) t1Won = false;
+
+            const processEntity = (entity, won, myScore, oppScore) => {
+                if (won === null) return;
+                if (!streaks[entity]) streaks[entity] = { type: null, val: 0, matches: 0 };
+
+                if (won) {
+                    if (streaks[entity].type === 'loss') {
+                        allLossStreaks.push({ n: entity, val: streaks[entity].val, matches: streaks[entity].matches, active: false });
+                        streaks[entity] = { type: 'win', val: myScore, matches: 1 };
+                    } else {
+                        streaks[entity].type = 'win';
+                        streaks[entity].val += myScore;
+                        streaks[entity].matches += 1;
+                    }
+                } else {
+                    if (streaks[entity].type === 'win') {
+                        allWinStreaks.push({ n: entity, val: streaks[entity].val, matches: streaks[entity].matches, active: false });
+                        streaks[entity] = { type: 'loss', val: oppScore, matches: 1 };
+                    } else {
+                        streaks[entity].type = 'loss';
+                        streaks[entity].val += oppScore;
+                        streaks[entity].matches += 1;
+                    }
+                }
+            };
+
+            if (mode === 'ranking_pair') {
+                const [n1, n2] = r.name.split(' y ');
+                const m1 = window.UserAvatar ? window.UserAvatar.render(n1 || '', 30, null, 'left') : '';
+                const m2 = window.UserAvatar ? window.UserAvatar.render(n2 || '', 30, null, 'left') : '';
+                nameHtml =
+                    '<div style="display:flex; flex-direction:column; gap:5px; width:100%;">' +
+                        '<div style="display:flex; align-items:center; min-height:30px;">' +
+                            m1 + '<span style="white-space:nowrap;">' + window.escapeHtml(n1 || '') + ' &amp;</span>' +
+                        '</div>' +
+                        '<div style="display:flex; align-items:center; min-height:30px;">' +
+                            m2 + '<span style="white-space:nowrap;">' + window.escapeHtml(n2 || '') + '</span>' +
+                        '</div>' +
+                    '</div>';
+            } else {
+                [m.p1, m.p2].forEach(p => processEntity(p, t1Won, m.s1, m.s2));
+                [m.p3, m.p4].forEach(p => processEntity(p, t1Won === null ? null : !t1Won, m.s2, m.s1));
+            }
+        });
+
+        Object.entries(streaks).forEach(([n, data]) => {
+            if (data.type === 'win') allWinStreaks.push({ n, val: data.val, matches: data.matches, active: true });
+            if (data.type === 'loss') allLossStreaks.push({ n, val: data.val, matches: data.matches, active: true });
+        });
+
+        return { allWinStreaks, allLossStreaks };
+    },
+
+    updateFloatingStreakBadge: () => {
+        const badge = document.getElementById('musFloatingStreakBadge');
+        if (!badge || !app.mus.data) return;
         const matches = app.mus.getFilteredMatches();
-        let matchesToProcess = [...matches].sort((a,b) => a.id - b.id);
-        const totalMatches = matchesToProcess.length;
-        
+        const { allWinStreaks } = app.mus.computeStreaksEngine(matches, 'ranking_player');
+        const topActive = allWinStreaks.filter(s => s.active).sort((a, b) => b.val - a.val)[0];
+        badge.textContent = topActive ? ('+' + topActive.val + ' ' + topActive.n) : 'Rachas';
+    },
+
+    openActiveStreaksModal: () => {
+        const modal = document.getElementById('musActiveStreaksModal');
+        const content = document.getElementById('musActiveStreaksContent');
+        const sub = document.getElementById('musActiveStreaksSubtitle');
+        if (!modal || !content) return;
+
+        let matches = app.mus.getFilteredMatches();
+        if (app.mus.min3RoundsActive) matches = matches.filter(m => (m.s1 + m.s2) >= 3);
+
+        const playerStreaks = app.mus.computeStreaksEngine(matches, 'ranking_player');
+        const pairStreaks = app.mus.computeStreaksEngine(matches, 'ranking_pair');
+
+        const activePlayerWins = playerStreaks.allWinStreaks.filter(s => s.active).sort((a, b) => b.val - a.val);
+        const activePlayerLosses = playerStreaks.allLossStreaks.filter(s => s.active).sort((a, b) => b.val - a.val);
+        const activePairWins = pairStreaks.allWinStreaks.filter(s => s.active).sort((a, b) => b.val - a.val);
+        const activePairLosses = pairStreaks.allLossStreaks.filter(s => s.active).sort((a, b) => b.val - a.val);
+
+        if (sub) {
+            const periodLabel = document.getElementById('musPeriodFilter')?.selectedOptions?.[0]?.text || 'Siempre';
+            sub.textContent = 'Sala: ' + app.mus.currentRoom + ' · Periodo: ' + periodLabel;
+        }
+
+        const renderList = (items, isWin) => {
+            if (!items.length) return '<div style="color:#94a3b8; font-size:0.84em; padding:6px 0;">Sin rachas activas actualmente.</div>';
+            return items.slice(0, 8).map((s, idx) =>
+                '<div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; margin-bottom:5px; background:rgba(0,0,0,0.28); border-radius:10px; border-left:3px solid ' + (isWin ? '#34d399' : '#f87171') + ';">' +
+                    '<div style="min-width:0; padding-right:8px;">' +
+                        '<div style="font-weight:800; color:#fff; font-size:0.92em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (idx + 1) + '. ' + window.escapeHtml(s.n) + '</div>' +
+                        '<div style="font-size:0.74em; color:#a7f3d0;">' + s.matches + ' ' + (s.matches === 1 ? 'partida seguida' : 'partidas seguidas') + '</div>' +
+                    '</div>' +
+                    '<div style="font-weight:900; font-size:1em; color:' + (isWin ? '#4ade80' : '#fca5a5') + '; white-space:nowrap;">' +
+                        (isWin ? '🔥 +' : '❄️ -') + s.val + ' r.' +
+                    '</div>' +
+                '</div>'
+            ).join('');
+        };
+
+        content.innerHTML =
+            '<div style="margin-bottom:14px;">' +
+                '<div style="font-size:0.82em; font-weight:900; color:#4ade80; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">👤 Jugadores en Racha Positiva</div>' +
+                renderList(activePlayerWins, true) +
+            '</div>' +
+            '<div style="margin-bottom:14px;">' +
+                '<div style="font-size:0.82em; font-weight:900; color:#fbbf24; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">👥 Parejas en Racha Positiva</div>' +
+                renderList(activePairWins, true) +
+            '</div>' +
+            '<div style="margin-bottom:14px;">' +
+                '<div style="font-size:0.82em; font-weight:900; color:#fca5a5; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">❄️ Jugadores en Racha Negativa</div>' +
+                renderList(activePlayerLosses, false) +
+            '</div>' +
+            '<div>' +
+                '<div style="font-size:0.82em; font-weight:900; color:#fda4af; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">🧊 Parejas en Racha Negativa</div>' +
+                renderList(activePairLosses, false) +
+            '</div>';
+
+        modal.classList.remove('hidden');
+    },
+
+    lastClassificationMap: {},
+
+    getPlayerClassificationSummary: (playerName) => {
+        const target = String(playerName || '').trim().toLowerCase();
+        if (!target || !app.mus || !app.mus.data) return null;
+
+        // 1. Si ya está en la tabla de clasificación renderizada, extraerla directamente
+        if (app.mus.lastClassificationMap && app.mus.lastClassificationMap[target]) {
+            return app.mus.lastClassificationMap[target];
+        }
+
+        // 2. Si estamos en otra pestaña de Mus (Logs, Rachas, Predictor), extraer con los mismos filtros activos
+        const matches = app.mus.getFilteredMatches();
+        let matchesToProcess = [...matches].sort((a, b) => Number(a.id) - Number(b.id));
         if (app.mus.dayByDayActive) {
             matchesToProcess = matchesToProcess.slice(0, app.mus.dayByDayLimit);
         }
-        
+        if (app.mus.min3RoundsActive) {
+            matchesToProcess = matchesToProcess.filter(m => (Number(m.s1) + Number(m.s2)) >= 3);
+        }
+
+        const eloData = app.mus.computeChessEloStats(matchesToProcess, 'ranking_player');
+        const streakData = app.mus.computeStreaksEngine(matchesToProcess, 'ranking_player');
+
+        let displayName = playerName;
+        let roundsWon = 0;
+        let roundsLost = 0;
+        let matchesPlayed = 0;
+
+        matchesToProcess.forEach(m => {
+            const s1 = Number(m.s1) || 0;
+            const s2 = Number(m.s2) || 0;
+            [m.p1, m.p2, m.p3, m.p4].forEach((p, idx) => {
+                if (String(p || '').trim().toLowerCase() === target) {
+                    displayName = p;
+                    matchesPlayed += 1;
+                    if (idx < 2) {
+                        roundsWon += s1;
+                        roundsLost += s2;
+                    } else {
+                        roundsWon += s2;
+                        roundsLost += s1;
+                    }
+                }
+            });
+        });
+
+        const eloKey = Object.keys(eloData.ratings || {}).find(k => k.toLowerCase() === target);
+        const elo = eloKey ? Math.round(eloData.ratings[eloKey]) : (eloData.base || 1000);
+        const eloDelta = eloKey ? Math.round(eloData.lastDelta[eloKey] || 0) : 0;
+
+        const winEntries = (streakData.allWinStreaks || []).filter(s => String(s.n || '').trim().toLowerCase() === target);
+        const lossEntries = (streakData.allLossStreaks || []).filter(s => String(s.n || '').trim().toLowerCase() === target);
+
+        const activeWin = winEntries.find(s => s.active);
+        const activeLoss = lossEntries.find(s => s.active);
+        const bestWinStreak = winEntries.length ? Math.max(...winEntries.map(s => Number(s.val) || 0)) : 0;
+        const bestLossStreak = lossEntries.length ? Math.max(...lossEntries.map(s => Number(s.val) || 0)) : 0;
+
+        const totalR = roundsWon + roundsLost;
+        const winRate = totalR > 0 ? Number(((roundsWon / totalR) * 100).toFixed(1)) : 0;
+
+        return {
+            displayName,
+            roundsWon,
+            roundsLost,
+            matchesPlayed,
+            winRate,
+            elo,
+            eloDelta,
+            currentWinStreak: activeWin ? (Number(activeWin.val) || 0) : 0,
+            currentLossStreak: activeLoss ? (Number(activeLoss.val) || 0) : 0,
+            bestWinStreak,
+            bestLossStreak
+        };
+    },
+
+    renderRanking: (container, mode) => {
+        const matches = app.mus.getFilteredMatches();
+        let matchesToProcess = [...matches].sort((a,b) => Number(a.id) - Number(b.id));
+        const totalMatches = matchesToProcess.length;
+
+        if (app.mus.dayByDayActive) {
+            matchesToProcess = matchesToProcess.slice(0, app.mus.dayByDayLimit);
+        }
+
         if (app.mus.min3RoundsActive) {
             matchesToProcess = matchesToProcess.filter(m => (m.s1 + m.s2) >= 3);
         }
 
-        let stats = {}; 
+        const isEloMode = app.mus.metricMode === 'elo';
+        const eloData = app.mus.computeChessEloStats(matchesToProcess, mode);
+
+        let stats = {};
 
         if (app.mus.normalizeActive) {
             const uniquePlayers = Array.from(new Set(matchesToProcess.flatMap(m => [m.p1, m.p2, m.p3, m.p4])));
@@ -1231,7 +2328,7 @@ app.mus = {
                     allPairs.push([uniquePlayers[i], uniquePlayers[j]].sort().join(' y '));
                 }
             }
-            
+
             const getForce = (pairStr) => {
                 let won = 0, lost = 0, recentWon = 0, recentLost = 0;
                 const limit14 = Date.now() - (14 * 24 * 3600 * 1000);
@@ -1239,7 +2336,7 @@ app.mus = {
                     const t1 = [m.p1, m.p2].sort().join(' y ');
                     const t2 = [m.p3, m.p4].sort().join(' y ');
                     const isRecent = new Date(m.date).getTime() > limit14;
-                    if (t1 === pairStr) { won += m.s1; lost += m.s2; if(isRecent) { recentWon += m.s1; recentLost += m.s2; } } 
+                    if (t1 === pairStr) { won += m.s1; lost += m.s2; if(isRecent) { recentWon += m.s1; recentLost += m.s2; } }
                     else if (t2 === pairStr) { won += m.s2; lost += m.s1; if(isRecent) { recentWon += m.s2; recentLost += m.s1; } }
                 });
                 const total = won + lost;
@@ -1247,7 +2344,7 @@ app.mus = {
                 const histWR = won / total;
                 const recentTotal = recentWon + recentLost;
                 const recentWR = recentTotal > 0 ? (recentWon / recentTotal) : histWR;
-                return (histWR * 0.4) + (recentWR * 0.6); 
+                return (histWR * 0.4) + (recentWR * 0.6);
             };
 
             const pairForces = {};
@@ -1255,7 +2352,7 @@ app.mus = {
 
             const addSim = (k, w, l) => {
                 if(!stats[k]) stats[k] = {rWon:0, rLost:0, pPlayed:0};
-                stats[k].pPlayed += 1; 
+                stats[k].pPlayed += 1;
                 stats[k].rWon += w;
                 stats[k].rLost += l;
             };
@@ -1266,12 +2363,12 @@ app.mus = {
                     const pB = allPairs[j];
                     const pA_arr = pA.split(' y ');
                     const pB_arr = pB.split(' y ');
-                    
-                    if (pA_arr.some(player => pB_arr.includes(player))) continue; 
+
+                    if (pA_arr.some(player => pB_arr.includes(player))) continue;
 
                     let f1 = pairForces[pA];
                     let f2 = pairForces[pB];
-                    
+
                     let h2hW1 = 0, h2hW2 = 0;
                     matchesToProcess.forEach(m => {
                         const t1 = [m.p1, m.p2].sort().join(' y ');
@@ -1285,7 +2382,7 @@ app.mus = {
                         f2 = (f2 * 0.7) + ((1 - h2hRatio1) * 0.3);
                     }
                     if (f1===0 && f2===0) { f1=0.5; f2=0.5; }
-                    
+
                     const probA = f1 / (f1 + f2);
                     const probB = f2 / (f1 + f2);
 
@@ -1325,94 +2422,147 @@ app.mus = {
                 });
             }
         }
-        
+
         let rows = Object.keys(stats).map(k => {
              const s = stats[k];
              const totalR = s.rWon + s.rLost;
+             const elo = eloData.ratings[k] !== undefined ? eloData.ratings[k] : eloData.base;
+             const delta = eloData.lastDelta[k] || 0;
              return {
                  name: k,
                  rWon: s.rWon,
                  rLost: s.rLost,
                  pPlayed: s.pPlayed,
                  pct: totalR > 0 ? (s.rWon / totalR) * 100 : 0,
-                 dgp: s.rWon - s.rLost
+                 dgp: s.rWon - s.rLost,
+                 elo,
+                 delta
              };
         });
-        
+
         rows.sort((a,b) => {
+            if (isEloMode) {
+                if (Math.abs(b.elo - a.elo) > 0.1) return b.elo - a.elo;
+            }
             if (Math.abs(b.pct - a.pct) > 0.01) return b.pct - a.pct;
             const totalA = a.rWon + a.rLost;
             const totalB = b.rWon + b.rLost;
-            if (a.pct > 50) return totalB - totalA; 
-            if (a.pct < 50) return totalA - totalB; 
-            if (b.dgp !== a.dgp) return b.dgp - a.dgp; 
-            return totalB - totalA; 
-        }); 
-        
+            if (a.pct > 50) return totalB - totalA;
+            if (a.pct < 50) return totalA - totalB;
+            if (b.dgp !== a.dgp) return b.dgp - a.dgp;
+            return totalB - totalA;
+        });
+
         const percentages = rows.map(r => r.pct);
         const maxPct = percentages.length > 0 ? Math.max(...percentages) : 100;
         const minPct = percentages.length > 0 ? Math.min(...percentages) : 0;
-        const range = (maxPct - minPct) || 1; 
-        
+        const range = (maxPct - minPct) || 1;
+
+        if (mode !== 'ranking_pair') {
+            const streakSnapshot = app.mus.computeStreaksEngine(matchesToProcess, 'ranking_player');
+            const nextMap = {};
+            rows.forEach(r => {
+                const key = String(r.name || '').trim().toLowerCase();
+                if (!key) return;
+                const winEntries = (streakSnapshot.allWinStreaks || []).filter(s => String(s.n || '').trim().toLowerCase() === key);
+                const lossEntries = (streakSnapshot.allLossStreaks || []).filter(s => String(s.n || '').trim().toLowerCase() === key);
+                const activeWin = winEntries.find(s => s.active);
+                const activeLoss = lossEntries.find(s => s.active);
+                nextMap[key] = {
+                    displayName: r.name,
+                    roundsWon: Number.isInteger(r.rWon) ? r.rWon : Number(r.rWon.toFixed(1)),
+                    roundsLost: Number.isInteger(r.rLost) ? r.rLost : Number(r.rLost.toFixed(1)),
+                    matchesPlayed: r.pPlayed,
+                    winRate: Number(r.pct.toFixed(1)),
+                    elo: Math.round(r.elo),
+                    eloDelta: Math.round(r.delta),
+                    currentWinStreak: activeWin ? (Number(activeWin.val) || 0) : 0,
+                    currentLossStreak: activeLoss ? (Number(activeLoss.val) || 0) : 0,
+                    bestWinStreak: winEntries.length ? Math.max(...winEntries.map(s => Number(s.val) || 0)) : 0,
+                    bestLossStreak: lossEntries.length ? Math.max(...lossEntries.map(s => Number(s.val) || 0)) : 0
+                };
+            });
+            app.mus.lastClassificationMap = nextMap;
+        }
+
         const formatNumber = num => Number.isInteger(num) ? num : num.toFixed(1);
 
-        let html = `<div class="mus-table-wrapper"><table class="mus-table">
-            <tr>
-                <th>Pareja / Jugador</th>
-                <th>% WR</th>
-                <th>DGP</th>
-                <th>R.G.</th>
-                <th>R.P.</th>
-            </tr>`;
-        
-        rows.forEach(r => {
+        let html =
+            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">' +
+                '<div class="mus-metric-switch" role="group" aria-label="Métrica de clasificación">' +
+                    "<button type=\"button\" class=\"mus-metric-pill " + (!isEloMode ? "is-active" : "") + "\" onclick=\"app.mus.setMetricMode('wr')\">📊 % WR</button>" +
+                    "<button type=\"button\" class=\"mus-metric-pill " + (isEloMode ? "is-active" : "") + "\" onclick=\"app.mus.setMetricMode('elo')\">♟️ ELO</button>" +
+                '</div>' +
+                '<span style="font-size:0.74em; color:#d1fae5; background:rgba(10,38,24,0.65); padding:4px 9px; border-radius:999px; border:1px solid rgba(255,255,255,0.12);">' +
+                    (isEloMode ? 'Base 1000 · K=32' : (totalMatches + ' partidas')) +
+                '</span>' +
+            '</div>' +
+            '<div class="mus-table-wrapper"><table class="mus-table">' +
+                '<tr>' +
+                    '<th>Pareja / Jugador</th>' +
+                    '<th>' + (isEloMode ? 'ELO' : '% WR') + '</th>' +
+                    '<th>' + (isEloMode ? 'Δ' : 'DGP') + '</th>' +
+                    '<th>R.G.</th>' +
+                    '<th>R.P.</th>' +
+                '</tr>';
+
+        rows.forEach((r) => {
             let nameHtml = "";
             if (mode === 'ranking_pair') {
                 const [n1, n2] = r.name.split(' y ');
-                nameHtml = `<span class="player-avatar">${app.mus.getAvatar(n1)}</span>${n1} & <span class="player-avatar">${app.mus.getAvatar(n2)}</span>${n2}`;
+                const m1 = window.UserAvatar ? window.UserAvatar.render(n1, 15, null, 'left') : '';
+                const m2 = window.UserAvatar ? window.UserAvatar.render(n2, 15, null, 'left') : '';
+                nameHtml = '<span class="mus-pair-inline">' + m1 + '<span>' + window.escapeHtml(n1) + '</span><span class="mus-pair-amp">&amp;</span>' + m2 + '<span>' + window.escapeHtml(n2) + '</span></span>';
             } else {
-                nameHtml = `<span class="player-avatar">${app.mus.getAvatar(r.name)}</span>${r.name}`;
+                const monigote = window.UserAvatar ? window.UserAvatar.render(r.name, 36, null, 'left') : '';
+                nameHtml = '<span style="display:inline-flex; align-items:center;">' + monigote + window.escapeHtml(r.name) + '</span>';
             }
 
             const norm = (r.pct - minPct) / range;
-            const hue = 120 + ((1 - norm) * 240); 
-            const winRateColor = `hsl(${hue}, 85%, 60%)`;
+            const hue = 120 + ((1 - norm) * 240);
+            const winRateColor = 'hsl(' + hue + ', 85%, 60%)';
 
-            const dgpColor = r.dgp > 0 ? '#2ed573' : (r.dgp < 0 ? '#ff4757' : '#aaa');
-            const dgpStr = r.dgp > 0 ? `+${formatNumber(r.dgp)}` : formatNumber(r.dgp);
-            
-            html += `<tr>
-                <td style="font-weight:bold; color:#fff" title="${r.name}">${nameHtml}</td>
-                <td style="color:${winRateColor}; font-weight:900">${r.pct.toFixed(1)}%</td>
-                <td style="color:${dgpColor}; font-weight:bold;">${dgpStr}</td>
-                <td style="color:#2ed573">${formatNumber(r.rWon)}</td>
-                <td style="color:#ff4757">${formatNumber(r.rLost)}</td>
-            </tr>`;
+            const dgpColor = r.dgp > 0 ? '#4ade80' : (r.dgp < 0 ? '#f87171' : '#cbd5e1');
+            const dgpStr = r.dgp > 0 ? ('+' + formatNumber(r.dgp)) : formatNumber(r.dgp);
+
+            const eloRounded = Math.round(r.elo);
+            const eloColor = eloRounded >= 1060 ? '#fbbf24' : (eloRounded >= 1000 ? '#38bdf8' : '#fca5a5');
+            const deltaRounded = Math.round(r.delta);
+            const deltaStr = deltaRounded > 0 ? ('+' + deltaRounded) : String(deltaRounded);
+            const deltaColor = deltaRounded > 0 ? '#4ade80' : (deltaRounded < 0 ? '#f87171' : '#94a3b8');
+
+            html += '<tr>' +
+                '<td style="font-weight:bold; color:#fff" title="' + window.escapeHtml(r.name) + '">' + nameHtml + '</td>' +
+                '<td style="color:' + (isEloMode ? eloColor : winRateColor) + '; font-weight:900">' + (isEloMode ? eloRounded : (r.pct.toFixed(1) + '%')) + '</td>' +
+                '<td style="color:' + (isEloMode ? deltaColor : dgpColor) + '; font-weight:bold;">' + (isEloMode ? deltaStr : dgpStr) + '</td>' +
+                '<td style="color:#4ade80">' + formatNumber(r.rWon) + '</td>' +
+                '<td style="color:#fca5a5">' + formatNumber(r.rLost) + '</td>' +
+            '</tr>';
         });
-        html += `</table></div>`;
+        html += '</table></div>';
 
-        html += `
-        <div style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top: 5px; margin-bottom: 20px;">
-            <label style="color:#666; font-size: 0.75em; cursor:pointer;">
-                <input type="checkbox" ${app.mus.min3RoundsActive ? 'checked' : ''} onchange="app.mus.toggleMin3Rounds(this.checked)" style="vertical-align: middle; margin-right: 3px;">
-                +3 Rondas
-            </label>
-            <label style="color:#666; font-size: 0.75em; cursor:pointer;">
-                <input type="checkbox" ${app.mus.normalizeActive ? 'checked' : ''} onchange="app.mus.toggleNormalize(this.checked)" style="vertical-align: middle; margin-right: 3px;">
-                Normalizar
-            </label>
-            <label style="color:#666; font-size: 0.75em; cursor:pointer;">
-                <input type="checkbox" ${app.mus.dayByDayActive ? 'checked' : ''} onchange="app.mus.toggleDayByDay(this.checked, ${totalMatches})" style="vertical-align: middle; margin-right: 3px;">
-                Día a Día
-            </label>
-            ${app.mus.dayByDayActive ? `
-            <div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; width: 100%;">
-                <button onclick="app.mus.changeDayByDay(-2)" style="background:transparent; border:none; color:#e74c3c; cursor:pointer; font-size:1.2em; padding:0; text-shadow:none !important;">⬅️</button>
-                <span style="color:#888; font-size:0.8em; font-family:monospace; text-shadow:none !important;">Partidas: ${app.mus.dayByDayLimit} / ${totalMatches}</span>
-                <button onclick="app.mus.changeDayByDay(2)" style="background:transparent; border:none; color:#2ed573; cursor:pointer; font-size:1.2em; padding:0; text-shadow:none !important;">➡️</button>
-            </div>
-            ` : ''}
-        </div>`;
+        html +=
+            '<div style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top: 6px; margin-bottom: 20px;">' +
+                '<label style="color:#cbd5e1; font-size: 0.75em; cursor:pointer;">' +
+                    '<input type="checkbox" ' + (app.mus.min3RoundsActive ? 'checked' : '') + ' onchange="app.mus.toggleMin3Rounds(this.checked)" style="vertical-align: middle; margin-right: 3px;">' +
+                    '+3 Rondas' +
+                '</label>' +
+                '<label style="color:#cbd5e1; font-size: 0.75em; cursor:pointer;">' +
+                    '<input type="checkbox" ' + (app.mus.normalizeActive ? 'checked' : '') + ' onchange="app.mus.toggleNormalize(this.checked)" style="vertical-align: middle; margin-right: 3px;">' +
+                    'Normalizar' +
+                '</label>' +
+                '<label style="color:#cbd5e1; font-size: 0.75em; cursor:pointer;">' +
+                    '<input type="checkbox" ' + (app.mus.dayByDayActive ? 'checked' : '') + ' onchange="app.mus.toggleDayByDay(this.checked, ' + totalMatches + ')" style="vertical-align: middle; margin-right: 3px;">' +
+                    'Día a Día' +
+                '</label>' +
+                (app.mus.dayByDayActive ? (
+                    '<div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; width: 100%;">' +
+                        '<button onclick="app.mus.changeDayByDay(-2)" style="background:transparent; border:none; color:#f87171; cursor:pointer; font-size:1.2em; padding:0; text-shadow:none !important;">⬅️</button>' +
+                        '<span style="color:#cbd5e1; font-size:0.8em; font-family:monospace; text-shadow:none !important;">Partidas: ' + app.mus.dayByDayLimit + ' / ' + totalMatches + '</span>' +
+                        '<button onclick="app.mus.changeDayByDay(2)" style="background:transparent; border:none; color:#4ade80; cursor:pointer; font-size:1.2em; padding:0; text-shadow:none !important;">➡️</button>' +
+                    '</div>'
+                ) : '') +
+            '</div>';
 
         // --- HISTORIAL DE RACHAS (ACTIVAS Y TERMINADAS) ---
         const ascMatches = [...matchesToProcess].sort((a,b) => a.id - b.id);
@@ -1711,15 +2861,16 @@ app.mus = {
             stomps.sort((a,b) => b.diff - a.diff);
             const top15Stomps = stomps.slice(0, 15);
 
-            let stompsTableHtml = `<div class="mus-table-wrapper"><table class="mus-table" style="font-size:0.9em;">
+            let stompsTableHtml = `<div class="mus-table-wrapper"><table class="mus-table mus-compact-table">
                 <tr><th>#</th><th>Fecha</th><th>Ganadores</th><th>Perdedores</th><th>Dif</th></tr>`;
             top15Stomps.forEach((s, i) => {
+                const shortDate = s.date.replace(/\/20(\d{2})$/, '/$1');
                 stompsTableHtml += `<tr>
-                    <td style="font-weight:bold;">${i+1}</td>
-                    <td style="color:#aaa;">${s.date}</td>
-                    <td style="color:#2ed573; font-weight:bold;">${s.winner} <span style="color:#fff">(${s.wScore})</span></td>
-                    <td style="color:#ff4757;">${s.loser} <span style="color:#fff">(${s.lScore})</span></td>
-                    <td style="color:#f1c40f; font-weight:900;">+${s.diff}</td>
+                    <td style="font-weight:900; color:#cbd5e1;">${i+1}</td>
+                    <td style="color:#94a3b8; font-size:0.78em;">${shortDate}</td>
+                    <td style="color:#4ade80; font-weight:800;">${window.escapeHtml(s.winner)} <span style="color:#fff">(${s.wScore})</span></td>
+                    <td style="color:#fca5a5;">${window.escapeHtml(s.loser)} <span style="color:#fff">(${s.lScore})</span></td>
+                    <td style="color:#fbbf24; font-weight:900;">+${s.diff}</td>
                 </tr>`;
             });
             stompsTableHtml += `</table></div>`;
@@ -1747,7 +2898,7 @@ app.mus = {
                 });
                 pWins.sort((a,b) => b.diff - a.diff);
                 
-                playerVictoriesHtml = `<div class="mus-table-wrapper" style="margin-top:10px;"><table class="mus-table" style="font-size:0.9em;">
+                playerVictoriesHtml = `<div class="mus-table-wrapper" style="margin-top:10px;"><table class="mus-table mus-compact-table">
                     <tr><th>#</th><th>Fecha</th><th>Pareja</th><th>Contra</th><th>Res.</th><th>Dif</th></tr>`;
                 pWins.slice(0, 10).forEach((w, i) => {
                     const d = new Date(w.date);
@@ -2263,6 +3414,596 @@ app.mus = {
         return Object.keys(stats).sort();
     },
 
+
+    MUS_DECK_RANKS: [
+        { code: 'R', label: 'R', name: 'Rey', grande: 8, point: 10, color: '#fbbf24' },
+        { code: '3', label: '3', name: 'Tres', grande: 8, point: 10, color: '#fbbf24' },
+        { code: 'C', label: 'C', name: 'Caballo', grande: 7, point: 10, color: '#60a5fa' },
+        { code: 'S', label: 'S', name: 'Sota', grande: 6, point: 10, color: '#34d399' },
+        { code: '7', label: '7', name: 'Siete', grande: 5, point: 7, color: '#e2e8f0' },
+        { code: '6', label: '6', name: 'Seis', grande: 4, point: 6, color: '#e2e8f0' },
+        { code: '5', label: '5', name: 'Cinco', grande: 3, point: 5, color: '#e2e8f0' },
+        { code: '4', label: '4', name: 'Cuatro', grande: 2, point: 4, color: '#e2e8f0' },
+        { code: '2', label: '2', name: 'Dos', grande: 1, point: 1, color: '#f87171' },
+        { code: 'A', label: 'A', name: 'As', grande: 1, point: 1, color: '#f87171' }
+    ],
+
+    getCardMeta: (code, eightKings = true) => {
+        const base = app.mus.MUS_DECK_RANKS.find(c => c.code === code) || app.mus.MUS_DECK_RANKS[9];
+        if (!eightKings) {
+            const fourKingGrande = { 'R': 10, 'C': 9, 'S': 8, '7': 7, '6': 6, '5': 5, '4': 4, '3': 3, '2': 2, 'A': 1 };
+            const fourKingPoint = { 'R': 10, 'C': 10, 'S': 10, '7': 7, '6': 6, '5': 5, '4': 4, '3': 3, '2': 2, 'A': 1 };
+            return { ...base, grande: fourKingGrande[code] || 1, point: fourKingPoint[code] || 1 };
+        }
+        return base;
+    },
+
+    evaluateMusHand: (cards, eightKings = true) => {
+        if (!Array.isArray(cards) || cards.length < 4) {
+            return { complete: false, label: (cards ? cards.length : 0) + '/4 cartas' };
+        }
+        const metas = cards.map(c => app.mus.getCardMeta(c, eightKings));
+        const grandeDesc = [...metas].map(m => m.grande).sort((a, b) => b - a);
+        const chicaAsc = [...metas].map(m => m.grande).sort((a, b) => a - b);
+
+        const counts = {};
+        grandeDesc.forEach(g => { counts[g] = (counts[g] || 0) + 1; });
+        const groups = Object.entries(counts)
+            .map(([g, cnt]) => ({ g: Number(g), cnt }))
+            .sort((a, b) => b.cnt - a.cnt || b.g - a.g);
+
+        let paresType = 0;
+        let paresName = 'Sin pares';
+        let paresPts = 0;
+        let paresScore = [0, 0, 0];
+
+        if (groups[0].cnt === 4) {
+            paresType = 3; paresName = 'Duples (4 iguales)'; paresPts = 3;
+            paresScore = [3, groups[0].g, groups[0].g];
+        } else if (groups[0].cnt === 2 && groups[1] && groups[1].cnt === 2) {
+            paresType = 3; paresName = 'Duples'; paresPts = 3;
+            paresScore = [3, groups[0].g, groups[1].g];
+        } else if (groups[0].cnt === 3) {
+            paresType = 2; paresName = 'Medias'; paresPts = 2;
+            paresScore = [2, groups[0].g, 0];
+        } else if (groups[0].cnt === 2) {
+            paresType = 1; paresName = 'Par'; paresPts = 1;
+            paresScore = [1, groups[0].g, 0];
+        }
+
+        const totalPoints = metas.reduce((acc, m) => acc + m.point, 0);
+        const hasJuego = totalPoints >= 31;
+        let juegoRank = 0;
+        let juegoLabel = '';
+        let juegoPts = 0;
+
+        if (hasJuego) {
+            const order = { 31: 100, 32: 90, 40: 80, 37: 70, 36: 60, 35: 50, 34: 40, 33: 30 };
+            juegoRank = order[totalPoints] || totalPoints;
+            juegoLabel = totalPoints === 31 ? 'Juego 31 (La Una)' : ('Juego ' + totalPoints);
+            juegoPts = totalPoints === 31 ? 3 : 2;
+        } else {
+            juegoRank = totalPoints;
+            juegoLabel = 'Punto ' + totalPoints;
+            juegoPts = 1;
+        }
+
+        return {
+            complete: true,
+            grandeDesc,
+            chicaAsc,
+            paresType,
+            paresName,
+            paresPts,
+            paresScore,
+            totalPoints,
+            hasJuego,
+            juegoRank,
+            juegoLabel,
+            juegoPts
+        };
+    },
+
+    compareVector: (a, b) => {
+        const len = Math.max(a.length, b.length);
+        for (let i = 0; i < len; i++) {
+            const va = a[i] || 0;
+            const vb = b[i] || 0;
+            if (va !== vb) return va > vb ? 1 : -1;
+        }
+        return 0;
+    },
+
+    computeFullSituationAnalysis: (draft) => {
+        const evals = draft.hands.map(h => app.mus.evaluateMusHand(h, draft.eightKings));
+        if (evals.some(e => !e.complete)) return null;
+
+        const turnOrder = [0, 1, 2, 3].map(offset => (draft.manoIndex + offset) % 4);
+        const seatTeam = (seat) => (seat === 0 || seat === 2) ? 1 : 2;
+
+        const pickBestSeat = (scoreFn, activeFilter = () => true) => {
+            let bestSeat = null;
+            let bestVec = null;
+            let tiedByMano = false;
+
+            turnOrder.forEach(seat => {
+                if (!activeFilter(evals[seat], seat)) return;
+                const vec = scoreFn(evals[seat]);
+                if (bestSeat === null) {
+                    bestSeat = seat;
+                    bestVec = vec;
+                } else {
+                    const cmp = app.mus.compareVector(vec, bestVec);
+                    if (cmp > 0) {
+                        bestSeat = seat;
+                        bestVec = vec;
+                        tiedByMano = false;
+                    } else if (cmp === 0 && seatTeam(seat) !== seatTeam(bestSeat)) {
+                        tiedByMano = true;
+                    }
+                }
+            });
+            return { seat: bestSeat, team: bestSeat !== null ? seatTeam(bestSeat) : 0, tiedByMano };
+        };
+
+        const grande = pickBestSeat(e => e.grandeDesc);
+        const chica = pickBestSeat(e => e.chicaAsc.map(x => -x));
+        const pares = pickBestSeat(e => e.paresScore, e => e.paresType > 0);
+        const hasAnyJuego = evals.some(e => e.hasJuego);
+        const juego = pickBestSeat(e => [e.juegoRank], e => (hasAnyJuego ? e.hasJuego : true));
+
+        let paresTantos = 0;
+        if (pares.team > 0) {
+            [0, 1, 2, 3].forEach(s => {
+                if (seatTeam(s) === pares.team) paresTantos += evals[s].paresPts;
+            });
+        }
+
+        let juegoTantos = 0;
+        if (juego.team > 0) {
+            if (hasAnyJuego) {
+                [0, 1, 2, 3].forEach(s => {
+                    if (seatTeam(s) === juego.team && evals[s].hasJuego) juegoTantos += evals[s].juegoPts;
+                });
+            } else {
+                juegoTantos = 1;
+            }
+        }
+
+        const lanceMap = {
+            grande: grande.team,
+            chica: chica.team,
+            pares: pares.team,
+            juego: juego.team,
+            ordago: null
+        };
+
+        const totalBluePts = (grande.team === 1 ? 1 : 0) + (chica.team === 1 ? 1 : 0) + (pares.team === 1 ? paresTantos : 0) + (juego.team === 1 ? juegoTantos : 0);
+        const totalRedPts = (grande.team === 2 ? 1 : 0) + (chica.team === 2 ? 1 : 0) + (pares.team === 2 ? paresTantos : 0) + (juego.team === 2 ? juegoTantos : 0);
+
+        const insights = [];
+        const targetLanceWinner = lanceMap[draft.lance];
+        if (targetLanceWinner === 1) {
+            insights.push('🔵 La Pareja Azul (' + draft.players[0] + ' y ' + draft.players[2] + ') dominaba este lance' + (draft.lance === 'grande' && grande.tiedByMano ? ' gracias a ser Mano' : '') + '.');
+        } else if (targetLanceWinner === 2) {
+            insights.push('🔴 La Pareja Roja (' + draft.players[1] + ' y ' + draft.players[3] + ') dominaba este lance.');
+        } else if (draft.lance === 'pares' && pares.team === 0) {
+            insights.push('⚪ Ningún jugador llevaba Pares en esta mano.');
+        } else {
+            insights.push('⚖️ Balance de tantos en paso: Pareja Azul suma ' + totalBluePts + ' tantos y Pareja Roja ' + totalRedPts + ' tantos.');
+        }
+
+        if (draft.tantos1 >= 34 || draft.tantos2 >= 34) {
+            const nearTeam = draft.tantos1 >= 34 ? 'Pareja Azul' : 'Pareja Roja';
+            insights.push('🚨 Zona de cierre (' + draft.tantos1 + ' - ' + draft.tantos2 + '): ' + nearTeam + ' estaba a un paso de cerrar el chico; un órdago regala ventaja asimétrica al rival que va por detrás.');
+        }
+        if (draft.chicos1 === draft.chicos2 && draft.chicos1 > 0) {
+            insights.push('🔥 Chico empatado (' + draft.chicos1 + ' - ' + draft.chicos2 + '): máxima tensión competitiva.');
+        }
+
+        return {
+            evals,
+            grande,
+            chica,
+            pares: { ...pares, tantos: paresTantos },
+            juego: { ...juego, hasAnyJuego, tantos: juegoTantos },
+            totalBluePts,
+            totalRedPts,
+            insights
+        };
+    },
+
+    dealCardToActiveSeat: (code) => {
+        const d = app.mus.situationDraft;
+        const validCodes = new Set(['R','3','C','S','7','6','5','4','2','A']);
+        d.hands = (d.hands || [[],[],[],[]]).map(h => Array.isArray(h) ? h.filter(c => validCodes.has(c)) : []);
+        const allDealt = d.hands.flat();
+        const usedCount = allDealt.filter(c => c === code).length;
+        if (usedCount >= 4) return alert('Ya están repartidas las 4 cartas de "' + code + '" de la baraja.');
+
+        let seat = d.activeSeat;
+        if (d.hands[seat].length >= 4) {
+            const nextEmpty = [0, 1, 2, 3].find(i => d.hands[i].length < 4);
+            if (nextEmpty === undefined) return alert('Ya están repartidas las 16 cartas (4 por jugador). Pulsa una carta de un jugador para quitarla.');
+            seat = nextEmpty;
+            d.activeSeat = seat;
+        }
+
+        d.hands[seat].push(code);
+        if (d.hands[seat].length === 4) {
+            const nextEmpty = [0, 1, 2, 3].find(i => d.hands[i].length < 4);
+            if (nextEmpty !== undefined) d.activeSeat = nextEmpty;
+        }
+        app.mus.changeView();
+    },
+
+    removeCardFromSeat: (seat, cardIdx) => {
+        const d = app.mus.situationDraft;
+        if (!d.hands[seat]) return;
+        d.hands[seat].splice(cardIdx, 1);
+        d.activeSeat = seat;
+        app.mus.changeView();
+    },
+
+    setSituationActiveSeat: (seat) => {
+        app.mus.situationDraft.activeSeat = seat;
+        app.mus.changeView();
+    },
+
+    rotateSituationMano: () => {
+        app.mus.situationDraft.manoIndex = (app.mus.situationDraft.manoIndex + 1) % 4;
+        app.mus.changeView();
+    },
+
+    setSituationMano: (seat) => {
+        app.mus.situationDraft.manoIndex = seat;
+        app.mus.changeView();
+    },
+
+    randomizeSituationDeal: () => {
+        const deck = [];
+        app.mus.MUS_DECK_RANKS.forEach(r => {
+            for (let i = 0; i < 4; i++) deck.push(r.code);
+        });
+        for (let i = deck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        app.mus.situationDraft.hands = [
+            deck.slice(0, 4),
+            deck.slice(4, 8),
+            deck.slice(8, 12),
+            deck.slice(12, 16)
+        ];
+        app.mus.changeView();
+    },
+
+    clearSituationHands: () => {
+        app.mus.situationDraft.hands = [[], [], [], []];
+        app.mus.situationDraft.activeSeat = 0;
+        app.mus.changeView();
+    },
+
+    saveCurrentSituation: () => {
+        const d = app.mus.situationDraft;
+        if (d.players.some(p => !p || !p.trim())) {
+            return alert('Selecciona o escribe los 4 jugadores en mesa antes de guardar.');
+        }
+        if (new Set(d.players.map(p => p.trim().toLowerCase())).size !== 4) {
+            return alert('Los 4 jugadores de la mesa deben ser distintos.');
+        }
+        if (d.hands.some(h => h.length !== 4)) {
+            return alert('Reparte las 4 cartas a cada uno de los 4 jugadores (16 cartas en total).');
+        }
+        const analysis = app.mus.computeFullSituationAnalysis(d);
+        socket.emit('mus_action', {
+            type: 'saveSituation',
+            user: app.myPlayerName,
+            value: {
+                roomId: app.mus.currentRoom,
+                p1: d.players[0].trim(),
+                p2: d.players[1].trim(),
+                p3: d.players[2].trim(),
+                p4: d.players[3].trim(),
+                manoIndex: d.manoIndex,
+                eightKings: d.eightKings ? 1 : 0,
+                handsJson: JSON.stringify(d.hands),
+                chicos1: d.chicos1,
+                chicos2: d.chicos2,
+                tantos1: d.tantos1,
+                tantos2: d.tantos2,
+                lance: d.lance,
+                betAction: d.betAction,
+                resultText: d.resultText,
+                notes: d.notes,
+                analysisJson: JSON.stringify(analysis || {})
+            }
+        });
+    },
+
+    loadSituationIntoEditor: (sitId) => {
+        const sit = (app.mus.data?.situations || []).find(s => String(s.id) === String(sitId));
+        if (!sit) return;
+        let parsedHands = [[], [], [], []];
+        try { parsedHands = JSON.parse(sit.handsJson || '[[],[],[],[]]'); } catch (e) {}
+        app.mus.situationDraft = {
+            players: [sit.p1 || '', sit.p2 || '', sit.p3 || '', sit.p4 || ''],
+            manoIndex: Number(sit.manoIndex) || 0,
+            eightKings: Boolean(sit.eightKings),
+            hands: parsedHands,
+            activeSeat: 0,
+            chicos1: Number(sit.chicos1) || 0,
+            chicos2: Number(sit.chicos2) || 0,
+            tantos1: Number(sit.tantos1) || 0,
+            tantos2: Number(sit.tantos2) || 0,
+            lance: sit.lance || 'grande',
+            betAction: sit.betAction || 'Órdago',
+            resultText: sit.resultText || '',
+            notes: sit.notes || ''
+        };
+        app.mus.changeView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+
+    setSituationPlayer: (seatIdx, playerName) => {
+        const d = app.mus.situationDraft;
+        const clean = (playerName || '').trim();
+        if (clean) {
+            const alreadyUsed = d.players.some((p, idx) => idx !== seatIdx && (p || '').trim().toLowerCase() === clean.toLowerCase());
+            if (alreadyUsed) {
+                alert('Ese jugador ya está seleccionado en otro asiento.');
+                app.mus.changeView();
+                return;
+            }
+        }
+        d.players[seatIdx] = clean;
+        app.mus.changeView();
+    },
+
+    renderSituationDescriptor: (container) => {
+        const d = app.mus.situationDraft;
+        const allPlayers = Array.from(new Set([
+            ...(app.mus.data?.players || []),
+            ...app.mus.getRoomMatches().flatMap(m => [m.p1, m.p2, m.p3, m.p4])
+        ])).filter(Boolean).sort();
+
+        if (d.players.every(x => !x) && allPlayers.length >= 4) {
+            d.players = [allPlayers[0], allPlayers[1], allPlayers[2], allPlayers[3]];
+        }
+
+        const allDealt = d.hands.flat();
+        const usedCounts = {};
+        allDealt.forEach(c => { usedCounts[c] = (usedCounts[c] || 0) + 1; });
+
+        const turnNames = ['✋ MANO', '2º Interior', '3º Trasmano', '🔚 POSTRE'];
+        const getSeatRole = (seatIdx) => {
+            const offset = (seatIdx - d.manoIndex + 4) % 4;
+            return turnNames[offset];
+        };
+
+        const analysis = app.mus.computeFullSituationAnalysis(d);
+
+        const renderSeatCard = (seatIdx) => {
+            const isBlue = seatIdx === 0 || seatIdx === 2;
+            const isActive = d.activeSeat === seatIdx;
+            const isMano = d.manoIndex === seatIdx;
+            const hand = d.hands[seatIdx] || [];
+            const evalInfo = app.mus.evaluateMusHand(hand, d.eightKings);
+            const borderCol = isActive ? '#fbbf24' : (isBlue ? '#60a5fa' : '#f87171');
+            const bgCol = isBlue ? 'rgba(30, 58, 138, 0.32)' : 'rgba(153, 27, 27, 0.32)';
+
+            const otherSelected = new Set(
+                d.players
+                    .filter((_, idx) => idx !== seatIdx)
+                    .map(p => (p || '').trim().toLowerCase())
+                    .filter(Boolean)
+            );
+            const availablePlayers = allPlayers.filter(p => !otherSelected.has(p.trim().toLowerCase()) || d.players[seatIdx] === p);
+            const playerOptions = '<option value="">-- Jugador ' + (seatIdx + 1) + ' --</option>' +
+                availablePlayers.map(p => '<option value="' + window.escapeHtml(p) + '" ' + (d.players[seatIdx] === p ? 'selected' : '') + '>' + window.escapeHtml(p) + '</option>').join('');
+
+            const cardsHtml = [0, 1, 2, 3].map(ci => {
+                const code = hand[ci];
+                if (!code) {
+                    return '<div class="mus-card-slot is-empty" onclick="event.stopPropagation(); app.mus.setSituationActiveSeat(' + seatIdx + ')">?</div>';
+                }
+                const meta = app.mus.getCardMeta(code, d.eightKings);
+                return '<button type="button" class="mus-card-slot is-filled" style="color:' + meta.color + ';" title="Quitar carta" onclick="event.stopPropagation(); app.mus.removeCardFromSeat(' + seatIdx + ', ' + ci + ')">' + code + '</button>';
+            }).join('');
+
+            return '<div class="mus-sit-seat ' + (isActive ? 'is-focused' : '') + '" onclick="app.mus.setSituationActiveSeat(' + seatIdx + ')" style="min-width:0; overflow:hidden; background:' + bgCol + '; border:1.5px solid ' + borderCol + '; border-radius:14px; padding:7px; text-align:left;">' +
+                '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:3px; margin-bottom:5px;">' +
+                    '<span style="font-size:0.72em; font-weight:900; color:' + (isBlue ? '#93c5fd' : '#fca5a5') + ';">' + (isBlue ? '🔵 Azul' : '🔴 Roja') + ' · ' + getSeatRole(seatIdx) + '</span>' +
+                    '<button type="button" onclick="event.stopPropagation(); app.mus.setSituationMano(' + seatIdx + ')" style="background:' + (isMano ? '#fbbf24' : 'rgba(255,255,255,0.12)') + '; color:' + (isMano ? '#111827' : '#e2e8f0') + '; border:none; border-radius:999px; padding:2px 7px; font-size:0.68em; font-weight:900; cursor:pointer;">' +
+                        (isMano ? '✋ MANO' : 'Hacer Mano') +
+                    '</button>' +
+                '</div>' +
+                '<select onchange="app.mus.setSituationPlayer(' + seatIdx + ', this.value)" onclick="event.stopPropagation()" style="width:100%; min-height:34px !important; padding:4px 6px !important; font-size:0.8em !important; margin-bottom:6px;">' +
+                    playerOptions +
+                '</select>' +
+                '<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin-bottom:5px;">' +
+                    cardsHtml +
+                '</div>' +
+                '<div style="font-size:0.7em; color:#d1fae5; min-height:1.2em; display:flex; justify-content:space-between;">' +
+                    '<span>' + (evalInfo.complete ? evalInfo.paresName : ('Repartiendo (' + hand.length + '/4)')) + '</span>' +
+                    '<span style="font-weight:800; color:#fbbf24;">' + (evalInfo.complete ? evalInfo.juegoLabel : '') + '</span>' +
+                '</div>' +
+            '</div>';
+        };
+
+        const deckButtonsHtml = app.mus.MUS_DECK_RANKS.map(r => {
+            const used = usedCounts[r.code] || 0;
+            const rem = 4 - used;
+            return '<button type="button" class="mus-deck-btn" ' + (rem <= 0 ? 'disabled' : '') + ' onclick="app.mus.dealCardToActiveSeat(\'' + r.code + '\')" style="opacity:' + (rem <= 0 ? '0.35' : '1') + ';">' +
+                '<span style="font-size:1.05em; font-weight:900; color:' + r.color + ';">' + r.label + '</span>' +
+                '<span style="font-size:0.62em; color:#cbd5e1;">x' + rem + '</span>' +
+            '</button>';
+        }).join('');
+
+        const lances = [
+            { id: 'grande', label: '👑 Grande' },
+            { id: 'chica', label: '🐭 Chica' },
+            { id: 'pares', label: '👯 Pares' },
+            { id: 'juego', label: '🎯 Juego' },
+            { id: 'ordago', label: '🔥 Órdago' }
+        ];
+
+        const bets = ['Paso', 'Envido (2)', 'Envido +5', '¡ÓRDAGO!', 'Quiero', 'No quiero'];
+
+        let analysisHtml = '';
+        if (analysis) {
+            const teamLabel = (t) => t === 1
+                ? ('🔵 Azul (' + window.escapeHtml(d.players[0] || 'J1') + ' & ' + window.escapeHtml(d.players[2] || 'J3') + ')')
+                : (t === 2 ? ('🔴 Roja (' + window.escapeHtml(d.players[1] || 'J2') + ' & ' + window.escapeHtml(d.players[3] || 'J4') + ')') : '⚪ Nadie');
+            analysisHtml =
+                '<div style="background:rgba(8, 32, 20, 0.85); border:1.5px solid #fbbf24; border-radius:16px; padding:12px; margin-top:12px; text-align:left;">' +
+                    '<div style="font-weight:900; color:#fbbf24; font-size:0.95em; margin-bottom:8px;">⚖️ Resolución Exacta de los 4 Lances</div>' +
+                    '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:0.8em; margin-bottom:10px;">' +
+                        '<div style="background:rgba(255,255,255,0.06); padding:7px; border-radius:10px;">' +
+                            '<div style="color:#94a3b8; font-size:0.85em;">👑 GRANDE</div>' +
+                            '<div style="font-weight:800; color:#fff;">' + teamLabel(analysis.grande.team) + '</div>' +
+                            (analysis.grande.tiedByMano ? '<div style="color:#fbbf24; font-size:0.8em;">✋ Desempate por Mano</div>' : '') +
+                        '</div>' +
+                        '<div style="background:rgba(255,255,255,0.06); padding:7px; border-radius:10px;">' +
+                            '<div style="color:#94a3b8; font-size:0.85em;">🐭 CHICA</div>' +
+                            '<div style="font-weight:800; color:#fff;">' + teamLabel(analysis.chica.team) + '</div>' +
+                            (analysis.chica.tiedByMano ? '<div style="color:#fbbf24; font-size:0.8em;">✋ Desempate por Mano</div>' : '') +
+                        '</div>' +
+                        '<div style="background:rgba(255,255,255,0.06); padding:7px; border-radius:10px;">' +
+                            '<div style="color:#94a3b8; font-size:0.85em;">👯 PARES (' + analysis.pares.tantos + ' pts)</div>' +
+                            '<div style="font-weight:800; color:#fff;">' + teamLabel(analysis.pares.team) + '</div>' +
+                        '</div>' +
+                        '<div style="background:rgba(255,255,255,0.06); padding:7px; border-radius:10px;">' +
+                            '<div style="color:#94a3b8; font-size:0.85em;">🎯 ' + (analysis.juego.hasAnyJuego ? 'JUEGO' : 'PUNTO') + ' (' + analysis.juego.tantos + ' pts)</div>' +
+                            '<div style="font-weight:800; color:#fff;">' + teamLabel(analysis.juego.team) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div style="background:rgba(251,191,36,0.12); border-left:3px solid #fbbf24; padding:8px 10px; border-radius:8px; font-size:0.82em; color:#fef3c7; line-height:1.4;">' +
+                        analysis.insights.map(line => '<div style="margin-bottom:3px;">' + line + '</div>').join('') +
+                    '</div>' +
+                '</div>';
+        }
+
+        const savedSituations = (app.mus.data?.situations || []).filter(s => app.mus.currentRoom === 'ABSOLUTA' || s.roomId === app.mus.currentRoom);
+        const savedHtml = savedSituations.length === 0
+            ? '<p style="color:#cbd5e1; font-size:0.84em; text-align:center;">Aún no hay situaciones guardadas en esta sala.</p>'
+            : savedSituations.map(s => {
+                let h = [[], [], [], []];
+                try { h = JSON.parse(s.handsJson || '[[],[],[],[]]'); } catch (e) {}
+                const canDel = app.mus.isAdmin() || (app.myPlayerName && app.myPlayerName.toLowerCase() === (s.addedBy || '').toLowerCase());
+                return '<div style="background:rgba(10,36,23,0.72); border:1px solid rgba(255,255,255,0.14); border-radius:14px; padding:10px; margin-bottom:8px; text-align:left;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">' +
+                        '<span style="font-size:0.76em; font-weight:900; color:#fbbf24; text-transform:uppercase;">' + window.escapeHtml(s.lance || 'Lance') + ' · ' + window.escapeHtml(s.betAction || '') + '</span>' +
+                        '<span style="font-size:0.72em; color:#a7f3d0;">Chicos: ' + s.chicos1 + '-' + s.chicos2 + ' · Tantos: ' + s.tantos1 + '-' + s.tantos2 + '</span>' +
+                    '</div>' +
+                    '<div style="font-size:0.82em; color:#fff; margin-bottom:5px; line-height:1.35;">' +
+                        '🔵 <b>' + window.escapeHtml(s.p1) + ' & ' + window.escapeHtml(s.p3) + '</b> [' + (h[0]||[]).join('-') + '] / [' + (h[2]||[]).join('-') + ']<br>' +
+                        '🔴 <b>' + window.escapeHtml(s.p2) + ' & ' + window.escapeHtml(s.p4) + '</b> [' + (h[1]||[]).join('-') + '] / [' + (h[3]||[]).join('-') + ']' +
+                    '</div>' +
+                    (s.resultText ? ('<div style="font-size:0.8em; color:#4ade80; font-weight:700; margin-bottom:4px;">🏁 Resultado: ' + window.escapeHtml(s.resultText) + '</div>') : '') +
+                    (s.notes ? ('<div style="font-size:0.76em; color:#cbd5e1; font-style:italic; margin-bottom:6px;">"' + window.escapeHtml(s.notes) + '"</div>') : '') +
+                    '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+                        '<span style="font-size:0.7em; color:#94a3b8;">Por ' + window.escapeHtml(s.addedBy || '?') + '</span>' +
+                        '<div style="display:flex; gap:6px;">' +
+                            '<button type="button" onclick="app.mus.loadSituationIntoEditor(\'' + window.escapeHtml(s.id) + '\')" style="background:rgba(56,189,248,0.22); border:1px solid #38bdf8; color:#bae6fd; border-radius:8px; padding:3px 8px; font-size:0.74em; font-weight:800; cursor:pointer;">🔄 Cargar en Mesa</button>' +
+                            (canDel ? ('<button type="button" onclick="if(confirm(\'¿Eliminar esta situación?\')) socket.emit(\'mus_action\', { type: \'deleteSituation\', id: \'' + window.escapeHtml(s.id) + '\', user: app.myPlayerName })" style="background:rgba(239,68,68,0.22); border:1px solid #ef4444; color:#fca5a5; border-radius:8px; padding:3px 8px; font-size:0.74em; font-weight:800; cursor:pointer;">🗑️</button>') : '') +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+
+        container.innerHTML =
+            '<div class="card mus-filters-card" style="padding:12px; margin-bottom:14px; text-align:left;">' +
+                '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">' +
+                    '<div>' +
+                        '<h3 style="margin:0; color:#fbbf24; font-size:1.05em;">🧠 Descriptor de Situaciones</h3>' +
+                        '<div style="font-size:0.74em; color:#a7f3d0;">Configura mesa, mano, cartas, chicos y lance para analizar la jugada</div>' +
+                    '</div>' +
+                    '<div style="display:flex; gap:5px; flex-wrap:wrap;">' +
+                        '<button type="button" class="mus-quick-tool-btn" onclick="app.mus.rotateSituationMano()">🔄 Rotar Mano</button>' +
+                        '<button type="button" class="mus-quick-tool-btn" onclick="app.mus.randomizeSituationDeal()">🎲 Repartir</button>' +
+                        '<button type="button" class="mus-quick-tool-btn" onclick="app.mus.clearSituationHands()">🧹 Cartas</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; margin-bottom:10px; width:100%;">' +
+                    renderSeatCard(0) +
+                    renderSeatCard(1) +
+                    renderSeatCard(2) +
+                    renderSeatCard(3) +
+                '</div>' +
+
+                '<div style="background:rgba(0,0,0,0.28); border-radius:14px; padding:8px; margin-bottom:10px;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:0.74em;">' +
+                        '<span style="color:#fef3c7; font-weight:800;">🃏 Repartiendo a: <u>' + window.escapeHtml(d.players[d.activeSeat] || ('Jugador ' + (d.activeSeat + 1))) + '</u></span>' +
+                        '<label style="color:#a7f3d0; cursor:pointer;">' +
+                            '<input type="checkbox" ' + (d.eightKings ? 'checked' : '') + ' onchange="app.mus.situationDraft.eightKings = this.checked; app.mus.changeView();" style="vertical-align:middle;"> 8 Reyes' +
+                        '</label>' +
+                    '</div>' +
+                    '<div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:5px;">' +
+                        deckButtonsHtml +
+                    '</div>' +
+                '</div>' +
+
+                '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">' +
+                    '<div style="background:rgba(30,58,138,0.28); border:1px solid rgba(96,165,250,0.45); border-radius:12px; padding:8px; text-align:center;">' +
+                        '<div style="font-size:0.74em; color:#93c5fd; font-weight:800; margin-bottom:4px;">🔵 Pareja Azul</div>' +
+                        '<div style="display:flex; justify-content:space-around; align-items:center; font-size:0.8em;">' +
+                            '<div>' +
+                                '<div style="color:#cbd5e1; font-size:0.8em;">Chicos</div>' +
+                                '<input type="number" min="0" max="5" value="' + d.chicos1 + '" onchange="app.mus.situationDraft.chicos1 = parseInt(this.value)||0; app.mus.changeView();" style="width:48px; text-align:center; padding:4px; border-radius:8px; background:#0f3823; color:#fff; border:1px solid #60a5fa; font-weight:900;">' +
+                            '</div>' +
+                            '<div>' +
+                                '<div style="color:#cbd5e1; font-size:0.8em;">Tantos</div>' +
+                                '<input type="number" min="0" max="40" value="' + d.tantos1 + '" onchange="app.mus.situationDraft.tantos1 = parseInt(this.value)||0; app.mus.changeView();" style="width:54px; text-align:center; padding:4px; border-radius:8px; background:#0f3823; color:#fff; border:1px solid #60a5fa; font-weight:900;">' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div style="background:rgba(153,27,27,0.28); border:1px solid rgba(248,113,113,0.45); border-radius:12px; padding:8px; text-align:center;">' +
+                        '<div style="font-size:0.74em; color:#fca5a5; font-weight:800; margin-bottom:4px;">🔴 Pareja Roja</div>' +
+                        '<div style="display:flex; justify-content:space-around; align-items:center; font-size:0.8em;">' +
+                            '<div>' +
+                                '<div style="color:#cbd5e1; font-size:0.8em;">Chicos</div>' +
+                                '<input type="number" min="0" max="5" value="' + d.chicos2 + '" onchange="app.mus.situationDraft.chicos2 = parseInt(this.value)||0; app.mus.changeView();" style="width:48px; text-align:center; padding:4px; border-radius:8px; background:#0f3823; color:#fff; border:1px solid #f87171; font-weight:900;">' +
+                            '</div>' +
+                            '<div>' +
+                                '<div style="color:#cbd5e1; font-size:0.8em;">Tantos</div>' +
+                                '<input type="number" min="0" max="40" value="' + d.tantos2 + '" onchange="app.mus.situationDraft.tantos2 = parseInt(this.value)||0; app.mus.changeView();" style="width:54px; text-align:center; padding:4px; border-radius:8px; background:#0f3823; color:#fff; border:1px solid #f87171; font-weight:900;">' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div style="margin-bottom:8px;">' +
+                    '<div style="font-size:0.75em; color:#d1fae5; font-weight:800; margin-bottom:5px;">🎯 Situación / Lance:</div>' +
+                    '<div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">' +
+                        lances.map(l => '<button type="button" class="mus-lance-pill ' + (d.lance === l.id ? 'is-active' : '') + '" onclick="app.mus.situationDraft.lance = \'' + l.id + '\'; app.mus.changeView();">' + l.label + '</button>').join('') +
+                    '</div>' +
+
+                    '<div style="display:grid; grid-template-columns:1fr 1.4fr; gap:6px; margin-bottom:8px;">' +
+                        '<select onchange="app.mus.situationDraft.betAction = this.value;" style="width:100%; min-height:38px !important; padding:6px !important; font-size:0.82em !important;">' +
+                            bets.map(b => '<option value="' + b + '" ' + (d.betAction === b ? 'selected' : '') + '>' + b + '</option>').join('') +
+                        '</select>' +
+                        '<input type="text" value="' + window.escapeHtml(d.resultText) + '" oninput="app.mus.situationDraft.resultText = this.value;" placeholder="Resultado (ej: Quiero y ganó Azul +4)" style="width:100%; min-height:38px; padding:6px 10px; border-radius:12px; background:#0f3823; color:#fff; border:1px solid rgba(197,160,73,0.48); font-size:0.82em;">' +
+                    '</div>' +
+
+                    '<input type="text" value="' + window.escapeHtml(d.notes) + '" oninput="app.mus.situationDraft.notes = this.value;" placeholder="Notas tácticas opcionales (ej: Postre cortó con 31...)" style="width:100%; min-height:36px; padding:6px 10px; border-radius:12px; background:#0f3823; color:#fff; border:1px solid rgba(255,255,255,0.16); font-size:0.8em; margin-bottom:10px;">' +
+
+                    '<button type="button" onclick="app.mus.saveCurrentSituation()" class="main-btn" style="width:100%; margin:0; padding:11px; background:linear-gradient(180deg, #34d399 0%, #16a34a 100%); color:#fff; font-weight:900; border-radius:14px;">' +
+                        '💾 Guardar Situación en Historial' +
+                    '</button>' +
+                '</div>' +
+
+                analysisHtml +
+            '</div>' +
+
+            '<div style="text-align:left; margin-bottom:24px;">' +
+                '<h4 style="color:#fbbf24; margin:0 0 8px 4px; font-size:0.95em;">📚 Jugadas y Situaciones Guardadas (' + savedSituations.length + ')</h4>' +
+                savedHtml +
+            '</div>';
+    },
+
     adminNormalizeNames: () => {
         if(confirm("¿Quieres normalizar todos los nombres? (Primera letra mayúscula, resto minúsculas). Esto fusionará registros duplicados automáticamente.")) {
             socket.emit('mus_action', { type: 'adminNormalizeNames', user: app.myPlayerName });
@@ -2280,6 +4021,7 @@ socket.on('mus_data', (d) => {
     }
     
     app.mus.renderRoomSelector();
+    app.mus.updateFloatingStreakBadge();
     app.mus.changeView(); 
 });
 socket.on('mus_msg', (msg) => alert(msg));

@@ -93,9 +93,9 @@ app.trivial = {
             data.teams.forEach(t => {
                 list.innerHTML += `
                 <div class="team-card" style="border-top:4px solid ${t.color}">
-                    <h4 style="color:${t.color}">${t.name}</h4>
-                    <ul style="font-size:0.8em; padding-left:15px;">${t.members.map(m => `<li>${m.name}</li>`).join('')}</ul>
-                    <button onclick="app.trivial.joinTeam('${t.id}')">Unirse</button>
+                    <h4 style="color:${t.color}">${window.escapeHtml(t.name)}</h4>
+                    <ul style="font-size:0.8em; padding-left:15px;">${t.members.map(m => `<li>${window.escapeHtml(m.name)}</li>`).join('')}</ul>
+                    <button onclick="app.trivial.joinTeam('${window.escapeHtml(t.id)}')">Unirse</button>
                 </div>`;
             });
         }
@@ -114,9 +114,9 @@ app.trivial = {
 
                 return `
                 <div class="triv-team-badge ${t.id === data.activeTeamId ? 'active' : ''}">
-                    <div class="triv-team-name" style="color:${t.color}">${t.name}</div>
+                    <div class="triv-team-name" style="color:${t.color}">${window.escapeHtml(t.name)}</div>
                     <div class="triv-cheese-holder">${wedgesHtml}</div>
-                    <div class="triv-team-members">${t.members.map(m => m.name).join(', ')}</div>
+                    <div class="triv-team-members">${t.members.map(m => window.escapeHtml(m.name)).join(', ')}</div>
                 </div>`;
             }).join('');
 
@@ -163,7 +163,7 @@ app.trivial = {
             // LOG
             const logContainer = document.getElementById('trivLog');
             logContainer.innerHTML = data.gameLog.map(l => 
-                `<div class="log-entry"><span class="log-time">[${l.time}]</span> <span class="log-${l.type}">${l.text}</span></div>`
+                `<div class="log-entry"><span class="log-time">[${window.escapeHtml(l.time)}]</span> <span class="log-${window.escapeHtml(l.type)}">${window.escapeHtml(l.text)}</span></div>`
             ).join('');
 
             // TARJETA

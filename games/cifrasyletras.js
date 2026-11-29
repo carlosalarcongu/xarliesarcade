@@ -1,4 +1,5 @@
 const Utils = require('./utils');
+const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const rooms = {};
 
@@ -31,7 +32,7 @@ function createRoom(roomId) {
 function destroyRoom(roomId) {
     if (rooms[roomId]) {
         if (rooms[roomId].interval) clearInterval(rooms[roomId].interval);
-        delete rooms[roomId];
+        delete rooms[roomId]; Utils.notifyHubRoomsChanged();
     }
 }
 
@@ -41,7 +42,7 @@ function checkRoomInactivity(roomId) {
     const active = room.players.filter(p => p.connected);
     if (active.length === 0) {
         if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
-        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), 20 * 60 * 1000); 
+        room.inactivityTimer = setTimeout(() => destroyRoom(roomId), (room.gameInProgress ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000)); 
     } else {
         if (room.inactivityTimer) {
             clearTimeout(room.inactivityTimer);
@@ -241,7 +242,7 @@ function endGame(io, roomId) {
 
     setTimeout(() => {
         if (rooms[roomId]) {
-            rooms[roomId].gameInProgress = false;
+            rooms[roomId].gameInProgress = false; Utils.notifyHubRoomsChanged();
             rooms[roomId].state.phase = 'LOBBY';
             rooms[roomId].state.round = 0;
             rooms[roomId].players.forEach(p => p.score = 0);
@@ -252,7 +253,8 @@ function endGame(io, roomId) {
 
 const handleSocket = (io, socket) => {
     socket.on('cyl_action', (action) => {
-        const roomId = socket.data.roomId;
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+        const roomId = Utils.getSocketGameRoom(socket, 'cifrasyletras');
         const room = rooms[roomId];
         if (!room) return;
 
@@ -267,7 +269,7 @@ const handleSocket = (io, socket) => {
             }
 
             if (action.type === 'start') {
-                room.gameInProgress = true;
+                room.gameInProgress = true; Utils.notifyHubRoomsChanged();
                 room.state.round = 0;
                 room.players.forEach(p => p.score = 0);
                 startRound(io, roomId);
@@ -307,7 +309,7 @@ const handleSocket = (io, socket) => {
             }
             
             if (action.type === 'reset') {
-                room.gameInProgress = false;
+                room.gameInProgress = false; Utils.notifyHubRoomsChanged();
                 room.state.phase = 'LOBBY';
                 room.state.round = 0;
                 if (room.interval) clearInterval(room.interval);
@@ -317,7 +319,7 @@ const handleSocket = (io, socket) => {
     });
 
     socket.on('disconnect', () => {
-        const rId = socket.data.roomId;
+        const rId = Utils.getSocketGameRoom(socket, 'cifrasyletras');
         if (rId && rooms[rId]) {
             Utils.handleDisconnect(socket.id, rooms[rId].players, () => checkRoomInactivity(rId));
             broadcast(io, rId);
@@ -326,6 +328,9 @@ const handleSocket = (io, socket) => {
 };
 
 const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
+    if ((!targetRoomId || targetRoomId === 'NEW' || !Object.prototype.hasOwnProperty.call(rooms, targetRoomId)) && !canSocketCreateRoom(socket)) {
+        return socket.emit('joinError', '🔒 Solo los usuarios registrados con cuenta verificada pueden crear salas. Inicia sesión o únete a una sala activa.');
+    }
     const cleanName = nameRaw.replace(/👑|👤/g, '').trim();
     const uuid = data.uuid || socket.id;
     let room;
@@ -343,7 +348,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     }
 
     socket.join('cyl_' + room.id);
-    socket.data.roomId = room.id;
+    Utils.setSocketGameRoom(socket, 'cifrasyletras', room.id);
     socket.data.uuid = uuid;
 
     let p = room.players.find(player => player.uuid === uuid);
@@ -361,8 +366,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
         p.uuid = uuid;
         p.score = 0;
         
-        const lowerName = cleanName.toLowerCase();
-        if (room.players.length === 0 || ['administrador m', 'xarlie', 'musero'].includes(lowerName)) {
+        if (room.players.length === 0 || isSocketAdmin(socket)) {
             p.isAdmin = true;
         }
 
@@ -389,7 +393,7 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         p.uuid = uuid || p.uuid;
         
         socket.join('cyl_' + room.id);
-        socket.data.roomId = room.id;
+        Utils.setSocketGameRoom(socket, 'cifrasyletras', room.id);
         socket.data.uuid = p.uuid;
         
         socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'cifrasyletras', roomId: room.id, isRejoin: true });

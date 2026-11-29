@@ -1,10 +1,17 @@
 const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
+const { isSocketAdmin } = require('../lib/socketAuthorization');
 
 const RANKING_FILE = path.join(__dirname, '../ranking_contexto.json');
 let wordCache = {};
 const userSessions = {};
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+}
 
 // Configuración de Headers (User-Agent genérico)
 const AXIOS_CONFIG = {
@@ -71,15 +78,23 @@ const handleSocket = (io, socket) => {
     if (!userSessions[socket.id]) userSessions[socket.id] = {};
 
     socket.on('contexto_action', async (action) => {
+        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         if (action.type === 'guess') {
             const { word, gameId, playerName } = action;
-            if (!word || !gameId) return socket.emit('errorMsg', 'Faltan datos.');
+            const cleanPlayerName = typeof playerName === 'string' && playerName.trim()
+                ? playerName.trim().slice(0, 32)
+                : 'Anónimo';
+            const normalizedGameId = Number(gameId);
+            if (typeof word !== 'string' || !word.trim() || word.length > 80 ||
+                !Number.isSafeInteger(normalizedGameId) || normalizedGameId < 1) {
+                return socket.emit('errorMsg', 'Palabra o número de partida no válido.');
+            }
 
-            console.log(`[Contexto] ${playerName} -> ${word} (Juego ${gameId})`);
+            console.log(`[Contexto] ${cleanPlayerName} -> ${word} (Juego ${normalizedGameId})`);
 
-            if (!userSessions[socket.id][gameId]) userSessions[socket.id][gameId] = [];
+            if (!userSessions[socket.id][normalizedGameId]) userSessions[socket.id][normalizedGameId] = [];
 
-            const result = await fetchWordDistance(gameId, word);
+            const result = await fetchWordDistance(normalizedGameId, word.trim());
 
             // GESTIÓN DE ERRORES AL CLIENTE
             if (result.error) {
@@ -89,18 +104,18 @@ const handleSocket = (io, socket) => {
                 return socket.emit('errorMsg', `La palabra "${word}" no está en el diccionario.`);
             }
 
-            const alreadyGuessed = userSessions[socket.id][gameId].includes(result.lemma);
+            const alreadyGuessed = userSessions[socket.id][normalizedGameId].includes(result.lemma);
             let points = 0;
 
             if (!alreadyGuessed) {
-                userSessions[socket.id][gameId].push(result.lemma);
+                userSessions[socket.id][normalizedGameId].push(result.lemma);
                 
                 if (result.distance === 0) points = 500;
                 else if (result.distance <= 300) points = 20;
                 else if (result.distance <= 3000) points = 5;
                 else points = 1;
 
-                if (playerName && points > 0) addPoints(playerName, points);
+            if (points > 0) addPoints(cleanPlayerName, points);
             }
 
             socket.emit('contexto_result', {
@@ -121,6 +136,7 @@ const handleSocket = (io, socket) => {
         }
 
         if (action.type === 'resetRanking') {
+            if (!isSocketAdmin(socket)) return socket.emit('errorMsg', 'No tienes permisos para reiniciar el ranking.');
             saveRanking({});
             socket.emit('errorMsg', 'Ranking reiniciado.');
         }
@@ -131,4 +147,4 @@ const handleSocket = (io, socket) => {
     });
 };
 
-module.exports = { init: (io) => {}, handleSocket };
+module.exports = { init: (io) => {}, handleSocket, escapeHtml };
