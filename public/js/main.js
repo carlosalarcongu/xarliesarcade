@@ -81,6 +81,7 @@ window.app = {
                 if (app.currentScreenId === 'authAdminScreen' && app.auth) {
                     socket.emit('getAuthRequests', app.myPlayerName);
                     app.dbAdmin.init();
+                if (app.regAdmin) app.regAdmin.load();
                     app.auth.loadAnnouncements();
                 } else if (app.currentScreenId === 'analyticsScreen' && app.analytics) {
                     app.analytics.init();
@@ -267,7 +268,7 @@ window.app = {
             
             if (!text) return alert("Debes escribir un texto para la novedad.");
             
-            socket.emit('adminUpdateNews', { user: app.myPlayerName, room: room, text: text });
+            socket.emit('adminUpdateNews', { user: app.myPlayerName, sessionToken: localStorage.getItem('arcade_session_token') || app.sessionToken || '', room: room, text: text });
             alert("✅ Novedad publicada. Todos los usuarios la verán en su menú principal.");
             document.getElementById('adminNewsText').value = ""; // Limpiar textarea
         },
@@ -303,6 +304,110 @@ window.app = {
         },
     },
     
+    regAdmin: {
+        records: [],
+        editingItem: null,
+
+        getFilters: () => ({
+            group: document.getElementById('regFilterGroup')?.value || 'all',
+            game: document.getElementById('regFilterGame')?.value || 'all',
+            source: document.getElementById('regFilterSource')?.value || 'all',
+            player: (document.getElementById('regFilterPlayer')?.value || '').trim()
+        }),
+
+        onGroupChange: () => {
+            const group = document.getElementById('regFilterGroup')?.value || 'all';
+            const gameSel = document.getElementById('regFilterGame');
+            if (gameSel && group === 'points') {
+                gameSel.value = 'puntos';
+            } else if (gameSel && group === 'all') {
+                gameSel.value = 'all';
+            }
+            app.regAdmin.load();
+        },
+
+        resetFilters: () => {
+            if (document.getElementById('regFilterGroup')) document.getElementById('regFilterGroup').value = 'all';
+            if (document.getElementById('regFilterGame')) document.getElementById('regFilterGame').value = 'all';
+            if (document.getElementById('regFilterSource')) document.getElementById('regFilterSource').value = 'all';
+            if (document.getElementById('regFilterPlayer')) document.getElementById('regFilterPlayer').value = '';
+            app.regAdmin.load();
+        },
+
+        load: () => {
+            if (!socket || !socket.connected) return;
+            socket.emit('admin_registry_action', {
+                action: 'list',
+                user: app.myPlayerName,
+                filters: app.regAdmin.getFilters()
+            });
+        },
+
+        startEdit: (index) => {
+            const item = app.regAdmin.records[index];
+            if (!item || !item.raw) return;
+            app.regAdmin.editingItem = item;
+            const area = document.getElementById('regEditArea');
+            const meta = document.getElementById('regEditMeta');
+            const fieldsBox = document.getElementById('regEditFields');
+            if (!area || !meta || !fieldsBox) return;
+
+            meta.textContent = item.sourceLabel + ' · ' + item.table;
+            const entries = Object.entries(item.raw);
+            fieldsBox.innerHTML = entries.map(([col, val]) => {
+                const isPk = col === item.pkCol || (item.secondaryPkCol && col === item.secondaryPkCol);
+                const strVal = val === null || val === undefined ? '' : String(val);
+                return '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+                    '<label style="color:#cbd5e1; font-size:0.8em; min-width:105px;">' + window.escapeHtml(col) + '</label>' +
+                    '<input type="text" class="reg-edit-input" data-col="' + window.escapeHtml(col) + '" value="' + window.escapeHtml(strVal) + '" ' + (isPk ? 'disabled' : '') + ' style="flex:1; padding:6px 8px; border-radius:5px; border:1px solid #475569; background:' + (isPk ? '#334155' : '#fff') + '; color:' + (isPk ? '#94a3b8' : '#000') + '; font-size:0.82em;">' +
+                '</div>';
+            }).join('');
+            area.classList.remove('hidden');
+        },
+
+        cancelEdit: () => {
+            app.regAdmin.editingItem = null;
+            document.getElementById('regEditArea')?.classList.add('hidden');
+        },
+
+        saveEdit: () => {
+            const item = app.regAdmin.editingItem;
+            if (!item) return;
+            const fields = {};
+            document.querySelectorAll('.reg-edit-input:not([disabled])').forEach(inp => {
+                fields[inp.dataset.col] = inp.value;
+            });
+            socket.emit('admin_registry_action', {
+                action: 'update',
+                user: app.myPlayerName,
+                table: item.table,
+                pkCol: item.pkCol,
+                pkVal: item.pkVal,
+                secondaryPkCol: item.secondaryPkCol,
+                secondaryPkVal: item.secondaryPkVal,
+                fields,
+                filters: app.regAdmin.getFilters()
+            });
+            app.regAdmin.cancelEdit();
+        },
+
+        deleteItem: (index) => {
+            const item = app.regAdmin.records[index];
+            if (!item) return;
+            if (!confirm('¿Eliminar este registro de ' + item.sourceLabel + '?')) return;
+            socket.emit('admin_registry_action', {
+                action: 'delete',
+                user: app.myPlayerName,
+                table: item.table,
+                pkCol: item.pkCol,
+                pkVal: item.pkVal,
+                secondaryPkCol: item.secondaryPkCol,
+                secondaryPkVal: item.secondaryPkVal,
+                filters: app.regAdmin.getFilters()
+            });
+        }
+    },
+
     dbAdmin: {
         currentTable: '',
         
@@ -1457,6 +1562,7 @@ socket.on('db_admin_result', (res) => {
         return;
     }
     
+    app.dbAdmin.lastRows = Array.isArray(res.data) ? res.data : [];
     const rows = res.data;
     if (!rows || rows.length === 0) {
         tableEl.innerHTML = `<tr><td style="color:#aaa; padding:15px; text-align:center;">La tabla está vacía o no hay resultados.</td></tr>`;
@@ -1471,7 +1577,10 @@ socket.on('db_admin_result', (res) => {
     rows.forEach(r => {
         const pkValue = r[pk] == null ? '' : String(r[pk]);
         html += `<tr>${cols.map(c => `<td title="${window.escapeHtml(r[c])}">${r[c] !== null ? window.escapeHtml(r[c]) : '<i>NULL</i>'}</td>`).join('')}
-        <td><button data-table="${window.escapeHtml(res.table)}" data-pk-column="${window.escapeHtml(pk)}" data-pk-value="${window.escapeHtml(pkValue)}" onclick="app.dbAdmin.deleteRow(this.dataset.table, this.dataset.pkColumn, this.dataset.pkValue)" style="background:#e74c3c; padding:4px 8px; font-size:0.9em; border:none; border-radius:3px; color:white; cursor:pointer;" title="Borrar Fila">❌</button></td>
+        <td style="white-space:nowrap;">
+        <button data-table="${window.escapeHtml(res.table)}" data-pk-column="${window.escapeHtml(pk)}" data-pk-value="${window.escapeHtml(pkValue)}" onclick="app.dbAdmin.startRowEdit(this.dataset.table, this.dataset.pkColumn, this.dataset.pkValue)" style="background:#38bdf8; padding:4px 7px; font-size:0.85em; border:none; border-radius:3px; color:#000; font-weight:bold; cursor:pointer; margin-right:4px;" title="Editar Fila">✏️</button>
+        <button data-table="${window.escapeHtml(res.table)}" data-pk-column="${window.escapeHtml(pk)}" data-pk-value="${window.escapeHtml(pkValue)}" onclick="app.dbAdmin.deleteRow(this.dataset.table, this.dataset.pkColumn, this.dataset.pkValue)" style="background:#e74c3c; padding:4px 7px; font-size:0.85em; border:none; border-radius:3px; color:white; cursor:pointer;" title="Borrar Fila">❌</button>
+    </td>
         </tr>`;
     });
     html += `</tbody>`;
@@ -1636,5 +1745,57 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         } else if (app && typeof app.resumeActiveRoom === 'function') {
             app.resumeActiveRoom();
         }
+    }
+});
+
+
+socket.on('admin_registry_result', (res) => {
+    const listEl = document.getElementById('regResultsContainer');
+    const countEl = document.getElementById('regAdminCount');
+    if (!listEl) return;
+
+    if (res.error) {
+        listEl.innerHTML = '<div class="admin-empty-state" style="color:#f87171;">Error: ' + window.escapeHtml(res.error) + '</div>';
+        return;
+    }
+
+    if (Array.isArray(res.records)) {
+        app.regAdmin.records = res.records;
+        if (countEl) countEl.textContent = res.records.length + ' registro(s)';
+
+        if (!res.records.length) {
+            listEl.innerHTML = '<div class="admin-empty-state">No hay registros que coincidan con el filtro.</div>';
+            return;
+        }
+
+        const formatShortDate = (rawDate) => {
+            if (!rawDate) return '';
+            const d = new Date(rawDate);
+            if (Number.isNaN(d.getTime())) return String(rawDate).slice(0, 16);
+            const pad = n => String(n).padStart(2, '0');
+            return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+        };
+
+        listEl.innerHTML = res.records.map((r, idx) => {
+            const metaParts = [];
+            if (r.players) metaParts.push('Jugadores: ' + r.players);
+            if (r.room) metaParts.push('Sala: ' + r.room);
+            const dateStr = formatShortDate(r.date);
+
+            return '<div class="admin-record-card">' +
+                '<div class="admin-record-top">' +
+                    '<span class="admin-record-source">' + window.escapeHtml(r.sourceLabel) + '</span>' +
+                    (dateStr ? '<span class="admin-record-date">' + window.escapeHtml(dateStr) + '</span>' : '') +
+                '</div>' +
+                '<div class="admin-record-summary">' + window.escapeHtml(r.summary) + '</div>' +
+                '<div class="admin-record-bottom">' +
+                    '<span class="admin-record-meta">' + window.escapeHtml(metaParts.join(' · ') || r.table) + '</span>' +
+                    '<div class="admin-record-actions">' +
+                        '<button type="button" class="admin-act-edit" onclick="app.regAdmin.startEdit(' + idx + ')">Editar</button>' +
+                        '<button type="button" class="admin-act-del" onclick="app.regAdmin.deleteItem(' + idx + ')">Borrar</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        }).join('');
     }
 });

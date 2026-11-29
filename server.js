@@ -73,6 +73,18 @@ app.get('/', (req, res) => {
 
 const db = new Database(path.join(__dirname, 'arcade.db'));
 ensureRoomAccessTable(db);
+db.exec(`
+    CREATE TABLE IF NOT EXISTS player_points (
+        id TEXT PRIMARY KEY,
+        player TEXT NOT NULL,
+        points INTEGER NOT NULL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT 'manual',
+        room TEXT DEFAULT '',
+        reason TEXT DEFAULT '',
+        createdAt TEXT
+    )
+`);
+
 db.prepare('CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password TEXT, email TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS mus_whitelist (username TEXT PRIMARY KEY)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS user_avatars (username TEXT PRIMARY KEY, config TEXT, updatedAt TEXT)').run();
@@ -217,6 +229,26 @@ io.on('connection', (socket) => {
                 const rows = db.prepare(`SELECT * FROM ${table} LIMIT 250`).all();
                 socket.emit('db_admin_result', { table: table, data: rows });
             }
+            else if (data.action === 'update_row') {
+                const table = data.table.replace(/[^a-zA-Z0-9_]/g, '');
+                const col = data.pkColumn.replace(/[^a-zA-Z0-9_]/g, '');
+                const fields = data.fields && typeof data.fields === 'object' ? data.fields : {};
+                const tableCols = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name));
+                const sets = [];
+                const vals = [];
+                for (const [k, v] of Object.entries(fields)) {
+                    const cleanK = String(k || '').replace(/[^a-zA-Z0-9_]/g, '');
+                    if (!cleanK || !tableCols.has(cleanK)) continue;
+                    sets.push(`${cleanK} = ?`);
+                    vals.push(v === '' ? null : v);
+                }
+                if (!sets.length) {
+                    return socket.emit('db_admin_result', { error: 'No se indicaron campos válidos para editar.' });
+                }
+                vals.push(data.pkValue);
+                db.prepare(`UPDATE ${table} SET ${sets.join(', ')} WHERE ${col} = ?`).run(...vals);
+                socket.emit('db_admin_result', { message: `Fila actualizada correctamente en '${table}'.`, refresh: true, table: table });
+            }
             else if (data.action === 'delete_row') {
                 const table = data.table.replace(/[^a-zA-Z0-9_]/g, '');
                 const col = data.pkColumn.replace(/[^a-zA-Z0-9_]/g, '');
@@ -265,6 +297,188 @@ io.on('connection', (socket) => {
         } catch (err) {
             console.error("[DB Admin Error]:", err);
             socket.emit('db_admin_result', { error: err.message });
+        }
+    });
+
+
+    // =========================================================================
+    // ================= MANEJADOR DE REGISTROS (STATS, SALAS, PUNTOS) =========
+    // =========================================================================
+    socket.on('admin_registry_action', (data) => {
+        if (!isAuthorizedAdminSocket(socket, db, data && data.sessionToken)) {
+            return socket.emit('admin_registry_result', { error: 'Acceso denegado. No tienes privilegios de Super Administrador.' });
+        }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+
+        const REGISTRY_SOURCES = [
+            { id: 'mus_matches', label: 'Mus · Partidas', group: 'stats', game: 'mus', table: 'mus_matches', pk: 'id', playersCols: ['p1', 'p2', 'p3', 'p4'], roomCol: 'roomId', dateCol: 'date' },
+            { id: 'fifa_matches', label: 'FIFA · Partidos', group: 'stats', game: 'fifa', table: 'fifa_matches', pk: 'id', playersCols: ['p1', 'p2'], roomCol: null, dateCol: 'date' },
+            { id: 'beber_records', label: 'Beber · Registros', group: 'stats', game: 'beber', table: 'beber_records', pk: 'id', playersCols: ['user'], roomCol: null, dateCol: 'date' },
+            { id: 'tierlist_votes', label: 'TierList · Votos', group: 'stats', game: 'tierlist', table: 'tierlist_votes', pk: 'quote_id', secondaryPk: 'user', playersCols: ['user'], roomCol: null, dateCol: null },
+            { id: 'room_access_history', label: 'Accesos a Salas', group: 'rooms', game: 'salas', table: 'room_access_history', pk: 'username', secondaryPk: 'room', playersCols: ['username'], roomCol: 'room', dateCol: 'lastAccess' },
+            { id: 'mus_rooms', label: 'Salas de Mus', group: 'rooms', game: 'mus', table: 'mus_rooms', pk: 'name', playersCols: [], roomCol: 'name', dateCol: null },
+            { id: 'fifa_rooms', label: 'Salas de FIFA', group: 'rooms', game: 'fifa', table: 'fifa_rooms', pk: 'name', playersCols: [], roomCol: 'name', dateCol: null },
+            { id: 'torneos', label: 'Torneos', group: 'rooms', game: 'torneos', table: 'torneos', pk: 'id', playersCols: [], roomCol: 'name', dateCol: null },
+            { id: 'player_points', label: 'Puntos de Jugadores', group: 'points', game: 'puntos', table: 'player_points', pk: 'id', playersCols: ['player'], roomCol: 'room', dateCol: 'createdAt' }
+        ];
+
+        const existingTables = new Set(
+            db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(t => t.name)
+        );
+
+        const buildRecords = (filters = {}) => {
+            const groupFilter = String(filters.group || 'all');
+            const sourceFilter = String(filters.source || 'all');
+            const gameFilter = String(filters.game || 'all').toLowerCase();
+            const playerFilter = String(filters.player || '').trim().toLowerCase();
+
+            const out = [];
+            for (const src of REGISTRY_SOURCES) {
+                if (!existingTables.has(src.table)) continue;
+                if (sourceFilter !== 'all' && src.id !== sourceFilter) continue;
+                if (gameFilter !== 'all' && src.game.toLowerCase() !== gameFilter) continue;
+
+                if (groupFilter === 'games' && src.group !== 'stats' && src.group !== 'rooms') continue;
+                if (groupFilter === 'stats' && src.group !== 'stats') continue;
+                if (groupFilter === 'rooms' && src.group !== 'rooms') continue;
+                if (groupFilter === 'points' && src.group !== 'points') continue;
+
+                const rows = db.prepare(`SELECT * FROM ${src.table} LIMIT 300`).all();
+                for (const row of rows) {
+                    const rowPlayers = src.playersCols
+                        .map(c => row[c])
+                        .filter(v => v !== undefined && v !== null && String(v).trim() !== '')
+                        .map(v => String(v).trim());
+
+                    if (playerFilter) {
+                        const haystack = [
+                            ...rowPlayers,
+                            row.player, row.username, row.user, row.p1, row.p2, row.p3, row.p4, row.addedBy, row.author
+                        ].filter(Boolean).join(' ').toLowerCase();
+                        if (!haystack.includes(playerFilter)) continue;
+                    }
+
+                    const summaryParts = [];
+                    if (src.table === 'mus_matches') {
+                        summaryParts.push(`${row.p1 || '?'}, ${row.p2 || '?'} vs ${row.p3 || '?'}, ${row.p4 || '?'}`);
+                        summaryParts.push(`[${row.s1 ?? 0}-${row.s2 ?? 0}]`);
+                        if (row.roomId) summaryParts.push(`Sala: ${row.roomId}`);
+                    } else if (src.table === 'fifa_matches') {
+                        summaryParts.push(`${row.p1 || '?'} vs ${row.p2 || '?'} [${row.s1 ?? 0}-${row.s2 ?? 0}]`);
+                    } else if (src.table === 'beber_records') {
+                        summaryParts.push(`${row.user || '?'}: ${row.drink || ''}`);
+                    } else if (src.table === 'tierlist_votes') {
+                        summaryParts.push(`${row.user || '?'} -> ${row.tier || ''} (quote ${row.quote_id || ''})`);
+                    } else if (src.table === 'room_access_history') {
+                        summaryParts.push(`${row.username || '?'} · ${row.room || '?'} (${row.count ?? 0} accesos)`);
+                    } else if (src.table === 'player_points') {
+                        summaryParts.push(`${row.player || '?'}: ${row.points ?? 0} pts${row.reason ? ' · ' + row.reason : ''}`);
+                    } else {
+                        summaryParts.push(row.name || row.id || JSON.stringify(row));
+                    }
+
+                    const dateVal = src.dateCol && row[src.dateCol] ? String(row[src.dateCol]) : '';
+
+                    out.push({
+                        sourceId: src.id,
+                        sourceLabel: src.label,
+                        group: src.group,
+                        game: src.game,
+                        table: src.table,
+                        pkCol: src.pk,
+                        pkVal: row[src.pk],
+                        secondaryPkCol: src.secondaryPk || '',
+                        secondaryPkVal: src.secondaryPk ? row[src.secondaryPk] : '',
+                        players: rowPlayers.join(', '),
+                        room: src.roomCol && row[src.roomCol] ? String(row[src.roomCol]) : '',
+                        summary: summaryParts.join(' · '),
+                        date: dateVal,
+                        raw: row
+                    });
+                }
+            }
+            return out;
+        };
+
+        try {
+            if (data.action === 'list') {
+                const records = buildRecords(data.filters || {});
+                const sources = REGISTRY_SOURCES.filter(s => existingTables.has(s.table)).map(s => ({
+                    id: s.id,
+                    label: s.label,
+                    group: s.group,
+                    game: s.game
+                }));
+                socket.emit('admin_registry_result', { success: true, records, sources });
+            } else if (data.action === 'update') {
+                const table = String(data.table || '').replace(/[^a-zA-Z0-9_]/g, '');
+                const pkCol = String(data.pkCol || '').replace(/[^a-zA-Z0-9_]/g, '');
+                const secondaryPkCol = String(data.secondaryPkCol || '').replace(/[^a-zA-Z0-9_]/g, '');
+                const fields = data.fields && typeof data.fields === 'object' ? data.fields : {};
+
+                if (!table || !existingTables.has(table) || !pkCol) {
+                    return socket.emit('admin_registry_result', { error: 'Tabla o clave primaria no válida.' });
+                }
+
+                const tableCols = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name));
+                const assignments = [];
+                const params = [];
+
+                for (const [k, v] of Object.entries(fields)) {
+                    const cleanCol = String(k || '').replace(/[^a-zA-Z0-9_]/g, '');
+                    if (!cleanCol || !tableCols.has(cleanCol)) continue;
+                    assignments.push(`${cleanCol} = ?`);
+                    params.push(v === '' ? null : v);
+                }
+
+                if (!assignments.length) {
+                    return socket.emit('admin_registry_result', { error: 'No hay campos válidos para actualizar.' });
+                }
+
+                let whereClause = `${pkCol} = ?`;
+                params.push(data.pkVal);
+                if (secondaryPkCol && tableCols.has(secondaryPkCol)) {
+                    whereClause += ` AND ${secondaryPkCol} = ?`;
+                    params.push(data.secondaryPkVal);
+                }
+
+                const sql = `UPDATE ${table} SET ${assignments.join(', ')} WHERE ${whereClause}`;
+                db.prepare(sql).run(...params);
+
+                const records = buildRecords(data.filters || {});
+                socket.emit('admin_registry_result', {
+                    success: true,
+                    message: `Registro actualizado en '${table}'.`,
+                    records
+                });
+            } else if (data.action === 'delete') {
+                const table = String(data.table || '').replace(/[^a-zA-Z0-9_]/g, '');
+                const pkCol = String(data.pkCol || '').replace(/[^a-zA-Z0-9_]/g, '');
+                const secondaryPkCol = String(data.secondaryPkCol || '').replace(/[^a-zA-Z0-9_]/g, '');
+
+                if (!table || !existingTables.has(table) || !pkCol) {
+                    return socket.emit('admin_registry_result', { error: 'Tabla o clave primaria no válida.' });
+                }
+
+                const tableCols = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name));
+                let whereClause = `${pkCol} = ?`;
+                const params = [data.pkVal];
+                if (secondaryPkCol && tableCols.has(secondaryPkCol)) {
+                    whereClause += ` AND ${secondaryPkCol} = ?`;
+                    params.push(data.secondaryPkVal);
+                }
+
+                db.prepare(`DELETE FROM ${table} WHERE ${whereClause}`).run(...params);
+                const records = buildRecords(data.filters || {});
+                socket.emit('admin_registry_result', {
+                    success: true,
+                    message: `Registro eliminado de '${table}'.`,
+                    records
+                });
+            }
+        } catch (err) {
+            console.error('[Admin Registry Error]:', err);
+            socket.emit('admin_registry_result', { error: err.message });
         }
     });
 
