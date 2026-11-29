@@ -1140,6 +1140,9 @@ socket.on('authRequestsList', (data) => {
     const requests = data.requests || [];
     const musWhitelist = data.musWhitelist || [];
     const registeredUsers = data.registeredUsers || [];
+    const superAdminAccounts = Array.isArray(data.superAdmins) ? data.superAdmins : [];
+    const musPlayers = data.musPlayers || [];
+    const allAppAccounts = [...superAdminAccounts, ...registeredUsers];
     
     let reqHtml = `<div class="admin-glass-box">
         <h3 class="admin-gold-title">🆕 Peticiones de Cuenta</h3>`;
@@ -1218,7 +1221,71 @@ socket.on('authRequestsList', (data) => {
     if (registeredUsers.length === 0) usersHtml += "<p style='color:var(--text-muted); text-align:center;'>No hay usuarios registrados.</p>";
     usersHtml += `</ul></div>`;
 
-    list.innerHTML = reqHtml + musHtml + usersHtml;
+
+    const userOptionsHtml = allAppAccounts.map(u => {
+        const un = window.escapeHtml(String(u.username || '').toLowerCase());
+        const badge = u.isSuperAdmin ? ' (Super Admin)' : '';
+        return `<option value="${un}">${un}${badge}</option>`;
+    }).join('');
+
+    const musOptionsHtml = musPlayers.map(p => {
+        const pname = typeof p === 'string' ? p : p.name;
+        const mcount = typeof p === 'object' && p !== null ? Number(p.matches || 0) : 0;
+        const safeP = window.escapeHtml(pname);
+        const alreadyExact = allAppAccounts.some(u => String(u.username || '').toLowerCase() === pname);
+        const tag = alreadyExact ? ' · ✅ Enlazado' : ` · ${mcount} partidas`;
+        return `<option value="${safeP}">${safeP}${tag}</option>`;
+    }).join('');
+
+    let linkHtml = `<div id="linkMusUserBox" class="admin-glass-box">
+        <h3 class="admin-gold-title">🔗 Enlazar Usuario App ↔ Jugador Mus</h3>
+        <p style="font-size:0.84em; color:var(--text-muted); margin:0 0 12px 0; -webkit-text-stroke:0;">
+            Unifica un jugador histórico de Mus dentro de una cuenta registrada de la aplicación sin perder partidas ni estadísticas. Se crea una copia de seguridad automática de la base de datos y <b>prevalece el monigote del usuario registrado</b>.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            <div>
+                <label style="display:block; font-size:0.8em; font-weight:bold; margin-bottom:4px; -webkit-text-stroke:0;">1. Usuario registrado en la App (destino):</label>
+                <select id="linkAppUserSelect" style="width:100%; margin:0; padding:10px; border-radius:var(--btn-radius); background:var(--bg-main); color:var(--text-main); border:1px solid var(--border-input);">
+                    <option value="">-- Seleccionar usuario registrado --</option>
+                    ${userOptionsHtml}
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.8em; font-weight:bold; margin-bottom:4px; -webkit-text-stroke:0;">2. Jugador existente en Mus (origen a unificar):</label>
+                <select id="linkMusPlayerSelect" style="width:100%; margin:0; padding:10px; border-radius:var(--btn-radius); background:var(--bg-main); color:var(--text-main); border:1px solid var(--border-input);">
+                    <option value="">-- Seleccionar jugador de Mus --</option>
+                    ${musOptionsHtml}
+                </select>
+            </div>
+            <button type="button" id="btnExecuteLinkMusUser" class="main-btn" style="margin:4px 0 0 0; background:linear-gradient(45deg, #6c5ce7, #a55eea); color:#fff;">
+                🔗 Unificar en Usuario de la App
+            </button>
+        </div>
+    </div>`;
+
+    list.innerHTML = reqHtml + linkHtml + musHtml + usersHtml;
+
+    const linkBtn = document.getElementById('btnExecuteLinkMusUser');
+    if (linkBtn) {
+        linkBtn.onclick = () => {
+            const appUser = document.getElementById('linkAppUserSelect')?.value || '';
+            const musPlayer = document.getElementById('linkMusPlayerSelect')?.value || '';
+            if (!appUser || !musPlayer) {
+                return alert('Selecciona tanto el usuario registrado de la App como el jugador de Mus.');
+            }
+            const msg = `¿Unificar al jugador de Mus "${musPlayer}" dentro del usuario de la App "${appUser}"?\n\n• Se creará una copia de seguridad automática de arcade.db.\n• Todas las partidas, torneos y situaciones de "${musPlayer}" pasarán a "${appUser}".\n• Prevalecerá el estilo de monigote de "${appUser}".`;
+            if (!confirm(msg)) return;
+            linkBtn.disabled = true;
+            socket.emit('adminLinkMusUser', { appUsername: appUser, musPlayerName: musPlayer }, (res) => {
+                linkBtn.disabled = false;
+                if (!res || !res.success) {
+                    return alert('❌ ' + (res?.error || 'No se pudo completar el enlace.'));
+                }
+                const r = res.result || {};
+                alert(`✅ Usuarios unificados correctamente en "${r.appUsername}".\n• Registros de partidas migrados: ${r.matchesUpdated || 0}\n• Situaciones migradas: ${r.situationsUpdated || 0}\n• Torneos actualizados: ${r.tournamentsUpdated || 0}\n• Backup guardado en: ${r.backupPath || 'backups/'}`);
+            });
+        };
+    }
 });
 
 socket.on('hubRoomsUpdate', (rooms) => {

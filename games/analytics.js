@@ -1,6 +1,7 @@
 const path = require('path');
 const Database = require('better-sqlite3');
 const { isSocketAdmin } = require('../lib/socketAuthorization');
+const { recordPlayerRoomAccess } = require('../lib/playerRoomStats');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 
 function getWeekNumber(d) {
@@ -60,6 +61,7 @@ module.exports = {
         });
 
         const registerRoom = (name, room) => {
+            recordPlayerRoomAccess(db, name, room);
             if (typeof name !== 'string' || typeof room !== 'string' || !name.trim() || !room.trim() || name.length > 100 || room.length > 100) return;
             name = name.trim();
             room = room.trim();

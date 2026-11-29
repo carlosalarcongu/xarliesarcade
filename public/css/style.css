@@ -1149,3 +1149,71 @@ canvas { display: block; cursor: crosshair; }
 @media (max-width: 768px), (prefers-reduced-motion: reduce) {
     .cards-bg-pattern { animation: none !important; }
 }
+
+
+/* === CONTRASTE MODO CLARO / MODO OSCURO === */
+
+/* Modal de Tier List sobre fondo oscuro */
+#tierlistMoveModal,
+.tierlist-modal,
+[id*="tierlist"][class*="modal"],
+[id*="Tierlist"][class*="modal"] {
+    color: #f8fafc;
+}
+#tierlistMoveModal h1, #tierlistMoveModal h2, #tierlistMoveModal h3, #tierlistMoveModal h4,
+#tierlistMoveModal p, #tierlistMoveModal label, #tierlistMoveModal span:not([class*="badge"]),
+.tierlist-modal h1, .tierlist-modal h2, .tierlist-modal h3, .tierlist-modal h4,
+.tierlist-modal p, .tierlist-modal label {
+    color: #f1f5f9 !important;
+}
+#tierlistMoveModal button:not([class*="tier-"]):not([style*="background"]),
+.tierlist-modal button:not([class*="tier-"]):not([style*="background"]) {
+    color: #f8fafc !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+/* Reglas de alto contraste en modo claro */
+body.light-mode h1,
+body.light-mode h2,
+body.light-mode h3,
+body.light-mode h4,
+body.light-mode label,
+body.light-mode .section-title,
+body.light-mode .modal-title,
+[data-theme="light"] h1,
+[data-theme="light"] h2,
+[data-theme="light"] h3,
+[data-theme="light"] h4,
+[data-theme="light"] label {
+    color: #0f172a !important;
+}
+
+/* Mantener texto claro dentro de contenedores oscuros aunque esté activo el modo claro */
+body.light-mode [style*="background:#1e272e"],
+body.light-mode [style*="background: #1e272e"],
+body.light-mode [style*="background:#2f3542"],
+body.light-mode [style*="background: #2f3542"],
+body.light-mode [style*="background:rgba(15, 23, 42"],
+body.light-mode [style*="background: rgba(15, 23, 42"],
+body.light-mode .admin-glass-box,
+body.light-mode .admin-glass-item,
+body.light-mode .db-table-wrapper,
+body.light-mode table {
+    color: #f1f5f9;
+}
+
+body.light-mode [style*="background:#1e272e"] label,
+body.light-mode [style*="background: #1e272e"] label,
+body.light-mode [style*="background:#2f3542"] label,
+body.light-mode [style*="background: #2f3542"] label,
+body.light-mode .admin-glass-box label,
+body.light-mode .admin-glass-item span,
+body.light-mode .admin-glass-item p {
+    color: #e2e8f0 !important;
+}
+
+/* En modo claro, si una tarjeta o modal tiene fondo claro, asegurar texto oscuro */
+body.light-mode .card:not([style*="background:#1e272e"]):not([style*="background: #1e272e"]):not([style*="background:#2f3542"]):not([style*="background: #2f3542"]),
+body.light-mode .modal-content:not([style*="background:#1e272e"]):not([style*="background: #1e272e"]) {
+    color: #0f172a;
+}

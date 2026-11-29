@@ -1,3 +1,4 @@
+const { recordPlayerRoomAccess } = require('../lib/playerRoomStats');
 const { canSocketCreateRoom, getRoomCreationStatus, registerCreatedRoom, unregisterCreatedRoom } = require('../lib/socketAuthorization');
 'use strict';
 
@@ -615,6 +616,7 @@ function createEngine(options = {}) {
                 teams
             };
             Utils.notifyHubRoomsChanged();
+            try { recordPlayerRoomAccess(db, hostName, 'isoitil'); } catch (_) {}
             socket.emit('iso:host:created', created);
             ack(callback, created);
         });
@@ -686,6 +688,7 @@ function createEngine(options = {}) {
                 teams: game.teams
             };
             Utils.notifyHubRoomsChanged();
+            try { recordPlayerRoomAccess(db, playerName, 'isoitil'); } catch (_) {}
             socket.emit('iso:player:joined', joined);
             ack(callback, joined);
             broadcastPlayers(game);

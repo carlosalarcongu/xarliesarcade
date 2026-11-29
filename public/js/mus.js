@@ -1366,22 +1366,44 @@ app.mus = {
         app.mus.updateMatchSelects();
     },
 
+    updateMatchModalClock: () => {
+        const dtEl = document.getElementById('matchCurrentDateTime');
+        if (!dtEl) return;
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        dtEl.textContent = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + ' · ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+    },
+
     renderQuickPlayerChips: () => {
+        app.mus.updateMatchModalClock();
         const box = document.getElementById('musQuickPlayerChips');
         if (!box) return;
         const selected = ['musP1', 'musP2', 'musP3', 'musP4'].map(id => document.getElementById(id)?.value || '');
         const freq = {};
-        app.mus.getRoomMatches().forEach(m => {
-            [m.p1, m.p2, m.p3, m.p4].forEach(p => { freq[p] = (freq[p] || 0) + 1; });
+        const sourceMatches = (app.mus.data && Array.isArray(app.mus.data.matches)) ? app.mus.data.matches : app.mus.getRoomMatches();
+        sourceMatches.forEach(m => {
+            [m.p1, m.p2, m.p3, m.p4].forEach(p => {
+                const key = String(p || '').trim().toLowerCase();
+                if (key) freq[key] = (freq[key] || 0) + 1;
+            });
         });
-        const ordered = [...app.mus.currentMatchPlayers].sort((a, b) => (freq[b] || 0) - (freq[a] || 0) || a.localeCompare(b));
+        const ordered = [...app.mus.currentMatchPlayers].sort((a, b) => {
+            const fa = freq[String(a || '').trim().toLowerCase()] || 0;
+            const fb = freq[String(b || '').trim().toLowerCase()] || 0;
+            return (fb - fa) || a.localeCompare(b);
+        });
         box.innerHTML = ordered.map(p => {
             const idx = selected.indexOf(p);
             const isTeam1 = idx === 0 || idx === 1;
             const isTeam2 = idx === 2 || idx === 3;
-            const badge = isTeam1 ? '🔵 ' : (isTeam2 ? '🔴 ' : '');
+            const badge = isTeam1 ? '<span style="font-size:0.82em;">🔵</span>' : (isTeam2 ? '<span style="font-size:0.82em;">🔴</span>' : '');
             const activeClass = isTeam1 ? 'is-team1' : (isTeam2 ? 'is-team2' : '');
-            return '<button type="button" class="mus-player-chip ' + activeClass + '" data-player="' + window.escapeHtml(p) + '" onclick="app.mus.toggleQuickPlayerChip(this.dataset.player)">' + badge + window.escapeHtml(p) + '</button>';
+            const avatarSvg = window.UserAvatar ? window.UserAvatar.render(p, 18) : '';
+            return '<button type="button" class="mus-player-chip ' + activeClass + '" style="display:inline-flex; align-items:center; gap:5px; padding:4px 9px;" data-player="' + window.escapeHtml(p) + '" onclick="app.mus.toggleQuickPlayerChip(this.dataset.player)">' +
+                badge +
+                '<span style="display:inline-flex; align-items:center; pointer-events:none;">' + avatarSvg + '</span>' +
+                '<span>' + window.escapeHtml(p) + '</span>' +
+            '</button>';
         }).join('');
     },
 
@@ -1411,7 +1433,19 @@ app.mus = {
             });
         }
 
-        playersToList.sort();
+        const allMatchesForSort = (app.mus.data && Array.isArray(app.mus.data.matches)) ? app.mus.data.matches : [];
+        const globalFreq = {};
+        allMatchesForSort.forEach(m => {
+            [m.p1, m.p2, m.p3, m.p4].forEach(p => {
+                const k = String(p || '').trim().toLowerCase();
+                if (k) globalFreq[k] = (globalFreq[k] || 0) + 1;
+            });
+        });
+        playersToList.sort((a, b) => {
+            const fa = globalFreq[String(a || '').trim().toLowerCase()] || 0;
+            const fb = globalFreq[String(b || '').trim().toLowerCase()] || 0;
+            return (fb - fa) || a.localeCompare(b);
+        });
         app.mus.currentMatchPlayers = playersToList;
 
         ['musP1', 'musP2', 'musP3', 'musP4'].forEach(id => {
@@ -1885,6 +1919,83 @@ app.mus = {
         modal.classList.remove('hidden');
     },
 
+    lastClassificationMap: {},
+
+    getPlayerClassificationSummary: (playerName) => {
+        const target = String(playerName || '').trim().toLowerCase();
+        if (!target || !app.mus || !app.mus.data) return null;
+
+        // 1. Si ya está en la tabla de clasificación renderizada, extraerla directamente
+        if (app.mus.lastClassificationMap && app.mus.lastClassificationMap[target]) {
+            return app.mus.lastClassificationMap[target];
+        }
+
+        // 2. Si estamos en otra pestaña de Mus (Logs, Rachas, Predictor), extraer con los mismos filtros activos
+        const matches = app.mus.getFilteredMatches();
+        let matchesToProcess = [...matches].sort((a, b) => Number(a.id) - Number(b.id));
+        if (app.mus.dayByDayActive) {
+            matchesToProcess = matchesToProcess.slice(0, app.mus.dayByDayLimit);
+        }
+        if (app.mus.min3RoundsActive) {
+            matchesToProcess = matchesToProcess.filter(m => (Number(m.s1) + Number(m.s2)) >= 3);
+        }
+
+        const eloData = app.mus.computeChessEloStats(matchesToProcess, 'ranking_player');
+        const streakData = app.mus.computeStreaksEngine(matchesToProcess, 'ranking_player');
+
+        let displayName = playerName;
+        let roundsWon = 0;
+        let roundsLost = 0;
+        let matchesPlayed = 0;
+
+        matchesToProcess.forEach(m => {
+            const s1 = Number(m.s1) || 0;
+            const s2 = Number(m.s2) || 0;
+            [m.p1, m.p2, m.p3, m.p4].forEach((p, idx) => {
+                if (String(p || '').trim().toLowerCase() === target) {
+                    displayName = p;
+                    matchesPlayed += 1;
+                    if (idx < 2) {
+                        roundsWon += s1;
+                        roundsLost += s2;
+                    } else {
+                        roundsWon += s2;
+                        roundsLost += s1;
+                    }
+                }
+            });
+        });
+
+        const eloKey = Object.keys(eloData.ratings || {}).find(k => k.toLowerCase() === target);
+        const elo = eloKey ? Math.round(eloData.ratings[eloKey]) : (eloData.base || 1000);
+        const eloDelta = eloKey ? Math.round(eloData.lastDelta[eloKey] || 0) : 0;
+
+        const winEntries = (streakData.allWinStreaks || []).filter(s => String(s.n || '').trim().toLowerCase() === target);
+        const lossEntries = (streakData.allLossStreaks || []).filter(s => String(s.n || '').trim().toLowerCase() === target);
+
+        const activeWin = winEntries.find(s => s.active);
+        const activeLoss = lossEntries.find(s => s.active);
+        const bestWinStreak = winEntries.length ? Math.max(...winEntries.map(s => Number(s.val) || 0)) : 0;
+        const bestLossStreak = lossEntries.length ? Math.max(...lossEntries.map(s => Number(s.val) || 0)) : 0;
+
+        const totalR = roundsWon + roundsLost;
+        const winRate = totalR > 0 ? Number(((roundsWon / totalR) * 100).toFixed(1)) : 0;
+
+        return {
+            displayName,
+            roundsWon,
+            roundsLost,
+            matchesPlayed,
+            winRate,
+            elo,
+            eloDelta,
+            currentWinStreak: activeWin ? (Number(activeWin.val) || 0) : 0,
+            currentLossStreak: activeLoss ? (Number(activeLoss.val) || 0) : 0,
+            bestWinStreak,
+            bestLossStreak
+        };
+    },
+
     renderRanking: (container, mode) => {
         const matches = app.mus.getFilteredMatches();
         let matchesToProcess = [...matches].sort((a,b) => Number(a.id) - Number(b.id));
@@ -2040,6 +2151,33 @@ app.mus = {
         const maxPct = percentages.length > 0 ? Math.max(...percentages) : 100;
         const minPct = percentages.length > 0 ? Math.min(...percentages) : 0;
         const range = (maxPct - minPct) || 1;
+
+        if (mode !== 'ranking_pair') {
+            const streakSnapshot = app.mus.computeStreaksEngine(matchesToProcess, 'ranking_player');
+            const nextMap = {};
+            rows.forEach(r => {
+                const key = String(r.name || '').trim().toLowerCase();
+                if (!key) return;
+                const winEntries = (streakSnapshot.allWinStreaks || []).filter(s => String(s.n || '').trim().toLowerCase() === key);
+                const lossEntries = (streakSnapshot.allLossStreaks || []).filter(s => String(s.n || '').trim().toLowerCase() === key);
+                const activeWin = winEntries.find(s => s.active);
+                const activeLoss = lossEntries.find(s => s.active);
+                nextMap[key] = {
+                    displayName: r.name,
+                    roundsWon: Number.isInteger(r.rWon) ? r.rWon : Number(r.rWon.toFixed(1)),
+                    roundsLost: Number.isInteger(r.rLost) ? r.rLost : Number(r.rLost.toFixed(1)),
+                    matchesPlayed: r.pPlayed,
+                    winRate: Number(r.pct.toFixed(1)),
+                    elo: Math.round(r.elo),
+                    eloDelta: Math.round(r.delta),
+                    currentWinStreak: activeWin ? (Number(activeWin.val) || 0) : 0,
+                    currentLossStreak: activeLoss ? (Number(activeLoss.val) || 0) : 0,
+                    bestWinStreak: winEntries.length ? Math.max(...winEntries.map(s => Number(s.val) || 0)) : 0,
+                    bestLossStreak: lossEntries.length ? Math.max(...lossEntries.map(s => Number(s.val) || 0)) : 0
+                };
+            });
+            app.mus.lastClassificationMap = nextMap;
+        }
 
         const formatNumber = num => Number.isInteger(num) ? num : num.toFixed(1);
 

@@ -140,15 +140,13 @@
 
     <!-- MODAL: ANOTAR PARTIDA (RÁPIDO E INTUITIVO) -->
     <div id="musAddMatchModal" class="hidden modal-overlay" style="align-items: center; padding-top: 14px; overflow-y: auto; z-index: 100000;">
-        <div class="card mus-emerald-modal" style="padding: 14px; border-radius: 20px; width: 96%; max-width: 430px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                <h3 style="margin: 0; color: #fbbf24; font-size: 1.2em;">⚡ Anotar Partida</h3>
-                <span id="matchRoomIndicator" style="color: #a7f3d0; font-size: 0.72em; background: rgba(0,0,0,0.28); padding: 3px 8px; border-radius: 999px;">Sala: ...</span>
-            </div>
-
-            <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 8px 0;">
-                <button type="button" onclick="app.mus.fillLastMatchPlayers()" class="mus-quick-tool-btn" title="Rellenar con los 4 jugadores de la última partida">🔁 Últimos 4</button>
-                <button type="button" onclick="app.mus.clearMatchForm()" class="mus-quick-tool-btn" title="Limpiar selección">🧹 Limpiar</button>
+        <div class="card mus-emerald-modal" style="position: relative; padding: 14px; border-radius: 20px; width: 96%; max-width: 430px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px;">
+                <div style="display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0;">
+                    <span id="matchRoomIndicator" style="color: #fbbf24; font-size: 1.05em; font-weight: 800; line-height: 1.2; word-break: break-word;">Sala: ...</span>
+                    <span id="matchCurrentDateTime" style="color: #a7f3d0; opacity: 0.75; font-size: 0.66em; font-weight: 600; margin-top: 2px; letter-spacing: 0.02em;">--/--/---- --:--</span>
+                </div>
+                <button type="button" onclick="app.mus.clearMatchForm()" title="Limpiar selección" aria-label="Limpiar selección" style="flex-shrink: 0; width: 34px; height: 34px; margin: 0; padding: 0; border-radius: 10px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(167, 243, 208, 0.28); color: #fef3c7; font-size: 1.05em; display: grid; place-items: center; cursor: pointer;">🧹</button>
             </div>
 
             <div style="margin-bottom: 10px; text-align: left;">

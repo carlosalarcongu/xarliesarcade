@@ -24,6 +24,8 @@ const {
 } = require('./lib/socketAuthorization');
 const { MAX_SOCKET_PAYLOAD_BYTES, createIncomingEventGuard } = require('./lib/socketEventGuard');
 const { sanitizeAvatarConfig, getAllUserAvatars } = require('./lib/userAvatars');
+const { linkAppUserWithMusPlayer } = require('./lib/musUserLink');
+const { ensureRoomAccessTable, recordPlayerRoomAccess, getPlayerRoomProfile } = require('./lib/playerRoomStats');
 
 function isAuthorizedAdminSocket(socket, db, token) {
     if (isSocketAdmin(socket)) return true;
@@ -70,6 +72,7 @@ app.get('/', (req, res) => {
 });
 
 const db = new Database(path.join(__dirname, 'arcade.db'));
+ensureRoomAccessTable(db);
 db.prepare('CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password TEXT, email TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS mus_whitelist (username TEXT PRIMARY KEY)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS user_avatars (username TEXT PRIMARY KEY, config TEXT, updatedAt TEXT)').run();
@@ -449,7 +452,22 @@ io.on('connection', (socket) => {
         const requests = getRequests();
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
         const registeredUsers = db.prepare('SELECT username, email FROM users ORDER BY username').all();
-        targetSocket.emit('authRequestsList', { requests, musWhitelist, registeredUsers });
+        let musPlayers = [];
+        try {
+            const rows = db.prepare('SELECT name FROM mus_players ORDER BY name COLLATE NOCASE').all();
+            musPlayers = rows.map(r => {
+                const cnt = db.prepare('SELECT COUNT(*) AS c FROM mus_matches WHERE p1 = ? OR p2 = ? OR p3 = ? OR p4 = ?').get(r.name, r.name, r.name, r.name)?.c || 0;
+                return { name: r.name, matches: cnt };
+            });
+        } catch (_) {}
+        const rawManagers = Array.isArray(AUTH_MANAGERS)
+            ? AUTH_MANAGERS
+            : (AUTH_MANAGERS instanceof Set ? Array.from(AUTH_MANAGERS) : Object.keys(AUTH_MANAGERS || {}));
+        const superAdmins = rawManagers
+            .map(u => String(u || '').trim().toLowerCase())
+            .filter(u => u && !registeredUsers.some(r => String(r.username || '').toLowerCase() === u))
+            .map(username => ({ username, isSuperAdmin: true }));
+        targetSocket.emit('authRequestsList', { requests, musWhitelist, registeredUsers, musPlayers, superAdmins });
     };
 
     socket.on('getAuthRequests', (adminName) => {
@@ -491,6 +509,46 @@ io.on('connection', (socket) => {
         emitAdminAuthSnapshot(socket);
     });
 
+    socket.on('adminLinkMusUser', (data, callback) => {
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) {
+            if (typeof callback === 'function') callback({ success: false, error: 'No autorizado.' });
+            return;
+        }
+        try {
+            const rawManagers = Array.isArray(AUTH_MANAGERS)
+                ? AUTH_MANAGERS
+                : (AUTH_MANAGERS instanceof Set ? Array.from(AUTH_MANAGERS) : Object.keys(AUTH_MANAGERS || {}));
+            const result = linkAppUserWithMusPlayer(db, {
+                appUsername: data.appUsername,
+                musPlayerName: data.musPlayerName,
+                dbFilePath: path.join(__dirname, 'arcade.db'),
+                backupDir: path.join(__dirname, 'backups'),
+                extraAppUsers: rawManagers
+            });
+            const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
+            io.emit('updateMusWhitelist', musWhitelist);
+            io.emit('userAvatarsUpdate', getAllUserAvatars(db));
+            try {
+                const fullMus = {
+                    rooms: db.prepare('SELECT name, isTournament, tournamentState FROM mus_rooms').all().map(r => ({
+                        name: r.name,
+                        isTournament: Boolean(r.isTournament),
+                        tournamentState: r.tournamentState ? JSON.parse(r.tournamentState) : null
+                    })),
+                    players: db.prepare('SELECT name FROM mus_players ORDER BY name').all().map(p => p.name),
+                    matches: db.prepare('SELECT * FROM mus_matches').all(),
+                    pendingMatches: db.prepare('SELECT * FROM mus_pending_matches ORDER BY id DESC').all(),
+                    situations: db.prepare('SELECT * FROM mus_situations ORDER BY id DESC LIMIT 100').all()
+                };
+                io.emit('mus_data', fullMus);
+            } catch (_) {}
+            emitAdminAuthSnapshot(socket);
+            if (typeof callback === 'function') callback({ success: true, result });
+        } catch (err) {
+            if (typeof callback === 'function') callback({ success: false, error: err.message || 'Error al enlazar usuarios.' });
+        }
+    });
+
     socket.on('addMusWhitelist', (data) => {
         if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
         if (typeof data.name !== 'string' || !data.name.trim()) return;
@@ -512,6 +570,30 @@ io.on('connection', (socket) => {
     });
 
     socket.emit('userAvatarsUpdate', getAllUserAvatars(db));
+
+    socket.on('getPlayerAvatarProfile', (data, callback) => {
+        const reply = (res) => { if (typeof callback === 'function') callback(res); };
+        if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.username !== 'string') {
+            reply({ success: false, error: 'Solicitud no válida.' });
+            return;
+        }
+        const target = data.username.trim().toLowerCase();
+        if (!target || target.length > 80) {
+            reply({ success: false, error: 'Usuario no válido.' });
+            return;
+        }
+        try {
+            const profile = getPlayerRoomProfile(db, {
+                username: target,
+                room: typeof data.room === 'string' ? data.room : 'hub',
+                musRoom: typeof data.musRoom === 'string' ? data.musRoom : '',
+                authManagers: AUTH_MANAGERS
+            });
+            reply({ success: true, profile });
+        } catch (err) {
+            reply({ success: false, error: 'No se pudieron cargar las estadísticas.' });
+        }
+    });
 
     socket.on('requestUserAvatars', () => {
         socket.emit('userAvatarsUpdate', getAllUserAvatars(db));
