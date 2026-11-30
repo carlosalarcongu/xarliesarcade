@@ -1,12 +1,12 @@
 // public/js/main.js
-window.socket = io();
-const socket = window.socket;
-if (window.UserAvatar && typeof window.UserAvatar.attachSocket === 'function') window.UserAvatar.attachSocket(socket);
-
 if (!localStorage.getItem('arcade_uuid')) {
     localStorage.setItem('arcade_uuid', 'id-' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36));
 }
 window.arcadeUUID = localStorage.getItem('arcade_uuid');
+
+window.socket = io({ auth: { uuid: window.arcadeUUID } });
+const socket = window.socket;
+if (window.UserAvatar && typeof window.UserAvatar.attachSocket === 'function') window.UserAvatar.attachSocket(socket);
 
 const GAME_RULES = {
     isoitil: `🧠 ISO & ITIL CHALLENGE\n\n🎯 Objetivo:\nDemuestra tus conocimientos sobre ISO/IEC 20009, ISO/IEC 25000 (SQuaRE) e ITIL 4 en partidas multijugador.\n\n🕹️ Modalidades:\n• Clásico (Test): Acierta cuanto antes para sumar hasta 1.500 pts.\n• Ahorcado: Adivina el término técnico letra a letra.\n• Tabú ISO/ITIL: Explica el concepto sin decir las palabras prohibidas.\n• La Ruleta: Gira, compra vocales (150 pts) y resuelve el panel.\n\n👥 Equipos:\nPuedes jugar de forma individual o repartir la sala en equipos aleatorios o manuales.`,
@@ -63,6 +63,258 @@ window.app = {
                 username: app.myPlayerName,
                 isAuthenticated: app.isAuthenticatedUser
             });
+        }
+    },
+
+    closePlayerProfile: () => {
+        const modal = document.getElementById('playerProfileModal');
+        if (modal) modal.classList.add('hidden');
+    },
+
+    openPlayerProfile: (playerName, opts = {}) => {
+        const rawName = String(playerName || '').trim();
+        if (!rawName) return;
+        const key = rawName.toLowerCase();
+
+        const modal = document.getElementById('playerProfileModal');
+        const body = document.getElementById('playerProfileBody');
+        if (!modal || !body) {
+            if (window.UserAvatar && typeof window.UserAvatar.openEditor === 'function') {
+                window.UserAvatar.openEditor(rawName);
+            }
+            return;
+        }
+
+        const esc = (v) => typeof window.escapeHtml === 'function'
+            ? window.escapeHtml(String(v ?? ''))
+            : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+        const currentScreen = String(app.currentScreenId || 'hubScreen');
+        const currentRoomKey = currentScreen.replace(/Screen$/i, '') || 'hub';
+        const isMusContext = currentRoomKey.toLowerCase() === 'mus' || Boolean(opts.forceMus);
+        const musRoom = (app.mus && app.mus.currentRoom) ? String(app.mus.currentRoom) : 'ABSOLUTA';
+
+        const localEntry = (app.mus && app.mus.lastClassificationMap && app.mus.lastClassificationMap[key])
+            ? app.mus.lastClassificationMap[key]
+            : null;
+
+        const displayName = (localEntry && localEntry.displayName) ? localEntry.displayName : rawName;
+        const canEdit = Boolean(window.UserAvatar && typeof window.UserAvatar.canEditAvatar === 'function' && window.UserAvatar.canEditAvatar(displayName));
+
+        const computeLocalMusSummary = () => {
+            if (!app.mus || typeof app.mus.getFilteredMatches !== 'function') return null;
+            const filtered = app.mus.getFilteredMatches() || [];
+            let matchesPlayed = 0, matchesWon = 0, matchesLost = 0, roundsWon = 0, roundsLost = 0;
+            const partners = {};
+            filtered.forEach(m => {
+                const t1 = [m.p1, m.p2].filter(Boolean);
+                const t2 = [m.p3, m.p4].filter(Boolean);
+                const in1 = t1.some(p => String(p).trim().toLowerCase() === key);
+                const in2 = !in1 && t2.some(p => String(p).trim().toLowerCase() === key);
+                if (!in1 && !in2) return;
+                const s1 = Number(m.s1) || 0;
+                const s2 = Number(m.s2) || 0;
+                const myS = in1 ? s1 : s2;
+                const oppS = in1 ? s2 : s1;
+                matchesPlayed++;
+                roundsWon += myS;
+                roundsLost += oppS;
+                if (myS > oppS) matchesWon++;
+                else if (myS < oppS) matchesLost++;
+
+                const mate = (in1 ? t1 : t2).find(p => String(p).trim().toLowerCase() !== key);
+                if (mate) {
+                    if (!partners[mate]) partners[mate] = { name: mate, w: 0, l: 0, matches: 0 };
+                    partners[mate].w += myS;
+                    partners[mate].l += oppS;
+                    partners[mate].matches += 1;
+                }
+            });
+
+            let bestPartner = null;
+            Object.values(partners).forEach(pt => {
+                const tot = pt.w + pt.l;
+                pt.wr = tot > 0 ? (pt.w / tot) * 100 : 0;
+                if (!bestPartner || pt.matches > bestPartner.matches || (pt.matches === bestPartner.matches && pt.wr > bestPartner.wr)) {
+                    bestPartner = pt;
+                }
+            });
+
+            const totalR = roundsWon + roundsLost;
+            const base = localEntry || {};
+            return {
+                matchesPlayed: base.matchesPlayed ?? matchesPlayed,
+                matchesWon,
+                matchesLost,
+                roundsWon: base.roundsWon ?? roundsWon,
+                roundsLost: base.roundsLost ?? roundsLost,
+                winRate: base.winRate ?? (totalR > 0 ? Number(((roundsWon / totalR) * 100).toFixed(1)) : 0),
+                elo: base.elo ?? 1000,
+                eloDelta: base.eloDelta ?? 0,
+                currentWinStreak: base.currentWinStreak ?? 0,
+                currentLossStreak: base.currentLossStreak ?? 0,
+                bestWinStreak: base.bestWinStreak ?? 0,
+                bestLossStreak: base.bestLossStreak ?? 0,
+                bestPartner
+            };
+        };
+
+        const rankBadgeHtml = (rankCode) => {
+            const map = {
+                ADMIN: { label: '👑 Admin', bg: 'rgba(250, 204, 21, 0.16)', border: '#facc15', color: '#fde047' },
+                WHITELIST: { label: '⭐ VIP Mus', bg: 'rgba(56, 189, 248, 0.16)', border: '#38bdf8', color: '#7dd3fc' },
+                REGISTERED: { label: '🛡️ Registrado', bg: 'rgba(74, 222, 128, 0.16)', border: '#4ade80', color: '#86efac' },
+                GUEST: { label: '👤 Invitado', bg: 'rgba(148, 163, 184, 0.15)', border: '#64748b', color: '#cbd5e1' }
+            };
+            const item = map[rankCode] || map.GUEST;
+            return '<span style="display:inline-flex; align-items:center; gap:4px; font-size:0.75em; font-weight:800; padding:3px 9px; border-radius:999px; background:' + item.bg + '; border:1px solid ' + item.border + '; color:' + item.color + ';">' + item.label + '</span>';
+        };
+
+        const formatLastAccess = (iso) => {
+            if (!iso) return 'Sin registro reciente';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return 'Reciente';
+            const pad = n => String(n).padStart(2, '0');
+            return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+        };
+
+        const renderProfileContent = (serverProfile, loading) => {
+            const avatarSvg = (window.UserAvatar && typeof window.UserAvatar.render === 'function')
+                ? window.UserAvatar.render(displayName, 76, null, 'profile')
+                : '';
+
+            const localMus = isMusContext ? computeLocalMusSummary() : null;
+            const srvMus = serverProfile && serverProfile.musStats ? serverProfile.musStats : null;
+            const mus = localMus || srvMus;
+
+            const rankCode = (serverProfile && serverProfile.rank) ? serverProfile.rank : 'GUEST';
+            const pointsVal = serverProfile && serverProfile.points ? Number(serverProfile.points.totalPoints || 0) : null;
+            const roomVisits = serverProfile ? Number(serverProfile.roomVisits || 0) : null;
+            const totalVisits = serverProfile ? Number(serverProfile.totalRoomVisits || 0) : null;
+
+            let html = '' +
+                '<div style="display:flex; align-items:center; gap:14px; padding-right:28px; margin-bottom:14px;">' +
+                    '<div style="flex-shrink:0; filter:drop-shadow(0 6px 14px rgba(0,0,0,0.45));">' + avatarSvg + '</div>' +
+                    '<div style="min-width:0; flex:1;">' +
+                        '<div style="font-size:1.25em; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + esc(displayName) + '</div>' +
+                        '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:5px;">' +
+                            rankBadgeHtml(rankCode) +
+                            (pointsVal !== null ? '<span style="font-size:0.75em; font-weight:800; padding:3px 9px; border-radius:999px; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.5); color:#fbbf24;">🪙 ' + pointsVal + ' pts</span>' : '') +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+
+            if (mus && (mus.matchesPlayed > 0 || (mus.roundsWon + mus.roundsLost) > 0)) {
+                const wr = Number(mus.winRate || 0);
+                const wrColor = wr >= 55 ? '#4ade80' : (wr >= 48 ? '#38bdf8' : '#fca5a5');
+                const delta = Math.round(Number(mus.eloDelta || 0));
+                const deltaTxt = delta > 0 ? ('+' + delta) : String(delta);
+                const deltaCol = delta > 0 ? '#4ade80' : (delta < 0 ? '#f87171' : '#94a3b8');
+
+                let streakBadge = '<span style="color:#94a3b8;">Sin racha activa</span>';
+                if ((mus.currentWinStreak || 0) > 0) {
+                    streakBadge = '<span style="color:#4ade80; font-weight:800;">🔥 +' + mus.currentWinStreak + ' rondas</span>';
+                } else if ((mus.currentLossStreak || 0) > 0) {
+                    streakBadge = '<span style="color:#f87171; font-weight:800;">❄️ -' + mus.currentLossStreak + ' rondas</span>';
+                }
+
+                html += '' +
+                    '<div style="background:rgba(15, 23, 42, 0.72); border:1px solid rgba(56, 189, 248, 0.25); border-radius:12px; padding:12px; margin-bottom:12px;">' +
+                        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+                            '<span style="font-size:0.78em; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#7dd3fc;">🐄 Estadísticas de Mus</span>' +
+                            '<span style="font-size:0.72em; color:#94a3b8;">Sala: ' + esc(musRoom) + '</span>' +
+                        '</div>' +
+                        '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; text-align:center; margin-bottom:10px;">' +
+                            '<div style="background:rgba(30,41,59,0.85); padding:8px 6px; border-radius:9px;">' +
+                                '<div style="font-size:0.7em; color:#94a3b8;">% WR Rondas</div>' +
+                                '<div style="font-size:1.12em; font-weight:900; color:' + wrColor + ';">' + wr.toFixed(1) + '%</div>' +
+                            '</div>' +
+                            '<div style="background:rgba(30,41,59,0.85); padding:8px 6px; border-radius:9px;">' +
+                                '<div style="font-size:0.7em; color:#94a3b8;">ELO</div>' +
+                                '<div style="font-size:1.12em; font-weight:900; color:#fbbf24;">' + Math.round(Number(mus.elo || 1000)) + ' <span style="font-size:0.72em; color:' + deltaCol + ';">(' + deltaTxt + ')</span></div>' +
+                            '</div>' +
+                            '<div style="background:rgba(30,41,59,0.85); padding:8px 6px; border-radius:9px;">' +
+                                '<div style="font-size:0.7em; color:#94a3b8;">Rondas G-P</div>' +
+                                '<div style="font-size:1.05em; font-weight:900; color:#e2e8f0;"><span style="color:#4ade80;">' + mus.roundsWon + '</span>-<span style="color:#fca5a5;">' + mus.roundsLost + '</span></div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div style="display:flex; flex-direction:column; gap:5px; font-size:0.82em; color:#cbd5e1; border-top:1px solid rgba(255,255,255,0.08); padding-top:8px;">' +
+                            '<div style="display:flex; justify-content:space-between;"><span>Partidas jugadas:</span><strong style="color:#fff;">' + mus.matchesPlayed + (mus.matchesWon || mus.matchesLost ? ' (' + mus.matchesWon + 'V - ' + mus.matchesLost + 'D)' : '') + '</strong></div>' +
+                            '<div style="display:flex; justify-content:space-between;"><span>Racha actual:</span>' + streakBadge + '</div>' +
+                            '<div style="display:flex; justify-content:space-between;"><span>Mejor racha:</span><strong style="color:#fde047;">🏆 +' + (mus.bestWinStreak || 0) + ' r.</strong></div>' +
+                            (localMus && localMus.bestPartner ? '<div style="display:flex; justify-content:space-between;"><span>Compañero habitual:</span><strong style="color:#7dd3fc;">🤝 ' + esc(localMus.bestPartner.name) + ' (' + localMus.bestPartner.wr.toFixed(0) + '%)</strong></div>' : '') +
+                        '</div>' +
+                    '</div>';
+            } else if (isMusContext) {
+                html += '<div style="background:rgba(15,23,42,0.6); border:1px dashed rgba(148,163,184,0.3); border-radius:10px; padding:10px; margin-bottom:12px; font-size:0.82em; color:#94a3b8; text-align:center;">Sin partidas registradas en esta sala/periodo de Mus.</div>';
+            }
+
+            html += '' +
+                '<div style="background:rgba(15, 23, 42, 0.55); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:0.8em; color:#cbd5e1;">' +
+                    (loading
+                        ? '<div style="color:#94a3b8; text-align:center;">Cargando actividad en el Arcade...</div>'
+                        : '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Visitas en esta sala:</span><strong style="color:#fff;">' + (roomVisits ?? 0) + '</strong></div>' +
+                          '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Visitas totales Arcade:</span><strong style="color:#fff;">' + (totalVisits ?? 0) + '</strong></div>' +
+                          '<div style="display:flex; justify-content:space-between;"><span>Última actividad:</span><span style="color:#94a3b8;">' + esc(formatLastAccess(serverProfile && serverProfile.lastRoomAccess)) + '</span></div>'
+                    ) +
+                '</div>';
+
+            html += '<div style="display:flex; flex-direction:column; gap:8px;">';
+            if (isMusContext && app.mus && typeof app.mus.inspectPlayerFromProfile === 'function') {
+                html += '<button type="button" data-profile-action="inspect-mus" data-player="' + esc(displayName) + '" style="width:100%; padding:10px 12px; border:none; border-radius:9px; background:linear-gradient(135deg, #0284c7, #0369a1); color:#fff; font-weight:800; font-size:0.9em; cursor:pointer;">🔬 Examinar historial completo en Mus</button>';
+            }
+            if (canEdit && window.UserAvatar && typeof window.UserAvatar.openEditor === 'function') {
+                html += '<button type="button" data-profile-action="edit-avatar" data-player="' + esc(displayName) + '" style="width:100%; padding:9px 12px; border:1px solid rgba(250,204,21,0.45); border-radius:9px; background:rgba(250,204,21,0.14); color:#fde047; font-weight:800; font-size:0.86em; cursor:pointer;">🎨 Personalizar monigote</button>';
+            }
+            html += '</div>';
+
+            body.innerHTML = html;
+
+            const inspectButton = body.querySelector('[data-profile-action="inspect-mus"]');
+            if (inspectButton) {
+                inspectButton.addEventListener('click', () => {
+                    const target = inspectButton.dataset.player || displayName;
+                    if (app.mus && typeof app.mus.inspectPlayerFromProfile === 'function') {
+                        app.mus.inspectPlayerFromProfile(target);
+                    } else {
+                        alert('No está disponible la función de historial de Mus.');
+                        console.error('app.mus.inspectPlayerFromProfile no está disponible.');
+                    }
+                });
+            }
+
+            const editButton = body.querySelector('[data-profile-action="edit-avatar"]');
+            if (editButton) {
+                editButton.addEventListener('click', () => {
+                    const target = editButton.dataset.player || displayName;
+                    if (!window.UserAvatar || typeof window.UserAvatar.openEditor !== 'function') {
+                        alert('El editor de monigotes no está disponible. Recarga la página.');
+                        return;
+                    }
+                    app.closePlayerProfile();
+                    window.UserAvatar.openEditor(target);
+                });
+            }
+        };
+
+        renderProfileContent(null, true);
+        modal.classList.remove('hidden');
+
+        if (window.socket && window.socket.connected) {
+            window.socket.emit('getPlayerAvatarProfile', {
+                username: key,
+                room: currentRoomKey,
+                musRoom: isMusContext ? musRoom : ''
+            }, (res) => {
+                if (modal.classList.contains('hidden')) return;
+                if (res && res.success && res.profile) {
+                    renderProfileContent(res.profile, false);
+                } else {
+                    renderProfileContent({}, false);
+                }
+            });
+        } else {
+            renderProfileContent({}, false);
         }
     },
 
@@ -2014,3 +2266,11 @@ socket.on('admin_registry_result', (res) => {
         }).join('');
     }
 });
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && window.app && typeof window.app.closePlayerProfile === 'function') {
+            window.app.closePlayerProfile();
+        }
+    });
+}

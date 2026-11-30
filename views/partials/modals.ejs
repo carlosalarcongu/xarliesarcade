@@ -53,3 +53,10 @@
         <div id="floatingUserText">Cargando...</div>
     </div>
 
+
+<div id="playerProfileModal" class="hidden modal-overlay" style="position:fixed; inset:0; background:rgba(5,10,18,0.86); z-index:10050; display:flex; align-items:center; justify-content:center; padding:14px; backdrop-filter:blur(4px);" onclick="if(event.target===this && window.app && app.closePlayerProfile) app.closePlayerProfile()">
+    <div class="card" style="width:100%; max-width:430px; max-height:88vh; overflow-y:auto; text-align:left; position:relative; border:2px solid #38bdf8; background:linear-gradient(180deg, #1e293b 0%, #0f172a 100%); box-shadow:0 20px 50px rgba(0,0,0,0.65); padding:18px 18px 16px;">
+        <button type="button" aria-label="Cerrar ficha" onclick="if(window.app && app.closePlayerProfile) app.closePlayerProfile()" style="position:absolute; top:10px; right:12px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); border-radius:50%; width:32px; height:32px; color:#f87171; font-size:1.1em; line-height:1; padding:0; cursor:pointer; box-shadow:none;">✖</button>
+        <div id="playerProfileBody"></div>
+    </div>
+</div>

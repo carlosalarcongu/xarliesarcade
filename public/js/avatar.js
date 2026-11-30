@@ -1331,6 +1331,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             if (!trigger) return;
             const user = trigger.getAttribute("data-avatar-user");
             if (user) {
+                ev.stopPropagation();
                 openProfile(user);
             }
         });

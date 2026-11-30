@@ -2,6 +2,7 @@ const Utils = require('./utils');
 const DATA = require('./fiesta_data');
 
 const rooms = {};
+let ioServer = null;
 
 // Helper: Asegurar sala
 function ensureRoomAndPlayer(socket, targetRoomId = null) {
@@ -188,12 +189,12 @@ const handleJoin = (socket, name, targetRoomId) => {
     if(p && name) p.name = name;
     
     socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'fiesta', roomId: roomId });
-    io.to(socket.id).emit('fiestaUpdate', {
+    ioServer.to(socket.id).emit('fiestaUpdate', {
         players: room.players,
         currentGame: room.currentGame,
         gameState: room.gameState
     });
-    broadcast(io, roomId);
+    broadcast(ioServer, roomId);
 };
 
 const handleRejoin = (socket, savedId, savedRoomId) => { handleJoin(socket, "Fiestero", savedRoomId); };
@@ -226,4 +227,4 @@ const handleLeave = (playerId, roomId, io) => {
     }
 };
 
-module.exports = { init: (io)=>{}, handleSocket, handleJoin, handleRejoin, handleLeave };
+module.exports = { init: (io) => { ioServer = io; }, handleSocket, handleJoin, handleRejoin, handleLeave };

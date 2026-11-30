@@ -9,6 +9,7 @@ app.mus = {
     min3RoundsActive: false,
     normalizeActive: false,
     metricMode: 'wr',
+    rankingMode: 'individual',
     situationDraft: {
         players: ['', '', '', ''],
         manoIndex: 0,
@@ -196,27 +197,18 @@ app.mus = {
     },
 
     onViewModeChange: () => {
-        const vm = document.getElementById('musViewMode');
-        if (!vm) return;
-        if (vm.value === 'ranking_elo') {
-            app.mus.metricMode = 'elo';
-        } else if (vm.value === 'ranking_player' || vm.value === 'ranking_pair') {
-            app.mus.metricMode = 'wr';
-        }
+        app.mus.changeView();
+    },
+
+    setRankingMode: (mode) => {
+        const valid = ['individual', 'pair', 'elo'];
+        app.mus.rankingMode = valid.includes(mode) ? mode : 'individual';
+        app.mus.metricMode = mode === 'elo' ? 'elo' : 'wr';
         app.mus.changeView();
     },
 
     setMetricMode: (metric) => {
-        app.mus.metricMode = metric === 'elo' ? 'elo' : 'wr';
-        const vm = document.getElementById('musViewMode');
-        if (vm) {
-            if (app.mus.metricMode === 'elo' && vm.value === 'ranking_player') {
-                vm.value = 'ranking_elo';
-            } else if (app.mus.metricMode === 'wr' && vm.value === 'ranking_elo') {
-                vm.value = 'ranking_player';
-            }
-        }
-        app.mus.changeView();
+        app.mus.setRankingMode(metric === 'elo' ? 'elo' : 'individual');
     },
 
     renderCheatSheet: () => {
@@ -226,8 +218,11 @@ app.mus = {
         const roomData = app.mus.data?.rooms?.find(r => r.name === app.mus.currentRoom);
         const isTournament = Boolean(roomData && roomData.isTournament);
         const vm = document.getElementById('musViewMode');
-        const mode = vm ? vm.value : 'ranking_player';
-        const isElo = app.mus.metricMode === 'elo' || mode === 'ranking_elo';
+        const selectedView = vm ? vm.value : 'ranking_player';
+        const mode = selectedView === 'ranking_player'
+            ? (app.mus.rankingMode === 'pair' ? 'ranking_pair' : (app.mus.rankingMode === 'elo' ? 'ranking_elo' : 'ranking_player'))
+            : selectedView;
+        const isElo = app.mus.rankingMode === 'elo' || mode === 'ranking_elo';
 
         let title = '📘 Chuleta de esta vista';
         let items = [];
@@ -390,7 +385,10 @@ app.mus = {
             if (mode === 'ranking_elo') app.mus.metricMode = 'elo';
             container.innerHTML = "";
 
-            if (mode === 'ranking_pair' || mode === 'ranking_player' || mode === 'ranking_elo') app.mus.renderRanking(container, mode === 'ranking_pair' ? 'ranking_pair' : 'ranking_player');
+            if (mode === 'ranking_pair' || mode === 'ranking_player' || mode === 'ranking_elo') {
+                const rankingMode = app.mus.rankingMode === 'pair' ? 'ranking_pair' : 'ranking_player';
+                app.mus.renderRanking(container, rankingMode);
+            }
             else if (mode === 'situation_descriptor') app.mus.renderSituationDescriptor(container);
             else if (mode === 'recent_log') app.mus.renderLog(container, 'ALL');
             else if (mode === 'examinar_persona') { if(divExamPlayer) divExamPlayer.classList.remove('hidden'); app.mus.renderPlayerSelects(); app.mus.runAnalysis(); }
@@ -2168,6 +2166,9 @@ app.mus = {
     },
 
     openActiveStreaksModal: () => {
+        app.mus.dayByDayActive = false;
+        app.mus.min3RoundsActive = false;
+        app.mus.normalizeActive = false;
         const modal = document.getElementById('musActiveStreaksModal');
         const content = document.getElementById('musActiveStreaksContent');
         const sub = document.getElementById('musActiveStreaksSubtitle');
@@ -2210,7 +2211,7 @@ app.mus = {
                 renderList(activePlayerWins, true) +
             '</div>' +
             '<div style="margin-bottom:14px;">' +
-                '<div style="font-size:0.82em; font-weight:900; color:#fbbf24; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">👥 Parejas en Racha Positiva</div>' +
+                '<div style="font-size:0.82em; font-weight:900; color:#fbbf24; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Parejas en Racha Positiva</div>' +
                 renderList(activePairWins, true) +
             '</div>' +
             '<div style="margin-bottom:14px;">' +
@@ -2303,6 +2304,9 @@ app.mus = {
     },
 
     renderRanking: (container, mode) => {
+        app.mus.dayByDayActive = false;
+        app.mus.min3RoundsActive = false;
+        app.mus.normalizeActive = false;
         const matches = app.mus.getFilteredMatches();
         let matchesToProcess = [...matches].sort((a,b) => Number(a.id) - Number(b.id));
         const totalMatches = matchesToProcess.length;
@@ -2488,10 +2492,11 @@ app.mus = {
         const formatNumber = num => Number.isInteger(num) ? num : num.toFixed(1);
 
         let html =
-            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">' +
+            '<div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">' +
                 '<div class="mus-metric-switch" role="group" aria-label="Métrica de clasificación">' +
-                    "<button type=\"button\" class=\"mus-metric-pill " + (!isEloMode ? "is-active" : "") + "\" onclick=\"app.mus.setMetricMode('wr')\">📊 % WR</button>" +
-                    "<button type=\"button\" class=\"mus-metric-pill " + (isEloMode ? "is-active" : "") + "\" onclick=\"app.mus.setMetricMode('elo')\">♟️ ELO</button>" +
+                    "<button type=\"button\" class=\"mus-metric-pill " + (app.mus.rankingMode === 'individual' ? "is-active" : "") + "\" onclick=\"app.mus.setRankingMode('individual')\">Individual</button>" +
+                    "<button type=\"button\" class=\"mus-metric-pill " + (app.mus.rankingMode === 'pair' ? "is-active" : "") + "\" onclick=\"app.mus.setRankingMode('pair')\">Parejas</button>" +
+                    "<button type=\"button\" class=\"mus-metric-pill " + (app.mus.rankingMode === 'elo' ? "is-active" : "") + "\" onclick=\"app.mus.setRankingMode('elo')\">ELO</button>" +
                 '</div>' +
                 '<span style="font-size:0.74em; color:#d1fae5; background:rgba(10,38,24,0.65); padding:4px 9px; border-radius:999px; border:1px solid rgba(255,255,255,0.12);">' +
                     (isEloMode ? 'Base 1000 · K=32' : (totalMatches + ' partidas')) +
@@ -2515,7 +2520,7 @@ app.mus = {
                 nameHtml = '<span class="mus-pair-inline">' + m1 + '<span>' + window.escapeHtml(n1) + '</span><span class="mus-pair-amp">&amp;</span>' + m2 + '<span>' + window.escapeHtml(n2) + '</span></span>';
             } else {
                 const monigote = window.UserAvatar ? window.UserAvatar.render(r.name, 36, null, 'left') : '';
-                nameHtml = '<span style="display:inline-flex; align-items:center;">' + monigote + window.escapeHtml(r.name) + '</span>';
+                nameHtml = '<button type="button" data-avatar-user="' + window.escapeHtml(r.name.trim().toLowerCase()) + '" title="Ver ficha de ' + window.escapeHtml(r.name) + '" style="display:inline-flex; align-items:center; gap:6px; background:transparent; border:none; color:#fff; font:inherit; font-weight:bold; padding:0; margin:0; cursor:pointer; text-align:left; box-shadow:none; text-shadow:inherit;">' + monigote + '<span style="text-decoration:underline dotted rgba(125,211,252,0.55); text-underline-offset:3px;">' + window.escapeHtml(r.name) + '</span></button>';
             }
 
             const norm = (r.pct - minPct) / range;
@@ -2541,28 +2546,6 @@ app.mus = {
         });
         html += '</table></div>';
 
-        html +=
-            '<div style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top: 6px; margin-bottom: 20px;">' +
-                '<label style="color:#cbd5e1; font-size: 0.75em; cursor:pointer;">' +
-                    '<input type="checkbox" ' + (app.mus.min3RoundsActive ? 'checked' : '') + ' onchange="app.mus.toggleMin3Rounds(this.checked)" style="vertical-align: middle; margin-right: 3px;">' +
-                    '+3 Rondas' +
-                '</label>' +
-                '<label style="color:#cbd5e1; font-size: 0.75em; cursor:pointer;">' +
-                    '<input type="checkbox" ' + (app.mus.normalizeActive ? 'checked' : '') + ' onchange="app.mus.toggleNormalize(this.checked)" style="vertical-align: middle; margin-right: 3px;">' +
-                    'Normalizar' +
-                '</label>' +
-                '<label style="color:#cbd5e1; font-size: 0.75em; cursor:pointer;">' +
-                    '<input type="checkbox" ' + (app.mus.dayByDayActive ? 'checked' : '') + ' onchange="app.mus.toggleDayByDay(this.checked, ' + totalMatches + ')" style="vertical-align: middle; margin-right: 3px;">' +
-                    'Día a Día' +
-                '</label>' +
-                (app.mus.dayByDayActive ? (
-                    '<div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; width: 100%;">' +
-                        '<button onclick="app.mus.changeDayByDay(-2)" style="background:transparent; border:none; color:#f87171; cursor:pointer; font-size:1.2em; padding:0; text-shadow:none !important;">⬅️</button>' +
-                        '<span style="color:#cbd5e1; font-size:0.8em; font-family:monospace; text-shadow:none !important;">Partidas: ' + app.mus.dayByDayLimit + ' / ' + totalMatches + '</span>' +
-                        '<button onclick="app.mus.changeDayByDay(2)" style="background:transparent; border:none; color:#4ade80; cursor:pointer; font-size:1.2em; padding:0; text-shadow:none !important;">➡️</button>' +
-                    '</div>'
-                ) : '') +
-            '</div>';
 
         // --- HISTORIAL DE RACHAS (ACTIVAS Y TERMINADAS) ---
         const ascMatches = [...matchesToProcess].sort((a,b) => a.id - b.id);
@@ -2635,11 +2618,11 @@ app.mus = {
                 }
             }
 
-            let top5Ended = bestEnded.slice(0, 5);
+            let top5Ended = bestEnded.slice(0, 3);
             // Referencia para saber el valor mínimo de entrada al Top 5 histórico
-            let threshold = top5Ended.length === 5 ? top5Ended[4].val : 0; 
+            let threshold = top5Ended.length === 3 ? top5Ended[2].val : 0;
             
-            let top5Active = actives.slice(0, 5);
+            let top5Active = actives.slice(0, 3);
 
             let secHtml = '';
 
@@ -3345,6 +3328,52 @@ app.mus = {
                 }
             }
         });
+    },
+
+    inspectPlayerFromProfile: (playerName) => {
+        const target = String(playerName || '').trim();
+        if (!target) return;
+
+        if (window.app && typeof window.app.closePlayerProfile === 'function') {
+            window.app.closePlayerProfile();
+        }
+
+        const viewSel = document.getElementById('musViewMode');
+        if (!viewSel || !app.mus.data) {
+            alert('No se puede abrir el historial de Mus en este momento.');
+            return;
+        }
+
+        viewSel.value = 'examinar_persona';
+        app.mus.changeView();
+
+        const examP = document.getElementById('musExamPlayer');
+        if (!examP) {
+            alert('No se ha encontrado el selector de jugadores de Mus.');
+            return;
+        }
+
+        const findPlayerOption = () => Array.from(examP.options).find(
+            o => String(o.value || '').trim().toLowerCase() === target.toLowerCase()
+        );
+
+        let opt = findPlayerOption();
+
+        if (!opt && typeof app.mus.renderPlayerSelects === 'function') {
+            app.mus.renderPlayerSelects();
+            opt = findPlayerOption();
+        }
+
+        if (!opt) {
+            alert('No se han encontrado partidas de ' + target + ' en la sala seleccionada.');
+            return;
+        }
+
+        examP.value = opt.value;
+        app.mus.runAnalysis();
+
+        const stats = document.getElementById('musStatsContainer');
+        if (stats) stats.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
 
     renderPlayerSelects: () => {

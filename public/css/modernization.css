@@ -2003,3 +2003,65 @@ html body #musScreen h2.mus-title-banner > button.mus-banner-back-arrow:active {
 .arcade-top-modal.modal-overlay:not(.hidden) {
     display: flex !important;
 }
+
+
+/* MUS TAVERN SELECTORS - CINZEL */
+
+#musScreen #musViewMode {
+    font-family: 'Cinzel', Georgia, serif !important;
+    font-weight: 700 !important;
+    font-size: 0.88rem !important;
+    letter-spacing: 0.025em !important;
+    text-align: center !important;
+    color: #f5eacb !important;
+    background: rgba(8, 48, 30, 0.96) !important;
+    border: 1px solid rgba(197, 160, 73, 0.65) !important;
+    border-radius: 9px !important;
+    min-height: 38px !important;
+}
+
+#musScreen #musViewMode option {
+    font-family: 'Cinzel', Georgia, serif !important;
+    background: #103823 !important;
+    color: #f5eacb !important;
+}
+
+#musScreen .mus-metric-switch {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    gap: 6px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+}
+
+#musScreen .mus-metric-pill {
+    min-width: 0 !important;
+    min-height: 38px !important;
+    padding: 7px 3px !important;
+    background: rgba(8, 48, 30, 0.86) !important;
+    border: 1px solid rgba(197, 160, 73, 0.38) !important;
+    border-radius: 8px !important;
+    color: #e8dfc7 !important;
+    font-family: 'Cinzel', Georgia, serif !important;
+    font-size: clamp(0.65rem, 2.5vw, 0.82rem) !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+}
+
+#musScreen .mus-metric-pill.is-active {
+    background: #145438 !important;
+    color: #fff3d4 !important;
+    border: 1px solid #d0ad5d !important;
+    box-shadow: inset 0 -2px 0 rgba(208, 173, 93, 0.55) !important;
+}
+
+@media (max-width: 380px) {
+    #musScreen .mus-metric-pill {
+        font-size: 0.62rem !important;
+        letter-spacing: 0 !important;
+    }
+}

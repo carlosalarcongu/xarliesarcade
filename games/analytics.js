@@ -32,7 +32,7 @@ const getFullAnalytics = () => {
 
 module.exports = {
     init: (io) => {},
-    handleSocket: (io, socket) => {
+    handleSocket: (io, socket, emailNotifications = null) => {
         const getIp = () => {
             const forwarded = socket.handshake.headers['x-forwarded-for'];
             return forwarded ? forwarded.split(',')[0].trim() : socket.handshake.address;
@@ -40,6 +40,11 @@ module.exports = {
 
         socket.on('registerVisit', (name) => {
             if (typeof name !== 'string' || !name.trim() || name.length > 100) return;
+
+            if (emailNotifications) {
+                emailNotifications.recordGuestVisit(socket, name);
+            }
+
             name = name.trim();
             const week = getWeekNumber(new Date());
             const ip = getIp();

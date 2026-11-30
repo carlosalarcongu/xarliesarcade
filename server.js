@@ -38,6 +38,7 @@ const {
     getAccountPointsSummary,
     getPointsLeaderboard
 } = require('./lib/playerPoints');
+const { createEmailNotifications } = require('./lib/emailNotifications');
 
 function isAuthorizedAdminSocket(socket, db, token) {
     if (isSocketAdmin(socket)) return true;
@@ -86,6 +87,7 @@ app.get('/', (req, res) => {
 const db = new Database(path.join(__dirname, 'arcade.db'));
 ensureRoomAccessTable(db);
 ensurePlayerPointsTable(db);
+const emailNotifications = createEmailNotifications(db);
 
 db.prepare('CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password TEXT, email TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS mus_whitelist (username TEXT PRIMARY KEY)').run();
@@ -593,6 +595,10 @@ io.on('connection', (socket) => {
             const cleanUser = session.username.trim().toLowerCase();
             markSocketAuthenticated(socket, cleanUser, true);
             db.prepare('UPDATE sessions SET last_seen = CURRENT_TIMESTAMP WHERE token = ?').run(token);
+            socket.data.notificationSessionToken = token;
+            emailNotifications.recordAccess(
+                cleanUser, socket, 'session_restore', true, token
+            );
             if (typeof callback === 'function') {
                 callback({ success: true, session: { username: cleanUser, is_authenticated: 1 } });
             }
@@ -681,6 +687,15 @@ io.on('connection', (socket) => {
             socket.data.authenticatedUsername !== data.username.trim().toLowerCase()) return;
         db.prepare('INSERT OR REPLACE INTO sessions (token, username, is_authenticated, last_seen) VALUES (?, ?, ?, CURRENT_TIMESTAMP)')
           .run(data.token, socket.data.authenticatedUsername, 1);
+
+        socket.data.notificationSessionToken = data.token;
+        emailNotifications.recordAccess(
+            socket.data.authenticatedUsername,
+            socket,
+            'authenticated_login',
+            true,
+            data.token
+        );
     });
 
 
@@ -798,6 +813,13 @@ io.on('connection', (socket) => {
             if (user && typeof user.password === 'string' && user.password.trim().length > 0 && user.password === password) isValid = true;
         }
         markSocketAuthenticated(socket, lowerName, isValid);
+
+        emailNotifications.recordLoginAttempt({
+            username: lowerName,
+            success: isValid,
+            socket
+        });
+
         if (typeof callback === 'function') callback({ success: isValid });
     });
 
@@ -840,6 +862,7 @@ io.on('connection', (socket) => {
         const filteredReqs = reqs.filter(r => !(r.username === newReq.username && r.type === newReq.type));
         filteredReqs.push(newReq);
         saveRequests(filteredReqs);
+        emailNotifications.notifyAccountRequest(newReq);
         
         if (callback) callback({ success: true });
     });
@@ -1127,7 +1150,7 @@ io.on('connection', (socket) => {
     Object.keys(gamesModules).forEach(key => {
         const module = gamesModules[key];
         if (module && typeof module.handleSocket === 'function') {
-            module.handleSocket(io, socket);
+            module.handleSocket(io, socket, emailNotifications);
         } else if (typeof module === 'function') {
             module(io, socket);
         }
