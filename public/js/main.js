@@ -841,6 +841,154 @@ window.app = {
         menu.style.display = 'block';
     },
 
+    ensureFloatingEffectsStyles: () => {
+        if (typeof document === 'undefined' || !document.head || document.getElementById('floatingWidgetFxStyles')) return;
+        const st = document.createElement('style');
+        st.id = 'floatingWidgetFxStyles';
+        st.textContent = `
+            @keyframes widgetDizzyWobble {
+                0%, 100% { transform: rotate(0deg) scale(1); }
+                15% { transform: rotate(-11deg) scale(1.06); }
+                30% { transform: rotate(11deg) scale(1.06); }
+                45% { transform: rotate(-9deg) scale(1.04); }
+                60% { transform: rotate(9deg) scale(1.04); }
+                75% { transform: rotate(-5deg); }
+            }
+            #floatingUserWidget.widget-is-dizzy {
+                animation: widgetDizzyWobble 0.42s ease-in-out infinite !important;
+                border-color: #22c55e !important;
+                box-shadow: 0 0 18px rgba(34, 197, 94, 0.75) !important;
+            }
+            .widget-speech-bubble {
+                position: fixed;
+                z-index: 100002;
+                background: #ffffff;
+                color: #0f172a;
+                border: 2.5px solid #0f172a;
+                border-radius: 16px;
+                padding: 7px 12px;
+                font-size: 0.82rem;
+                font-weight: 900;
+                white-space: nowrap;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+                pointer-events: none;
+                animation: widgetBubblePop 0.2s ease-out;
+            }
+            @keyframes widgetBubblePop {
+                0% { opacity: 0; transform: scale(0.65); }
+                100% { opacity: 1; transform: scale(1); }
+            }
+            @keyframes widgetVomitDrop {
+                0% { opacity: 1; transform: translate(0, 0) scale(0.8); }
+                100% { opacity: 0; transform: translate(var(--vx, 0px), 78px) scale(1.35); }
+            }
+            .widget-vomit-particle {
+                position: fixed;
+                z-index: 100001;
+                pointer-events: none;
+                font-size: 16px;
+                line-height: 1;
+                animation: widgetVomitDrop 0.85s ease-in forwards;
+            }
+            @keyframes widgetTrailFade {
+                0% { opacity: 0.92; transform: translate(-50%, -50%) scale(1); }
+                100% { opacity: 0; transform: translate(-50%, -50%) scale(0.22); }
+            }
+            .widget-trail-particle {
+                position: fixed;
+                z-index: 99998;
+                pointer-events: none;
+                border-radius: 999px;
+                animation: widgetTrailFade 0.5s linear forwards;
+            }
+        `;
+        document.head.appendChild(st);
+    },
+
+    spawnWidgetTrail: (x, y) => {
+        if (typeof document === 'undefined' || !document.body) return;
+        const cfg = window.UserAvatar?.getConfig ? window.UserAvatar.getConfig(app.myPlayerName) : null;
+        const trail = cfg?.widgetTrail || 'ninguna';
+        if (!trail || trail === 'ninguna') return;
+
+        app.ensureFloatingEffectsStyles();
+        const dot = document.createElement('div');
+        dot.className = 'widget-trail-particle';
+        dot.style.left = `${x}px`;
+        dot.style.top = `${y}px`;
+
+        const styles = {
+            cian_neon: 'width:16px;height:16px;background:radial-gradient(circle,#67e8f9,#0284c7);box-shadow:0 0 10px #22d3ee;',
+            fuego: 'width:18px;height:18px;background:radial-gradient(circle,#fde047,#f97316,#dc2626);box-shadow:0 0 12px #f97316;',
+            esmeralda: 'width:16px;height:16px;background:radial-gradient(circle,#86efac,#059669);box-shadow:0 0 10px #10b981;',
+            dorada: 'width:17px;height:17px;background:radial-gradient(circle,#fef9c3,#eab308);box-shadow:0 0 12px #facc15;',
+            galaxia: 'width:18px;height:18px;background:radial-gradient(circle,#e879f9,#6366f1,#1e1b4b);box-shadow:0 0 12px #a855f7;',
+            arcoiris: `width:18px;height:18px;background:hsl(${Math.floor((Date.now() / 6) % 360)}, 92%, 58%);box-shadow:0 0 10px currentColor;`
+        };
+
+        const emojiTrails = {
+            corazones: '💖',
+            sakura: '🌸',
+            chispas: '✨'
+        };
+
+        if (emojiTrails[trail]) {
+            dot.style.cssText += 'font-size:15px;line-height:1;';
+            dot.textContent = emojiTrails[trail];
+        } else {
+            dot.style.cssText += (styles[trail] || styles.cian_neon);
+        }
+
+        document.body.appendChild(dot);
+        setTimeout(() => dot.remove(), 500);
+    },
+
+    triggerWidgetDizzy: (widget) => {
+        if (!widget || typeof document === 'undefined' || !document.body) return;
+        app.ensureFloatingEffectsStyles();
+        widget.classList.add('widget-is-dizzy');
+
+        const existingBubble = document.getElementById('widgetDizzyBubble');
+        if (existingBubble) existingBubble.remove();
+
+        const bubble = document.createElement('div');
+        bubble.id = 'widgetDizzyBubble';
+        bubble.className = 'widget-speech-bubble';
+        bubble.textContent = '🤢 ¡No me marees!';
+        document.body.appendChild(bubble);
+
+        const positionBubble = () => {
+            const r = widget.getBoundingClientRect();
+            const bRect = bubble.getBoundingClientRect();
+            const left = Math.max(8, Math.min(window.innerWidth - bRect.width - 8, r.left + r.width / 2 - bRect.width / 2));
+            const top = r.top > 54 ? (r.top - bRect.height - 8) : (r.bottom + 8);
+            bubble.style.left = `${left}px`;
+            bubble.style.top = `${top}px`;
+        };
+        positionBubble();
+
+        const vomitInterval = setInterval(() => {
+            if (!widget.classList.contains('widget-is-dizzy')) return;
+            positionBubble();
+            const r = widget.getBoundingClientRect();
+            const p = document.createElement('div');
+            p.className = 'widget-vomit-particle';
+            p.textContent = Math.random() > 0.35 ? '🤮' : '💚';
+            p.style.left = `${r.left + r.width * (0.25 + Math.random() * 0.5)}px`;
+            p.style.top = `${r.bottom - 4}px`;
+            p.style.setProperty('--vx', `${Math.round((Math.random() - 0.5) * 46)}px`);
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 860);
+        }, 190);
+
+        clearTimeout(widget._dizzyCleanupTimer);
+        widget._dizzyCleanupTimer = setTimeout(() => {
+            clearInterval(vomitInterval);
+            widget.classList.remove('widget-is-dizzy');
+            bubble.remove();
+        }, 3200);
+    },
+
     initFloatingWidget: () => {
         const widget = document.getElementById('floatingUserWidget');
         if (!widget) return;
@@ -850,12 +998,19 @@ window.app = {
         let offsetY = 0;
         let startX = 0;
         let startY = 0;
+        let dragContinuousStart = 0;
+        let lastMoveTime = 0;
+        let lastTrailTime = 0;
+        let dizzyTriggeredInDrag = false;
 
         const startDrag = (x, y) => {
             isDragging = true;
             hasMoved = false;
             startX = x;
             startY = y;
+            dragContinuousStart = Date.now();
+            lastMoveTime = dragContinuousStart;
+            dizzyTriggeredInDrag = false;
             const rect = widget.getBoundingClientRect();
             offsetX = x - rect.left;
             offsetY = y - rect.top;
@@ -880,6 +1035,23 @@ window.app = {
             widget.style.setProperty('top', `${newY}px`, 'important');
             widget.style.setProperty('right', 'auto', 'important');
             widget.style.setProperty('bottom', 'auto', 'important');
+
+            const now = Date.now();
+            if (hasMoved) {
+                if (now - lastTrailTime >= 22) {
+                    lastTrailTime = now;
+                    app.spawnWidgetTrail(newX + widget.offsetWidth / 2, newY + widget.offsetHeight / 2);
+                }
+                if (now - lastMoveTime > 280) {
+                    dragContinuousStart = now;
+                    dizzyTriggeredInDrag = false;
+                }
+                lastMoveTime = now;
+                if (!dizzyTriggeredInDrag && (now - dragContinuousStart) >= 3000) {
+                    dizzyTriggeredInDrag = true;
+                    app.triggerWidgetDizzy(widget);
+                }
+            }
         };
 
         const endDrag = () => {
@@ -1022,14 +1194,14 @@ window.app = {
                 if (widgetText) {
                     widgetText.innerHTML = `
                         <div style="font-size:0.75em; opacity:0.9; color:${userRank.color}; font-weight:bold;">${userRank.badge}</div>
-                        <div style="font-weight:bold; font-size:1.05em; color:var(--accent-green); display:inline-flex; align-items:center; gap:5px; justify-content:flex-end;">${miniAv} <span>${window.escapeHtml(playerName)}</span></div>
+                        <div style="font-weight:bold; font-size:1.05em; color:var(--accent-green); display:inline-flex; align-items:center; gap:5px; justify-content:flex-end;">${miniAv} <span>${window.UserAvatar?.renderName ? window.UserAvatar.renderName(playerName) : window.escapeHtml(playerName)}</span></div>
                     `;
                 }
             } else if (globalScreens.includes(id) || !app.currentRoom) {
                 if (widgetText) {
                     widgetText.innerHTML = `
                         <div style="font-size:0.72em; opacity:0.85; color:${userRank.color}; font-weight:bold;">${userRank.badge}</div>
-                        <div style="font-weight:bold; font-size:1.05em; color:var(--accent-green); display:inline-flex; align-items:center; gap:5px; justify-content:flex-end;">${miniAv} <span>${window.escapeHtml(playerName)}</span></div>
+                        <div style="font-weight:bold; font-size:1.05em; color:var(--accent-green); display:inline-flex; align-items:center; gap:5px; justify-content:flex-end;">${miniAv} <span>${window.UserAvatar?.renderName ? window.UserAvatar.renderName(playerName) : window.escapeHtml(playerName)}</span></div>
                     `;
                 }
             } else {
@@ -1362,6 +1534,10 @@ window.app = {
         app.showScreen('profileScreen');
     },
 
+    handleLockedVisa: (areaName, reasonText) => {
+        alert(`🔒 ${areaName}: ${reasonText}`);
+    },
+
     renderProfileScreen: () => {
         let screen = document.getElementById('profileScreen');
         if (!screen) {
@@ -1380,100 +1556,670 @@ window.app = {
         const safeName = window.escapeHtml(name);
         const rank = app.getUserRank();
         const isVerified = app.isAuthenticatedUser === true;
-        const avatarHtml = window.UserAvatar ? window.UserAvatar.render(name, 84) : '<div style="font-size:3em;">👤</div>';
+        const hasMusAccess = rank.code === 'WHITELIST' || rank.code === 'ADMIN';
+        const isCompactMobile = typeof window !== 'undefined' && window.innerWidth < 460;
+        const avatarHtml = window.UserAvatar ? window.UserAvatar.render(name, isCompactMobile ? 78 : 104) : '<div style="font-size:2.6em;">👤</div>';
+        const cardClass = window.UserAvatar?.getProfileCardClass ? window.UserAvatar.getProfileCardClass(name) : '';
+        const styledHolderName = window.UserAvatar?.renderName ? window.UserAvatar.renderName(name) : safeName;
 
-        const perksHtml = isVerified
-            ? `<ul style="list-style:none; padding:0; margin:12px 0 0 0; text-align:left; font-size:0.88em; color:#dfe6e9; display:flex; flex-direction:column; gap:6px;">
-                    <li>✅ Nickname protegido con contraseña</li>
-                    <li>✅ Crear y unirse a todas las salas de juego</li>
-                    <li>✅ Personalizar tu propio Monigote</li>
-                    <li>✅ Crear torneos personalizados</li>
-                    <li>${(rank.code === 'WHITELIST' || rank.code === 'ADMIN') ? '✅ Acceso a Mus y Tier List (Whitelist)' : '🔒 Mus y Tier List (requiere Whitelist)'}</li>
-               </ul>`
-            : `<ul style="list-style:none; padding:0; margin:12px 0 0 0; text-align:left; font-size:0.88em; color:#dfe6e9; display:flex; flex-direction:column; gap:6px;">
-                    <li>✅ Crear y unirse a todas las salas de juego</li>
-                    <li>✅ Consultar rankings públicos (FIFA)</li>
-                    <li>🔒 Personalizar tu Monigote (requiere cuenta registrada)</li>
-                    <li>🔒 Proteger tu nombre con contraseña y crear torneos</li>
-               </ul>`;
+        const rankShortLabels = {
+            ADMIN: 'Admin',
+            WHITELIST: 'VIP Mus',
+            REGISTERED: 'Registrado',
+            GUEST: 'Invitado'
+        };
+        const rankShort = rankShortLabels[rank.code] || 'Invitado';
 
-        const primaryActionBtn = isVerified
-            ? `<button type="button" data-player="${safeName}" onclick="window.UserAvatar && window.UserAvatar.openEditor(this.dataset.player)" class="main-btn" style="background:#8e44ad; margin-bottom:10px;">
-                    🧑 Personalizar mi Monigote
+        const gamepadGoldSvg = `<svg width="26" height="20" viewBox="0 0 36 26" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="30" height="16" rx="8"/><path d="M10 10v6M7 13h6"/><circle cx="24" cy="11.5" r="1.2" fill="#fbbf24"/><circle cx="27.5" cy="14.5" r="1.2" fill="#fbbf24"/></svg>`;
+        const laurelGamepadSvg = `<svg width="74" height="36" viewBox="0 0 92 44" fill="none" stroke="#f3d078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 36C14 31 10 21 14 10M18 31C13 28 11 23 12 18M21 24C17 21 16 17 17 12"/>
+            <path d="M68 36C78 31 82 21 78 10M74 31C79 28 81 23 80 18M71 24C75 21 76 17 75 12"/>
+            <rect x="29" y="13" width="34" height="18" rx="9" stroke-width="2.3"/>
+            <path d="M37 19v6M34 22h6"/>
+            <circle cx="53" cy="20" r="1.3" fill="#f3d078"/>
+            <circle cx="57" cy="23.5" r="1.3" fill="#f3d078"/>
+        </svg>`;
+        const unlockedPadlockSvg = `<svg width="17" height="19" viewBox="0 0 24 26" fill="none"><path d="M7 11V7a5 5 0 0 1 9.6-2" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/><rect x="4" y="11" width="16" height="13" rx="3" fill="#16a34a"/><circle cx="12" cy="16.5" r="1.6" fill="#ffffff"/><path d="M12 18v2.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>`;
+        const lockedPadlockSvg = `<svg width="17" height="19" viewBox="0 0 24 26" fill="none"><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/><rect x="4" y="11" width="16" height="13" rx="3" fill="#dc2626"/><circle cx="12" cy="16.5" r="1.6" fill="#ffffff"/><path d="M12 18v2.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+        const passportBannerHtml = rank.code === 'GUEST'
+            ? `<div class="pp-access-banner is-guest">
+                <div class="pp-banner-checks"><span>⚠️</span></div>
+                <div><strong>Invitado:</strong> Límite de <strong>1 sala activa</strong> simultánea. Regístrate gratis para salas ilimitadas.</div>
+               </div>`
+            : `<div class="pp-access-banner">
+                <div class="pp-banner-checks"><span>✅</span><span>✅</span></div>
+                <div><strong>${rankShort}:</strong> Tienes creación ilimitada de salas activas en todos los juegos del Arcade.</div>
+               </div>`;
+
+        const visas = [
+            {
+                title: 'Salas Multijugador',
+                sub: rank.code === 'GUEST' ? 'Máx. 1 sala activa' : 'Salas ilimitadas',
+                theme: 'blue',
+                unlocked: true,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="16.5" cy="9" r="2.5"/><path d="M16 14c2.5 0 4.5 1.6 4.5 4.2"/></svg>`,
+                onclick: "app.goBackToHub(false)"
+            },
+            {
+                title: 'Sudoku del Día',
+                sub: 'Reto diario (+20 pts)',
+                theme: 'amber',
+                unlocked: true,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>`,
+                onclick: "app.selectRoom('sudoku')"
+            },
+            {
+                title: 'Contexto Diario',
+                sub: 'Palabra secreta',
+                theme: 'mint',
+                unlocked: true,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><path d="M9.5 4A3.5 3.5 0 0 0 6 7.5c0 .4.1.8.2 1.2A3.5 3.5 0 0 0 4 12a3.5 3.5 0 0 0 2.3 3.3c-.2.4-.3.8-.3 1.2A3.5 3.5 0 0 0 9.5 20H12V4H9.5z"/><path d="M14.5 4A3.5 3.5 0 0 1 18 7.5c0 .4-.1.8-.2 1.2A3.5 3.5 0 0 1 20 12a3.5 3.5 0 0 1-2.3 3.3c.2.4.3.8.3 1.2A3.5 3.5 0 0 1 14.5 20H12V4h2.5z"/></svg>`,
+                onclick: "app.selectRoom('contexto')"
+            },
+            {
+                title: 'Torneos',
+                sub: isVerified ? 'Crear y competir' : 'Ver / Participar',
+                theme: 'purple',
+                unlocked: true,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v5M8 19h8"/></svg>`,
+                onclick: "app.selectRoom('torneos')"
+            },
+            {
+                title: 'Liga FIFA',
+                sub: 'Clasificación global',
+                theme: 'sky',
+                unlocked: true,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="12,8 15.5,10.5 14,14.8 10,14.8 8.5,10.5"/></svg>`,
+                onclick: "app.selectRoom('fifa')"
+            },
+            {
+                title: 'Mus & Tier List',
+                sub: hasMusAccess ? 'Visado VIP activo' : 'Requiere Whitelist',
+                theme: hasMusAccess ? 'emerald' : 'red',
+                unlocked: hasMusAccess,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><rect x="4" y="4" width="11" height="15" rx="2" transform="rotate(-8 4 4)"/><rect x="9" y="5" width="11" height="15" rx="2" fill="#fef2f2" transform="rotate(6 9 5)"/></svg>`,
+                onclick: hasMusAccess
+                    ? "app.selectRoom('mus')"
+                    : "app.handleLockedVisa('Mus & Tier List', 'No tienes permisos para acceder a Mus ni a su clasificación. Requiere estar en la Whitelist del Arcade.')"
+            }
+        ];
+
+        const storeBtnHtml = isVerified
+            ? `<button type="button" data-player="${safeName}" onclick="window.UserAvatar && window.UserAvatar.openEditor(this.dataset.player)" class="main-btn" style="background:#8e44ad; color:#fff; margin:0 0 9px;">
+                🛍️ Tienda
                </button>`
-            : `<button type="button" onclick="app.auth.openRegister()" class="main-btn" style="background:#3498db; margin-bottom:10px;">
-                    📝 Registrar y Proteger mi Nombre
+            : `<button type="button" onclick="app.auth.openRegister()" class="main-btn" style="background:#8e44ad; color:#fff; margin:0 0 9px;">
+                🛍️ Tienda (Requiere registro)
+               </button>`;
+
+        const sessionBtnHtml = isVerified
+            ? `<button type="button" onclick="app.logout()" class="main-btn" style="background:#eb4d4b; color:#fff; margin:0;">
+                🚪 Cerrar sesión
+               </button>`
+            : `<button type="button" onclick="app.auth.openRegister()" class="main-btn" style="background:#2ed573; color:#0f172a; margin:0;">
+                📝 Registrar cuenta
                </button>`;
 
         screen.innerHTML = `
-            <div class="back-nav">
-                <button onclick="app.goBackToHub(false)">⬅ Volver al Inicio</button>
-            </div>
+            <style>
+                #profileScreen, #profileScreen * {
+                    box-sizing: border-box;
+                }
+                #profileScreen {
+                    width: 100%;
+                    max-width: 100vw;
+                    overflow-x: hidden;
+                    padding: 6px 10px 30px 10px;
+                }
+                #profileScreen .dni-wrap {
+                    width: 100%;
+                    max-width: 580px;
+                    margin: 0 auto;
+                }
+                #profileScreen .dni-topbar {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    padding-right: 128px;
+                    margin-bottom: 10px;
+                    min-height: 44px;
+                }
+                #profileScreen .dni-topbar-left {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-width: 0;
+                }
+                #profileScreen .dni-back-btn {
+                    width: auto !important;
+                    min-width: 36px;
+                    height: 36px;
+                    margin: 0 !important;
+                    padding: 0 10px !important;
+                    background: #eb4d4b !important;
+                    color: #fff !important;
+                    border-radius: 10px !important;
+                    font-weight: 900 !important;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                }
+                #profileScreen .dni-brand {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    text-align: left;
+                }
+                #profileScreen .dni-brand-text {
+                    font-weight: 900;
+                    color: #fbbf24;
+                    font-size: 0.9em;
+                    line-height: 0.98;
+                    letter-spacing: 0.4px;
+                }
+                #profileScreen .dni-pill-row {
+                    display: flex;
+                    justify-content: center;
+                    margin-bottom: 8px;
+                }
+                #profileScreen .dni-pill {
+                    display: inline-block;
+                    font-size: 0.68em;
+                    font-weight: 900;
+                    letter-spacing: 0.9px;
+                    padding: 4px 12px;
+                    border-radius: 999px;
+                    background: rgba(15, 23, 42, 0.9);
+                    border: 1.5px solid rgba(251, 191, 36, 0.65);
+                    color: #fbbf24;
+                    white-space: nowrap;
+                }
+                #profileScreen .dni-id-card {
+                    width: 100%;
+                    background: linear-gradient(135deg, #081426 0%, #0e2944 55%, #071222 100%) !important;
+                    color: #f8fafc !important;
+                    border: 2px solid #38bdf8 !important;
+                    border-radius: 18px !important;
+                    box-shadow: 0 0 20px rgba(56, 189, 248, 0.35), inset 0 0 22px rgba(14, 165, 233, 0.16) !important;
+                    padding: 11px !important;
+                    margin: 0 0 14px 0 !important;
+                    text-align: left;
+                    overflow: hidden;
+                }
+                #profileScreen .dni-id-grid {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    width: 100%;
+                }
+                #profileScreen .dni-avatar-box {
+                    flex-shrink: 0;
+                    background: rgba(6, 15, 28, 0.82);
+                    border-radius: 18px;
+                    padding: 3px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                #profileScreen .dni-info-col {
+                    flex: 1 1 0%;
+                    min-width: 0;
+                }
+                #profileScreen .dni-holder-name {
+                    font-size: 1.18em;
+                    font-weight: 900;
+                    color: #ffffff;
+                    margin-bottom: 6px;
+                    overflow-wrap: anywhere;
+                    line-height: 1.15;
+                }
+                #profileScreen .dni-rows-box {
+                    width: 100%;
+                    border: 1px solid rgba(56, 189, 248, 0.38);
+                    border-radius: 11px;
+                    background: rgba(6, 15, 29, 0.76);
+                    overflow: hidden;
+                }
+                #profileScreen .dni-row {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 6px;
+                    padding: 5px 8px;
+                    font-size: 0.72em;
+                    border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+                    color: #cbd5e1;
+                }
+                #profileScreen .dni-row:last-child {
+                    border-bottom: none;
+                }
+                #profileScreen .dni-row-lbl {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    min-width: 0;
+                    flex-shrink: 1;
+                    line-height: 1.15;
+                }
+                #profileScreen .dni-row strong {
+                    text-align: right;
+                    font-weight: 800;
+                    min-width: 0;
+                    flex-shrink: 0;
+                    max-width: 56%;
+                    overflow-wrap: anywhere;
+                    line-height: 1.15;
+                }
 
-            <h2 style="color:#ffa502; margin-bottom:15px;">👤 Mi Perfil</h2>
+                /* PASAPORTE DE ACCESO */
+                #profileScreen .passport-book {
+                    width: 100%;
+                    display: flex;
+                    flex-direction: column;
+                    border-radius: 18px;
+                    overflow: hidden;
+                    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+                    border: 2px solid #b89535;
+                    margin-bottom: 14px;
+                    position: relative;
+                }
+                @media (min-width: 560px) {
+                    #profileScreen .passport-book {
+                        flex-direction: row;
+                    }
+                }
+                #profileScreen .passport-corner {
+                    position: absolute;
+                    width: 16px;
+                    height: 16px;
+                    border: 2.5px solid #e5c16c;
+                    pointer-events: none;
+                    z-index: 4;
+                }
+                #profileScreen .passport-corner.tl { top: 4px; left: 4px; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
+                #profileScreen .passport-corner.tr { top: 4px; right: 4px; border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
+                #profileScreen .passport-corner.bl { bottom: 4px; left: 4px; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
+                #profileScreen .passport-corner.br { bottom: 4px; right: 4px; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
 
-            <div class="card ua-profile-card ${window.UserAvatar?.getProfileCardClass ? window.UserAvatar.getProfileCardClass(name) : ""}" style="max-width:440px; margin:0 auto; border:2px solid ${rank.color};">
-                <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding-bottom:15px; border-bottom:1px solid rgba(255,255,255,0.12);">
-                    <div style="background:rgba(15,23,42,0.85); padding:14px; border-radius:50%; border:2px solid ${rank.color}; display:flex; align-items:center; justify-content:center;">
-                        ${avatarHtml}
+                #profileScreen .passport-cover {
+                    background: linear-gradient(160deg, #0d2140 0%, #163563 52%, #0a182e 100%);
+                    color: #f3d078;
+                    padding: 12px 12px;
+                    position: relative;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: space-between;
+                    text-align: center;
+                    border-bottom: 3px solid #07101f;
+                }
+                @media (min-width: 560px) {
+                    #profileScreen .passport-cover {
+                        flex: 0 0 33%;
+                        border-bottom: none;
+                        border-right: 4px solid #07101f;
+                        box-shadow: inset -8px 0 14px rgba(0, 0, 0, 0.45);
+                    }
+                }
+                #profileScreen .passport-cover::before {
+                    content: '';
+                    position: absolute;
+                    inset: 6px;
+                    border: 1px dashed rgba(243, 208, 120, 0.42);
+                    border-radius: 12px;
+                    pointer-events: none;
+                }
+                #profileScreen .passport-cover-title {
+                    font-family: 'Cinzel', serif;
+                    font-weight: 900;
+                    font-size: 0.94em;
+                    letter-spacing: 0.8px;
+                    line-height: 1.15;
+                    color: #f6d887;
+                    margin: 2px 0;
+                }
+                #profileScreen .passport-cover-sub {
+                    font-size: 0.66em;
+                    letter-spacing: 1.6px;
+                    color: #e5c16c;
+                    opacity: 0.9;
+                }
+                #profileScreen .passport-page {
+                    flex: 1 1 auto;
+                    min-width: 0;
+                    background:
+                        radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.08), transparent 45%),
+                        linear-gradient(180deg, #f8f3e6 0%, #efe5cf 100%);
+                    color: #0f172a !important;
+                    padding: 12px 10px 14px 10px;
+                    position: relative;
+                    text-align: left;
+                    overflow: hidden;
+                }
+                #profileScreen .passport-page-head {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 6px;
+                    padding-bottom: 7px;
+                    margin-bottom: 9px;
+                    border-bottom: 1.5px solid rgba(15, 23, 42, 0.16);
+                }
+                #profileScreen .passport-page-title {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    font-weight: 900;
+                    font-size: 0.82em;
+                    color: #0f172a !important;
+                    letter-spacing: 0.3px;
+                }
+                #profileScreen .passport-page-tag {
+                    font-size: 0.68em;
+                    font-weight: 800;
+                    color: #475569 !important;
+                    letter-spacing: 1px;
+                    flex-shrink: 0;
+                }
+                #profileScreen .pp-access-banner {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 8px 9px;
+                    border-radius: 11px;
+                    background: #dcfce7;
+                    border: 1.5px solid #22c55e;
+                    color: #14532d !important;
+                    font-size: 0.74em;
+                    line-height: 1.3;
+                    margin-bottom: 10px;
+                    width: 100%;
+                }
+                #profileScreen .pp-access-banner.is-guest {
+                    background: #fef3c7;
+                    border-color: #f59e0b;
+                    color: #78350f !important;
+                }
+                #profileScreen .pp-banner-checks {
+                    display: inline-flex;
+                    gap: 2px;
+                    flex-shrink: 0;
+                    font-size: 1em;
+                }
+                #profileScreen .pp-visas-grid {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 7px;
+                    width: 100%;
+                    position: relative;
+                    z-index: 2;
+                }
+                #profileScreen .pp-stamp {
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 4px;
+                    margin: 0 !important;
+                    padding: 7px 6px !important;
+                    border-radius: 10px !important;
+                    border-width: 1.5px !important;
+                    border-style: dashed !important;
+                    text-align: left !important;
+                    cursor: pointer;
+                    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08) !important;
+                    transition: transform 0.12s ease;
+                }
+                #profileScreen .pp-stamp:active {
+                    transform: scale(0.98);
+                }
+                #profileScreen .pp-stamp-blue { background: #eff6ff !important; border-color: #60a5fa !important; color: #0f172a !important; }
+                #profileScreen .pp-stamp-amber { background: #fefce8 !important; border-color: #eab308 !important; color: #0f172a !important; }
+                #profileScreen .pp-stamp-mint { background: #ecfdf5 !important; border-color: #34d399 !important; color: #0f172a !important; }
+                #profileScreen .pp-stamp-purple { background: #f5f3ff !important; border-color: #a78bfa !important; color: #0f172a !important; }
+                #profileScreen .pp-stamp-sky { background: #f0f9ff !important; border-color: #38bdf8 !important; color: #0f172a !important; }
+                #profileScreen .pp-stamp-emerald { background: #ecfdf5 !important; border-color: #10b981 !important; color: #0f172a !important; }
+                #profileScreen .pp-stamp-red { background: #fef2f2 !important; border-color: #f87171 !important; color: #7f1d1d !important; opacity: 0.95; }
+
+                #profileScreen .pp-stamp-left {
+                    display: flex;
+                    align-items: center;
+                    gap: 5px;
+                    min-width: 0;
+                    flex: 1 1 0%;
+                }
+                #profileScreen .pp-stamp-icon {
+                    flex-shrink: 0;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                #profileScreen .pp-stamp-text {
+                    min-width: 0;
+                    flex: 1 1 0%;
+                }
+                #profileScreen .pp-stamp-title {
+                    font-size: 0.71em;
+                    font-weight: 900;
+                    line-height: 1.15;
+                    color: inherit !important;
+                    overflow-wrap: break-word;
+                }
+                #profileScreen .pp-stamp-sub {
+                    font-size: 0.62em;
+                    font-weight: 600;
+                    opacity: 0.8;
+                    line-height: 1.15;
+                    margin-top: 2px;
+                    color: inherit !important;
+                    overflow-wrap: break-word;
+                }
+                #profileScreen .pp-stamp-lock {
+                    flex-shrink: 0;
+                    padding-left: 4px;
+                    border-left: 1px dashed rgba(15, 23, 42, 0.24);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                #profileScreen .passport-watermark {
+                    position: absolute;
+                    right: 8px;
+                    bottom: 4px;
+                    opacity: 0.2;
+                    pointer-events: none;
+                    z-index: 1;
+                }
+            </style>
+
+            <div class="dni-wrap">
+                <!-- CABECERA SUPERIOR SIN SOLAPAR EL WIDGET FLOTANTE -->
+                <div class="dni-topbar">
+                    <div class="dni-topbar-left">
+                        <button type="button" class="dni-back-btn" onclick="app.goBackToHub(false)" aria-label="Volver">⬅</button>
+                        <div class="dni-brand">
+                            ${gamepadGoldSvg}
+                            <div class="dni-brand-text">XARLIE'S<br>ARCADE</div>
+                        </div>
                     </div>
-                    <div style="font-size:1.5em; font-weight:bold; color:#fff;">${window.UserAvatar?.renderName ? window.UserAvatar.renderName(name) : safeName}</div>
-                    <span style="background:rgba(15,23,42,0.9); color:${rank.color}; border:1px solid ${rank.color}; padding:4px 12px; border-radius:20px; font-size:0.85em; font-weight:bold;">
-                        ${rank.badge}
-                    </span>
                 </div>
 
-                <div id="profilePointsBox" style="margin:14px 0; padding:11px 12px; border-radius:12px; background:rgba(15,23,42,0.88); color:#f8fafc; border:1px solid rgba(241,196,15,0.45); text-align:left;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-size:0.8em; font-weight:800; color:#f1c40f; text-transform:uppercase;">🏅 Puntos acumulados</span>
-                        <strong id="profilePointsTotal" style="font-size:1.15em; color:#22c55e;">...</strong>
+                <div class="dni-pill-row">
+                    <span class="dni-pill">DNI · PERFIL DE USUARIO</span>
+                </div>
+
+                <!-- TARJETA DNI -->
+                <div class="card dni-id-card ua-profile-card ${cardClass}">
+                    <div class="dni-id-grid">
+                        <div class="dni-avatar-box">
+                            ${avatarHtml}
+                        </div>
+                        <div class="dni-info-col">
+                            <div class="dni-holder-name">${styledHolderName}</div>
+                            <div class="dni-rows-box">
+                                <div class="dni-row">
+                                    <span class="dni-row-lbl">✅ Rango:</span>
+                                    <strong style="color:${rank.color};">${rankShort}</strong>
+                                </div>
+                                <div class="dni-row">
+                                    <span class="dni-row-lbl">🪙 Saldo:</span>
+                                    <strong id="dniPointsValue" style="color:#4ade80;">...</strong>
+                                </div>
+                                <div class="dni-row">
+                                    <span class="dni-row-lbl">🎮 Sala más jugada:</span>
+                                    <strong id="dniFavoriteRoomValue" style="color:#f8fafc;">...</strong>
+                                </div>
+                                <div class="dni-row">
+                                    <span class="dni-row-lbl">📅 Registro:</span>
+                                    <strong id="dniRegisteredValue" style="color:#f8fafc;">${isVerified ? 'Cargando...' : 'Sin registrar'}</strong>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div id="profilePointsRecent" style="margin-top:6px; font-size:0.78em; color:#cbd5e1;">Cargando historial...</div>
                 </div>
 
-                <div style="margin:15px 0;">
-                    <div style="font-size:0.8em; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); text-align:left;">Permisos de tu cuenta</div>
-                    ${perksHtml}
+                <!-- PASAPORTE DE ACCESO -->
+                <div class="passport-book">
+                    <span class="passport-corner tl"></span>
+                    <span class="passport-corner tr"></span>
+                    <span class="passport-corner bl"></span>
+                    <span class="passport-corner br"></span>
+
+                    <div class="passport-cover">
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+                            ${laurelGamepadSvg}
+                            <div class="passport-cover-title">PASAPORTE DE ACCESO</div>
+                            <div class="passport-cover-sub">XARLIE'S ARCADE</div>
+                        </div>
+
+                        <svg width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#e5c16c" stroke-width="1.6" style="margin:5px 0; opacity:0.85;">
+                            <circle cx="32" cy="32" r="24"/>
+                            <ellipse cx="32" cy="32" rx="11" ry="24"/>
+                            <path d="M8 32h48M12 20h40M12 44h40"/>
+                        </svg>
+
+                        <div style="width:100%;">
+                            <div style="font-size:0.62em; letter-spacing:1.4px; color:#f3d078; margin-bottom:4px;">ACCESOS Y SALAS</div>
+                            <div style="height:10px; width:72%; margin:0 auto; background:repeating-linear-gradient(90deg, #e5c16c 0px, #e5c16c 2px, transparent 2px, transparent 5px); opacity:0.8;"></div>
+                        </div>
+                    </div>
+
+                    <div class="passport-page">
+                        <div class="passport-page-head">
+                            <span class="passport-page-title">🪪 PERMISOS DE ACCESO</span>
+                            <span class="passport-page-tag">VISADOS</span>
+                        </div>
+
+                        ${passportBannerHtml}
+
+                        <div class="pp-visas-grid">
+                            ${visas.map(v => `
+                                <button type="button" class="pp-stamp pp-stamp-${v.theme}" onclick="${v.onclick}">
+                                    <div class="pp-stamp-left">
+                                        <span class="pp-stamp-icon">${v.icon}</span>
+                                        <div class="pp-stamp-text">
+                                            <div class="pp-stamp-title">${v.title}</div>
+                                            <div class="pp-stamp-sub">${v.sub}</div>
+                                        </div>
+                                    </div>
+                                    <span class="pp-stamp-lock">${v.unlocked ? unlockedPadlockSvg : lockedPadlockSvg}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <svg class="passport-watermark" width="70" height="70" viewBox="0 0 80 80" fill="none" stroke="#1e3a8a" stroke-width="1.5">
+                            <circle cx="40" cy="40" r="34"/>
+                            <circle cx="40" cy="40" r="26" stroke-dasharray="3 3"/>
+                            <ellipse cx="40" cy="40" rx="11" ry="26"/>
+                            <path d="M14 40h52M18 29h44M18 51h44"/>
+                        </svg>
+                    </div>
                 </div>
 
-                <div style="margin-top:20px;">
-                    ${primaryActionBtn}
-                    <button type="button" onclick="app.changeName()" class="main-btn" style="background:#2563eb; margin:0 0 9px;">
-                        ✏️ Cambiar nombre de cuenta
+                <!-- ÚLTIMAS 10 COMPRAS DE PERSONALIZACIÓN -->
+                <div class="card" style="width:100%; margin:0 auto 14px auto; padding:14px; text-align:left;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <span style="font-weight:900; font-size:0.82em; color:#f1c40f; text-transform:uppercase;">🧾 Últimas 10 compras de personalización</span>
+                        <a href="javascript:void(0)" onclick="app.selectRoom('points')" style="font-size:0.74em; color:#38bdf8; font-weight:700; white-space:nowrap;">Ranking pts ➜</a>
+                    </div>
+                    <div id="profilePurchasesList" style="font-size:0.8em; opacity:0.88;">Cargando compras...</div>
+                </div>
+
+                <!-- BOTONES INFERIORES -->
+                <div>
+                    ${storeBtnHtml}
+                    <button type="button" onclick="app.changeName()" class="main-btn" style="background:#2563eb; color:#fff; margin:0 0 9px;">
+                        ✏️ Cambiar nombre
                     </button>
-                    <button type="button" onclick="app.logout()" class="main-btn" style="background:#57606f; margin:0;">
-                        🚪 Cerrar sesión / Cambiar de cuenta
-                    </button>
+                    ${sessionBtnHtml}
                 </div>
             </div>
         `;
 
         if (socket && name && name !== 'Anónimo') {
-            socket.emit('points:getPlayerHistory', { player: name, limit: 4 }, (res) => {
-                const totalEl = document.getElementById('profilePointsTotal');
-                const recentEl = document.getElementById('profilePointsRecent');
-                if (!totalEl || !recentEl) return;
-                if (!res || !res.success || !res.summary) {
-                    totalEl.textContent = '0 pts';
-                    recentEl.textContent = 'Sin movimientos registrados.';
-                    return;
+            socket.emit('getPlayerAvatarProfile', { username: name.toLowerCase(), room: 'hub' }, (res) => {
+                const ptsEl = document.getElementById('dniPointsValue');
+                const favEl = document.getElementById('dniFavoriteRoomValue');
+                const regEl = document.getElementById('dniRegisteredValue');
+                const purchasesEl = document.getElementById('profilePurchasesList');
+                if (!ptsEl) return;
+
+                const prof = res?.success && res.profile ? res.profile : {};
+                const totalPts = Number(prof.points?.totalPoints || 0);
+                ptsEl.textContent = `${totalPts} pts`;
+                ptsEl.style.color = totalPts >= 0 ? '#4ade80' : '#f87171';
+
+                if (favEl) {
+                    favEl.textContent = prof.favoriteRoom
+                        ? `${prof.favoriteRoom.label} (${prof.favoriteRoom.visits})`
+                        : 'Sin partidas aún';
                 }
-                const s = res.summary;
-                totalEl.textContent = `${s.totalPoints} pts`;
-                totalEl.style.color = s.totalPoints >= 0 ? '#22c55e' : '#ef4444';
-                if (!s.history || s.history.length === 0) {
-                    recentEl.innerHTML = 'Aún no tienes movimientos de puntos. <a href="javascript:void(0)" onclick="app.selectRoom(\'points\')" style="color:#f1c40f;">Ver ranking</a>';
-                } else {
-                    recentEl.innerHTML = s.history.map(h => {
-                        const sign = h.points >= 0 ? '+' : '';
-                        const col = h.points >= 0 ? '#22c55e' : '#ef4444';
-                        return `<div style="display:flex; justify-content:space-between; gap:6px; padding:2px 0;">
-                            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${window.escapeHtml(h.reason || h.source)}</span>
-                            <b style="color:${col}; flex-shrink:0;">${sign}${h.points} pts</b>
-                        </div>`;
-                    }).join('') + `<div style="margin-top:5px; text-align:right;"><a href="javascript:void(0)" onclick="app.selectRoom(\'points\')" style="color:#f1c40f; font-weight:700;">Ver ranking completo ➜</a></div>`;
+
+                if (regEl) {
+                    if (!isVerified) {
+                        regEl.textContent = 'Sin registrar';
+                    } else if (prof.registeredAt) {
+                        const d = new Date(prof.registeredAt);
+                        regEl.textContent = Number.isNaN(d.getTime())
+                            ? 'Cuenta verificada'
+                            : d.toLocaleDateString('es-ES');
+                    } else {
+                        regEl.textContent = 'Cuenta verificada';
+                    }
+                }
+
+                if (purchasesEl) {
+                    const list = Array.isArray(prof.recentPurchases) ? prof.recentPurchases : [];
+                    if (list.length === 0) {
+                        purchasesEl.innerHTML = '<div style="opacity:0.75; padding:4px 0;">Aún no has comprado artículos en la tienda de personalización.</div>';
+                    } else {
+                        purchasesEl.innerHTML = list.map(item => {
+                            const dateTxt = item.unlockedAt && !Number.isNaN(new Date(item.unlockedAt).getTime())
+                                ? new Date(item.unlockedAt).toLocaleDateString('es-ES')
+                                : '';
+                            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.2);">
+                                <div style="min-width:0;">
+                                    <div style="font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${window.escapeHtml(item.label)}</div>
+                                    <div style="font-size:0.8em; opacity:0.72;">${window.escapeHtml(item.category)}${dateTxt ? ' · ' + dateTxt : ''}</div>
+                                </div>
+                                <strong style="color:#f59e0b; flex-shrink:0;">-${item.cost} pts</strong>
+                            </div>`;
+                        }).join('');
+                    }
                 }
             });
+        } else {
+            const ptsEl = document.getElementById('dniPointsValue');
+            const favEl = document.getElementById('dniFavoriteRoomValue');
+            const purchasesEl = document.getElementById('profilePurchasesList');
+            if (ptsEl) ptsEl.textContent = '0 pts';
+            if (favEl) favEl.textContent = 'Sin partidas aún';
+            if (purchasesEl) purchasesEl.textContent = 'Regístrate para comprar y guardar personalizaciones.';
         }
     },
 
