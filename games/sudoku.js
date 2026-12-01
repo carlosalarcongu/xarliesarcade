@@ -3,8 +3,14 @@
 const path = require('path');
 const Database = require('better-sqlite3');
 const { isSocketAdmin } = require('../lib/socketAuthorization');
+const {
+    ensurePlayerPointsTable,
+    awardPlayerPoints,
+    getPlayerPointsSummary,
+    getAccountPointsSummary
+} = require('../lib/playerPoints');
 
-const EPOCH_DATE_STR = '2026-11-25'; // Día #1 (permite historial previo desde el primer día)
+const EPOCH_DATE_STR = '2026-11-25'; // Día #1 (permite consultar sudokus previos desde el primer día)
 const COMPLETE_REWARD_POINTS = 20;
 const HINT_COST_POINTS = 2;
 
@@ -145,7 +151,7 @@ function generateDailySudoku(dayNumber) {
 
     const puzzleGrid = solutionGrid.slice();
     const indices = shuffleWithRng(Array.from({ length: 81 }, (_, i) => i), rng);
-    const targetClues = 36 + (dayNumber % 5); // Entre 36 y 40 pistas iniciales (dificultad media diaria)
+    const targetClues = 36 + (dayNumber % 5);
     let cluesLeft = 81;
 
     for (const idx of indices) {
@@ -202,6 +208,7 @@ function ensureSudokuSchema(db) {
             updated_at TEXT NOT NULL
         );
     `);
+    ensurePlayerPointsTable(db);
 }
 
 function getDefaultDb() {
@@ -215,6 +222,26 @@ function getDefaultDb() {
     return defaultDb;
 }
 
+function resolveAccountId(db, username) {
+    if (!username) return null;
+    try {
+        const hasUsers = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").get();
+        if (!hasUsers) return null;
+        const row = db.prepare('SELECT account_id FROM users WHERE LOWER(TRIM(username)) = ?').get(username.toLowerCase());
+        return row?.account_id ? String(row.account_id).trim() : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+function getAppPointsBalance(db, playerKey, accountId) {
+    if (!playerKey || playerKey === 'anónimo' || playerKey === 'anonimo') return 0;
+    if (accountId) {
+        return Number(getAccountPointsSummary(db, accountId, 1)?.totalPoints || 0);
+    }
+    return Number(getPlayerPointsSummary(db, playerKey, 1)?.totalPoints || 0);
+}
+
 function normalizePlayer(rawName, socket) {
     const authUser = typeof socket?.data?.authenticatedUsername === 'string'
         ? socket.data.authenticatedUsername.trim()
@@ -222,7 +249,11 @@ function normalizePlayer(rawName, socket) {
     const candidate = authUser || (typeof rawName === 'string' ? rawName.trim() : '');
     const displayName = candidate ? candidate.slice(0, 32) : 'Anónimo';
     const playerKey = displayName.toLowerCase();
-    return { playerKey, displayName, isAnonymous: playerKey === 'anónimo' || playerKey === 'anonimo' };
+    return {
+        playerKey,
+        displayName,
+        isAnonymous: playerKey === 'anónimo' || playerKey === 'anonimo'
+    };
 }
 
 function ensurePuzzleForDay(db, dayNumber, maxAllowedDay) {
@@ -325,7 +356,6 @@ function pickHintCell(boardStr, solutionStr, rng = Math.random) {
         };
     }
 
-    // Si todas las casillas tienen número pero hay errores, corregir una casilla errónea de la caja menos acertada
     const boxesWithErrors = boxes.filter(b => b.incorrectIndices.length > 0);
     if (boxesWithErrors.length > 0) {
         const maxErrors = Math.max(...boxesWithErrors.map(b => b.incorrectIndices.length));
@@ -342,7 +372,7 @@ function pickHintCell(boardStr, solutionStr, rng = Math.random) {
     return null;
 }
 
-function upsertRanking(db, playerKey, displayName, { pointsDelta = 0, solvedDelta = 0, hintsDelta = 0 }) {
+function upsertSudokuRanking(db, playerKey, displayName, { pointsDelta = 0, solvedDelta = 0, hintsDelta = 0 }) {
     if (!playerKey || playerKey === 'anónimo' || playerKey === 'anonimo') return 0;
     const nowIso = new Date().toISOString();
     db.prepare(`
@@ -425,6 +455,7 @@ function createSudokuController(options = {}) {
 
             const todayDay = syncArchiveUpToToday(db, getNow());
             const { playerKey, displayName, isAnonymous } = normalizePlayer(action.playerName, socket);
+            const accountId = isAnonymous ? null : resolveAccountId(db, playerKey);
 
             if (type === 'loadDay') {
                 const requestedDay = action.dayNumber == null ? todayDay : Number(action.dayNumber);
@@ -441,7 +472,7 @@ function createSudokuController(options = {}) {
                 }
 
                 const progress = getOrCreateProgress(db, playerKey, puzzleRow);
-                const rankRow = db.prepare('SELECT points FROM sudoku_ranking WHERE player_key = ?').get(playerKey);
+                const appPoints = getAppPointsBalance(db, playerKey, accountId);
                 const archive = buildArchiveList(db, playerKey, todayDay);
 
                 return socket.emit('sudoku_state', {
@@ -456,7 +487,7 @@ function createSudokuController(options = {}) {
                     hintsUsed: progress.hints_used,
                     completed: Boolean(progress.completed),
                     pointsEarned: progress.points_earned,
-                    playerPoints: Number(rankRow?.points || 0),
+                    playerPoints: appPoints,
                     archive
                 });
             }
@@ -470,7 +501,6 @@ function createSudokuController(options = {}) {
                 if (progress.completed) return;
 
                 const cleanBoard = sanitizeBoardString(action.boardState, puzzleRow.puzzle);
-                // Reaplicar celdas ya reveladas por pista para que no puedan borrarse
                 const chars = cleanBoard.split('');
                 for (let i = 0; i < 81; i++) {
                     if (progress.hints_mask[i] === '1') {
@@ -492,6 +522,11 @@ function createSudokuController(options = {}) {
                 }
                 if (isAnonymous) {
                     return socket.emit('sudoku_error', 'Escribe tu nombre antes de usar pistas.');
+                }
+
+                const currentAppPoints = getAppPointsBalance(db, playerKey, accountId);
+                if (currentAppPoints < HINT_COST_POINTS) {
+                    return socket.emit('sudoku_error', `Necesitas al menos ${HINT_COST_POINTS} puntos en el Arcade para usar una pista (tienes ${currentAppPoints}).`);
                 }
 
                 const puzzleRow = ensurePuzzleForDay(db, dayNumber, todayDay);
@@ -526,13 +561,29 @@ function createSudokuController(options = {}) {
                         WHERE player_key = ? AND day_number = ?
                     `).run(nextBoard, nextHintsMask, nextHintsUsed, nowIso, playerKey, dayNumber);
 
-                    return upsertRanking(db, playerKey, displayName, {
+                    upsertSudokuRanking(db, playerKey, displayName, {
                         pointsDelta: -HINT_COST_POINTS,
                         hintsDelta: 1
                     });
+
+                    return awardPlayerPoints(db, {
+                        player: playerKey,
+                        accountId,
+                        points: -HINT_COST_POINTS,
+                        source: 'tienda',
+                        room: 'sudoku',
+                        reason: `Pista Sudoku Diario #${dayNumber}`
+                    });
                 });
 
-                const playerPoints = tx();
+                const awardRes = tx();
+                if (io && typeof io.emit === 'function') {
+                    io.emit('points:updated', {
+                        player: playerKey,
+                        totalPoints: awardRes.totalPoints,
+                        entry: awardRes.entry
+                    });
+                }
 
                 return socket.emit('sudoku_hint_result', {
                     dayNumber,
@@ -543,7 +594,7 @@ function createSudokuController(options = {}) {
                     boardState: nextBoard,
                     hintsMask: nextHintsMask,
                     hintsUsed: nextHintsUsed,
-                    playerPoints
+                    playerPoints: awardRes.totalPoints
                 });
             }
 
@@ -580,19 +631,35 @@ function createSudokuController(options = {}) {
                         WHERE player_key = ? AND day_number = ?
                     `).run(submitted, nowIso, COMPLETE_REWARD_POINTS, nowIso, playerKey, dayNumber);
 
-                    return upsertRanking(db, playerKey, displayName, {
+                    upsertSudokuRanking(db, playerKey, displayName, {
                         pointsDelta: COMPLETE_REWARD_POINTS,
                         solvedDelta: 1
                     });
+
+                    return awardPlayerPoints(db, {
+                        player: playerKey,
+                        accountId,
+                        points: COMPLETE_REWARD_POINTS,
+                        source: 'juego',
+                        room: 'sudoku',
+                        reason: `Sudoku Diario #${dayNumber} completado`
+                    });
                 });
 
-                const playerPoints = tx();
+                const awardRes = tx();
+                if (io && typeof io.emit === 'function') {
+                    io.emit('points:updated', {
+                        player: playerKey,
+                        totalPoints: awardRes.totalPoints,
+                        entry: awardRes.entry
+                    });
+                }
                 const archive = buildArchiveList(db, playerKey, todayDay);
 
                 return socket.emit('sudoku_complete_result', {
                     dayNumber,
                     pointsAwarded: COMPLETE_REWARD_POINTS,
-                    playerPoints,
+                    playerPoints: awardRes.totalPoints,
                     archive
                 });
             }

@@ -1,67 +1,378 @@
+<style>
+    #sudokuScreen {
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    /* Dejar espacio a la derecha en la barra superior para el widget flotante */
+    #sudokuScreen .sudoku-top-nav {
+        padding-right: 122px;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    /* Desplegable colapsable para el archivo de Sudokus */
+    .sudoku-archive-details {
+        width: 100%;
+        max-width: 390px;
+        margin: 0 auto 10px auto;
+        background: var(--bg-card, #222);
+        border: 1px solid var(--border-input, #444);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .sudoku-archive-summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.85em;
+        font-weight: 700;
+        color: var(--text-main, #f1f5f9);
+    }
+
+    .sudoku-archive-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .sudoku-archive-body {
+        padding: 8px 10px 10px 10px;
+        border-top: 1px solid var(--border-input, #444);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .sudoku-archive-body select {
+        flex: 1;
+        margin: 0;
+        padding: 7px 8px;
+        border-radius: 8px;
+        background: var(--bg-main, #1e272e);
+        color: var(--text-main, #ffffff);
+        border: 1px solid var(--border-input, #57606f);
+        font-weight: 700;
+        font-size: 0.85em;
+    }
+
+    .sudoku-archive-mini-btn {
+        margin: 0 !important;
+        padding: 7px 10px !important;
+        width: auto !important;
+        font-size: 0.82em !important;
+        font-weight: 700 !important;
+        border-radius: 8px !important;
+    }
+
+    /* Tablero 9x9 adaptativo a modo oscuro y modo claro */
+    #sudokuBoardWrapper {
+        width: 100%;
+        max-width: 390px;
+        margin: 0 auto 10px auto;
+        aspect-ratio: 1 / 1;
+        background: #1e272e;
+        padding: 3px;
+        border-radius: 10px;
+        border: 2px solid #f39c12;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+        touch-action: manipulation;
+    }
+
+    body.light-mode #sudokuBoardWrapper,
+    [data-theme="light"] #sudokuBoardWrapper {
+        background: #ffffff;
+        border-color: #d97706;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+    }
+
+    #sudokuGrid {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        grid-template-rows: repeat(9, 1fr);
+        width: 100%;
+        height: 100%;
+    }
+
+    .sudoku-cell {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15em;
+        cursor: pointer;
+        position: relative;
+        touch-action: manipulation;
+        background: #1e272e;
+        color: #f8fafc;
+        border-right: 1px solid #3d4856;
+        border-bottom: 1px solid #3d4856;
+    }
+
+    body.light-mode .sudoku-cell,
+    [data-theme="light"] .sudoku-cell {
+        background: #ffffff;
+        color: #0f172a;
+        border-right: 1px solid #cbd5e1;
+        border-bottom: 1px solid #cbd5e1;
+    }
+
+    .sudoku-cell.box-right {
+        border-right: 2px solid #f39c12 !important;
+    }
+
+    .sudoku-cell.box-bottom {
+        border-bottom: 2px solid #f39c12 !important;
+    }
+
+    body.light-mode .sudoku-cell.box-right,
+    [data-theme="light"] .sudoku-cell.box-right {
+        border-right: 2px solid #0f172a !important;
+    }
+
+    body.light-mode .sudoku-cell.box-bottom,
+    [data-theme="light"] .sudoku-cell.box-bottom {
+        border-bottom: 2px solid #0f172a !important;
+    }
+
+    .sudoku-cell.is-peer {
+        background: #2b3645;
+    }
+    body.light-mode .sudoku-cell.is-peer,
+    [data-theme="light"] .sudoku-cell.is-peer {
+        background: #f1f5f9;
+    }
+
+    .sudoku-cell.is-same-digit {
+        background: #335c81;
+    }
+    body.light-mode .sudoku-cell.is-same-digit,
+    [data-theme="light"] .sudoku-cell.is-same-digit {
+        background: #dbeafe;
+    }
+
+    .sudoku-cell.is-selected {
+        background: #f39c12 !important;
+        color: #0f172a !important;
+    }
+
+    .sudoku-cell.is-given {
+        font-weight: 800;
+        color: #e2e8f0;
+    }
+    body.light-mode .sudoku-cell.is-given,
+    [data-theme="light"] .sudoku-cell.is-given {
+        color: #0f172a;
+    }
+
+    .sudoku-cell.is-hint {
+        font-weight: 800;
+        color: #60a5fa;
+    }
+    body.light-mode .sudoku-cell.is-hint,
+    [data-theme="light"] .sudoku-cell.is-hint {
+        color: #1d4ed8;
+    }
+
+    .sudoku-cell.is-user {
+        font-weight: 700;
+        color: #2ed573;
+    }
+    body.light-mode .sudoku-cell.is-user,
+    [data-theme="light"] .sudoku-cell.is-user {
+        color: #15803d;
+    }
+
+    .sudoku-cell.is-selected.is-given,
+    .sudoku-cell.is-selected.is-hint,
+    .sudoku-cell.is-selected.is-user {
+        color: #0f172a !important;
+    }
+
+    /* Conflicto (fila, columna o caja 3x3): mantiene el número visible con X roja encima */
+    .sudoku-cell.has-conflict {
+        background: rgba(239, 68, 68, 0.22) !important;
+        color: #fca5a5 !important;
+    }
+    body.light-mode .sudoku-cell.has-conflict,
+    [data-theme="light"] .sudoku-cell.has-conflict {
+        background: #fee2e2 !important;
+        color: #991b1b !important;
+    }
+
+    .sudoku-conflict-x {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ef4444;
+        font-size: 1.55em;
+        font-weight: 900;
+        line-height: 1;
+        pointer-events: none;
+        opacity: 0.78;
+        text-shadow: 0 0 3px rgba(0, 0, 0, 0.55);
+    }
+
+    body.light-mode .sudoku-conflict-x,
+    [data-theme="light"] .sudoku-conflict-x {
+        color: #dc2626;
+        text-shadow: 0 0 2px rgba(255, 255, 255, 0.9);
+    }
+
+    .sudoku-notes-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        width: 100%;
+        height: 100%;
+        font-size: 0.42em;
+        line-height: 1;
+        color: #94a3b8;
+        align-items: center;
+        justify-items: center;
+        padding: 1px;
+    }
+
+    body.light-mode .sudoku-notes-grid,
+    [data-theme="light"] .sudoku-notes-grid {
+        color: #475569;
+    }
+
+    /* Botones de acción y teclado numérico con contraste garantizado */
+    .sudoku-actions-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        width: 100%;
+        max-width: 390px;
+        margin: 0 auto 8px auto;
+    }
+
+    .sudoku-action-btn {
+        margin: 0 !important;
+        padding: 9px 6px !important;
+        font-size: 0.82em !important;
+        font-weight: 700 !important;
+        border-radius: 8px !important;
+        touch-action: manipulation;
+    }
+
+    .sudoku-numpad {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 5px;
+        width: 100%;
+        max-width: 390px;
+        margin: 0 auto 30px auto;
+    }
+
+    .sudoku-numpad-btn {
+        margin: 0 !important;
+        padding: 11px 0 !important;
+        font-size: 1.15em !important;
+        font-weight: 800 !important;
+        border-radius: 8px !important;
+        background: #2f3542 !important;
+        color: #ffffff !important;
+        border: 1px solid #57606f !important;
+        touch-action: manipulation;
+    }
+
+    body.light-mode .sudoku-numpad-btn,
+    [data-theme="light"] .sudoku-numpad-btn {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 2px solid #cbd5e1 !important;
+        box-shadow: 0 2px 0 #cbd5e1 !important;
+    }
+
+    /* Modal de ranking centrado */
+    #sudokuRankingModal {
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 16px !important;
+    }
+
+    #sudokuRankingModal .sudoku-ranking-card {
+        width: 100%;
+        max-width: 400px;
+        max-height: 82vh;
+        overflow-y: auto;
+        margin: 0 auto;
+        background: var(--modal-card, var(--bg-card, #2f3542));
+        color: var(--text-main, #f8fafc);
+        border: 2px solid #f39c12;
+    }
+
+    body.light-mode #sudokuRankingModal .sudoku-ranking-card,
+    [data-theme="light"] #sudokuRankingModal .sudoku-ranking-card {
+        background: #ffffff !important;
+        color: #0f172a !important;
+    }
+</style>
+
 <div id="sudokuScreen" class="hidden">
-    <div class="back-nav">
-        <button onclick="app.goBackToHub()" style="flex:0.3; background:#eb4d4b;">⬅</button>
+    <div class="back-nav sudoku-top-nav">
+        <button onclick="app.goBackToHub()" style="flex:0.35; background:#eb4d4b; color:#fff;">⬅</button>
         <button onclick="app.sudoku.showRanking()" style="flex:1; background:#f39c12; color:#1e272e; font-weight:bold;">🏆 Ranking</button>
     </div>
 
-    <h2 style="color:#f39c12; margin-bottom:4px;">🔢 Sudoku Diario</h2>
-    <p id="sudokuSubtitle" style="color:#aaa; font-size:0.85em; margin-top:0; margin-bottom:12px;">
-        Completa el reto diario (+20 pts) · Pista: -2 pts
-    </p>
+    <h2 style="color:#f39c12; margin: 2px 0 8px 0;">Sudoku del día</h2>
 
-    <!-- Selector de Sudokus previos (nunca futuros) -->
-    <div style="background:#222; padding:10px; border-radius:10px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;">
-        <button id="sudokuPrevDayBtn" onclick="app.sudoku.prevDay()" style="background:#57606f; width:auto; padding:6px 12px; margin:0;" title="Sudoku anterior">◀</button>
-        <select id="sudokuDaySelect" onchange="app.sudoku.selectDay(this.value)" style="flex:1; margin:0; padding:7px 10px; border-radius:8px; background:#2f3542; color:#fff; border:1px solid #57606f; font-weight:bold;">
-            <option value="">Cargando archivo...</option>
-        </select>
-        <button id="sudokuTodayBtn" onclick="app.sudoku.goToday()" style="background:#f39c12; color:#1e272e; width:auto; padding:6px 12px; margin:0; font-weight:bold;">Hoy</button>
-    </div>
+    <!-- Desplegable colapsable de Sudokus previos (nunca futuros) -->
+    <details id="sudokuArchiveDetails" class="sudoku-archive-details">
+        <summary class="sudoku-archive-summary">
+            <span id="sudokuCurrentSummary">📅 Sudoku #1 · Hoy</span>
+            <span>🏅 <strong id="sudokuMyPoints">0</strong> pts · ▾</span>
+        </summary>
+        <div class="sudoku-archive-body">
+            <button id="sudokuPrevDayBtn" type="button" onclick="app.sudoku.prevDay()" class="sudoku-archive-mini-btn" style="background:#57606f; color:#fff;" title="Sudoku anterior">◀</button>
+            <select id="sudokuDaySelect" onchange="app.sudoku.selectDay(this.value)">
+                <option value="">Cargando...</option>
+            </select>
+            <button id="sudokuTodayBtn" type="button" onclick="app.sudoku.goToday()" class="sudoku-archive-mini-btn" style="background:#f39c12; color:#1e272e;">Hoy</button>
+        </div>
+    </details>
 
-    <!-- Barra de estado del jugador -->
-    <div style="display:flex; justify-content:space-between; align-items:center; background:#1e272e; border:1px solid #3d3d3d; border-radius:10px; padding:8px 12px; margin-bottom:12px; width:100%; font-size:0.85em;">
-        <span>🏅 Tus pts Sudoku: <strong id="sudokuMyPoints" style="color:#f1c40f;">0</strong></span>
-        <span>💡 Pistas usadas: <strong id="sudokuHintsUsed" style="color:#70a1ff;">0</strong></span>
-        <span id="sudokuStatusBadge" style="font-weight:bold; color:#aaa;">En curso</span>
-    </div>
-
-    <!-- Banner de victoria -->
-    <div id="sudokuWinnerBanner" class="hidden" style="width:100%; text-align:center; padding:12px; background:#2ed573; color:#1e272e; border-radius:10px; margin-bottom:12px; font-weight:bold;">
-        🎉 ¡Sudoku completado! +20 puntos añadidos al ranking.
+    <!-- Banner de estado / victoria -->
+    <div id="sudokuWinnerBanner" class="hidden" style="width:100%; max-width:390px; margin:0 auto 8px auto; text-align:center; padding:8px 10px; background:#2ed573; color:#0f172a; border-radius:8px; font-weight:800; font-size:0.9em;">
+        🎉 ¡Sudoku completado! +20 puntos añadidos.
     </div>
 
     <!-- Tablero 9x9 -->
-    <div id="sudokuBoardWrapper" style="width:100%; max-width:390px; margin:0 auto 14px auto; aspect-ratio:1/1; background:#111; padding:4px; border-radius:10px; border:2px solid #f39c12; box-shadow:0 8px 20px rgba(0,0,0,0.45);">
-        <div id="sudokuGrid" style="display:grid; grid-template-columns:repeat(9, 1fr); grid-template-rows:repeat(9, 1fr); width:100%; height:100%; background:#57606f;"></div>
+    <div id="sudokuBoardWrapper">
+        <div id="sudokuGrid"></div>
     </div>
 
-    <!-- Acciones: Notas, Borrar, Pista y Comprobar -->
-    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; width:100%; max-width:390px; margin:0 auto 10px auto;">
-        <button id="sudokuNotesBtn" onclick="app.sudoku.toggleNotes()" style="margin:0; padding:10px 6px; background:#2f3542; border:1px solid #57606f; font-size:0.82em;">✏️ Notas: OFF</button>
-        <button onclick="app.sudoku.eraseCell()" style="margin:0; padding:10px 6px; background:#57606f; font-size:0.82em;">⌫ Borrar</button>
-        <button id="sudokuHintBtn" onclick="app.sudoku.requestHint()" style="margin:0; padding:10px 6px; background:#3742fa; font-size:0.82em; font-weight:bold;">💡 Pista (-2)</button>
-        <button id="sudokuCheckBtn" onclick="app.sudoku.submitSolution()" style="margin:0; padding:10px 6px; background:#2ed573; color:#1e272e; font-size:0.82em; font-weight:bold;">✅ Validar</button>
+    <!-- Acciones: Notas, Borrar y Pista (la validación es automática al rellenar) -->
+    <div class="sudoku-actions-row">
+        <button id="sudokuNotesBtn" type="button" onclick="app.sudoku.toggleNotes()" class="sudoku-action-btn" style="background:#2f3542; color:#fff; border:1px solid #57606f;">✏️ Notas: OFF</button>
+        <button type="button" onclick="app.sudoku.eraseCell()" class="sudoku-action-btn" style="background:#57606f; color:#fff;">⌫ Borrar</button>
+        <button id="sudokuHintBtn" type="button" onclick="app.sudoku.requestHint()" class="sudoku-action-btn" style="background:#3742fa; color:#fff;">💡 Pista (-2 pts)</button>
     </div>
 
     <!-- Teclado numérico 1-9 -->
-    <div id="sudokuNumpad" style="display:grid; grid-template-columns:repeat(9, 1fr); gap:5px; width:100%; max-width:390px; margin:0 auto 35px auto;">
+    <div id="sudokuNumpad" class="sudoku-numpad">
         <% for (let n = 1; n <= 9; n++) { %>
-            <button type="button" onclick="app.sudoku.inputDigit(<%= n %>)" style="margin:0; padding:12px 0; font-size:1.15em; font-weight:bold; background:#2f3542; border:1px solid #57606f; border-radius:8px; color:#fff;"><%= n %></button>
+            <button type="button" class="sudoku-numpad-btn" onclick="app.sudoku.inputDigit(<%= n %>)"><%= n %></button>
         <% } %>
     </div>
 </div>
 
-<!-- Modal de Ranking de Sudoku -->
-<div id="sudokuRankingModal" class="hidden modal-overlay" style="align-items: center; justify-content: flex-start; padding-top: 50px;">
-    <div class="card" style="width: 90%; max-width: 420px; max-height: 80vh; overflow-y: auto; background:#2f3542; border: 2px solid #f39c12;">
-        <h2 style="color:#f39c12;">🏆 RANKING SUDOKU DIARIO</h2>
-        <div style="text-align:left; font-size:0.82em; color:#ccc; margin-bottom:14px; background:rgba(0,0,0,0.25); padding:8px 10px; border-radius:8px;">
+<!-- Modal de Ranking de Sudoku (centrado) -->
+<div id="sudokuRankingModal" class="hidden modal-overlay">
+    <div class="card sudoku-ranking-card">
+        <h2 style="color:#f39c12; margin-top:0;">🏆 Ranking Sudoku</h2>
+        <div style="text-align:left; font-size:0.82em; margin-bottom:12px; padding:8px 10px; border-radius:8px; background:rgba(243, 156, 18, 0.12); border:1px solid rgba(243, 156, 18, 0.35);">
             ✅ Completar Sudoku: <strong>+20 pts</strong><br>
-            💡 Usar pista (caja 3×3 menos poblada): <strong>-2 pts</strong>
+            💡 Pista (caja 3×3 menos poblada): <strong>-2 pts</strong>
         </div>
         <div id="sudokuRankingList" style="text-align:left;">Cargando...</div>
 
-        <button id="btnWipeSudokuRanking" onclick="app.sudoku.resetRanking()" class="kick-btn hidden" style="margin-top:20px; font-size:0.8em;">🗑️ Borrar Ranking (Admin)</button>
-        <button onclick="app.sudoku.closeRanking()" class="main-btn" style="margin-top:10px; background:#f39c12; color:#1e272e; font-weight:bold;">Cerrar</button>
+        <button id="btnWipeSudokuRanking" type="button" onclick="app.sudoku.resetRanking()" class="kick-btn hidden" style="margin-top:16px; font-size:0.8em;">🗑️ Borrar Ranking (Admin)</button>
+        <button type="button" onclick="app.sudoku.closeRanking()" class="main-btn" style="margin-top:10px; background:#f39c12; color:#1e272e; font-weight:bold;">Cerrar</button>
     </div>
 </div>
