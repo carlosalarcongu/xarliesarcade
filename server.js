@@ -418,7 +418,14 @@ io.on('connection', (socket) => {
             return reply({ success: false, error: "Jugador no especificado." });
         }
         try {
-            const summary = getPlayerPointsSummary(db, player, limit);
+            const normalized = player.trim().toLowerCase();
+            const account = db.prepare(`
+                SELECT account_id FROM users
+                WHERE LOWER(TRIM(username)) = ?
+            `).get(normalized);
+            const summary = account?.account_id
+                ? { ...getAccountPointsSummary(db, account.account_id, limit), player: normalized }
+                : getPlayerPointsSummary(db, player, limit);
             reply({ success: true, summary });
         } catch (err) {
             reply({ success: false, error: err.message || "No se pudo obtener el historial de puntos." });
@@ -440,8 +447,13 @@ io.on('connection', (socket) => {
             const adminActor = socket.data?.authenticatedUsername || "admin";
             const rawReason = String(data.reason || "").trim();
             const reasonWithActor = rawReason ? rawReason : `Asignado por ${adminActor}`;
+            const targetNorm = String(data.player || "").trim().toLowerCase();
+            const targetAcc = targetNorm
+                ? db.prepare("SELECT account_id FROM users WHERE LOWER(TRIM(username)) = ?").get(targetNorm)
+                : null;
             const result = awardPlayerPoints(db, {
                 player: data.player,
+                accountId: data.accountId || targetAcc?.account_id || null,
                 points: Number(data.points),
                 source: data.source || "manual",
                 room: data.room || "",
