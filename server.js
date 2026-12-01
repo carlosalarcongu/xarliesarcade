@@ -39,6 +39,16 @@ const {
     getPointsLeaderboard
 } = require('./lib/playerPoints');
 const { createEmailNotifications } = require('./lib/emailNotifications');
+const {
+    verifyUserPassword,
+    applyPasswordRequest,
+    validStoredHash
+} = require('./lib/passwordAccounts');
+const {
+    hashPassword,
+    verifyPassword,
+    isArgon2idHash
+} = require('./lib/passwordSecurity');
 
 function isAuthorizedAdminSocket(socket, db, token) {
     if (isSocketAdmin(socket)) return true;
@@ -58,6 +68,18 @@ function isAuthorizedAdminSocket(socket, db, token) {
 }
 
 const AUTH_MANAGERS = new Set(['musero', 'administrador m', 'xarlie']);
+
+async function verifyConfiguredAdminPassword(candidate, hashVariable) {
+    const configuredHash = process.env[hashVariable];
+
+    if (typeof configuredHash !== 'string' ||
+        configuredHash.length === 0 ||
+        !isArgon2idHash(configuredHash)) {
+        return false;
+    }
+
+    return verifyPassword(candidate, configuredHash);
+}
 
 const app = express();
 const server = http.createServer(app);
@@ -97,12 +119,46 @@ ensureAccountRenameSchema(db);
 ensureAccountGameIdentitiesSchema(db);
 
 const REQ_FILE = path.join(__dirname, 'pending_requests.json');
-if (!fs.existsSync(REQ_FILE)) {
-    fs.writeFileSync(REQ_FILE, JSON.stringify([]));
-}
 
-const getRequests = () => JSON.parse(fs.readFileSync(REQ_FILE));
-const saveRequests = (reqs) => fs.writeFileSync(REQ_FILE, JSON.stringify(reqs, null, 2));
+if (!fs.existsSync(REQ_FILE)) {
+    fs.writeFileSync(REQ_FILE, JSON.stringify([]), { mode: 0o600 });
+}
+fs.chmodSync(REQ_FILE, 0o600);
+
+const getRequests = () => {
+    const requests = JSON.parse(fs.readFileSync(REQ_FILE, 'utf8'));
+    if (!Array.isArray(requests)) {
+        throw new Error('El archivo de solicitudes no contiene un array.');
+    }
+    return requests;
+};
+
+const saveRequests = (reqs) => {
+    if (!Array.isArray(reqs)) {
+        throw new TypeError('Las solicitudes deben ser un array.');
+    }
+
+    const tempFile = path.join(
+        path.dirname(REQ_FILE),
+        `.pending_requests.${process.pid}.${require('crypto').randomUUID()}.tmp`
+    );
+
+    let fd;
+    try {
+        fd = fs.openSync(tempFile, 'wx', 0o600);
+        fs.writeFileSync(fd, JSON.stringify(reqs, null, 2));
+        fs.fsyncSync(fd);
+        fs.closeSync(fd);
+        fd = undefined;
+
+        fs.renameSync(tempFile, REQ_FILE);
+        fs.chmodSync(REQ_FILE, 0o600);
+    } catch (err) {
+        if (fd !== undefined) fs.closeSync(fd);
+        try { fs.unlinkSync(tempFile); } catch (_) {}
+        throw err;
+    }
+};
 
 const ANNOUNCEMENTS_FILE = path.join(__dirname, 'announcements.json');
 if (!fs.existsSync(ANNOUNCEMENTS_FILE)) {
@@ -795,23 +851,51 @@ io.on('connection', (socket) => {
         callback({ needsPassword: false });
     });
 
-    socket.on('verifyPassword', (data, callback) => {
-        if (!data || typeof data !== 'object' || typeof data.username !== 'string' || typeof data.password !== 'string') {
+    socket.on('verifyPassword', async (data, callback) => {
+        if (!data || typeof data !== 'object' ||
+            typeof data.username !== 'string' ||
+            typeof data.password !== 'string') {
             markSocketAuthenticated(socket, '', false);
             if (typeof callback === 'function') callback({ success: false });
             return;
         }
-        const { username, password } = data;
-        const lowerName = username.trim().toLowerCase();
-        let isValid = false;
-        
-        if (lowerName === 'musero' && process.env.MUSERO_PASSWORD && password === process.env.MUSERO_PASSWORD) isValid = true;
-        else if (ADMIN_USERNAMES.has(lowerName) && lowerName !== 'musero' && process.env.ADMIN_PASSWORD && password === process.env.ADMIN_PASSWORD) isValid = true;
 
-        if (!isValid) {
-            const user = db.prepare('SELECT * FROM users WHERE username = ?').get(lowerName);
-            if (user && typeof user.password === 'string' && user.password.trim().length > 0 && user.password === password) isValid = true;
+        const lowerName = data.username.trim().toLowerCase();
+        const password = data.password;
+
+        if (lowerName.length > 32 ||
+            !/^[a-z0-9 ]{1,32}$/i.test(lowerName)) {
+            markSocketAuthenticated(socket, '', false);
+            if (typeof callback === 'function') callback({ success: false });
+            return;
         }
+
+        let isValid = false;
+
+        try {
+            if (lowerName === 'musero') {
+                isValid = await verifyConfiguredAdminPassword(
+                    password, 'MUSERO_PASSWORD_HASH'
+                );
+            } else if (ADMIN_USERNAMES.has(lowerName)) {
+                isValid = await verifyConfiguredAdminPassword(
+                    password, 'ADMIN_PASSWORD_HASH'
+                );
+            }
+
+            const isConfiguredAdmin = lowerName === 'musero' ||
+                ADMIN_USERNAMES.has(lowerName);
+
+            if (!isConfiguredAdmin) {
+                isValid = await verifyUserPassword(
+                    db, lowerName, password
+                );
+            }
+        } catch (err) {
+            console.error('[Auth] Error verificando contraseña:', err.message);
+            isValid = false;
+        }
+
         markSocketAuthenticated(socket, lowerName, isValid);
 
         emailNotifications.recordLoginAttempt({
@@ -822,7 +906,6 @@ io.on('connection', (socket) => {
 
         if (typeof callback === 'function') callback({ success: isValid });
     });
-
     socket.on('checkUsernameAvailability', (name, callback) => {
         if (typeof callback !== 'function') return;
         if (typeof name !== 'string' || name.length > 32 || !/^[a-z0-9 ]+$/.test(name)) {
@@ -841,34 +924,88 @@ io.on('connection', (socket) => {
         callback({ available: true });
     });
 
-    socket.on('submitAuthRequest', (data, callback) => {
+    socket.on('submitAuthRequest', async (data, callback) => {
+        const reply = result => {
+            if (typeof callback === 'function') callback(result);
+        };
+
         if (!data || typeof data !== 'object' || Array.isArray(data) ||
-            !['register', 'forgot'].includes(data.type) || typeof data.username !== 'string' ||
-            typeof data.password !== 'string' || data.password.length < 1 || data.password.length > 256 ||
-            !/^[a-z0-9 ]{1,32}$/i.test(data.username)) {
-            if (typeof callback === 'function') callback({ success: false, error: 'Solicitud no válida.' });
+            !['register', 'forgot'].includes(data.type) ||
+            typeof data.username !== 'string' ||
+            typeof data.password !== 'string' ||
+            data.password.length < 4 || data.password.length > 256 ||
+            !/^[a-z0-9 ]{1,32}$/i.test(data.username.trim()) ||
+            (data.email !== undefined &&
+                (typeof data.email !== 'string' || data.email.length > 254))) {
+            reply({ success: false, error: 'Solicitud no válida.' });
             return;
         }
-        const reqs = getRequests();
-        const newReq = {
-            id: String(Date.now()),
-            date: new Date().toISOString(),
-            type: data.type, 
-            username: data.username.toLowerCase(),
-            password: data.password,
-            email: data.email || ''
-        };
-        
-        const filteredReqs = reqs.filter(r => !(r.username === newReq.username && r.type === newReq.type));
-        filteredReqs.push(newReq);
-        saveRequests(filteredReqs);
-        emailNotifications.notifyAccountRequest(newReq);
-        
-        if (callback) callback({ success: true });
-    });
 
+        const username = data.username.trim().toLowerCase();
+
+        if (ADMIN_USERNAMES.has(username)) {
+            reply({ success: false, error: 'Esta cuenta no admite solicitudes desde este formulario.' });
+            return;
+        }
+
+        try {
+            if (data.type === 'register' &&
+                db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) {
+                reply({ success: false, error: 'El nombre ya está registrado.' });
+                return;
+            }
+
+            if (data.type === 'forgot' &&
+                !db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) {
+                reply({ success: false, error: 'No se puede procesar la solicitud.' });
+                return;
+            }
+
+            const passwordHash = await hashPassword(data.password);
+
+            const newReq = {
+                id: require('crypto').randomUUID(),
+                date: new Date().toISOString(),
+                type: data.type,
+                username,
+                password: passwordHash,
+                email: typeof data.email === 'string' ? data.email.trim() : ''
+            };
+
+            const reqs = getRequests();
+            const filteredReqs = reqs.filter(
+                r => !(r.username === username && r.type === data.type)
+            );
+
+            filteredReqs.push(newReq);
+            saveRequests(filteredReqs);
+
+            try {
+                emailNotifications.notifyAccountRequest({
+                    id: newReq.id,
+                    date: newReq.date,
+                    type: newReq.type,
+                    username: newReq.username,
+                    email: newReq.email
+                });
+            } catch (emailError) {
+                console.error('[Auth] Error notificando solicitud:', emailError.message);
+            }
+
+            reply({ success: true });
+        } catch (err) {
+            console.error('[Auth] Error creando solicitud:', err.message);
+            reply({ success: false, error: 'No se pudo procesar la solicitud.' });
+        }
+    });
     const emitAdminAuthSnapshot = (targetSocket) => {
-        const requests = getRequests();
+        const requests = getRequests().map(r => ({
+            id: String(r.id || ''),
+            date: String(r.date || ''),
+            type: r.type === 'forgot' ? 'forgot' : 'register',
+            username: String(r.username || ''),
+            email: typeof r.email === 'string' ? r.email : ''
+        }));
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
         const registeredUsers = db.prepare('SELECT username, email FROM users ORDER BY username').all();
         let musPlayers = [];
@@ -894,31 +1031,111 @@ io.on('connection', (socket) => {
         emitAdminAuthSnapshot(socket);
     });
 
-    socket.on('resolveAuthRequest', (data) => {
-        if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
-        const { reqId, action } = data;
+    socket.on('resolveAuthRequest', async (data, callback) => {
+        const reply = result => {
+            if (typeof callback === 'function') callback(result);
+        };
 
-        let reqs = getRequests();
-        const request = reqs.find(r => r.id === reqId);
-
-        if (request) {
-            if (action === 'approve') {
-                db.prepare(`
-                    INSERT INTO users (username, password, email, account_id)
-                    VALUES (?, ?, ?, ?)
-                    ON CONFLICT(username) DO UPDATE SET
-                        password=excluded.password,
-                        email=excluded.email
-                `).run(request.username, request.password, request.email, require('crypto').randomUUID());
-                if (request.type === 'register') io.emit('forceKickIfUnregistered', request.username);
-            }
-            reqs = reqs.filter(r => r.id !== reqId);
-            saveRequests(reqs);
+        if (!data || typeof data !== 'object' ||
+            Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) {
+            reply({ success: false, error: 'No autorizado.' });
+            return;
         }
 
-        emitAdminAuthSnapshot(socket);
-    });
+        const { reqId, action } = data;
+        const reqs = getRequests();
+        const request = reqs.find(r => r.id === reqId);
 
+        if (!request) {
+            reply({ success: false, error: 'La solicitud ya no existe.' });
+            emitAdminAuthSnapshot(socket);
+            return;
+        }
+
+        if (action === 'reject') {
+            saveRequests(reqs.filter(r => r.id !== reqId));
+            emitAdminAuthSnapshot(socket);
+            reply({ success: true });
+            return;
+        }
+
+        if (action !== 'approve') {
+            reply({ success: false, error: 'Acción no válida.' });
+            return;
+        }
+
+        try {
+            const username = String(request.username || '').trim().toLowerCase();
+
+            if (!/^[a-z0-9 ]{1,32}$/i.test(username) ||
+                ADMIN_USERNAMES.has(username) ||
+                typeof request.password !== 'string' ||
+                request.password.length === 0) {
+                throw new Error('Solicitud o credencial no válida.');
+            }
+
+            if (!validStoredHash(request.password)) {
+                throw new Error('Credencial Argon2id no válida.');
+            }
+
+            const result = await applyPasswordRequest(db, {
+                ...request,
+                username,
+                password: request.password
+            });
+
+            if (!result.success) {
+                const messages = {
+                    account_exists: 'La cuenta ya existe. No se ha modificado.',
+                    account_not_found: 'No existe esa cuenta registrada.',
+                    invalid_credential: 'La credencial no es válida.',
+                    invalid_request: 'La solicitud no es válida.'
+                };
+
+                reply({
+                    success: false,
+                    error: messages[result.error] || 'No se pudo completar la operación.'
+                });
+                return;
+            }
+
+            if (result.operation === 'registered') {
+                io.emit('forceKickIfUnregistered', username);
+            }
+
+            if (result.operation === 'password_updated') {
+                let revokedSockets = 0;
+
+                for (const activeSocket of io.sockets.sockets.values()) {
+                    if (
+                        activeSocket.data &&
+                        String(activeSocket.data.authenticatedUsername || '').toLowerCase() === username
+                    ) {
+                        markSocketAuthenticated(activeSocket, '', false);
+                        delete activeSocket.data.notificationSessionToken;
+
+                        activeSocket.emit('forceLogout', {
+                            reason: 'password_updated'
+                        });
+
+                        revokedSockets++;
+                    }
+                }
+
+                console.log(
+                    `[Auth] Contraseña restablecida para ${username}; sockets revocados: ${revokedSockets}.`
+                );
+            }
+
+            saveRequests(reqs.filter(r => r.id !== reqId));
+            emitAdminAuthSnapshot(socket);
+            reply({ success: true });
+
+        } catch (err) {
+            console.error('[Auth] Error resolviendo solicitud:', err.message);
+            reply({ success: false, error: 'No se pudo completar la operación.' });
+        }
+    });
     socket.on('deleteRegisteredUser', (data) => {
         if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
         if (typeof data.username !== 'string' || !data.username.trim()) return;

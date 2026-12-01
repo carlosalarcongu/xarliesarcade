@@ -341,6 +341,10 @@ window.app = {
                 }
                 if (typeof onDone === 'function') onDone(true);
             } else {
+                // El token ya no existe o ha sido revocado.
+                localStorage.removeItem('arcade_session_token');
+                app.sessionToken = null;
+                app.isAuthenticatedUser = false;
                 if (typeof onDone === 'function') onDone(false);
             }
         });
@@ -472,8 +476,12 @@ window.app = {
             if (name !== 'administrador m' && !/^[a-z0-9]+$/.test(name)) return alert("El nombre solo puede contener letras minúsculas y números (sin espacios).");
             if (pass.length < 4) return alert("Contraseña mínima de 4 caracteres.");
             
-            socket.emit('submitAuthRequest', { type: 'register', username: name, password: pass, email: email }, () => {
-                alert("Solicitud enviada. Los administradores revisarán tu petición pronto. Puedes usar el nombre mientras tanto, pero si se aprueba necesitarás la contraseña.");
+            socket.emit('submitAuthRequest', { type: 'register', username: name, password: pass, email: email }, (response) => {
+                if (!response || !response.success) {
+                    return alert(response?.error || 'No se pudo enviar la solicitud.');
+                }
+
+                alert("Solicitud enviada. Los administradores revisarán tu petición pronto.");
                 app.auth.closeRegister();
             });
         },
@@ -507,7 +515,11 @@ window.app = {
                         username,
                         password,
                         email: ''
-                    }, () => {
+                    }, (response) => {
+                        if (!response || !response.success) {
+                            return alert(response?.error || 'No se pudo enviar la solicitud.');
+                        }
+
                         alert('Petición de cambio de contraseña enviada a los administradores.');
                     });
                 }
@@ -539,9 +551,24 @@ window.app = {
         },
 
         resolveRequest: (reqId, action) => {
-            if (confirm(`¿Estás seguro de ${action === 'approve' ? 'APROBAR' : 'RECHAZAR'} esta solicitud?`)) {
-                socket.emit('resolveAuthRequest', { adminName: app.myPlayerName, reqId, action });
-            }
+            if (!['approve', 'reject'].includes(action)) return;
+
+            const label = action === 'approve' ? 'APROBAR' : 'RECHAZAR';
+            if (!confirm(`¿Estás seguro de ${label} esta solicitud?`)) return;
+
+            socket.emit('resolveAuthRequest', {
+                reqId,
+                action
+            }, response => {
+                if (!response || !response.success) {
+                    alert(response?.error || 'No se pudo resolver la solicitud.');
+                    return;
+                }
+
+                if (action === 'approve') {
+                    alert('Solicitud aprobada correctamente.');
+                }
+            });
         },
 
         updateNews: () => {
@@ -1218,6 +1245,8 @@ window.app = {
     editName: () => {
         const oldTok = localStorage.getItem('arcade_session_token');
         if (oldTok) socket.emit('logoutSession', oldTok);
+        localStorage.removeItem('arcade_session_token');
+        app.sessionToken = null;
         localStorage.removeItem('global_username');
         const uInp = document.getElementById('username');
         if (uInp) uInp.value = '';
@@ -1591,6 +1620,8 @@ window.app = {
         const oldTok = localStorage.getItem('arcade_session_token');
         if (oldTok) socket.emit('logoutSession', oldTok);
 
+        localStorage.removeItem('arcade_session_token');
+        app.sessionToken = null;
         localStorage.removeItem('global_username');
         const input = document.getElementById('username');
         if (input) input.value = '';
@@ -1698,6 +1729,39 @@ socket.on('account:nameChanged', (data) => {
     if (app.points && app.currentScreenId === 'pointsScreen') app.points.load();
 });
 
+socket.on('forceLogout', (data) => {
+    if (!data || data.reason !== 'password_updated') return;
+
+    // Abandonar la partida actual antes de cerrar la sesión.
+    if (app.currentRoom) {
+        app.goBackToHub(true);
+    } else if (app.mus && app.mus.resetUI) {
+        app.mus.resetUI();
+    }
+
+    localStorage.removeItem('arcade_session_token');
+    localStorage.removeItem('global_username');
+
+    app.sessionToken = null;
+    app.myPlayerName = null;
+    app.isAuthenticatedUser = false;
+    app.currentRoom = null;
+    app.currentRoomId = null;
+    app.myPlayerId = null;
+
+    if (app.isoitil && typeof app.isoitil.clearLocalSession === 'function') {
+        app.isoitil.clearLocalSession(false);
+    }
+
+    if (typeof app.updateRestrictedButtons === 'function') {
+        app.updateRestrictedButtons();
+    }
+
+    app.renderLoginScreen(null);
+
+    alert('Tu contraseña ha sido restablecida. Por seguridad, se ha cerrado tu sesión en todos los dispositivos.');
+});
+
 socket.on('forceKickIfUnregistered', (kickedName) => {
     if (app.myPlayerName === kickedName && !app.isAuthenticatedUser) {
         alert("⚠️ ATENCIÓN: Alguien acaba de registrar tu nickname oficialmente. Has sido desconectado.");
@@ -1729,7 +1793,7 @@ socket.on('authRequestsList', (data) => {
             <div class="admin-glass-item" style="border-left: 4px solid ${color};">
                 <div style="font-weight:bold; color:${color}; margin-bottom:5px; -webkit-text-stroke:0;">${typeEmoji}</div>
                 <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Usuario:</span> <b style="font-size:1.1em">${window.escapeHtml(r.username)}</b></div>
-                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Clave:</span> <span style="font-family:monospace; color:var(--accent-red); -webkit-text-stroke:0;">${window.escapeHtml(r.password)}</span></div>
+                <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Seguridad:</span> <span style="color:var(--accent-green); -webkit-text-stroke:0;">Credencial protegida; no visible.</span></div>
                 <div><span style="color:var(--text-muted); -webkit-text-stroke:0;">Email:</span> <span style="-webkit-text-stroke:0;">${r.email ? window.escapeHtml(r.email) : '<i>N/A</i>'}</span></div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button data-request-id="${window.escapeHtml(r.id)}" onclick="app.auth.resolveRequest(this.dataset.requestId, 'reject')" class="main-btn" style="background:var(--accent-red); padding:8px; margin:0;">❌ RECHAZAR</button>
