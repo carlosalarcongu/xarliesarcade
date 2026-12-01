@@ -188,6 +188,7 @@ const gamesModules = {
     give: require('./games/give'),
     orden: require('./games/orden'),
     contexto: require('./games/contexto'),
+    sudoku: require('./games/sudoku'),
     consejo: require('./games/consejo'),
     fiesta: require('./games/fiesta'),
     trivial: require('./games/trivial'),

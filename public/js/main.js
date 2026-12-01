@@ -954,7 +954,7 @@ window.app = {
             'cylLobby', 'cylGame', 
             'ordenLobby', 'ordenGame',
             'giveScreen', 'musScreen',
-            'contextoScreen', 'consejoScreen',
+            'contextoScreen', 'sudokuScreen', 'consejoScreen',
             'fiestaScreen', 'isoitilScreen', 'statsSelectionScreen',
             'fifaScreen', 'torresLobby', 'torresGame',
             'darkstoriesScreen', 'beberScreen', 'beberStatsScreen',
@@ -1103,7 +1103,7 @@ window.app = {
         }
 
         // 1. SALAS GLOBALES (No requieren crear sala ni unirse a un lobby)
-        const globalRooms = ['feedback', 'mus', 'give', 'contexto', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics', 'tierlist', 'points'];
+        const globalRooms = ['feedback', 'mus', 'give', 'contexto', 'sudoku', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics', 'tierlist', 'points'];
 
         if (globalRooms.includes(room)) {
             if(room === 'mus') { app.showScreen('musScreen'); if(app.mus.init) app.mus.init(); return; }
@@ -1111,6 +1111,7 @@ window.app = {
             if(room === 'give') { app.showScreen('giveScreen'); return; }
             if(room === 'trivial') { if(app.trivial.init) app.trivial.init(); return; }
             if(room === 'contexto') { app.showScreen('contextoScreen'); if(app.contexto.init) app.contexto.init(); return; }
+            if(room === 'sudoku') { app.showScreen('sudokuScreen'); if(app.sudoku.init) app.sudoku.init(); return; }
             if(room === 'feedback') { if(app.feedback.populateCats) app.feedback.populateCats(); return app.showScreen('feedbackScreen'); }
             if(room === 'darkstories') { app.showScreen('darkstoriesScreen'); if(app.darkstories.init) app.darkstories.init(); return; }
             if(room === 'beber') { app.showScreen('beberScreen'); if(app.beber.init) app.beber.init(); return; }
@@ -1691,7 +1692,7 @@ window.app = {
         document.getElementById('legalBanner').classList.add('hidden');
     },
     
-    impostor: {}, lobo: {}, anecdotas: {}, elmas: {}, tabu: {}, feedback: {}, pinturilloImp: {}, mus: {}, cyl: {}, orden: {}, contexto: {}, consejo: {},
+    impostor: {}, lobo: {}, anecdotas: {}, elmas: {}, tabu: {}, feedback: {}, pinturilloImp: {}, mus: {}, cyl: {}, orden: {}, contexto: {}, sudoku: {}, consejo: {},
     fiesta: {}, torres: {}, darkstories: {}, beber: {}, analytics: {}
 };
 
