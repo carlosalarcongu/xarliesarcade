@@ -5,85 +5,28 @@
     </div>
 
     <div style="max-width:760px; margin:0 auto 28px; padding:0 8px; box-sizing:border-box;">
-        <h2 style="color:#f1c40f; font-family:'Poppins', sans-serif; margin-bottom:4px;">🏅 Ranking de Puntos</h2>
-        <p style="color:var(--text-muted, #94a3b8); font-size:0.86em; margin-top:0; margin-bottom:18px;">
-            Clasificación general de puntos acumulados en torneos, eventos y retos del Arcade.
+        <h2 style="color:#f1c40f; font-family:'Poppins',sans-serif; margin-bottom:4px;">🏅 Ranking de Puntos</h2>
+        <p style="color:var(--text-muted,#94a3b8); font-size:0.86em; margin-top:0; margin-bottom:18px;">
+            Clasificación general de puntos acumulados en el Arcade.
         </p>
 
-        <!-- Panel rápido exclusivo para Super Admins -->
-        <div id="pointsAdminQuickBox" class="card hidden" style="border:1.5px solid #f1c40f; margin-bottom:16px; text-align:left; background:rgba(15,23,42,0.92);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <strong style="color:#f1c40f; font-size:0.92em;">👑 Asignar / Ajustar Puntos (Admin)</strong>
-                <span style="font-size:0.74em; color:#94a3b8;">Usa valores negativos para restar</span>
-            </div>
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:8px;">
-                <div>
-                    <label style="display:block; font-size:0.72em; color:#cbd5e1; margin-bottom:3px;">Jugador</label>
-                    <input type="text" id="ptsScreenPlayerInput" list="pointsKnownPlayersList" placeholder="Nombre..." style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#f8fafc; color:#0f172a; font-weight:700; margin:0;">
-                </div>
-                <div>
-                    <label style="display:block; font-size:0.72em; color:#cbd5e1; margin-bottom:3px;">Puntos (+/-)</label>
-                    <input type="number" id="ptsScreenAmountInput" step="1" placeholder="Ej: 10 o -5" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#f8fafc; color:#0f172a; font-weight:700; margin:0;">
-                </div>
-                <div>
-                    <label style="display:block; font-size:0.72em; color:#cbd5e1; margin-bottom:3px;">Categoría</label>
-                    <select id="ptsScreenSourceInput" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#f8fafc; color:#0f172a; font-weight:700; margin:0;">
-                        <option value="manual">Manual / Admin</option>
-                        <option value="torneos">Torneos</option>
-                        <option value="juego">Juego / Partida</option>
-                        <option value="bonus">Bonus</option>
-                        <option value="penalizacion">Penalización</option>
-                    </select>
-                </div>
-                <div>
-                    <label style="display:block; font-size:0.72em; color:#cbd5e1; margin-bottom:3px;">Sala / Juego (opc.)</label>
-                    <input type="text" id="ptsScreenRoomInput" placeholder="Ej: mus, torneos..." style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#f8fafc; color:#0f172a; font-weight:600; margin:0;">
-                </div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <input type="text" id="ptsScreenReasonInput" placeholder="Motivo (ej: Campeón Torneo Relámpago)" style="flex:1; min-width:180px; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#f8fafc; color:#0f172a; font-weight:600; margin:0;">
-                <button type="button" onclick="app.points.submitFromScreen()" class="main-btn" style="width:auto; margin:0; padding:8px 16px; background:#22c55e; color:#052e16; font-weight:800;">➕ Registrar</button>
-            </div>
+        <div style="display:flex; gap:8px; margin-bottom:14px;">
+            <input type="text" id="pointsPlayerSearch" oninput="app.points.render()"
+                placeholder="Buscar jugador..."
+                style="flex:1; min-width:0; margin:0; padding:9px 11px; border-radius:10px; border:1px solid var(--border-input,#334155); background:var(--bg-card,#1e293b); color:var(--text-main,#f8fafc);">
+            <button type="button" onclick="app.points.load()"
+                style="width:auto; margin:0; padding:9px 14px; border-radius:10px; background:#38bdf8; color:#082f49; font-weight:800; border:none; cursor:pointer;">🔄</button>
         </div>
 
-        <datalist id="pointsKnownPlayersList"></datalist>
-
-        <!-- Barra de filtros -->
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-            <select id="pointsSourceFilter" onchange="app.points.load()" style="flex:1; min-width:145px; margin:0; padding:9px 11px; border-radius:10px; border:1px solid var(--border-input, #334155); background:var(--bg-card, #1e293b); color:var(--text-main, #f8fafc); font-weight:700;">
-                <option value="all">Todas las categorías</option>
-                <option value="manual">Manual / Admin</option>
-                <option value="torneos">Torneos</option>
-                <option value="juego">Juegos</option>
-                <option value="bonus">Bonus</option>
-                <option value="penalizacion">Penalización</option>
-            </select>
-            <input type="text" id="pointsPlayerSearch" oninput="app.points.render()" placeholder="Filtrar jugador..." style="flex:1.4; min-width:160px; margin:0; padding:9px 11px; border-radius:10px; border:1px solid var(--border-input, #334155); background:var(--bg-card, #1e293b); color:var(--text-main, #f8fafc);">
-            <button type="button" onclick="app.points.load()" style="width:auto; margin:0; padding:9px 14px; border-radius:10px; background:#38bdf8; color:#082f49; font-weight:800; border:none; cursor:pointer;">🔄</button>
-        </div>
-
-        <!-- Podio Top 3 -->
         <div id="pointsPodiumContainer" style="margin-bottom:16px;"></div>
 
-        <!-- Tabla completa de clasificación -->
         <div class="card" style="padding:12px; margin-bottom:18px; text-align:left;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <strong style="font-size:0.92em; color:#f1c40f;">📊 Clasificación General</strong>
-                <span id="pointsTotalPlayersBadge" style="font-size:0.76em; color:var(--text-muted, #94a3b8);">0 jugadores</span>
+                <span id="pointsTotalPlayersBadge" style="font-size:0.76em; color:var(--text-muted,#94a3b8);">0 jugadores</span>
             </div>
             <div id="pointsLeaderboardContainer">
-                <div style="text-align:center; padding:18px; color:var(--text-muted, #94a3b8);">Cargando clasificación...</div>
-            </div>
-        </div>
-
-        <!-- Historial de últimos movimientos -->
-        <div class="card" style="padding:12px; text-align:left;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <strong style="font-size:0.92em; color:#38bdf8;">📜 Últimos Movimientos</strong>
-                <span style="font-size:0.74em; color:var(--text-muted, #94a3b8);">Últimos 25 registros</span>
-            </div>
-            <div id="pointsRecentMovementsContainer">
-                <div style="text-align:center; padding:14px; color:var(--text-muted, #94a3b8);">Sin movimientos registrados.</div>
+                <div style="text-align:center; padding:18px; color:var(--text-muted,#94a3b8);">Cargando clasificación...</div>
             </div>
         </div>
     </div>

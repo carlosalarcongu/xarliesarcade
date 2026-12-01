@@ -612,6 +612,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             document.body.appendChild(modal);
         }
         let draft = getConfig(target);
+        const originalDraft = { ...draft };
         let tab = "cara";
         let savedScrollTop = 0;
         let busyUnlock = false;
@@ -696,19 +697,48 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         const checkSvg = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3.5 8.5l3 3 6-6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
         const renderPreviewHtml = () => {
-            const ptsText = eco.points === null ? "Cargando pts..." : `🏅 ${eco.points} pts disponibles`;
+            const ptsText = eco.points === null
+                ? "Cargando saldo..."
+                : `${eco.points.toLocaleString("es-ES")} puntos`;
+
             const pending = getPendingUnlocks();
-            const pendingTotal = pending.reduce((acc, x) => acc + x.cost, 0);
-            const pendingLine = pending.length
-                ? `<div class="av-pending-pill">🛒 ${pending.length} artículo(s) por desbloquear: <strong>${pendingTotal} pts</strong></div>`
-                : `<small>Sincronizado en salas, Mus y clasificaciones</small>`;
+            const pendingTotal = pending.reduce((sum, item) => sum + item.cost, 0);
+
+            const pendingRows = pending.length
+                ? pending.map(item => `
+                    <div class="av-order-item">
+                        <span class="av-order-name">${esc(item.label)}</span>
+                        <span class="av-order-price">${item.cost} pts</span>
+                        <button type="button"
+                            class="av-order-remove"
+                            data-remove-pending="${esc(item.field)}"
+                            aria-label="Quitar ${esc(item.label)}"
+                            title="Quitar del pedido">×</button>
+                    </div>
+                `).join("")
+                : `<div class="av-order-empty">No hay artículos pendientes de compra.</div>`;
+
             return `
-                <div class="av-preview-stage">${renderSvg(target, 118, draft)}</div>
-                <div class="av-preview-meta">
-                    <span class="av-badge-pill">${ptsText}</span>
-                    <strong>${esc(target)}</strong>
-                    ${pendingLine}
+                <div class="av-preview-main">
+                    <div class="av-preview-stage">
+                        ${renderSvg(target, 144, draft)}
+                    </div>
+                    <div class="av-preview-meta">
+                        <span class="av-badge-pill">🏅 ${ptsText}</span>
+                        <strong>${esc(target)}</strong>
+                        <small>¡Así te verán los demás en clasificaciones y salas!</small>
+                    </div>
                 </div>
+
+                <details class="av-order">
+                    <summary>
+                        <span>🛒 Pedido actual · ${pending.length} artículo(s)</span>
+                        <strong>${pendingTotal} pts　⌄</strong>
+                    </summary>
+                    <div class="av-order-content">
+                        ${pendingRows}
+                    </div>
+                </details>
             `;
         };
 
@@ -746,6 +776,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         };
 
         const render = (preserveScroll = true) => {
+            const previousOrderOpen = modal.querySelector(".av-order")?.open || false;
             const prevContent = modal.querySelector(".av-content");
             if (preserveScroll && prevContent) {
                 savedScrollTop = prevContent.scrollTop;
@@ -822,9 +853,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
 
             const pendingList = getPendingUnlocks();
             const pendingTotalCost = pendingList.reduce((sum, item) => sum + item.cost, 0);
-            const saveBtnLabel = pendingList.length > 0
-                ? `Desbloquear y guardar (${pendingTotalCost} pts)`
-                : "Guardar cambios";
+            const saveBtnLabel = pendingList.length > 0 ? "Comprar" : "Guardar";
 
             modal.innerHTML = `<style>
                 #userAvatarEditorModal.hidden { display: none !important; }
@@ -852,18 +881,15 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 }
                 #userAvatarEditorModal .av-head {
                     flex-shrink: 0;
-                    display: flex; align-items: center; justify-content: space-between;
-                    padding: 13px 18px;
-                    background: var(--glass-subsurface, rgba(255, 255, 255, 0.75));
-                    border-bottom: 1px solid var(--border-card, rgba(15, 23, 42, 0.12));
-                }
-                #userAvatarEditorModal .av-head h3 {
-                    margin: 0; font-size: 1.02rem; font-weight: 800; letter-spacing: -0.01em;
-                    color: var(--text-main, #0f172a) !important;
+                    display: flex;
+                    justify-content: flex-end;
+                    padding: 7px 12px 0;
+                    background: transparent;
+                    border: 0;
                 }
                 #userAvatarEditorModal .av-head button {
                     width: 32px; height: 32px; margin: 0; padding: 0;
-                    border-radius: 8px;
+                    border-radius: 9px;
                     border: 1px solid var(--border-card, rgba(15, 23, 42, 0.16));
                     background: transparent;
                     color: var(--text-main, #0f172a);
@@ -872,45 +898,129 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 }
                 #userAvatarEditorModal .av-preview {
                     flex-shrink: 0;
-                    display: flex; align-items: center; justify-content: center; gap: 18px;
-                    margin: 12px 16px 10px; padding: 11px 16px;
-                    background: var(--glass-subsurface, rgba(255, 255, 255, 0.75));
-                    border: 1px solid var(--border-card, rgba(15, 23, 42, 0.14));
+                    display: block;
+                    margin: 4px 16px 10px;
+                    padding: 12px 14px;
+                    background: var(--glass-subsurface, rgba(255,255,255,0.75));
+                    border: 1px solid var(--border-card, rgba(15,23,42,0.14));
                     border-radius: 14px;
                 }
-                #userAvatarEditorModal .av-preview-stage {
-                    display: grid; place-items: center;
-                    padding: 4px; border-radius: 24px;
-                    background: radial-gradient(circle, rgba(142,68,173,0.14) 0%, transparent 72%);
+                #userAvatarEditorModal .av-preview-main {
+                    display: flex;
+                    align-items: center;
+                    gap: 16px;
+                    min-width: 0;
                 }
-                #userAvatarEditorModal .av-preview-meta { text-align: left; }
+                #userAvatarEditorModal .av-preview-stage {
+                    flex-shrink: 0;
+                    display: grid;
+                    place-items: center;
+                    padding: 2px;
+                    border-radius: 24px;
+                    background: radial-gradient(circle, rgba(142,68,173,0.16) 0%, transparent 72%);
+                }
+                #userAvatarEditorModal .av-preview-stage svg {
+                    width: 144px;
+                    height: 144px;
+                }
+                #userAvatarEditorModal .av-preview-meta {
+                    flex: 1;
+                    min-width: 0;
+                    text-align: left;
+                }
                 #userAvatarEditorModal .av-badge-pill {
                     display: inline-block;
-                    font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em;
-                    padding: 3px 9px; border-radius: 999px;
-                    background: rgba(245, 158, 11, 0.16);
+                    font-size: 0.76rem;
+                    font-weight: 800;
+                    padding: 5px 10px;
+                    border-radius: 999px;
+                    background: rgba(245,158,11,0.16);
                     color: #b45309;
-                    border: 1px solid rgba(245, 158, 11, 0.42);
-                    margin-bottom: 5px;
-                }
-                #userAvatarEditorModal .av-pending-pill {
-                    display: inline-block;
-                    margin-top: 4px;
-                    font-size: 0.74rem;
-                    padding: 3px 8px;
-                    border-radius: 7px;
-                    background: rgba(126, 34, 206, 0.12);
-                    color: #6b21a8;
-                    border: 1px solid rgba(126, 34, 206, 0.3);
+                    border: 1px solid rgba(245,158,11,0.42);
+                    margin-bottom: 8px;
                 }
                 #userAvatarEditorModal .av-preview-meta strong {
-                    display: block; font-size: 1.08rem; font-weight: 800;
+                    display: block;
+                    font-size: 1.12rem;
+                    font-weight: 850;
                     color: var(--text-main, #0f172a);
+                    overflow-wrap: anywhere;
                 }
                 #userAvatarEditorModal .av-preview-meta small {
-                    display: block; font-size: 0.78rem;
-                    color: var(--text-muted, #475569); margin-top: 2px;
+                    display: block;
+                    font-size: 0.78rem;
+                    line-height: 1.4;
+                    color: var(--text-muted, #475569);
+                    margin-top: 6px;
                 }
+
+                #userAvatarEditorModal .av-order {
+                    margin-top: 10px;
+                    border: 1px solid var(--border-card, rgba(15,23,42,0.16));
+                    border-radius: 10px;
+                    background: rgba(148,163,184,0.07);
+                    overflow: hidden;
+                }
+                #userAvatarEditorModal .av-order summary {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 11px 12px;
+                    cursor: pointer;
+                    font-size: 0.79rem;
+                    font-weight: 800;
+                    list-style: none;
+                }
+                #userAvatarEditorModal .av-order summary::-webkit-details-marker {
+                    display: none;
+                }
+                #userAvatarEditorModal .av-order summary strong {
+                    color: #b45309;
+                    white-space: nowrap;
+                }
+                #userAvatarEditorModal .av-order-content {
+                    padding: 0 10px 9px;
+                    border-top: 1px solid var(--border-card, rgba(15,23,42,0.12));
+                }
+                #userAvatarEditorModal .av-order-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 9px;
+                    padding: 9px 2px;
+                    border-bottom: 1px solid var(--border-card, rgba(15,23,42,0.09));
+                    font-size: 0.78rem;
+                }
+                #userAvatarEditorModal .av-order-name {
+                    flex: 1;
+                    min-width: 0;
+                    overflow-wrap: anywhere;
+                    font-weight: 700;
+                }
+                #userAvatarEditorModal .av-order-price {
+                    color: #b45309;
+                    font-weight: 800;
+                    white-space: nowrap;
+                }
+                #userAvatarEditorModal .av-order-remove {
+                    width: 27px;
+                    height: 27px;
+                    margin: 0;
+                    padding: 0;
+                    border: 1px solid rgba(239,68,68,0.35);
+                    border-radius: 7px;
+                    background: rgba(239,68,68,0.08);
+                    color: #dc2626;
+                    cursor: pointer;
+                    font-size: 1.1rem;
+                    font-weight: 800;
+                }
+                #userAvatarEditorModal .av-order-empty {
+                    padding: 12px 2px 4px;
+                    color: var(--text-muted, #64748b);
+                    font-size: 0.77rem;
+                }
+
                 #userAvatarEditorModal .av-tabs {
                     flex-shrink: 0;
                     display: flex; align-items: stretch; gap: 4px;
@@ -1073,10 +1183,19 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 }
                 #userAvatarEditorModal .av-footer {
                     flex-shrink: 0;
-                    display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 9px;
-                    padding: 12px 16px;
-                    background: var(--glass-subsurface, rgba(255, 255, 255, 0.78));
-                    border-top: 1px solid var(--border-card, rgba(15, 23, 42, 0.12));
+                    display: flex;
+                    align-items: center;
+                    justify-content: flex-end;
+                    gap: 10px;
+                    padding: 11px 16px;
+                    background: var(--glass-subsurface, rgba(255,255,255,0.78));
+                    border-top: 1px solid var(--border-card, rgba(15,23,42,0.12));
+                }
+                #userAvatarEditorModal .av-save-cost {
+                    font-size: 0.84rem;
+                    font-weight: 850;
+                    color: #b45309;
+                    white-space: nowrap;
                 }
                 #userAvatarEditorModal .av-footer button {
                     width: 100%; margin: 0; padding: 10px 8px;
@@ -1107,8 +1226,8 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 @media (max-width: 520px) {
                     #userAvatarEditorModal { padding: 6px; }
                     #userAvatarEditorModal .av-shell { max-height: 96dvh; border-radius: 16px; }
-                    #userAvatarEditorModal .av-preview { margin: 8px 10px; padding: 9px 12px; gap: 12px; }
-                    #userAvatarEditorModal .av-preview svg { width: 96px; height: 96px; }
+                    #userAvatarEditorModal .av-preview { margin: 4px 10px 8px; padding: 9px; }
+                    #userAvatarEditorModal .av-preview-stage svg { width: 108px; height: 108px; }
                     #userAvatarEditorModal .av-tabs { margin: 0 10px 8px; gap: 3px; }
                     #userAvatarEditorModal .av-tab { font-size: 0.72rem; padding: 7px 8px; }
                     #userAvatarEditorModal .av-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -1120,7 +1239,6 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             </style>
             <div class="av-shell">
                 <header class="av-head">
-                    <h3>Personalizar monigote</h3>
                     <button type="button" id="avClose" aria-label="Cerrar">✕</button>
                 </header>
                 <div class="av-preview">${renderPreviewHtml()}</div>
@@ -1131,11 +1249,13 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 `).join("")}</nav>
                 <main class="av-content">${cards}${colors}</main>
                 <footer class="av-footer">
-                    <button type="button" id="avRandom">Aleatorio</button>
-                    <button type="button" id="avReset">Restablecer</button>
+                    ${pendingList.length > 0 ? `<span class="av-save-cost">${pendingTotalCost} pts</span>` : ""}
                     <button type="button" id="avSave" class="${pendingList.length > 0 ? "has-cost" : ""}">${saveBtnLabel}</button>
                 </footer>
             </div>`;
+
+            const nextOrder = modal.querySelector(".av-order");
+            if (nextOrder) nextOrder.open = previousOrderOpen;
 
             const nextContent = modal.querySelector(".av-content");
             if (nextContent && savedScrollTop > 0) {
@@ -1163,6 +1283,17 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 render(true);
             });
 
+            modal.onclick = event => {
+                const button = event.target.closest?.("[data-remove-pending]");
+                if (!button || !modal.contains(button)) return;
+
+                const field = button.dataset.removePending;
+                if (!Object.prototype.hasOwnProperty.call(originalDraft, field)) return;
+
+                draft[field] = originalDraft[field];
+                render(true);
+            };
+
             modal.querySelector("#avClose").onclick = () => modal.classList.add("hidden");
             modal.querySelector("#avTransparent")?.addEventListener("click", () => {
                 draft.backgroundColor = "transparent";
@@ -1174,22 +1305,14 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                     draft.backgroundPattern = "palabras";
                 }
                 const previewNode = modal.querySelector(".av-preview");
-                if (previewNode) previewNode.innerHTML = renderPreviewHtml();
-            });
-            modal.querySelector("#avReset").onclick = () => {
-                draft = { ...DEFAULT };
-                render(true);
-            };
-            modal.querySelector("#avRandom").onclick = () => {
-                Object.entries(OPTIONS).forEach(([key, values]) => {
-                    const choices = values.filter(([v]) => !(key === "backgroundPattern" && v === "palabras" && !privileged) && isUnlocked(key, v));
-                    if (choices.length > 0) {
-                        draft[key] = choices[Math.floor(Math.random() * choices.length)][0];
-                    }
-                });
-                render(true);
-            };
+                const orderWasOpen = modal.querySelector(".av-order")?.open || false;
 
+                if (previewNode) {
+                    previewNode.innerHTML = renderPreviewHtml();
+                    const updatedOrder = previewNode.querySelector(".av-order");
+                    if (updatedOrder) updatedOrder.open = orderWasOpen;
+                }
+            });
             const persistConfig = () => {
                 const cfg = clean(draft);
                 if (cfg.backgroundPattern === "palabras" && !privileged) cfg.backgroundPattern = "ninguno";
