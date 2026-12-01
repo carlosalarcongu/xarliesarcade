@@ -315,7 +315,7 @@ window.app.isoitil = {
 
             return `
                 <li>
-                    <span style="display:inline-flex; align-items:center; gap:6px;">${p.online ? '🟢' : '⚪'} ${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)}</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;">${p.online ? '🟢' : '⚪'} ${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)}</span>
                     <div style="display: flex; align-items: center; gap: 6px;">${teamTag}${hostSelect}</div>
                 </li>
             `;
@@ -532,7 +532,7 @@ window.app.isoitil = {
 
         document.getElementById('isoItilLeaderboard').innerHTML = (data.leaderboard || []).map((p, idx) => `
             <li>
-                <span>${idx === 0 ? '👑' : `#${idx + 1}`} ${window.escapeHtml(p.name)}</span>
+                <span>${idx === 0 ? '👑' : `#${idx + 1}`} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)}</span>
                 <span style="color: var(--accent-blue);">${Number(p.score) || 0} pts</span>
             </li>
         `).join('');
@@ -577,7 +577,7 @@ window.app.isoitil = {
             : '';
         const indivHtml = (data.leaderboard || []).map((p, idx) => `
             <li>
-                <span>#${idx + 1} ${window.escapeHtml(p.name)}</span>
+                <span>#${idx + 1} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)}</span>
                 <span>${Number(p.score) || 0} pts</span>
             </li>
         `).join('');

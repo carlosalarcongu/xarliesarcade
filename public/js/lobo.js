@@ -150,7 +150,7 @@ socket.on('updateLoboList', (data) => {
             listLobby.innerHTML = "";
             players.forEach(p => {
                 const li = document.createElement('li');
-                li.innerHTML = `<span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin?'👑':''}</span>`;
+                li.innerHTML = `<span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)} ${p.isAdmin?'👑':''}</span>`;
                 if(app.lobo.iAmAdmin && !p.isAdmin) {
                     li.innerHTML += `<button class="kick-btn" style="padding:2px 8px; width:auto; margin:0" onclick="socket.emit('lobo_action', {type:'kick', targetId:'${p.id}'})">❌</button>`;
                 }
@@ -212,7 +212,7 @@ socket.on('updateLoboList', (data) => {
                         nightArea.innerHTML = "<h4>Víctimas Disponibles:</h4>";
                         let html = `<div class="category-grid">`;
                         players.filter(p => !p.isDead).forEach(p => {
-                            html += `<button id="wolf_target_${p.id}" class="cat-btn wolf-target-btn" onclick="app.lobo.wolfAttack('${p.id}')">${window.escapeHtml(p.name)}</button>`;
+                            html += `<button id="wolf_target_${p.id}" class="cat-btn wolf-target-btn" onclick="app.lobo.wolfAttack('${p.id}')">${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)}</button>`;
                         });
                         html += `</div>`;
                         nightArea.innerHTML = html;
@@ -280,7 +280,7 @@ function renderVoteGrid(players, me) {
         if (p.isDead) btn.classList.add('dead');
         if (me && me.votedFor === p.id) btn.classList.add('selected');
 
-        let html = `<div style="font-weight:bold; display:flex; align-items:center; justify-content:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)}</div>`;
+        let html = `<div style="font-weight:bold; display:flex; align-items:center; justify-content:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)}</div>`;
         if (p.isDead) {
             html += `<div class="eliminated-text" style="font-size:0.8em">MUERTO<br>${window.escapeHtml(p.revealedRole || '?')}</div>`;
         } else {
@@ -333,7 +333,7 @@ socket.on('witchInfo', (data) => {
         if (app.lobo.players) {
             app.lobo.players.forEach(p => {
                 if (!p.isDead) {
-                    killHtml += `<button class="cat-btn" onclick="app.lobo.useKill('${p.id}')">☠️ ${window.escapeHtml(p.name)}</button>`;
+                    killHtml += `<button class="cat-btn" onclick="app.lobo.useKill('${p.id}')">☠️ ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)}</button>`;
                 }
             });
         }
@@ -386,7 +386,7 @@ socket.on('loboGameOver', (data) => {
             const style = p.isDead ? "text-decoration:line-through; color:#666" : "color:white; font-weight:bold";
             const roleStyle = p.role === 'LOBO' ? 'color:#ff7675' : 'color:#74b9ff';
             return `<div style="margin-bottom:8px; border-bottom:1px solid #333; padding:5px; display:flex; justify-content:space-between;">
-                <span style="${style}">${window.escapeHtml(p.name)}</span>
+                <span style="${style}">${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)}</span>
                 <span style="${roleStyle}">${window.escapeHtml(p.role)}</span>
             </div>`;
         }).join('');

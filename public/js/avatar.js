@@ -53,8 +53,89 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
 );
 
 
+
+    const COSMETIC_CATALOG = Object.freeze({
+        nameStyle: [
+            ['clasico', 'Clásico', 0, 'comun'],
+            ['rubi', 'Rubí', 35, 'raro'],
+            ['oceano', 'Océano', 45, 'raro'],
+            ['esmeralda', 'Esmeralda', 55, 'raro'],
+            ['dorado', 'Dorado', 90, 'epico'],
+            ['neon', 'Neón', 110, 'epico'],
+            ['fuego', 'Llamas', 140, 'legendario'],
+            ['arcoiris', 'Arcoíris', 150, 'legendario'],
+            ['galaxia', 'Galaxia', 180, 'legendario'],
+            ['prisma', 'Prisma mítico', 250, 'mitico']
+        ],
+        auraStyle: [
+            ['ninguna', 'Sin aura', 0, 'comun'],
+            ['fuego', 'Aura de fuego', 45, 'raro'],
+            ['electricidad', 'Electricidad', 60, 'raro'],
+            ['estrellas', 'Lluvia de estrellas', 50, 'raro'],
+            ['sombra', 'Sombra oscura', 75, 'epico'],
+            ['burbujas', 'Burbujas', 45, 'raro'],
+            ['cosmica', 'Energía cósmica', 120, 'epico'],
+            ['dorada', 'Aura dorada', 180, 'legendario']
+        ],
+        floatingAccessory: [
+            ['ninguno', 'Sin accesorio', 0, 'comun'],
+            ['corona', 'Corona flotante', 80, 'epico'],
+            ['aureola', 'Halo flotante', 75, 'epico'],
+            ['dados', 'Dados', 35, 'raro'],
+            ['cartas', 'Naipes', 45, 'raro'],
+            ['monedas', 'Monedas', 60, 'raro'],
+            ['trofeo', 'Trofeo', 85, 'epico'],
+            ['corazones', 'Corazones', 45, 'raro'],
+            ['rayo', 'Rayo', 70, 'epico']
+        ],
+        badge: [
+            ['ninguna', 'Sin insignia', 0, 'comun'],
+            ['veterano', 'Veterano', 100, 'epico'],
+            ['campeon', 'Campeón', 150, 'legendario'],
+            ['coleccionista', 'Coleccionista', 120, 'epico'],
+            ['leyenda_mus', 'Leyenda del Mus', 180, 'legendario'],
+            ['arcade', 'Arcade Master', 70, 'epico'],
+            ['estratega', 'Estratega', 90, 'epico'],
+            ['explorador', 'Explorador', 90, 'epico'],
+            ['maestro_puntos', 'Maestro de puntos', 250, 'mitico']
+        ],
+        cardStyle: [
+            ['clasica', 'Clásica', 0, 'comun'],
+            ['neon', 'Neón', 60, 'raro'],
+            ['dorada', 'Real dorada', 100, 'epico'],
+            ['casino', 'Casino', 95, 'epico'],
+            ['espacial', 'Espacial', 110, 'epico'],
+            ['medieval', 'Medieval', 90, 'epico'],
+            ['arcade', 'Arcade retro', 80, 'epico'],
+            ['sakura', 'Sakura', 90, 'epico']
+        ],
+        collection: [
+            ['ninguna', 'Sin colección', 0, 'comun'],
+            ['arcade', 'Colección Arcade', 150, 'legendario'],
+            ['medieval', 'Colección Medieval', 180, 'legendario'],
+            ['casino', 'Colección Casino', 180, 'legendario'],
+            ['espacio', 'Colección Espacial', 200, 'legendario'],
+            ['oceanica', 'Colección Oceánica', 180, 'legendario'],
+            ['sakura', 'Colección Sakura', 190, 'legendario']
+        ],
+        entranceEffect: [
+            ['ninguno', 'Sin entrada especial', 0, 'comun'],
+            ['destello', 'Destello', 80, 'epico'],
+            ['energia', 'Explosión de energía', 120, 'epico'],
+            ['portal', 'Portal', 180, 'legendario'],
+            ['confeti', 'Confeti', 90, 'epico'],
+            ['humo', 'Humo', 110, 'epico'],
+            ['rayos', 'Descarga eléctrica', 170, 'legendario']
+        ]
+    });
+
     const OPTIONS = {
         profileEffect: [['ninguno', 'Sin efecto'], ...PROFILE_EFFECT_ITEMS.map(item => [item.value, item.label])],
+        ...Object.fromEntries(
+            Object.entries(COSMETIC_CATALOG).map(([field, items]) =>
+                [field, items.map(item => [item[0], item[1]])]
+            )
+        ),
         hairLength: [['muy_corto','Muy corto'],['corto','Corto'],['medio','Medio'],['largo','Largo'],['muy_largo','Muy largo']],
         hairTexture: [['liso','Liso'],['ondulado','Ondulado'],['rizado','Rizado'],['rastas','Rastas']],
         hairColor: [
@@ -179,7 +260,14 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         expression:'sonriente',clothing:'camiseta',clothingColor:'#8e44ad',glassesStyle:'clasicas',glassesColor:'#263449',glassesTint:'transparente',
         piercing:'ninguno',piercingColor:'#d9dce3',tattoo:'ninguno',tattooPosition:'mejilla_izquierda',tattooColor:'#263449',
         makeup:'ninguno',makeupColor:'#e879a5',headwear:'ninguno',headwearColor:'#8e44ad',frameStyle:'ninguno',frameColor:'#a855f7',
-        backgroundColor:'transparent',backgroundPattern:'ninguno',backgroundText:'MUS',profileEffect:'ninguno'
+        backgroundColor:'transparent',backgroundPattern:'ninguno',backgroundText:'MUS',        profileEffect:'ninguno',
+        nameStyle:'clasico',
+        auraStyle:'ninguna',
+        floatingAccessory:'ninguno',
+        badge:'ninguna',
+        cardStyle:'clasica',
+        collection:'ninguna',
+        entranceEffect:'ninguno'
     };
 
     const COLORS = {
@@ -196,6 +284,11 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
 
     const ITEM_PRICES = {
         profileEffect: Object.fromEntries(PROFILE_EFFECT_ITEMS.map(item => [item.value, item.price])),
+        ...Object.fromEntries(
+            Object.entries(COSMETIC_CATALOG).map(([field, items]) =>
+                [field, Object.fromEntries(items.map(item => [item[0], item[2]]))]
+            )
+        ),
         hairLength: { largo: 10, muy_largo: 15 },
         hairTexture: { rizado: 10, rastas: 25 },
         hairColor: { plateado: 20, azul_fantasia: 25, rosa_fantasia: 25 },
@@ -302,6 +395,119 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         }
 
         return '<g opacity=".86" stroke-linecap="round" stroke-linejoin="round">' + svg + '</g>';
+    }
+
+
+    const NAME_STYLE_META = {
+        clasico: { css: 'color:#ffffff;font-weight:700;' },
+        rubi: { css: 'color:#fb7185;font-weight:900;text-shadow:0 0 7px #e11d48;' },
+        oceano: { css: 'color:#38bdf8;font-weight:900;text-shadow:0 0 7px #0284c7;' },
+        esmeralda: { css: 'color:#34d399;font-weight:900;text-shadow:0 0 7px #059669;' },
+        dorado: { css: 'color:#facc15;font-weight:900;text-shadow:0 0 8px #d97706,0 1px 2px #78350f;' },
+        neon: { css: 'color:#a3e635;font-weight:900;text-shadow:0 0 5px #84cc16,0 0 13px #84cc16;' },
+        fuego: { css: 'color:#fb923c;font-weight:900;text-shadow:0 0 5px #ef4444,0 0 13px #f97316;' },
+        arcoiris: { css: 'font-weight:900;background:linear-gradient(90deg,#ef4444,#eab308,#22c55e,#3b82f6,#a855f7);background-clip:text;-webkit-background-clip:text;color:transparent;' },
+        galaxia: { css: 'font-weight:900;background:linear-gradient(90deg,#c084fc,#60a5fa,#f0abfc);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 0 8px #7c3aed;' },
+        prisma: { css: 'font-weight:900;-webkit-text-stroke:.45px #ffffff;background:linear-gradient(90deg,#f472b6,#a78bfa,#67e8f9,#fde68a);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 0 10px #a78bfa;' }
+    };
+
+    const BADGE_SYMBOLS = {
+        veterano:'★', campeon:'♛', coleccionista:'◆', leyenda_mus:'♠',
+        arcade:'🎮', estratega:'♟', explorador:'✦', maestro_puntos:'🏆'
+    };
+
+    const COLLECTION_SYMBOLS = {
+        arcade:'🎮', medieval:'♜', casino:'♦', espacio:'✦',
+        oceanica:'♒', sakura:'✿'
+    };
+
+    const ACCESSORY_SYMBOLS = {
+        corona:'♛', aureola:'○', dados:'⚄', cartas:'♠',
+        monedas:'●', trofeo:'🏆', corazones:'♥', rayo:'ϟ'
+    };
+
+    function renderAura(style) {
+        const shapes = {
+            fuego: '<g fill="none" stroke="#f97316" stroke-width="3" opacity=".85"><path d="M12 72Q1 45 18 24Q17 44 31 43Q38 58 22 82"/><path d="M88 72Q99 45 82 24Q83 44 69 43Q62 58 78 82"/></g>',
+            electricidad: '<g fill="none" stroke="#38bdf8" stroke-width="3"><path d="M8 20L20 34L12 37L24 52M92 20L80 34L88 37L76 52M8 78L20 65L12 62L24 48M92 78L80 65L88 62L76 48"/></g>',
+            estrellas: '<g fill="#facc15"><path d="M12 12L15 21L24 24L15 27L12 36L9 27L0 24L9 21Z"/><path d="M88 12L91 21L100 24L91 27L88 36L85 27L76 24L85 21Z"/></g>',
+            sombra: '<rect x="3" y="3" width="94" height="94" rx="25" fill="none" stroke="#64748b" stroke-width="5" stroke-dasharray="4 5" opacity=".8"/>',
+            burbujas: '<g fill="none" stroke="#7dd3fc" stroke-width="2.4"><circle cx="10" cy="27" r="6"/><circle cx="89" cy="23" r="8"/><circle cx="8" cy="73" r="4"/><circle cx="91" cy="74" r="5"/></g>',
+            cosmica: '<g fill="none" stroke="#c084fc" stroke-width="2.5"><ellipse cx="50" cy="50" rx="47" ry="25" transform="rotate(-35 50 50)"/><ellipse cx="50" cy="50" rx="47" ry="25" transform="rotate(35 50 50)"/></g>',
+            dorada: '<rect x="3" y="3" width="94" height="94" rx="25" fill="none" stroke="#facc15" stroke-width="4" stroke-dasharray="3 3"/><circle cx="50" cy="50" r="47" fill="none" stroke="#fef3c7" stroke-width="1.5"/>'
+        };
+        return shapes[style] || '';
+    }
+
+    function renderFloatingAccessory(style) {
+        const symbol = ACCESSORY_SYMBOLS[style];
+        if (!symbol) return '';
+        const fill = style === 'corazones' ? '#fb7185' : '#facc15';
+        return `<g fill="${fill}" stroke="#263449" stroke-width="1.2" font-size="16" font-weight="900" text-anchor="middle">
+            <text x="50" y="8">${symbol}</text>
+            <text x="92" y="50">${symbol}</text>
+            </g>`;
+    }
+
+    function cosmeticRarity(field, value) {
+        return COSMETIC_CATALOG[field]?.find(item => item[0] === value)?.[3] || '';
+    }
+
+    function renderName(name, configOverride = null) {
+        const config = configOverride && typeof configOverride === 'object'
+            ? clean(configOverride)
+            : getConfig(name);
+        const style = NAME_STYLE_META[config.nameStyle] || NAME_STYLE_META.clasico;
+        const badge = BADGE_SYMBOLS[config.badge] || '';
+        const collection = COLLECTION_SYMBOLS[config.collection] || '';
+        const key = nameKey(name);
+        return `<span class="ua-name ua-name-${config.nameStyle}" data-avatar-name-user="${escapeXml(key)}" data-avatar-name-display="${escapeXml(name)}" style="${style.css}">${badge ? `<span aria-hidden="true">${badge}</span> ` : ''}${escapeXml(name)}${collection ? ` <span aria-hidden="true">${collection}</span>` : ''}</span>`;
+    }
+
+    function getProfileCardClass(name) {
+        const style = getConfig(name).cardStyle || 'clasica';
+        return 'ua-card-' + style;
+    }
+
+    function ensureCosmeticStyles() {
+        if (!document || document.getElementById('uaCosmeticStyles')) return;
+        const style = document.createElement('style');
+        style.id = 'uaCosmeticStyles';
+        style.textContent = `
+            .ua-name-neon { animation: uaNamePulse 1.8s ease-in-out infinite alternate; }
+            .ua-name-fuego { animation: uaNameFire 1.5s ease-in-out infinite alternate; }
+            .ua-name-galaxia,.ua-name-arcoiris,.ua-name-prisma { background-size:200% 100%; animation:uaNameShine 3s linear infinite; }
+            @keyframes uaNamePulse { from { filter:brightness(.85); } to { filter:brightness(1.45); } }
+            @keyframes uaNameFire { from { text-shadow:0 0 4px #ef4444; } to { text-shadow:0 0 12px #f97316,0 0 20px #dc2626; } }
+            @keyframes uaNameShine { from { background-position:0 50%; } to { background-position:200% 50%; } }
+            .ua-profile-card { transition:border-color .25s,box-shadow .25s; }
+            .ua-card-neon { box-shadow:0 0 18px #38bdf8!important;border-color:#38bdf8!important; }
+            .ua-card-dorada { box-shadow:0 0 18px #eab308!important;border-color:#eab308!important; }
+            .ua-card-casino { background:linear-gradient(145deg,#14532d,#064e3b)!important;border-color:#facc15!important; }
+            .ua-card-espacial { background:linear-gradient(145deg,#172554,#581c87)!important;border-color:#a78bfa!important; }
+            .ua-card-medieval { background:linear-gradient(145deg,#422006,#78350f)!important;border-color:#d6a64f!important; }
+            .ua-card-arcade { background:linear-gradient(145deg,#312e81,#581c87)!important;border-color:#c4b5fd!important; }
+            .ua-card-sakura { background:linear-gradient(145deg,#831843,#9d174d)!important;border-color:#f9a8d4!important; }
+            .ua-card-clasica { }
+            .ua-entrance-destello { animation:uaEntranceFlash .8s ease-out; }
+            .ua-entrance-energia { animation:uaEntranceEnergy .9s ease-out; }
+            .ua-entrance-portal { animation:uaEntrancePortal 1.1s ease-out; }
+            .ua-entrance-confeti { animation:uaEntranceFlash .9s ease-out; }
+            .ua-entrance-humo { animation:uaEntranceFade 1s ease-out; }
+            .ua-entrance-rayos { animation:uaEntranceEnergy .8s ease-out; }
+            @keyframes uaEntranceFlash { 0% { opacity:.2;filter:brightness(2);transform:scale(.88); } 100% { opacity:1;filter:none;transform:scale(1); } }
+            @keyframes uaEntranceEnergy { 0% { filter:brightness(2.2);transform:scale(.8); } 100% { filter:none;transform:scale(1); } }
+            @keyframes uaEntrancePortal { 0% { opacity:0;transform:rotate(-25deg) scale(.5); } 100% { opacity:1;transform:none; } }
+            @keyframes uaEntranceFade { 0% { opacity:0;filter:blur(5px); } 100% { opacity:1;filter:none; } }
+            .av-rarity { display:inline-block;padding:2px 6px;border-radius:6px;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.35px;margin-left:4px; }
+            .av-rarity.comun { background:#64748b;color:#fff; }
+            .av-rarity.raro { background:#2563eb;color:#fff; }
+            .av-rarity.epico { background:#7e22ce;color:#fff; }
+            .av-rarity.legendario { background:#b45309;color:#fff; }
+            .av-rarity.mitico { background:#be123c;color:#fff; }
+            .av-cosmetic-thumb { display:inline-flex;align-items:center;justify-content:center;min-height:35px;min-width:42px;font-size:20px;font-weight:900; }
+        `;
+        (document.head || document.body).appendChild(style);
     }
 
     function isLightHex(hex) {
@@ -526,13 +732,19 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             frameSvg = `<rect x="3" y="5" width="94" height="92" rx="23" fill="none" stroke="${fc}" stroke-width="4.5"/><polygon points="37,9 41,2 46,7 50,1 54,7 59,2 63,9" fill="#facc15" stroke="#263449" stroke-width="1.5"/><circle cx="50" cy="95" r="3.2" fill="#facc15" stroke="#263449" stroke-width="1.3"/>`;
         }
 
+        const auraSvg = renderAura(c.auraStyle);
+        const accessorySvg = renderFloatingAccessory(c.floatingAccessory);
+        const entranceClass = c.entranceEffect && c.entranceEffect !== 'ninguno'
+            ? 'ua-entrance-' + c.entranceEffect
+            : '';
+
         const profileEffectMeta = PROFILE_EFFECT_ITEMS.find(item => item.value === c.profileEffect);
         const profileEffectSvg = profileEffectMeta ? renderProfileEffect(profileEffectMeta) : '';
-        const innerCharacter = `${bg}${pattern}${profileEffectSvg}${hairBack}${hairLengthExtra}${bodySvg}${face}${fringe}${textureSvg}<path d="M18 49Q8 43 14 57Q18 64 22 59M82 49Q92 43 86 57Q82 64 78 59" fill="#ffd2a6" stroke="#263449" stroke-width="2.5"/>${makeup}${eyes}${mouth}${beard}${tattoo}${glasses}${piercing}${hat}`;
+        const innerCharacter = `${bg}${pattern}${auraSvg}${profileEffectSvg}${hairBack}${hairLengthExtra}${bodySvg}${face}${fringe}${textureSvg}<path d="M18 49Q8 43 14 57Q18 64 22 59M82 49Q92 43 86 57Q82 64 78 59" fill="#ffd2a6" stroke="#263449" stroke-width="2.5"/>${makeup}${eyes}${mouth}${beard}${tattoo}${glasses}${piercing}${hat}${accessorySvg}`;
 
         const cleanSize = Number(size) || 36;
         const dataAttrs = override ? '' : ` data-avatar-user="${escapeXml(nameKey(name))}" data-avatar-size="${cleanSize}"`;
-        return `<svg${dataAttrs} width="${cleanSize}" height="${cleanSize}" viewBox="0 0 100 100" role="img" aria-label="Monigote de ${escapeXml(name)}" style="display:inline-block; vertical-align:middle; flex-shrink:0;" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${clipId}"><rect x="3" y="3" width="94" height="94" rx="22"/></clipPath>${defsExtra}</defs><g clip-path="url(#${clipId})">${innerCharacter}</g>${frameSvg}</svg>`;
+        return `<svg${dataAttrs} class="${entranceClass}" width="${cleanSize}" height="${cleanSize}" viewBox="0 0 100 100" role="img" aria-label="Monigote de ${escapeXml(name)}" style="display:inline-block; vertical-align:middle; flex-shrink:0;" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${clipId}"><rect x="3" y="3" width="94" height="94" rx="22"/></clipPath>${defsExtra}</defs><g clip-path="url(#${clipId})">${innerCharacter}</g>${frameSvg}</svg>`;
     }
 
     function loadAll() { try { return JSON.parse(localStorage.getItem('arcade_user_avatars_v2') || '{}'); } catch (_) { return {}; } }
@@ -541,6 +753,15 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
     function refreshDomAvatars(user) {
         if (typeof document === 'undefined' || !document.querySelectorAll) return;
         const filterKey = user && user !== '*' ? nameKey(user) : '';
+        document.querySelectorAll('[data-avatar-name-user]').forEach(el => {
+            const username = el.getAttribute('data-avatar-name-user') || '';
+            const displayName = el.getAttribute('data-avatar-name-display') || username;
+            if (!username || (filterKey && username !== filterKey)) return;
+            const holder = document.createElement('span');
+            holder.innerHTML = renderName(displayName);
+            const next = holder.firstElementChild;
+            if (next && el.parentNode) el.parentNode.replaceChild(next, el);
+        });
         document.querySelectorAll('svg[data-avatar-user]').forEach(el => {
             const u = el.getAttribute('data-avatar-user') || '';
             if (!u || (filterKey && u !== filterKey)) return;
@@ -566,6 +787,28 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
     }
 
     function renderOptionThumb(draft, key, value) {
+        if (key === 'nameStyle') {
+            const meta = NAME_STYLE_META[value] || NAME_STYLE_META.clasico;
+            return `<span class="av-cosmetic-thumb" style="${meta.css}">Tu nombre</span>`;
+        }
+        if (key === 'badge') {
+            return `<span class="av-cosmetic-thumb">${BADGE_SYMBOLS[value] || '☆'}</span>`;
+        }
+        if (key === 'collection') {
+            return `<span class="av-cosmetic-thumb">${COLLECTION_SYMBOLS[value] || '◇'}</span>`;
+        }
+        if (key === 'floatingAccessory') {
+            return `<span class="av-cosmetic-thumb">${ACCESSORY_SYMBOLS[value] || '◇'}</span>`;
+        }
+        if (key === 'auraStyle') {
+            return `<span class="av-cosmetic-thumb">${value === 'ninguna' ? '○' : '✧'}</span>`;
+        }
+        if (key === 'entranceEffect') {
+            return `<span class="av-cosmetic-thumb">${value === 'ninguno' ? '○' : '⚡'}</span>`;
+        }
+        if (key === 'cardStyle') {
+            return `<span class="av-cosmetic-thumb ua-card-${value}">▣</span>`;
+        }
         if (key === 'hairColor') {
             const hex = COLORS[value] || '#70452b';
             return `<span class="av-swatch-circle" style="background:${hex};"></span>`;
@@ -664,10 +907,15 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             { id: "cara", label: "Cara", fields: ["expression", "faceShape", "eyeSize", "glasses", "glassesStyle", "glassesTint"] },
             { id: "pelo", label: "Pelo", fields: ["hairColor", "hairLength", "hairStyle", "hairTexture", "beard"] },
             { id: "ropa", label: "Ropa", fields: ["clothing"] },
-            { id: "accesorios", label: "Accesorios", fields: ["headwear", "piercing", "tattoo", "tattooPosition", "makeup"] },
+            { id: "accesorios", label: "Accesorios", fields: ["headwear", "floatingAccessory", "piercing", "tattoo", "tattooPosition", "makeup"] },
             { id: "marco", label: "Marco", fields: ["frameStyle"] },
             { id: "fondo", label: "Fondo", fields: ["backgroundPattern"] },
-            { id: "efectos", label: "Efectos", fields: ["profileEffect"] }
+            { id: "efectos", label: "Efectos", fields: ["profileEffect", "auraStyle"] },
+            { id: "nombre", label: "Nombre", fields: ["nameStyle"] },
+            { id: "insignias", label: "Insignias", fields: ["badge"] },
+            { id: "tarjeta", label: "Tarjeta", fields: ["cardStyle"] },
+            { id: "colecciones", label: "Colecciones", fields: ["collection"] },
+            { id: "entrada", label: "Entrada", fields: ["entranceEffect"] }
         ];
 
         const titles = {
@@ -690,7 +938,14 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             makeup: "Maquillaje",
             frameStyle: "Estilo de marco",
             backgroundPattern: "Patrón de fondo",
-            profileEffect: "Efectos visuales"
+            profileEffect: "Efectos visuales",
+            nameStyle: "Estilo del nombre",
+            auraStyle: "Aura exterior",
+            floatingAccessory: "Accesorio flotante",
+            badge: "Insignia personal",
+            cardStyle: "Tarjeta de perfil",
+            collection: "Colección temática",
+            entranceEffect: "Efecto de entrada"
         };
 
         const esc = escapeXml;
@@ -725,7 +980,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                     </div>
                     <div class="av-preview-meta">
                         <span class="av-badge-pill">🏅 ${ptsText}</span>
-                        <strong>${esc(target)}</strong>
+                        <strong>${renderName(target, draft)}</strong>
                         <small>¡Así te verán los demás en clasificaciones y salas!</small>
                     </div>
                 </div>
@@ -778,6 +1033,9 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         const render = (preserveScroll = true) => {
             const previousOrderOpen = modal.querySelector(".av-order")?.open || false;
             const prevContent = modal.querySelector(".av-content");
+            const prevTabs = modal.querySelector(".av-tabs");
+            const savedTabsScrollLeft = prevTabs ? prevTabs.scrollLeft : 0;
+
             if (preserveScroll && prevContent) {
                 savedScrollTop = prevContent.scrollTop;
             } else if (!preserveScroll) {
@@ -796,6 +1054,10 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                             const selected = draft[key] === value;
                             const val = String(value);
                             const cost = getItemCost(key, value);
+                    const rarity = cosmeticRarity(key, value);
+                    const rarityBadge = rarity
+                        ? `<span class="av-rarity ${rarity}">${rarity}</span>`
+                        : '';
                             const unlocked = isUnlocked(key, value);
                             const locked = cost > 0 && !unlocked;
                             const priceBadge = cost <= 0
@@ -804,7 +1066,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                                     ? `<span class="av-price-tag owned">✓ Tuyo</span>`
                                     : `<span class="av-price-tag locked">🔒 ${cost} pts</span>`;
                             return `<button type="button" class="av-choice ${selected ? "selected" : ""} ${locked ? "is-locked" : ""}" data-field="${key}" data-value="${esc(val)}">
-                                ${priceBadge}
+                                ${priceBadge}${rarityBadge}
                                 <span class="av-choice-thumb">${renderOptionThumb(draft, key, value)}</span>
                                 <span class="av-choice-label">${esc(label)}</span>
                                 ${selected ? `<i aria-hidden="true">${checkSvg}</i>` : ""}
@@ -1258,13 +1520,18 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             if (nextOrder) nextOrder.open = previousOrderOpen;
 
             const nextContent = modal.querySelector(".av-content");
-            if (nextContent && savedScrollTop > 0) {
+            if (nextContent) {
                 nextContent.scrollTop = savedScrollTop;
+            }
+
+            const nextTabs = modal.querySelector(".av-tabs");
+            if (nextTabs) {
+                nextTabs.scrollLeft = savedTabsScrollLeft;
             }
 
             modal.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
                 tab = b.dataset.tab;
-                render(false);
+                render(true);
             });
 
             modal.querySelectorAll("[data-field]").forEach(b => b.onclick = () => {
@@ -1465,6 +1732,8 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         CATALOG: OPTIONS,
         DEFAULT_CONFIG: DEFAULT,
         getConfig,
+        renderName,
+        getProfileCardClass,
         canEditAvatar,
         render: renderSvg,
         openEditor,
@@ -1473,6 +1742,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         onChange: cb => { if (typeof cb === 'function') listeners.add(cb); }
     };
 
+    ensureCosmeticStyles();
     installGlobalAvatarClickHandler();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { installGlobalAvatarClickHandler(); sync(); });
     else sync();

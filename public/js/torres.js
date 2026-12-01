@@ -104,7 +104,7 @@ socket.on('torres_updateState', (data) => {
     if(list) {
         list.innerHTML = players.map(p => `
             <li>
-                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''}</span>
+                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''}</span>
                 ${app.torres.iAmAdmin && p.id !== me?.id ? `<button class="kick-btn" style="padding:2px 6px; width:auto; margin-left:10px;" onclick="app.torres.kick('${p.id}')">❌</button>` : ''}
             </li>`).join('');
     }
@@ -145,7 +145,7 @@ socket.on('torres_updateState', (data) => {
                 if (p.isWinner) div.style.border = "2px solid #f1c40f";
                 if (p.isDead) div.style.opacity = "0.5";
 
-                let html = `<div style="font-weight:bold; font-size:1.1em; color:#74b9ff; display:flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)}</div>`;
+                let html = `<div style="font-weight:bold; font-size:1.1em; color:#74b9ff; display:flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)}</div>`;
                 
                 if (p.isDead) {
                     html += `<div style="color:#ff4757; font-weight:bold;">💀 ELIMINADO</div>`;

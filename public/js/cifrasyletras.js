@@ -63,7 +63,7 @@ socket.on('updateCyL', (data) => {
         const list = document.getElementById('cylPlayerList');
         list.innerHTML = players.map(p => `
             <li>
-                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin?'👑':''}</span>
+                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)} ${p.isAdmin?'👑':''}</span>
                 ${app.cyl.iAmAdmin && !p.isAdmin ? `<button class="kick-btn" style="padding:2px 8px; width:auto;" onclick="app.cyl.send('kick',{targetId:'${p.id}'})">❌</button>` : ''}
             </li>
         `).join('');

@@ -144,7 +144,7 @@ socket.on('updateState', (data) => {
     if(list) {
         list.innerHTML = players.map(p => `
             <li>
-                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''} ${p.isObserver ? '👁️' : ''}</span>
+                <span style="display:inline-flex; align-items:center; gap:6px;">${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)} ${p.isAdmin ? '👑' : ''} ${p.isObserver ? '👁️' : ''}</span>
                 ${app.impostor.iAmAdmin ? `<button class="kick-btn" style="padding:2px 6px; width:auto; margin-left:10px;" onclick="app.impostor.kick(event, '${p.id}')">❌</button>` : ''}
             </li>`).join('');
     }
@@ -175,12 +175,12 @@ socket.on('updateState', (data) => {
                 }
 
                 let html = `<div style="font-weight:bold; margin-bottom:2px; ${isTurn ? 'color:#0984e3' : ''}">
-                    ${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.escapeHtml(p.name)} ${isTurn ? '🖊️' : ''}
+                    ${window.UserAvatar ? window.UserAvatar.render(p.name, 22) : ''} ${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)} ${isTurn ? '🖊️' : ''}
                 </div>`;
 
                 if (settings.silentMode && p.gameWord) {
                     html += `<div style="font-size:0.9em; color:#00cec9; font-style:italic; margin-bottom:5px;">"${window.escapeHtml(p.gameWord)}"</div>`;
-                    spokenWordsHTML += `<span style="margin-right:10px;"><b>${window.escapeHtml(p.name)}:</b> <span style="color:#00cec9">"${window.escapeHtml(p.gameWord)}"</span></span>`;
+                    spokenWordsHTML += `<span style="margin-right:10px;"><b>${window.UserAvatar && typeof window.UserAvatar.renderName === 'function' ? window.UserAvatar.renderName(p.name) : window.escapeHtml(p.name)}:</b> <span style="color:#00cec9">"${window.escapeHtml(p.gameWord)}"</span></span>`;
                 } else if (settings.silentMode) {
                     html += `<div style="height:15px; margin-bottom:5px;"></div>`;
                 }

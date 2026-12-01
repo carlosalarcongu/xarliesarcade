@@ -1411,12 +1411,12 @@ window.app = {
 
             <h2 style="color:#ffa502; margin-bottom:15px;">👤 Mi Perfil</h2>
 
-            <div class="card" style="max-width:440px; margin:0 auto; border:2px solid ${rank.color};">
+            <div class="card ua-profile-card ${window.UserAvatar?.getProfileCardClass ? window.UserAvatar.getProfileCardClass(name) : ""}" style="max-width:440px; margin:0 auto; border:2px solid ${rank.color};">
                 <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding-bottom:15px; border-bottom:1px solid rgba(255,255,255,0.12);">
                     <div style="background:rgba(15,23,42,0.85); padding:14px; border-radius:50%; border:2px solid ${rank.color}; display:flex; align-items:center; justify-content:center;">
                         ${avatarHtml}
                     </div>
-                    <div style="font-size:1.5em; font-weight:bold; color:#fff;">${safeName}</div>
+                    <div style="font-size:1.5em; font-weight:bold; color:#fff;">${window.UserAvatar?.renderName ? window.UserAvatar.renderName(name) : safeName}</div>
                     <span style="background:rgba(15,23,42,0.9); color:${rank.color}; border:1px solid ${rank.color}; padding:4px 12px; border-radius:20px; font-size:0.85em; font-weight:bold;">
                         ${rank.badge}
                     </span>
