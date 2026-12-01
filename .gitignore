@@ -4,10 +4,8 @@ node_modules/
 logs/
 *.log
 estado_proyecto.txt
-node_modules/
 *_database.json
 feedback_log.txt
-.env
 *.db
 *.sqlite
 *.sqlite3
@@ -36,3 +34,12 @@ tier_media
 
 backups/
 *.bak-*
+# Backups locales y residuos temporales
+.env.*
+*.bak
+*.bak*
+*.orig
+*.tmp
+*~
+public/downloads/*
+!public/downloads/.gitkeep
