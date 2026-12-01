@@ -1558,7 +1558,7 @@ window.app = {
         const isVerified = app.isAuthenticatedUser === true;
         const hasMusAccess = rank.code === 'WHITELIST' || rank.code === 'ADMIN';
         const isCompactMobile = typeof window !== 'undefined' && window.innerWidth < 460;
-        const avatarHtml = window.UserAvatar ? window.UserAvatar.render(name, isCompactMobile ? 78 : 104) : '<div style="font-size:2.6em;">👤</div>';
+        const avatarHtml = window.UserAvatar ? window.UserAvatar.render(name, isCompactMobile ? 76 : 102) : '<div style="font-size:2.6em;">👤</div>';
         const cardClass = window.UserAvatar?.getProfileCardClass ? window.UserAvatar.getProfileCardClass(name) : '';
         const styledHolderName = window.UserAvatar?.renderName ? window.UserAvatar.renderName(name) : safeName;
 
@@ -1594,11 +1594,11 @@ window.app = {
 
         const visas = [
             {
-                title: 'Salas Multijugador',
+                title: 'Salas',
                 sub: rank.code === 'GUEST' ? 'Máx. 1 sala activa' : 'Salas ilimitadas',
                 theme: 'blue',
                 unlocked: true,
-                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="16.5" cy="9" r="2.5"/><path d="M16 14c2.5 0 4.5 1.6 4.5 4.2"/></svg>`,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="16.5" cy="9" r="2.5"/><path d="M16 14c2.5 0 4.5 1.6 4.5 4.2"/></svg>`,
                 onclick: "app.goBackToHub(false)"
             },
             {
@@ -1606,7 +1606,7 @@ window.app = {
                 sub: 'Reto diario (+20 pts)',
                 theme: 'amber',
                 unlocked: true,
-                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>`,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>`,
                 onclick: "app.selectRoom('sudoku')"
             },
             {
@@ -1614,7 +1614,7 @@ window.app = {
                 sub: 'Palabra secreta',
                 theme: 'mint',
                 unlocked: true,
-                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><path d="M9.5 4A3.5 3.5 0 0 0 6 7.5c0 .4.1.8.2 1.2A3.5 3.5 0 0 0 4 12a3.5 3.5 0 0 0 2.3 3.3c-.2.4-.3.8-.3 1.2A3.5 3.5 0 0 0 9.5 20H12V4H9.5z"/><path d="M14.5 4A3.5 3.5 0 0 1 18 7.5c0 .4-.1.8-.2 1.2A3.5 3.5 0 0 1 20 12a3.5 3.5 0 0 1-2.3 3.3c.2.4.3.8.3 1.2A3.5 3.5 0 0 1 14.5 20H12V4h2.5z"/></svg>`,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.5 4A3.5 3.5 0 0 0 6 7.5c0 .4.1.8.2 1.2A3.5 3.5 0 0 0 4 12a3.5 3.5 0 0 0 2.3 3.3c-.2.4-.3.8-.3 1.2A3.5 3.5 0 0 0 9.5 20H12V4H9.5z"/><path d="M14.5 4A3.5 3.5 0 0 1 18 7.5c0 .4-.1.8-.2 1.2A3.5 3.5 0 0 1 20 12a3.5 3.5 0 0 1-2.3 3.3c.2.4.3.8.3 1.2A3.5 3.5 0 0 1 14.5 20H12V4h2.5z"/></svg>`,
                 onclick: "app.selectRoom('contexto')"
             },
             {
@@ -1622,7 +1622,7 @@ window.app = {
                 sub: isVerified ? 'Crear y competir' : 'Ver / Participar',
                 theme: 'purple',
                 unlocked: true,
-                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v5M8 19h8"/></svg>`,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v5M8 19h8"/></svg>`,
                 onclick: "app.selectRoom('torneos')"
             },
             {
@@ -1630,7 +1630,7 @@ window.app = {
                 sub: 'Clasificación global',
                 theme: 'sky',
                 unlocked: true,
-                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="12,8 15.5,10.5 14,14.8 10,14.8 8.5,10.5"/></svg>`,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="12,8 15.5,10.5 14,14.8 10,14.8 8.5,10.5"/></svg>`,
                 onclick: "app.selectRoom('fifa')"
             },
             {
@@ -1638,7 +1638,7 @@ window.app = {
                 sub: hasMusAccess ? 'Visado VIP activo' : 'Requiere Whitelist',
                 theme: hasMusAccess ? 'emerald' : 'red',
                 unlocked: hasMusAccess,
-                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2"><rect x="4" y="4" width="11" height="15" rx="2" transform="rotate(-8 4 4)"/><rect x="9" y="5" width="11" height="15" rx="2" fill="#fef2f2" transform="rotate(6 9 5)"/></svg>`,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="11" height="15" rx="2" transform="rotate(-8 4 4)"/><rect x="9" y="5" width="11" height="15" rx="2" transform="rotate(6 9 5)"/></svg>`,
                 onclick: hasMusAccess
                     ? "app.selectRoom('mus')"
                     : "app.handleLockedVisa('Mus & Tier List', 'No tienes permisos para acceder a Mus ni a su clasificación. Requiere estar en la Whitelist del Arcade.')"
@@ -1646,19 +1646,47 @@ window.app = {
         ];
 
         const storeBtnHtml = isVerified
-            ? `<button type="button" data-player="${safeName}" onclick="window.UserAvatar && window.UserAvatar.openEditor(this.dataset.player)" class="main-btn" style="background:#8e44ad; color:#fff; margin:0 0 9px;">
-                🛍️ Tienda
+            ? `<button type="button" data-player="${safeName}" onclick="window.UserAvatar && window.UserAvatar.openEditor(this.dataset.player)" class="dni-action-btn is-store">
+                <span class="dni-action-left">
+                    <span class="dni-action-ico">🛍️</span>
+                    <span class="dni-action-txt">
+                        <strong>Tienda de Personalización</strong>
+                        <small>Monigote, carta, pronombres y estelas</small>
+                    </span>
+                </span>
+                <span class="dni-action-arrow">➜</span>
                </button>`
-            : `<button type="button" onclick="app.auth.openRegister()" class="main-btn" style="background:#8e44ad; color:#fff; margin:0 0 9px;">
-                🛍️ Tienda (Requiere registro)
+            : `<button type="button" onclick="app.auth.openRegister()" class="dni-action-btn is-store">
+                <span class="dni-action-left">
+                    <span class="dni-action-ico">🛍️</span>
+                    <span class="dni-action-txt">
+                        <strong>Tienda de Personalización</strong>
+                        <small>Requiere cuenta registrada</small>
+                    </span>
+                </span>
+                <span class="dni-action-arrow">🔒</span>
                </button>`;
 
         const sessionBtnHtml = isVerified
-            ? `<button type="button" onclick="app.logout()" class="main-btn" style="background:#eb4d4b; color:#fff; margin:0;">
-                🚪 Cerrar sesión
+            ? `<button type="button" onclick="app.logout()" class="dni-action-btn is-logout">
+                <span class="dni-action-left">
+                    <span class="dni-action-ico">🚪</span>
+                    <span class="dni-action-txt">
+                        <strong>Cerrar sesión</strong>
+                        <small>Cambiar o salir de la cuenta actual</small>
+                    </span>
+                </span>
+                <span class="dni-action-arrow">➜</span>
                </button>`
-            : `<button type="button" onclick="app.auth.openRegister()" class="main-btn" style="background:#2ed573; color:#0f172a; margin:0;">
-                📝 Registrar cuenta
+            : `<button type="button" onclick="app.auth.openRegister()" class="dni-action-btn is-register">
+                <span class="dni-action-left">
+                    <span class="dni-action-ico">📝</span>
+                    <span class="dni-action-txt">
+                        <strong>Registrar cuenta</strong>
+                        <small>Desbloquea salas ilimitadas y tienda</small>
+                    </span>
+                </span>
+                <span class="dni-action-arrow">➜</span>
                </button>`;
 
         screen.innerHTML = `
@@ -1677,30 +1705,23 @@ window.app = {
                     max-width: 580px;
                     margin: 0 auto;
                 }
+
+                /* CABECERA CON LOGO CENTRADO */
                 #profileScreen .dni-topbar {
                     display: flex;
-                    flex-wrap: wrap;
                     align-items: center;
-                    justify-content: space-between;
-                    gap: 8px;
-                    padding-right: 128px;
-                    margin-bottom: 10px;
-                    min-height: 44px;
-                }
-                #profileScreen .dni-topbar-left {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 8px;
-                    min-width: 0;
+                    justify-content: flex-start;
+                    min-height: 42px;
+                    margin-bottom: 4px;
                 }
                 #profileScreen .dni-back-btn {
                     width: auto !important;
                     min-width: 36px;
                     height: 36px;
                     margin: 0 !important;
-                    padding: 0 10px !important;
+                    padding: 0 11px !important;
                     background: #eb4d4b !important;
-                    color: #fff !important;
+                    color: #ffffff !important;
                     border-radius: 10px !important;
                     font-weight: 900 !important;
                     display: inline-flex;
@@ -1708,23 +1729,32 @@ window.app = {
                     justify-content: center;
                     flex-shrink: 0;
                 }
+                #profileScreen .dni-center-header {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    text-align: center;
+                    margin: 2px auto 10px auto;
+                    gap: 6px;
+                }
                 #profileScreen .dni-brand {
                     display: inline-flex;
                     align-items: center;
-                    gap: 6px;
-                    text-align: left;
+                    justify-content: center;
+                    gap: 8px;
+                    padding: 6px 14px;
+                    border-radius: 14px;
+                    background: rgba(15, 23, 42, 0.88);
+                    border: 1px solid rgba(251, 191, 36, 0.35);
                 }
                 #profileScreen .dni-brand-text {
                     font-weight: 900;
-                    color: #fbbf24;
-                    font-size: 0.9em;
-                    line-height: 0.98;
-                    letter-spacing: 0.4px;
-                }
-                #profileScreen .dni-pill-row {
-                    display: flex;
-                    justify-content: center;
-                    margin-bottom: 8px;
+                    color: #fbbf24 !important;
+                    font-size: 1.02em;
+                    line-height: 0.96;
+                    letter-spacing: 0.5px;
+                    text-align: left;
                 }
                 #profileScreen .dni-pill {
                     display: inline-block;
@@ -1733,18 +1763,20 @@ window.app = {
                     letter-spacing: 0.9px;
                     padding: 4px 12px;
                     border-radius: 999px;
-                    background: rgba(15, 23, 42, 0.9);
+                    background: rgba(15, 23, 42, 0.92);
                     border: 1.5px solid rgba(251, 191, 36, 0.65);
-                    color: #fbbf24;
+                    color: #fbbf24 !important;
                     white-space: nowrap;
                 }
+
+                /* TARJETA DNI (BLINDADA EN MODO CLARO Y MODO OSCURO) */
                 #profileScreen .dni-id-card {
                     width: 100%;
                     background: linear-gradient(135deg, #081426 0%, #0e2944 55%, #071222 100%) !important;
                     color: #f8fafc !important;
                     border: 2px solid #38bdf8 !important;
                     border-radius: 18px !important;
-                    box-shadow: 0 0 20px rgba(56, 189, 248, 0.35), inset 0 0 22px rgba(14, 165, 233, 0.16) !important;
+                    box-shadow: 0 0 20px rgba(56, 189, 248, 0.32), inset 0 0 22px rgba(14, 165, 233, 0.16) !important;
                     padding: 11px !important;
                     margin: 0 0 14px 0 !important;
                     text-align: left;
@@ -1758,7 +1790,7 @@ window.app = {
                 }
                 #profileScreen .dni-avatar-box {
                     flex-shrink: 0;
-                    background: rgba(6, 15, 28, 0.82);
+                    background: rgba(6, 15, 28, 0.85) !important;
                     border-radius: 18px;
                     padding: 3px;
                     display: flex;
@@ -1772,16 +1804,19 @@ window.app = {
                 #profileScreen .dni-holder-name {
                     font-size: 1.18em;
                     font-weight: 900;
-                    color: #ffffff;
+                    color: #ffffff !important;
                     margin-bottom: 6px;
                     overflow-wrap: anywhere;
                     line-height: 1.15;
                 }
+                #profileScreen .dni-holder-name .ua-name-clasico {
+                    color: #ffffff !important;
+                }
                 #profileScreen .dni-rows-box {
                     width: 100%;
-                    border: 1px solid rgba(56, 189, 248, 0.38);
+                    border: 1px solid rgba(56, 189, 248, 0.42);
                     border-radius: 11px;
-                    background: rgba(6, 15, 29, 0.76);
+                    background: rgba(6, 15, 29, 0.82) !important;
                     overflow: hidden;
                 }
                 #profileScreen .dni-row {
@@ -1792,7 +1827,7 @@ window.app = {
                     padding: 5px 8px;
                     font-size: 0.72em;
                     border-bottom: 1px solid rgba(56, 189, 248, 0.22);
-                    color: #cbd5e1;
+                    color: #cbd5e1 !important;
                 }
                 #profileScreen .dni-row:last-child {
                     border-bottom: none;
@@ -1804,6 +1839,7 @@ window.app = {
                     min-width: 0;
                     flex-shrink: 1;
                     line-height: 1.15;
+                    color: #cbd5e1 !important;
                 }
                 #profileScreen .dni-row strong {
                     text-align: right;
@@ -1815,7 +1851,7 @@ window.app = {
                     line-height: 1.15;
                 }
 
-                /* PASAPORTE DE ACCESO */
+                /* PASAPORTE DE ACCESO (ADAPTADO A MODO CLARO Y MODO OSCURO) */
                 #profileScreen .passport-book {
                     width: 100%;
                     display: flex;
@@ -1846,8 +1882,8 @@ window.app = {
                 #profileScreen .passport-corner.br { bottom: 4px; right: 4px; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
 
                 #profileScreen .passport-cover {
-                    background: linear-gradient(160deg, #0d2140 0%, #163563 52%, #0a182e 100%);
-                    color: #f3d078;
+                    background: linear-gradient(160deg, #0d2140 0%, #163563 52%, #0a182e 100%) !important;
+                    color: #f3d078 !important;
                     padding: 12px 12px;
                     position: relative;
                     display: flex;
@@ -1879,26 +1915,31 @@ window.app = {
                     font-size: 0.94em;
                     letter-spacing: 0.8px;
                     line-height: 1.15;
-                    color: #f6d887;
+                    color: #f6d887 !important;
                     margin: 2px 0;
                 }
                 #profileScreen .passport-cover-sub {
                     font-size: 0.66em;
                     letter-spacing: 1.6px;
-                    color: #e5c16c;
+                    color: #e5c16c !important;
                     opacity: 0.9;
                 }
+
+                /* PÁGINA INTERIOR DEL PASAPORTE: OSCURA EN MODO OSCURO, PERGAMINO EN MODO CLARO */
                 #profileScreen .passport-page {
                     flex: 1 1 auto;
                     min-width: 0;
-                    background:
-                        radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.08), transparent 45%),
-                        linear-gradient(180deg, #f8f3e6 0%, #efe5cf 100%);
-                    color: #0f172a !important;
+                    background: linear-gradient(180deg, #0f172a 0%, #162033 100%) !important;
+                    color: #f1f5f9 !important;
                     padding: 12px 10px 14px 10px;
                     position: relative;
                     text-align: left;
                     overflow: hidden;
+                }
+                body.light-mode #profileScreen .passport-page,
+                [data-theme="light"] #profileScreen .passport-page {
+                    background: linear-gradient(180deg, #f8f3e6 0%, #efe5cf 100%) !important;
+                    color: #0f172a !important;
                 }
                 #profileScreen .passport-page-head {
                     display: flex;
@@ -1907,7 +1948,11 @@ window.app = {
                     gap: 6px;
                     padding-bottom: 7px;
                     margin-bottom: 9px;
-                    border-bottom: 1.5px solid rgba(15, 23, 42, 0.16);
+                    border-bottom: 1.5px solid rgba(148, 163, 184, 0.28);
+                }
+                body.light-mode #profileScreen .passport-page-head,
+                [data-theme="light"] #profileScreen .passport-page-head {
+                    border-bottom-color: rgba(15, 23, 42, 0.16);
                 }
                 #profileScreen .passport-page-title {
                     display: inline-flex;
@@ -1915,33 +1960,52 @@ window.app = {
                     gap: 6px;
                     font-weight: 900;
                     font-size: 0.82em;
-                    color: #0f172a !important;
+                    color: #f8fafc !important;
                     letter-spacing: 0.3px;
+                }
+                body.light-mode #profileScreen .passport-page-title,
+                [data-theme="light"] #profileScreen .passport-page-title {
+                    color: #0f172a !important;
                 }
                 #profileScreen .passport-page-tag {
                     font-size: 0.68em;
                     font-weight: 800;
-                    color: #475569 !important;
+                    color: #94a3b8 !important;
                     letter-spacing: 1px;
                     flex-shrink: 0;
                 }
+                body.light-mode #profileScreen .passport-page-tag,
+                [data-theme="light"] #profileScreen .passport-page-tag {
+                    color: #475569 !important;
+                }
+
                 #profileScreen .pp-access-banner {
                     display: flex;
                     align-items: center;
                     gap: 8px;
                     padding: 8px 9px;
                     border-radius: 11px;
-                    background: #dcfce7;
-                    border: 1.5px solid #22c55e;
-                    color: #14532d !important;
+                    background: rgba(20, 83, 45, 0.55) !important;
+                    border: 1.5px solid #22c55e !important;
+                    color: #dcfce7 !important;
                     font-size: 0.74em;
                     line-height: 1.3;
                     margin-bottom: 10px;
                     width: 100%;
                 }
                 #profileScreen .pp-access-banner.is-guest {
-                    background: #fef3c7;
-                    border-color: #f59e0b;
+                    background: rgba(120, 53, 15, 0.55) !important;
+                    border-color: #f59e0b !important;
+                    color: #fef3c7 !important;
+                }
+                body.light-mode #profileScreen .pp-access-banner,
+                [data-theme="light"] #profileScreen .pp-access-banner {
+                    background: #dcfce7 !important;
+                    color: #14532d !important;
+                }
+                body.light-mode #profileScreen .pp-access-banner.is-guest,
+                [data-theme="light"] #profileScreen .pp-access-banner.is-guest {
+                    background: #fef3c7 !important;
                     color: #78350f !important;
                 }
                 #profileScreen .pp-banner-checks {
@@ -1950,6 +2014,8 @@ window.app = {
                     flex-shrink: 0;
                     font-size: 1em;
                 }
+
+                /* SELLOS DE VISADO EN MODO OSCURO Y MODO CLARO */
                 #profileScreen .pp-visas-grid {
                     display: grid;
                     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1972,19 +2038,37 @@ window.app = {
                     border-style: dashed !important;
                     text-align: left !important;
                     cursor: pointer;
-                    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08) !important;
+                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important;
                     transition: transform 0.12s ease;
                 }
                 #profileScreen .pp-stamp:active {
                     transform: scale(0.98);
                 }
-                #profileScreen .pp-stamp-blue { background: #eff6ff !important; border-color: #60a5fa !important; color: #0f172a !important; }
-                #profileScreen .pp-stamp-amber { background: #fefce8 !important; border-color: #eab308 !important; color: #0f172a !important; }
-                #profileScreen .pp-stamp-mint { background: #ecfdf5 !important; border-color: #34d399 !important; color: #0f172a !important; }
-                #profileScreen .pp-stamp-purple { background: #f5f3ff !important; border-color: #a78bfa !important; color: #0f172a !important; }
-                #profileScreen .pp-stamp-sky { background: #f0f9ff !important; border-color: #38bdf8 !important; color: #0f172a !important; }
-                #profileScreen .pp-stamp-emerald { background: #ecfdf5 !important; border-color: #10b981 !important; color: #0f172a !important; }
-                #profileScreen .pp-stamp-red { background: #fef2f2 !important; border-color: #f87171 !important; color: #7f1d1d !important; opacity: 0.95; }
+
+                /* Sellos Modo Oscuro */
+                #profileScreen .pp-stamp-blue { background: rgba(30, 58, 138, 0.42) !important; border-color: #60a5fa !important; color: #eff6ff !important; }
+                #profileScreen .pp-stamp-amber { background: rgba(113, 63, 18, 0.42) !important; border-color: #facc15 !important; color: #fefce8 !important; }
+                #profileScreen .pp-stamp-mint { background: rgba(6, 78, 59, 0.42) !important; border-color: #34d399 !important; color: #ecfdf5 !important; }
+                #profileScreen .pp-stamp-purple { background: rgba(76, 29, 149, 0.42) !important; border-color: #a78bfa !important; color: #f5f3ff !important; }
+                #profileScreen .pp-stamp-sky { background: rgba(12, 74, 110, 0.42) !important; border-color: #38bdf8 !important; color: #f0f9ff !important; }
+                #profileScreen .pp-stamp-emerald { background: rgba(6, 78, 59, 0.48) !important; border-color: #10b981 !important; color: #ecfdf5 !important; }
+                #profileScreen .pp-stamp-red { background: rgba(127, 29, 29, 0.48) !important; border-color: #f87171 !important; color: #fee2e2 !important; }
+
+                /* Sellos Modo Claro */
+                body.light-mode #profileScreen .pp-stamp-blue,
+                [data-theme="light"] #profileScreen .pp-stamp-blue { background: #eff6ff !important; border-color: #3b82f6 !important; color: #0f172a !important; }
+                body.light-mode #profileScreen .pp-stamp-amber,
+                [data-theme="light"] #profileScreen .pp-stamp-amber { background: #fefce8 !important; border-color: #ca8a04 !important; color: #0f172a !important; }
+                body.light-mode #profileScreen .pp-stamp-mint,
+                [data-theme="light"] #profileScreen .pp-stamp-mint { background: #ecfdf5 !important; border-color: #10b981 !important; color: #0f172a !important; }
+                body.light-mode #profileScreen .pp-stamp-purple,
+                [data-theme="light"] #profileScreen .pp-stamp-purple { background: #f5f3ff !important; border-color: #8b5cf6 !important; color: #0f172a !important; }
+                body.light-mode #profileScreen .pp-stamp-sky,
+                [data-theme="light"] #profileScreen .pp-stamp-sky { background: #f0f9ff !important; border-color: #0284c7 !important; color: #0f172a !important; }
+                body.light-mode #profileScreen .pp-stamp-emerald,
+                [data-theme="light"] #profileScreen .pp-stamp-emerald { background: #ecfdf5 !important; border-color: #059669 !important; color: #0f172a !important; }
+                body.light-mode #profileScreen .pp-stamp-red,
+                [data-theme="light"] #profileScreen .pp-stamp-red { background: #fef2f2 !important; border-color: #dc2626 !important; color: #7f1d1d !important; }
 
                 #profileScreen .pp-stamp-left {
                     display: flex;
@@ -2013,7 +2097,7 @@ window.app = {
                 #profileScreen .pp-stamp-sub {
                     font-size: 0.62em;
                     font-weight: 600;
-                    opacity: 0.8;
+                    opacity: 0.84;
                     line-height: 1.15;
                     margin-top: 2px;
                     color: inherit !important;
@@ -2022,34 +2106,160 @@ window.app = {
                 #profileScreen .pp-stamp-lock {
                     flex-shrink: 0;
                     padding-left: 4px;
-                    border-left: 1px dashed rgba(15, 23, 42, 0.24);
+                    border-left: 1px dashed rgba(148, 163, 184, 0.35);
                     display: flex;
                     align-items: center;
                     justify-content: center;
+                }
+                body.light-mode #profileScreen .pp-stamp-lock,
+                [data-theme="light"] #profileScreen .pp-stamp-lock {
+                    border-left-color: rgba(15, 23, 42, 0.24);
                 }
                 #profileScreen .passport-watermark {
                     position: absolute;
                     right: 8px;
                     bottom: 4px;
-                    opacity: 0.2;
+                    opacity: 0.16;
                     pointer-events: none;
                     z-index: 1;
+                }
+
+                /* HISTORIAL DE COMPRAS Y BOTONES INFERIORES INTEGRADOS */
+                #profileScreen .dni-purchases-card {
+                    width: 100%;
+                    margin: 0 auto 14px auto !important;
+                    padding: 13px !important;
+                    border-radius: 16px !important;
+                    border: 1.5px solid rgba(251, 191, 36, 0.45) !important;
+                    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.82)) !important;
+                    color: #f8fafc !important;
+                    text-align: left;
+                }
+                body.light-mode #profileScreen .dni-purchases-card,
+                [data-theme="light"] #profileScreen .dni-purchases-card {
+                    background: rgba(255, 255, 255, 0.92) !important;
+                    color: #0f172a !important;
+                    border-color: rgba(180, 135, 35, 0.45) !important;
+                }
+                #profileScreen .dni-actions-box {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    width: 100%;
+                }
+                #profileScreen .dni-action-btn {
+                    width: 100% !important;
+                    margin: 0 !important;
+                    padding: 10px 12px !important;
+                    border-radius: 13px !important;
+                    border-width: 1.5px !important;
+                    border-style: dashed !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    gap: 10px !important;
+                    text-align: left !important;
+                    cursor: pointer;
+                    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18) !important;
+                    transition: transform 0.12s ease;
+                }
+                #profileScreen .dni-action-btn:active {
+                    transform: scale(0.99);
+                }
+                #profileScreen .dni-action-btn.is-store {
+                    background: rgba(88, 28, 135, 0.42) !important;
+                    border-color: #c084fc !important;
+                    color: #faf5ff !important;
+                }
+                #profileScreen .dni-action-btn.is-rename {
+                    background: rgba(30, 58, 138, 0.42) !important;
+                    border-color: #60a5fa !important;
+                    color: #eff6ff !important;
+                }
+                #profileScreen .dni-action-btn.is-logout {
+                    background: rgba(127, 29, 29, 0.42) !important;
+                    border-color: #f87171 !important;
+                    color: #fef2f2 !important;
+                }
+                #profileScreen .dni-action-btn.is-register {
+                    background: rgba(6, 78, 59, 0.45) !important;
+                    border-color: #34d399 !important;
+                    color: #ecfdf5 !important;
+                }
+                body.light-mode #profileScreen .dni-action-btn.is-store,
+                [data-theme="light"] #profileScreen .dni-action-btn.is-store {
+                    background: #f3e8ff !important;
+                    border-color: #9333ea !important;
+                    color: #3b0764 !important;
+                }
+                body.light-mode #profileScreen .dni-action-btn.is-rename,
+                [data-theme="light"] #profileScreen .dni-action-btn.is-rename {
+                    background: #eff6ff !important;
+                    border-color: #2563eb !important;
+                    color: #1e3a8a !important;
+                }
+                body.light-mode #profileScreen .dni-action-btn.is-logout,
+                [data-theme="light"] #profileScreen .dni-action-btn.is-logout {
+                    background: #fef2f2 !important;
+                    border-color: #dc2626 !important;
+                    color: #7f1d1d !important;
+                }
+                body.light-mode #profileScreen .dni-action-btn.is-register,
+                [data-theme="light"] #profileScreen .dni-action-btn.is-register {
+                    background: #ecfdf5 !important;
+                    border-color: #059669 !important;
+                    color: #064e3b !important;
+                }
+                #profileScreen .dni-action-left {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    min-width: 0;
+                }
+                #profileScreen .dni-action-ico {
+                    font-size: 1.3em;
+                    flex-shrink: 0;
+                }
+                #profileScreen .dni-action-txt {
+                    display: flex;
+                    flex-direction: column;
+                    min-width: 0;
+                }
+                #profileScreen .dni-action-txt strong {
+                    font-size: 0.86em;
+                    font-weight: 900;
+                    color: inherit !important;
+                    line-height: 1.15;
+                }
+                #profileScreen .dni-action-txt small {
+                    font-size: 0.72em;
+                    opacity: 0.8;
+                    color: inherit !important;
+                    line-height: 1.15;
+                    margin-top: 2px;
+                }
+                #profileScreen .dni-action-arrow {
+                    font-size: 1em;
+                    font-weight: 900;
+                    opacity: 0.85;
+                    flex-shrink: 0;
+                    padding-left: 8px;
+                    border-left: 1px dashed currentColor;
                 }
             </style>
 
             <div class="dni-wrap">
-                <!-- CABECERA SUPERIOR SIN SOLAPAR EL WIDGET FLOTANTE -->
+                <!-- BOTÓN VOLVER SUPERIOR -->
                 <div class="dni-topbar">
-                    <div class="dni-topbar-left">
-                        <button type="button" class="dni-back-btn" onclick="app.goBackToHub(false)" aria-label="Volver">⬅</button>
-                        <div class="dni-brand">
-                            ${gamepadGoldSvg}
-                            <div class="dni-brand-text">XARLIE'S<br>ARCADE</div>
-                        </div>
-                    </div>
+                    <button type="button" class="dni-back-btn" onclick="app.goBackToHub(false)" aria-label="Volver">⬅</button>
                 </div>
 
-                <div class="dni-pill-row">
+                <!-- LOGO CENTRADO Y PÍLDORA DNI -->
+                <div class="dni-center-header">
+                    <div class="dni-brand">
+                        ${gamepadGoldSvg}
+                        <div class="dni-brand-text">XARLIE'S<br>ARCADE</div>
+                    </div>
                     <span class="dni-pill">DNI · PERFIL DE USUARIO</span>
                 </div>
 
@@ -2132,7 +2342,7 @@ window.app = {
                             `).join('')}
                         </div>
 
-                        <svg class="passport-watermark" width="70" height="70" viewBox="0 0 80 80" fill="none" stroke="#1e3a8a" stroke-width="1.5">
+                        <svg class="passport-watermark" width="70" height="70" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.5">
                             <circle cx="40" cy="40" r="34"/>
                             <circle cx="40" cy="40" r="26" stroke-dasharray="3 3"/>
                             <ellipse cx="40" cy="40" rx="11" ry="26"/>
@@ -2142,19 +2352,26 @@ window.app = {
                 </div>
 
                 <!-- ÚLTIMAS 10 COMPRAS DE PERSONALIZACIÓN -->
-                <div class="card" style="width:100%; margin:0 auto 14px auto; padding:14px; text-align:left;">
+                <div class="card dni-purchases-card">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-                        <span style="font-weight:900; font-size:0.82em; color:#f1c40f; text-transform:uppercase;">🧾 Últimas 10 compras de personalización</span>
-                        <a href="javascript:void(0)" onclick="app.selectRoom('points')" style="font-size:0.74em; color:#38bdf8; font-weight:700; white-space:nowrap;">Ranking pts ➜</a>
+                        <span style="font-weight:900; font-size:0.8em; color:#f59e0b; text-transform:uppercase;">🧾 Últimas 10 compras</span>
+                        <a href="javascript:void(0)" onclick="app.selectRoom('points')" style="font-size:0.74em; color:#38bdf8; font-weight:800; white-space:nowrap;">Ranking pts ➜</a>
                     </div>
-                    <div id="profilePurchasesList" style="font-size:0.8em; opacity:0.88;">Cargando compras...</div>
+                    <div id="profilePurchasesList" style="font-size:0.79em; opacity:0.9;">Cargando compras...</div>
                 </div>
 
-                <!-- BOTONES INFERIORES -->
-                <div>
+                <!-- BOTONES INFERIORES ESTILO SELLO/DNI -->
+                <div class="dni-actions-box">
                     ${storeBtnHtml}
-                    <button type="button" onclick="app.changeName()" class="main-btn" style="background:#2563eb; color:#fff; margin:0 0 9px;">
-                        ✏️ Cambiar nombre
+                    <button type="button" onclick="app.changeName()" class="dni-action-btn is-rename">
+                        <span class="dni-action-left">
+                            <span class="dni-action-ico">✏️</span>
+                            <span class="dni-action-txt">
+                                <strong>Cambiar nombre</strong>
+                                <small>Actualiza tu identidad pública</small>
+                            </span>
+                        </span>
+                        <span class="dni-action-arrow">➜</span>
                     </button>
                     ${sessionBtnHtml}
                 </div>
@@ -2196,16 +2413,16 @@ window.app = {
                 if (purchasesEl) {
                     const list = Array.isArray(prof.recentPurchases) ? prof.recentPurchases : [];
                     if (list.length === 0) {
-                        purchasesEl.innerHTML = '<div style="opacity:0.75; padding:4px 0;">Aún no has comprado artículos en la tienda de personalización.</div>';
+                        purchasesEl.innerHTML = '<div style="opacity:0.78; padding:4px 0;">Aún no has comprado artículos en la tienda de personalización.</div>';
                     } else {
                         purchasesEl.innerHTML = list.map(item => {
                             const dateTxt = item.unlockedAt && !Number.isNaN(new Date(item.unlockedAt).getTime())
                                 ? new Date(item.unlockedAt).toLocaleDateString('es-ES')
                                 : '';
-                            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.2);">
+                            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.22);">
                                 <div style="min-width:0;">
                                     <div style="font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${window.escapeHtml(item.label)}</div>
-                                    <div style="font-size:0.8em; opacity:0.72;">${window.escapeHtml(item.category)}${dateTxt ? ' · ' + dateTxt : ''}</div>
+                                    <div style="font-size:0.82em; opacity:0.75;">${window.escapeHtml(item.category)}${dateTxt ? ' · ' + dateTxt : ''}</div>
                                 </div>
                                 <strong style="color:#f59e0b; flex-shrink:0;">-${item.cost} pts</strong>
                             </div>`;
