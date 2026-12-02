@@ -1425,8 +1425,6 @@ window.app = {
         if (uInp) uInp.value = '';
         app.myPlayerName = null;
         app.isAuthenticatedUser = false;
-        const input = document.getElementById('username');
-        if(input) input.value = "";
         app.renderLoginScreen(app.currentRoom);
     },
 
@@ -1557,45 +1555,36 @@ window.app = {
         const rank = app.getUserRank();
         const isVerified = app.isAuthenticatedUser === true;
         const hasMusAccess = rank.code === 'WHITELIST' || rank.code === 'ADMIN';
+        const isAdmin = rank.code === 'ADMIN';
         const isCompactMobile = typeof window !== 'undefined' && window.innerWidth < 460;
         const avatarHtml = window.UserAvatar ? window.UserAvatar.render(name, isCompactMobile ? 76 : 102) : '<div style="font-size:2.6em;">👤</div>';
         const cardClass = window.UserAvatar?.getProfileCardClass ? window.UserAvatar.getProfileCardClass(name) : '';
         const styledHolderName = window.UserAvatar?.renderName ? window.UserAvatar.renderName(name) : safeName;
 
         const rankShortLabels = {
-            ADMIN: 'Admin',
+            ADMIN: 'Super Admin',
             WHITELIST: 'VIP Mus',
             REGISTERED: 'Registrado',
-            GUEST: 'Invitado'
+            ANONYMOUS: 'Invitado'
         };
         const rankShort = rankShortLabels[rank.code] || 'Invitado';
 
         const gamepadGoldSvg = `<svg width="26" height="20" viewBox="0 0 36 26" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="30" height="16" rx="8"/><path d="M10 10v6M7 13h6"/><circle cx="24" cy="11.5" r="1.2" fill="#fbbf24"/><circle cx="27.5" cy="14.5" r="1.2" fill="#fbbf24"/></svg>`;
-        const laurelGamepadSvg = `<svg width="74" height="36" viewBox="0 0 92 44" fill="none" stroke="#f3d078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        const laurelGamepadSvg = `<svg width="74" height="36" viewBox="0 0 92 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M24 36C14 31 10 21 14 10M18 31C13 28 11 23 12 18M21 24C17 21 16 17 17 12"/>
             <path d="M68 36C78 31 82 21 78 10M74 31C79 28 81 23 80 18M71 24C75 21 76 17 75 12"/>
             <rect x="29" y="13" width="34" height="18" rx="9" stroke-width="2.3"/>
             <path d="M37 19v6M34 22h6"/>
-            <circle cx="53" cy="20" r="1.3" fill="#f3d078"/>
-            <circle cx="57" cy="23.5" r="1.3" fill="#f3d078"/>
+            <circle cx="53" cy="20" r="1.3" fill="currentColor"/>
+            <circle cx="57" cy="23.5" r="1.3" fill="currentColor"/>
         </svg>`;
         const unlockedPadlockSvg = `<svg width="17" height="19" viewBox="0 0 24 26" fill="none"><path d="M7 11V7a5 5 0 0 1 9.6-2" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/><rect x="4" y="11" width="16" height="13" rx="3" fill="#16a34a"/><circle cx="12" cy="16.5" r="1.6" fill="#ffffff"/><path d="M12 18v2.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>`;
         const lockedPadlockSvg = `<svg width="17" height="19" viewBox="0 0 24 26" fill="none"><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/><rect x="4" y="11" width="16" height="13" rx="3" fill="#dc2626"/><circle cx="12" cy="16.5" r="1.6" fill="#ffffff"/><path d="M12 18v2.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>`;
 
-        const passportBannerHtml = rank.code === 'GUEST'
-            ? `<div class="pp-access-banner is-guest">
-                <div class="pp-banner-checks"><span>⚠️</span></div>
-                <div><strong>Invitado:</strong> Límite de <strong>1 sala activa</strong> simultánea. Regístrate gratis para salas ilimitadas.</div>
-               </div>`
-            : `<div class="pp-access-banner">
-                <div class="pp-banner-checks"><span>✅</span><span>✅</span></div>
-                <div><strong>${rankShort}:</strong> Tienes creación ilimitada de salas activas en todos los juegos del Arcade.</div>
-               </div>`;
-
-        const visas = [
+        const baseVisas = [
             {
                 title: 'Salas',
-                sub: rank.code === 'GUEST' ? 'Máx. 1 sala activa' : 'Salas ilimitadas',
+                sub: isVerified ? 'Salas ilimitadas' : 'Máx. 1 sala activa',
                 theme: 'blue',
                 unlocked: true,
                 icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="16.5" cy="9" r="2.5"/><path d="M16 14c2.5 0 4.5 1.6 4.5 4.2"/></svg>`,
@@ -1619,7 +1608,7 @@ window.app = {
             },
             {
                 title: 'Torneos',
-                sub: isVerified ? 'Crear y competir' : 'Ver / Participar',
+                sub: isVerified ? 'Crear y competir' : 'Solo lectura / Unirse',
                 theme: 'purple',
                 unlocked: true,
                 icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v5M8 19h8"/></svg>`,
@@ -1627,7 +1616,7 @@ window.app = {
             },
             {
                 title: 'Liga FIFA',
-                sub: 'Clasificación global',
+                sub: isVerified ? 'Jugar y registrar' : 'Solo consulta',
                 theme: 'sky',
                 unlocked: true,
                 icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="12,8 15.5,10.5 14,14.8 10,14.8 8.5,10.5"/></svg>`,
@@ -1644,6 +1633,143 @@ window.app = {
                     : "app.handleLockedVisa('Mus & Tier List', 'No tienes permisos para acceder a Mus ni a su clasificación. Requiere estar en la Whitelist del Arcade.')"
             }
         ];
+
+        const guestVisas = [
+            baseVisas[0],
+            {
+                title: 'Retos Diarios',
+                sub: 'Sudoku y Contexto',
+                theme: 'amber',
+                unlocked: true,
+                icon: baseVisas[1].icon,
+                onclick: "app.selectRoom('sudoku')"
+            },
+            {
+                title: 'Tienda Avatar',
+                sub: 'Requiere cuenta',
+                theme: 'red',
+                unlocked: false,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>`,
+                onclick: "app.auth.openRegister()"
+            },
+            baseVisas[5]
+        ];
+
+        const vipExtraVisas = [
+            {
+                title: 'Mesas de Mus',
+                sub: 'Partidas y ranking ELO',
+                theme: 'emerald',
+                unlocked: true,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M9 10l2 2 4-4"/></svg>`,
+                onclick: "app.selectRoom('mus')"
+            },
+            {
+                title: 'Tier List VIP',
+                sub: 'Votación y rankings',
+                theme: 'amber',
+                unlocked: true,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h12M4 18h8"/></svg>`,
+                onclick: "app.selectRoom('tierlist')"
+            }
+        ];
+
+        const adminExtraVisas = [
+            {
+                title: 'Panel Admins',
+                sub: 'Cuentas, whitelist y SQL',
+                theme: 'amber',
+                unlocked: true,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"/></svg>`,
+                onclick: "app.auth.openAdminPanel()"
+            },
+            {
+                title: 'Analítica y Logs',
+                sub: 'Auditoría y registros',
+                theme: 'sky',
+                unlocked: true,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M7 15V9M12 15V5M17 15v-3"/></svg>`,
+                onclick: "app.selectRoom('analytics')"
+            }
+        ];
+
+        const mrzClean = name.toUpperCase().replace(/[^A-Z0-9]/g, '<').padEnd(20, '<').slice(0, 20);
+
+        let passportTierClass = 'tier-anonymous';
+        let coverTitle = 'PASAPORTE PROVISIONAL';
+        let coverSub = 'NIVEL 0 · INVITADO';
+        let coverFooter = 'ACCESO BÁSICO';
+        let pageTitle = '🪪 PERMISOS BÁSICOS';
+        let pageTag = 'BÁSICO · LVL 0';
+        let metaChipsHtml = '';
+        let mrzHtml = '';
+        let visas = guestVisas;
+        let passportBannerHtml = `<div class="pp-access-banner is-guest">
+            <div class="pp-banner-checks"><span>⚠️</span></div>
+            <div><strong>Invitado:</strong> Límite de <strong>1 sala activa</strong> simultánea. Regístrate gratis para salas ilimitadas y visados completos.</div>
+        </div>`;
+
+        if (rank.code === 'REGISTERED') {
+            passportTierClass = 'tier-registered';
+            coverTitle = 'PASAPORTE VERIFICADO';
+            coverSub = 'NIVEL 1 · REGISTRADO';
+            coverFooter = 'TITULAR OFICIAL';
+            pageTitle = '🪪 PERMISOS DE ACCESO';
+            pageTag = 'ESTÁNDAR · LVL 1';
+            metaChipsHtml = `<div class="pp-meta-strip">
+                <span>✔ CUENTA VERIFICADA</span>
+                <span>✔ SALAS ILIMITADAS</span>
+                <span>✔ TORNEOS</span>
+            </div>`;
+            visas = baseVisas;
+            passportBannerHtml = `<div class="pp-access-banner">
+                <div class="pp-banner-checks"><span>✅</span><span>✅</span></div>
+                <div><strong>Registrado:</strong> Creación ilimitada de salas activas, personalización de monigote y torneos.</div>
+            </div>`;
+            mrzHtml = `<div class="pp-mrz-box">P&lt;ARCADE&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>`;
+        } else if (rank.code === 'WHITELIST') {
+            passportTierClass = 'tier-whitelist';
+            coverTitle = 'PASAPORTE VIP · MUS';
+            coverSub = 'NIVEL 2 · WHITELIST';
+            coverFooter = 'CREDENCIAL DIPLOMÁTICA';
+            pageTitle = '⭐ VISADOS VIP Y ACCESOS';
+            pageTag = 'VIP · LVL 2';
+            metaChipsHtml = `<div class="pp-meta-strip is-vip">
+                <span>⭐ WHITELIST ACTIVA</span>
+                <span>🃏 MUS OFICIAL</span>
+                <span>📊 TIER LIST</span>
+            </div>`;
+            visas = [...baseVisas, ...vipExtraVisas];
+            passportBannerHtml = `<div class="pp-access-banner is-vip">
+                <div class="pp-banner-checks"><span>⭐</span><span>✅</span></div>
+                <div><strong>VIP Mus (Whitelist):</strong> Salas ilimitadas y acceso completo a las mesas oficiales de Mus y Tier List.</div>
+            </div>`;
+            mrzHtml = `<div class="pp-mrz-box is-vip">
+                <div>P&lt;ARCVIP&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
+                <div>WHITELIST&lt;&lt;MUS&lt;&lt;TIERLIST&lt;&lt;VERIFIED&lt;&lt;02</div>
+            </div>`;
+        } else if (isAdmin) {
+            passportTierClass = 'tier-admin';
+            coverTitle = 'PASAPORTE SOBERANO';
+            coverSub = 'NIVEL 3 · SUPER ADMIN';
+            coverFooter = 'AUTORIDAD TOTAL';
+            pageTitle = '👑 AUTORIDAD Y VISADOS';
+            pageTag = 'ROOT · LVL 3';
+            metaChipsHtml = `<div class="pp-meta-strip is-admin">
+                <span>👑 SUPER ADMIN</span>
+                <span>🛡️ GESTIÓN GLOBAL</span>
+                <span>🗄️ BASE DE DATOS</span>
+            </div>`;
+            visas = [...baseVisas, ...vipExtraVisas, ...adminExtraVisas];
+            passportBannerHtml = `<div class="pp-access-banner is-admin">
+                <div class="pp-banner-checks"><span>👑</span><span>⚡</span></div>
+                <div><strong>Super Admin:</strong> Autoridad total del Arcade, salas ilimitadas, gestión de cuentas, base de datos y moderación.</div>
+            </div>`;
+            mrzHtml = `<div class="pp-mrz-box is-admin">
+                <div>P&lt;ARCADM&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
+                <div>CLEARANCE&lt;&lt;LEVEL3&lt;&lt;OMNI&lt;&lt;AUTHORITY&lt;&lt;03</div>
+            </div>`;
+        }
 
         const storeBtnHtml = isVerified
             ? `<button type="button" data-player="${safeName}" onclick="window.UserAvatar && window.UserAvatar.openEditor(this.dataset.player)" class="dni-action-btn is-store">
@@ -1687,6 +1813,16 @@ window.app = {
                     </span>
                 </span>
                 <span class="dni-action-arrow">➜</span>
+               </button>
+               <button type="button" onclick="app.logout()" class="dni-action-btn is-logout">
+                <span class="dni-action-left">
+                    <span class="dni-action-ico">🚪</span>
+                    <span class="dni-action-txt">
+                        <strong>Cerrar sesión</strong>
+                        <small>Limpiar datos locales y salir de invitado</small>
+                    </span>
+                </span>
+                <span class="dni-action-arrow">➜</span>
                </button>`;
 
         screen.innerHTML = `
@@ -1707,28 +1843,6 @@ window.app = {
                 }
 
                 /* CABECERA CON LOGO CENTRADO */
-                #profileScreen .dni-topbar {
-                    display: flex;
-                    align-items: center;
-                    justify-content: flex-start;
-                    min-height: 42px;
-                    margin-bottom: 4px;
-                }
-                #profileScreen .dni-back-btn {
-                    width: auto !important;
-                    min-width: 36px;
-                    height: 36px;
-                    margin: 0 !important;
-                    padding: 0 11px !important;
-                    background: #eb4d4b !important;
-                    color: #ffffff !important;
-                    border-radius: 10px !important;
-                    font-weight: 900 !important;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    flex-shrink: 0;
-                }
                 #profileScreen .dni-center-header {
                     display: flex;
                     flex-direction: column;
@@ -1769,7 +1883,7 @@ window.app = {
                     white-space: nowrap;
                 }
 
-                /* TARJETA DNI (BLINDADA EN MODO CLARO Y MODO OSCURO) */
+                /* TARJETA DNI */
                 #profileScreen .dni-id-card {
                     width: 100%;
                     background: linear-gradient(135deg, #081426 0%, #0e2944 55%, #071222 100%) !important;
@@ -1851,7 +1965,7 @@ window.app = {
                     line-height: 1.15;
                 }
 
-                /* PASAPORTE DE ACCESO (ADAPTADO A MODO CLARO Y MODO OSCURO) */
+                /* PASAPORTE DE ACCESO POR RANGO */
                 #profileScreen .passport-book {
                     width: 100%;
                     display: flex;
@@ -1862,6 +1976,18 @@ window.app = {
                     border: 2px solid #b89535;
                     margin-bottom: 14px;
                     position: relative;
+                }
+                #profileScreen .passport-book.tier-anonymous {
+                    border-color: #64748b;
+                    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+                }
+                #profileScreen .passport-book.tier-whitelist {
+                    border-color: #2dd4bf;
+                    box-shadow: 0 14px 34px rgba(13, 148, 136, 0.35);
+                }
+                #profileScreen .passport-book.tier-admin {
+                    border-color: #facc15;
+                    box-shadow: 0 14px 38px rgba(234, 179, 8, 0.38);
                 }
                 @media (min-width: 560px) {
                     #profileScreen .passport-book {
@@ -1876,6 +2002,9 @@ window.app = {
                     pointer-events: none;
                     z-index: 4;
                 }
+                #profileScreen .passport-book.tier-anonymous .passport-corner { border-color: #94a3b8; }
+                #profileScreen .passport-book.tier-whitelist .passport-corner { border-color: #5eead4; }
+                #profileScreen .passport-book.tier-admin .passport-corner { border-color: #fde047; }
                 #profileScreen .passport-corner.tl { top: 4px; left: 4px; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
                 #profileScreen .passport-corner.tr { top: 4px; right: 4px; border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
                 #profileScreen .passport-corner.bl { bottom: 4px; left: 4px; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
@@ -1893,6 +2022,18 @@ window.app = {
                     text-align: center;
                     border-bottom: 3px solid #07101f;
                 }
+                #profileScreen .passport-book.tier-anonymous .passport-cover {
+                    background: linear-gradient(160deg, #1e293b 0%, #334155 55%, #0f172a 100%) !important;
+                    color: #cbd5e1 !important;
+                }
+                #profileScreen .passport-book.tier-whitelist .passport-cover {
+                    background: linear-gradient(160deg, #062c30 0%, #0f4c5c 52%, #042f2e 100%) !important;
+                    color: #5eead4 !important;
+                }
+                #profileScreen .passport-book.tier-admin .passport-cover {
+                    background: linear-gradient(160deg, #1e1035 0%, #3b0764 50%, #0f172a 100%) !important;
+                    color: #fde047 !important;
+                }
                 @media (min-width: 560px) {
                     #profileScreen .passport-cover {
                         flex: 0 0 33%;
@@ -1905,27 +2046,28 @@ window.app = {
                     content: '';
                     position: absolute;
                     inset: 6px;
-                    border: 1px dashed rgba(243, 208, 120, 0.42);
+                    border: 1px dashed currentColor;
+                    opacity: 0.42;
                     border-radius: 12px;
                     pointer-events: none;
                 }
                 #profileScreen .passport-cover-title {
                     font-family: 'Cinzel', serif;
                     font-weight: 900;
-                    font-size: 0.94em;
+                    font-size: 0.92em;
                     letter-spacing: 0.8px;
                     line-height: 1.15;
-                    color: #f6d887 !important;
+                    color: inherit !important;
                     margin: 2px 0;
                 }
                 #profileScreen .passport-cover-sub {
-                    font-size: 0.66em;
-                    letter-spacing: 1.6px;
-                    color: #e5c16c !important;
-                    opacity: 0.9;
+                    font-size: 0.65em;
+                    font-weight: 800;
+                    letter-spacing: 1.3px;
+                    color: inherit !important;
+                    opacity: 0.92;
                 }
 
-                /* PÁGINA INTERIOR DEL PASAPORTE: OSCURA EN MODO OSCURO, PERGAMINO EN MODO CLARO */
                 #profileScreen .passport-page {
                     flex: 1 1 auto;
                     min-width: 0;
@@ -1947,7 +2089,7 @@ window.app = {
                     justify-content: space-between;
                     gap: 6px;
                     padding-bottom: 7px;
-                    margin-bottom: 9px;
+                    margin-bottom: 8px;
                     border-bottom: 1.5px solid rgba(148, 163, 184, 0.28);
                 }
                 body.light-mode #profileScreen .passport-page-head,
@@ -1968,15 +2110,45 @@ window.app = {
                     color: #0f172a !important;
                 }
                 #profileScreen .passport-page-tag {
-                    font-size: 0.68em;
+                    font-size: 0.66em;
                     font-weight: 800;
                     color: #94a3b8 !important;
-                    letter-spacing: 1px;
+                    letter-spacing: 0.8px;
                     flex-shrink: 0;
                 }
                 body.light-mode #profileScreen .passport-page-tag,
                 [data-theme="light"] #profileScreen .passport-page-tag {
                     color: #475569 !important;
+                }
+
+                #profileScreen .pp-meta-strip {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 5px;
+                    margin-bottom: 8px;
+                }
+                #profileScreen .pp-meta-strip span {
+                    font-size: 0.62em;
+                    font-weight: 800;
+                    padding: 2px 7px;
+                    border-radius: 999px;
+                    background: rgba(34, 197, 94, 0.18);
+                    border: 1px solid rgba(34, 197, 94, 0.45);
+                    color: #86efac;
+                }
+                #profileScreen .pp-meta-strip.is-vip span {
+                    background: rgba(20, 184, 166, 0.2);
+                    border-color: rgba(45, 212, 191, 0.55);
+                    color: #5eead4;
+                }
+                #profileScreen .pp-meta-strip.is-admin span {
+                    background: rgba(234, 179, 8, 0.2);
+                    border-color: rgba(250, 204, 21, 0.6);
+                    color: #fde047;
+                }
+                body.light-mode #profileScreen .pp-meta-strip span,
+                [data-theme="light"] #profileScreen .pp-meta-strip span {
+                    color: #0f172a;
                 }
 
                 #profileScreen .pp-access-banner {
@@ -1998,6 +2170,16 @@ window.app = {
                     border-color: #f59e0b !important;
                     color: #fef3c7 !important;
                 }
+                #profileScreen .pp-access-banner.is-vip {
+                    background: rgba(15, 118, 110, 0.45) !important;
+                    border-color: #2dd4bf !important;
+                    color: #ccfbf1 !important;
+                }
+                #profileScreen .pp-access-banner.is-admin {
+                    background: rgba(113, 63, 18, 0.52) !important;
+                    border-color: #facc15 !important;
+                    color: #fef9c3 !important;
+                }
                 body.light-mode #profileScreen .pp-access-banner,
                 [data-theme="light"] #profileScreen .pp-access-banner {
                     background: #dcfce7 !important;
@@ -2008,6 +2190,16 @@ window.app = {
                     background: #fef3c7 !important;
                     color: #78350f !important;
                 }
+                body.light-mode #profileScreen .pp-access-banner.is-vip,
+                [data-theme="light"] #profileScreen .pp-access-banner.is-vip {
+                    background: #ccfbf1 !important;
+                    color: #134e4a !important;
+                }
+                body.light-mode #profileScreen .pp-access-banner.is-admin,
+                [data-theme="light"] #profileScreen .pp-access-banner.is-admin {
+                    background: #fef9c3 !important;
+                    color: #713f12 !important;
+                }
                 #profileScreen .pp-banner-checks {
                     display: inline-flex;
                     gap: 2px;
@@ -2015,7 +2207,6 @@ window.app = {
                     font-size: 1em;
                 }
 
-                /* SELLOS DE VISADO EN MODO OSCURO Y MODO CLARO */
                 #profileScreen .pp-visas-grid {
                     display: grid;
                     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2044,8 +2235,6 @@ window.app = {
                 #profileScreen .pp-stamp:active {
                     transform: scale(0.98);
                 }
-
-                /* Sellos Modo Oscuro */
                 #profileScreen .pp-stamp-blue { background: rgba(30, 58, 138, 0.42) !important; border-color: #60a5fa !important; color: #eff6ff !important; }
                 #profileScreen .pp-stamp-amber { background: rgba(113, 63, 18, 0.42) !important; border-color: #facc15 !important; color: #fefce8 !important; }
                 #profileScreen .pp-stamp-mint { background: rgba(6, 78, 59, 0.42) !important; border-color: #34d399 !important; color: #ecfdf5 !important; }
@@ -2054,7 +2243,6 @@ window.app = {
                 #profileScreen .pp-stamp-emerald { background: rgba(6, 78, 59, 0.48) !important; border-color: #10b981 !important; color: #ecfdf5 !important; }
                 #profileScreen .pp-stamp-red { background: rgba(127, 29, 29, 0.48) !important; border-color: #f87171 !important; color: #fee2e2 !important; }
 
-                /* Sellos Modo Claro */
                 body.light-mode #profileScreen .pp-stamp-blue,
                 [data-theme="light"] #profileScreen .pp-stamp-blue { background: #eff6ff !important; border-color: #3b82f6 !important; color: #0f172a !important; }
                 body.light-mode #profileScreen .pp-stamp-amber,
@@ -2115,6 +2303,35 @@ window.app = {
                 [data-theme="light"] #profileScreen .pp-stamp-lock {
                     border-left-color: rgba(15, 23, 42, 0.24);
                 }
+                #profileScreen .pp-mrz-box {
+                    margin-top: 9px;
+                    padding: 6px 8px;
+                    border-radius: 8px;
+                    background: rgba(2, 6, 23, 0.55);
+                    border: 1px solid rgba(148, 163, 184, 0.25);
+                    font-family: monospace;
+                    font-size: 0.62em;
+                    letter-spacing: 0.9px;
+                    color: #94a3b8;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                    position: relative;
+                    z-index: 2;
+                }
+                #profileScreen .pp-mrz-box.is-vip {
+                    border-color: rgba(45, 212, 191, 0.4);
+                    color: #5eead4;
+                }
+                #profileScreen .pp-mrz-box.is-admin {
+                    border-color: rgba(250, 204, 21, 0.45);
+                    color: #fde047;
+                }
+                body.light-mode #profileScreen .pp-mrz-box,
+                [data-theme="light"] #profileScreen .pp-mrz-box {
+                    background: rgba(15, 23, 42, 0.08);
+                    color: #334155;
+                }
                 #profileScreen .passport-watermark {
                     position: absolute;
                     right: 8px;
@@ -2124,7 +2341,6 @@ window.app = {
                     z-index: 1;
                 }
 
-                /* HISTORIAL DE COMPRAS Y BOTONES INFERIORES INTEGRADOS */
                 #profileScreen .dni-purchases-card {
                     width: 100%;
                     margin: 0 auto 14px auto !important;
@@ -2249,21 +2465,14 @@ window.app = {
             </style>
 
             <div class="dni-wrap">
-                <!-- BOTÓN VOLVER SUPERIOR -->
-                <div class="dni-topbar">
-                    <button type="button" class="dni-back-btn" onclick="app.goBackToHub(false)" aria-label="Volver">⬅</button>
-                </div>
-
-                <!-- LOGO CENTRADO Y PÍLDORA DNI -->
                 <div class="dni-center-header">
                     <div class="dni-brand">
                         ${gamepadGoldSvg}
                         <div class="dni-brand-text">XARLIE'S<br>ARCADE</div>
                     </div>
-                    <span class="dni-pill">DNI · PERFIL DE USUARIO</span>
+                    <span class="dni-pill">ARCADE ID · PERFIL DE USUARIO</span>
                 </div>
 
-                <!-- TARJETA DNI -->
                 <div class="card dni-id-card ua-profile-card ${cardClass}">
                     <div class="dni-id-grid">
                         <div class="dni-avatar-box">
@@ -2293,8 +2502,7 @@ window.app = {
                     </div>
                 </div>
 
-                <!-- PASAPORTE DE ACCESO -->
-                <div class="passport-book">
+                <div class="passport-book ${passportTierClass}">
                     <span class="passport-corner tl"></span>
                     <span class="passport-corner tr"></span>
                     <span class="passport-corner bl"></span>
@@ -2303,28 +2511,29 @@ window.app = {
                     <div class="passport-cover">
                         <div style="display:flex; flex-direction:column; align-items:center; gap:2px;">
                             ${laurelGamepadSvg}
-                            <div class="passport-cover-title">PASAPORTE DE ACCESO</div>
-                            <div class="passport-cover-sub">XARLIE'S ARCADE</div>
+                            <div class="passport-cover-title">${coverTitle}</div>
+                            <div class="passport-cover-sub">${coverSub}</div>
                         </div>
 
-                        <svg width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#e5c16c" stroke-width="1.6" style="margin:5px 0; opacity:0.85;">
+                        <svg width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" style="margin:5px 0; opacity:0.85;">
                             <circle cx="32" cy="32" r="24"/>
                             <ellipse cx="32" cy="32" rx="11" ry="24"/>
                             <path d="M8 32h48M12 20h40M12 44h40"/>
                         </svg>
 
                         <div style="width:100%;">
-                            <div style="font-size:0.62em; letter-spacing:1.4px; color:#f3d078; margin-bottom:4px;">ACCESOS Y SALAS</div>
-                            <div style="height:10px; width:72%; margin:0 auto; background:repeating-linear-gradient(90deg, #e5c16c 0px, #e5c16c 2px, transparent 2px, transparent 5px); opacity:0.8;"></div>
+                            <div style="font-size:0.62em; letter-spacing:1.4px; margin-bottom:4px;">${coverFooter}</div>
+                            <div style="height:10px; width:72%; margin:0 auto; background:repeating-linear-gradient(90deg, currentColor 0px, currentColor 2px, transparent 2px, transparent 5px); opacity:0.8;"></div>
                         </div>
                     </div>
 
                     <div class="passport-page">
                         <div class="passport-page-head">
-                            <span class="passport-page-title">🪪 PERMISOS DE ACCESO</span>
-                            <span class="passport-page-tag">VISADOS</span>
+                            <span class="passport-page-title">${pageTitle}</span>
+                            <span class="passport-page-tag">${pageTag}</span>
                         </div>
 
+                        ${metaChipsHtml}
                         ${passportBannerHtml}
 
                         <div class="pp-visas-grid">
@@ -2342,6 +2551,8 @@ window.app = {
                             `).join('')}
                         </div>
 
+                        ${mrzHtml}
+
                         <svg class="passport-watermark" width="70" height="70" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.5">
                             <circle cx="40" cy="40" r="34"/>
                             <circle cx="40" cy="40" r="26" stroke-dasharray="3 3"/>
@@ -2351,7 +2562,6 @@ window.app = {
                     </div>
                 </div>
 
-                <!-- ÚLTIMAS 10 COMPRAS DE PERSONALIZACIÓN -->
                 <div class="card dni-purchases-card">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
                         <span style="font-weight:900; font-size:0.8em; color:#f59e0b; text-transform:uppercase;">🧾 Últimas 10 compras</span>
@@ -2360,7 +2570,6 @@ window.app = {
                     <div id="profilePurchasesList" style="font-size:0.79em; opacity:0.9;">Cargando compras...</div>
                 </div>
 
-                <!-- BOTONES INFERIORES ESTILO SELLO/DNI -->
                 <div class="dni-actions-box">
                     ${storeBtnHtml}
                     <button type="button" onclick="app.changeName()" class="dni-action-btn is-rename">
@@ -2584,9 +2793,21 @@ window.app = {
         const oldTok = localStorage.getItem('arcade_session_token');
         if (oldTok) socket.emit('logoutSession', oldTok);
 
-        localStorage.removeItem('arcade_session_token');
+        try {
+            localStorage.removeItem('arcade_session_token');
+            localStorage.removeItem('global_username');
+            localStorage.removeItem('isoItilChallengeSession');
+            const keysToRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && /(_playerId|_roomId|_resumeToken)$/.test(k)) {
+                    keysToRemove.push(k);
+                }
+            }
+            keysToRemove.forEach(k => localStorage.removeItem(k));
+        } catch (_) {}
+
         app.sessionToken = null;
-        localStorage.removeItem('global_username');
         const input = document.getElementById('username');
         if (input) input.value = '';
 
@@ -2594,6 +2815,7 @@ window.app = {
         app.isAuthenticatedUser = false;
         app.currentRoom = null;
         app.currentRoomId = null;
+        if (typeof app.updateRestrictedButtons === 'function') app.updateRestrictedButtons();
         app.renderLoginScreen(null);
     },
 
