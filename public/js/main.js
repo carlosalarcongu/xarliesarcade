@@ -341,6 +341,13 @@ window.app = {
                 localStorage.setItem('global_username', res.session.username);
                 app.isAuthenticatedUser = true;
                 if (typeof app.updateRestrictedButtons === 'function') app.updateRestrictedButtons();
+                if (app.liveAdmin && typeof app.liveAdmin.refreshAuthorization === 'function') {
+                    app.liveAdmin.refreshAuthorization(() => {
+                        if (typeof renderHubActiveRooms === 'function' && Array.isArray(app.lastHubRooms)) {
+                            renderHubActiveRooms(app.lastHubRooms);
+                        }
+                    });
+                }
                 if (app.currentScreenId === 'authAdminScreen' && app.auth) {
                     socket.emit('getAuthRequests', app.myPlayerName);
                     app.dbAdmin.init();
@@ -3128,9 +3135,12 @@ const renderHubActiveRooms = (rooms) => {
 
         const timestamp = Number(room.createdAt) || Date.now();
         const ageMs = Math.max(0, Date.now() - timestamp);
-        const ageHours = ageMs / 3600000;
-        const shade = Math.max(52, Math.round(168 - ageHours * 14));
+        const ageMinutes = ageMs / 60000;
+        const ratio = Math.min(1, Math.max(0, ageMinutes / 180));
+        const shade = Math.round(176 - ratio * 146);
+        const bgAlpha = (0.34 + ratio * 0.60).toFixed(2);
         const frameColor = `rgb(${shade}, ${shade}, ${shade})`;
+        const frameBg = `rgba(${shade}, ${shade}, ${shade}, ${bgAlpha})`;
 
         const elapsed = app.liveAdmin
             ? app.liveAdmin.formatElapsed(timestamp)
@@ -3150,7 +3160,7 @@ const renderHubActiveRooms = (rooms) => {
         return `
             <div
                 class="hub-card active-room-card"
-                style="--room-age-color:${frameColor}"
+                style="--room-age-color:${frameColor}; --room-age-bg:${frameBg}"
                 data-game="${safeGame}"
                 data-room="${safeRoom}"
                 onclick="app.selectActiveRoom(this.dataset.game, this.dataset.room)"
@@ -3158,13 +3168,15 @@ const renderHubActiveRooms = (rooms) => {
                 ${closeButton}
                 <div class="active-room-content">
                     <div class="active-room-head">
-                        <img
-                            class="active-room-thumb-img"
-                            src="${image}"
-                            alt="${title}"
-                            loading="lazy"
-                            onerror="this.onerror=null;this.src='/img/games/cards.png'"
-                        >
+                        <div class="active-room-thumb-box">
+                            <img
+                                class="active-room-thumb-img"
+                                src="${image}"
+                                alt="${title}"
+                                loading="lazy"
+                                onerror="this.onerror=null;this.src='/img/games/cards.png'"
+                            >
+                        </div>
                         <div class="active-room-main">
                             <div class="active-room-title">${title}</div>
                             <div class="active-room-id">${safeRoom}</div>
@@ -3191,6 +3203,7 @@ const renderHubActiveRooms = (rooms) => {
 
 socket.on('hubRoomsUpdate', (rooms) => {
     const safeRooms = Array.isArray(rooms) ? rooms : [];
+    app.lastHubRooms = safeRooms;
 
     // Render inicial inmediato; el control de cierre solo aparece
     // después de que el servidor confirme la autorización.
@@ -3321,7 +3334,7 @@ app.liveAdmin = {
     },
 
     refreshAuthorization: (callback) => {
-        socket.emit('admin:getLiveStatus', (res) => {
+        socket.emit('admin:getLiveStatus', { sessionToken: app.getSessionToken() }, (res) => {
             const authorized = Boolean(res && res.success);
             app.liveAdmin.isAdmin = authorized;
             app.liveAdmin.lastStatus = authorized ? res : null;
@@ -3450,10 +3463,11 @@ app.liveAdmin = {
         if (!game || !roomId) return;
         const label = app.liveAdmin.gameLabels[game] || game;
         if (!confirm(`¿Cerrar la sala "${roomId}" de ${label} y expulsar a sus jugadores?`)) return;
-        socket.emit('admin:closeRoom', { game, roomId }, (res) => {
+        socket.emit('admin:closeRoom', { game, roomId, sessionToken: app.getSessionToken() }, (res) => {
             if (!res || !res.success) {
                 return alert('❌ ' + (res?.error || 'No se pudo cerrar la sala.'));
             }
+            socket.emit('requestHubRooms');
             app.liveAdmin.load();
         });
     },
@@ -3550,8 +3564,23 @@ app.liveAdmin = {
 };
 
 socket.on('admin:liveStatusData', (data) => {
-    if (app.currentScreenId === 'authAdminScreen' && app.liveAdmin) {
+    if (!app.liveAdmin) return;
+    if (app.currentScreenId === 'authAdminScreen') {
         app.liveAdmin.render(data);
+    }
+    const modal = document.getElementById('onlineUsersModal');
+    const body = document.getElementById('onlineUsersModalBody');
+    const subtitle = document.getElementById('onlineUsersModalSubtitle');
+    if (modal && !modal.classList.contains('hidden') && body && Array.isArray(data?.users)) {
+        const users = data.users;
+        if (subtitle) subtitle.textContent = `${users.length} conexiones activas · En vivo`;
+        body.innerHTML = users.length ? users.map(user => {
+            const name = window.escapeHtml(user.username || 'Anónimo');
+            const rank = window.escapeHtml(user.rankLabel || 'Invitado');
+            const screen = window.escapeHtml(app.liveAdmin.screenLabels[user.screen] || user.screen || 'Hub Principal');
+            const room = user.roomId ? ` · Sala ${window.escapeHtml(user.roomId)}` : '';
+            return `<div class="admin-record-card"><div class="admin-record-top"><span class="admin-record-source">${rank}</span><span class="admin-record-date">🟢 Conectado</span></div><div class="admin-record-summary">${name}</div><div class="admin-record-meta">${screen}${room}</div></div>`;
+        }).join('') : '<div class="admin-empty-state">No hay usuarios conectados.</div>';
     }
 });
 

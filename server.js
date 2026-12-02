@@ -1,3 +1,4 @@
+const { getAppVersion } = require('./lib/appVersion');
 // server.js
 require('dotenv').config();
 
@@ -103,7 +104,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 
 // --- RUTA PRINCIPAL ---
 app.get('/', (req, res) => {
-    res.render('index'); // Renderiza views/index.ejs
+    res.render('index', { appVersion: getAppVersion() }); // Renderiza views/index.ejs
 });
 
 const db = new Database(path.join(__dirname, 'arcade.db'));

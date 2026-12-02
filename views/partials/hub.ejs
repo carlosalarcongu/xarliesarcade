@@ -1,19 +1,23 @@
 <div id="hubScreen">
     <div class="header-wrapper">
         <div class="header-tools-left" style="display:flex; flex-direction:column; align-items:flex-start; gap:3px;">
+            <div id="hubOnlineBadge" role="presentation" onclick="app.liveAdmin && app.liveAdmin.openOnlineModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();app.liveAdmin && app.liveAdmin.openOnlineModal()}" title="Conexiones activas" style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:999px; background:rgba(15,23,42,0.82); border:1px solid rgba(46,213,115,0.45); font-size:0.68em; font-weight:800; color:#e2e8f0; line-height:1.1; white-space:nowrap; width:auto; box-shadow:none; cursor:default;">
+                <span style="width:6px; height:6px; border-radius:50%; background:#2ed573; box-shadow:0 0 6px #2ed573; display:inline-block; flex-shrink:0;"></span>
+                <span id="hubOnlineCountText">0 online</span>
+            </div>
             <button id="btnHubStats" class="ignored-btn" onclick="app.showStatsMenu()">
                 Stats
             </button>
             <button id="btnAdminAuth" class="ignored-btn hidden" onclick="app.auth.openAdminPanel()">
                 Admins
             </button>
-            <div id="hubOnlineBadge" role="presentation" onclick="app.liveAdmin && app.liveAdmin.openOnlineModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();app.liveAdmin && app.liveAdmin.openOnlineModal()}" title="Conexiones activas" style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; margin-top:2px; border-radius:999px; background:rgba(15,23,42,0.82); border:1px solid rgba(46,213,115,0.45); font-size:0.68em; font-weight:800; color:#e2e8f0; line-height:1.1; white-space:nowrap; width:auto; box-shadow:none; cursor:default;">
-                <span style="width:6px; height:6px; border-radius:50%; background:#2ed573; box-shadow:0 0 6px #2ed573; display:inline-block; flex-shrink:0;"></span>
-                <span id="hubOnlineCountText">0 online</span>
-            </div>
         </div>
 
         <h1 style="color:#ffa502; font-size: 2.8em; margin: 0; line-height: 1;">XARLIE'S<br>ARCADE</h1>
+
+        <div id="hubAppVersion" class="hub-app-version" title="Versión: temporada.juegos.misceláneos.fixes">
+            v<%= typeof appVersion !== 'undefined' ? appVersion : '1.0.0.0' %>
+        </div>
     </div>
 
     <hr class="shaded-divider">

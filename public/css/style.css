@@ -413,7 +413,7 @@ button:active { transform: scale(0.98); }
 .hub-title { font-weight: var(--font-bold); font-size: 1.1em; display: block; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; color: var(--text-main); }
 .hub-desc { font-size: 0.75em; color: var(--text-muted); line-height: 1.2; display: none; }
 @media (min-width: 600px) { .hub-desc { display: block; } }
-.hub-card > div:last-child { display: none; } 
+.hub-card:not(.active-room-card) > div:last-child { display: none; } 
 
 .hub-card.disabled { filter: grayscale(100%); opacity: 0.6; cursor: help; background-color: var(--bg-main); box-shadow: 0 2px 0 var(--card-shadow-base); transition: none; transform: translateY(3px); }
 .hub-card.disabled:active { transform: translateY(3px); }
