@@ -77,12 +77,6 @@ const appVue = Vue.createApp({
             }
         },
         selectRoom(room) {
-
-        if (room === 'isoitil') {
-            app.showScreen('isoitilScreen');
-            app.isoitil.init();
-            return;
-        }
             this.currentRoom = room;
             if (typeof app !== 'undefined' && app.selectRoom) {
                 app.selectRoom(room);

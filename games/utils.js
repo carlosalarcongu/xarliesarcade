@@ -37,14 +37,25 @@ module.exports = {
             socket.data.gameRooms = {};
         }
         const prevRoomId = socket.data.gameRooms[gameKey];
+
         if (roomId === null || roomId === undefined || roomId === '') {
             delete socket.data.gameRooms[gameKey];
+
             if (socket.data.roomId === prevRoomId) {
                 delete socket.data.roomId;
             }
+
+            const remainingRooms = Object.entries(socket.data.gameRooms);
+            const current = remainingRooms[remainingRooms.length - 1] || null;
+
+            socket.data.liveRoom = current ? current[0] : null;
+            socket.data.liveRoomId = current ? current[1] : null;
+            socket.data.roomId = current ? current[1] : null;
         } else {
             socket.data.gameRooms[gameKey] = roomId;
             socket.data.roomId = roomId;
+            socket.data.liveRoom = gameKey;
+            socket.data.liveRoomId = roomId;
         }
     },
 

@@ -12,6 +12,7 @@ const {
 
 const EPOCH_DATE_STR = '2026-11-25'; // Día #1 (permite consultar sudokus previos desde el primer día)
 const COMPLETE_REWARD_POINTS = 20;
+const FIRST_SOLVER_BONUS_POINTS = 20;
 const HINT_COST_POINTS = 2;
 
 let defaultDb = null;
@@ -206,6 +207,14 @@ function ensureSudokuSchema(db) {
             solved_count INTEGER NOT NULL DEFAULT 0,
             hints_used INTEGER NOT NULL DEFAULT 0,
             updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS sudoku_daily_first_solver (
+            day_number INTEGER PRIMARY KEY,
+            winner_player_key TEXT NOT NULL,
+            winner_display_name TEXT NOT NULL,
+            bonus_points INTEGER NOT NULL DEFAULT 20,
+            awarded_at TEXT NOT NULL
         );
     `);
     ensurePlayerPointsTable(db);
@@ -625,41 +634,55 @@ function createSudokuController(options = {}) {
 
                 const nowIso = new Date().toISOString();
                 const tx = db.transaction(() => {
+                    const firstClaim = db.prepare(`
+                        INSERT OR IGNORE INTO sudoku_daily_first_solver
+                            (day_number, winner_player_key, winner_display_name, bonus_points, awarded_at)
+                        VALUES (?, ?, ?, ?, ?)
+                    `).run(dayNumber, playerKey, displayName, FIRST_SOLVER_BONUS_POINTS, nowIso);
+
+                    const firstDailyBonus = firstClaim.changes > 0;
+                    const totalAwarded = COMPLETE_REWARD_POINTS + (firstDailyBonus ? FIRST_SOLVER_BONUS_POINTS : 0);
+
                     db.prepare(`
                         UPDATE sudoku_progress
                         SET board_state = ?, completed = 1, completed_at = ?, points_earned = ?, updated_at = ?
                         WHERE player_key = ? AND day_number = ?
-                    `).run(submitted, nowIso, COMPLETE_REWARD_POINTS, nowIso, playerKey, dayNumber);
+                    `).run(submitted, nowIso, totalAwarded, nowIso, playerKey, dayNumber);
 
                     upsertSudokuRanking(db, playerKey, displayName, {
-                        pointsDelta: COMPLETE_REWARD_POINTS,
+                        pointsDelta: totalAwarded,
                         solvedDelta: 1
                     });
 
-                    return awardPlayerPoints(db, {
+                    const pointsAwardRes = awardPlayerPoints(db, {
                         player: playerKey,
                         accountId,
-                        points: COMPLETE_REWARD_POINTS,
+                        points: totalAwarded,
                         source: 'juego',
                         room: 'sudoku',
-                        reason: `Sudoku Diario #${dayNumber} completado`
+                        reason: firstDailyBonus
+                            ? `Sudoku Diario #${dayNumber} completado (+20 1.º del día)`
+                            : `Sudoku Diario #${dayNumber} completado`
                     });
+
+                    return { totalAwarded, firstDailyBonus, pointsAwardRes };
                 });
 
-                const awardRes = tx();
+                const { totalAwarded, firstDailyBonus, pointsAwardRes } = tx();
                 if (io && typeof io.emit === 'function') {
                     io.emit('points:updated', {
                         player: playerKey,
-                        totalPoints: awardRes.totalPoints,
-                        entry: awardRes.entry
+                        totalPoints: pointsAwardRes.totalPoints,
+                        entry: pointsAwardRes.entry
                     });
                 }
                 const archive = buildArchiveList(db, playerKey, todayDay);
 
                 return socket.emit('sudoku_complete_result', {
                     dayNumber,
-                    pointsAwarded: COMPLETE_REWARD_POINTS,
-                    playerPoints: awardRes.totalPoints,
+                    pointsAwarded: totalAwarded,
+                    firstDailyBonus,
+                    playerPoints: pointsAwardRes.totalPoints,
                     archive
                 });
             }

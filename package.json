@@ -7,8 +7,6 @@
     "test": "node --test test/*.test.js",
     "test:contracts": "node test/gameModule.contract.test.js",
     "test:game": "node scripts/run-game-tests.js",
-    "load:iso-smoke": "node scripts/load/iso-engine-smoke.js",
-    "test:iso-modes": "node --test test/isoItilModes.test.js",
     "test:rewards": "node --test test/activityRewards.test.js"
   },
   "dependencies": {

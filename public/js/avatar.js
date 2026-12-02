@@ -118,6 +118,33 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             ['oceanica', 'Colección Oceánica', 180, 'legendario'],
             ['sakura', 'Colección Sakura', 190, 'legendario']
         ],
+        titlePrefix: [
+            ['ninguno', 'Sin título', 0, 'comun'],
+            ['don', 'Don', 30, 'raro'],
+            ['dona', 'Doña', 30, 'raro'],
+            ['maestro', 'Maestro', 55, 'raro'],
+            ['maestra', 'Maestra', 55, 'raro'],
+            ['el_malevolo', 'El Malévolo', 85, 'epico'],
+            ['la_malevola', 'La Malévola', 85, 'epico'],
+            ['el_estratega', 'El Estratega', 75, 'epico'],
+            ['el_veterano', 'El Veterano', 90, 'epico'],
+            ['el_invicto', 'El Invicto', 120, 'legendario'],
+            ['el_boss', 'El Boss', 130, 'legendario'],
+            ['la_leyenda', 'La Leyenda', 150, 'legendario'],
+            ['el_iluminado', 'El Iluminado', 200, 'mitico']
+        ],
+        widgetTrail: [
+            ['ninguna', 'Sin estela', 0, 'comun'],
+            ['cian_neon', 'Neón Cian', 40, 'raro'],
+            ['fuego', 'Estela de Fuego', 60, 'raro'],
+            ['esmeralda', 'Tóxico Esmeralda', 65, 'raro'],
+            ['corazones', 'Corazones', 70, 'epico'],
+            ['sakura', 'Pétalos Sakura', 75, 'epico'],
+            ['dorada', 'Polvo Dorado', 80, 'epico'],
+            ['chispas', 'Chispas Estelares', 95, 'epico'],
+            ['galaxia', 'Nebulosa Galáctica', 120, 'legendario'],
+            ['arcoiris', 'Arcoíris Continuo', 150, 'legendario']
+        ],
         entranceEffect: [
             ['ninguno', 'Sin entrada especial', 0, 'comun'],
             ['destello', 'Destello', 80, 'epico'],
@@ -267,6 +294,8 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         badge:'ninguna',
         cardStyle:'clasica',
         collection:'ninguna',
+        titlePrefix: 'ninguno',
+        widgetTrail: 'ninguna',
         entranceEffect:'ninguno'
     };
 
@@ -411,6 +440,25 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         prisma: { css: 'font-weight:900;-webkit-text-stroke:.45px #ffffff;background:linear-gradient(90deg,#f472b6,#a78bfa,#67e8f9,#fde68a);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 0 10px #a78bfa;' }
     };
 
+    const TITLE_PREFIX_LABELS = Object.fromEntries(
+        (COSMETIC_CATALOG.titlePrefix || [])
+            .filter(item => item[0] !== 'ninguno')
+            .map(item => [item[0], item[1]])
+    );
+
+    const TRAIL_PREVIEW_META = {
+        ninguna: { icon: '○', bg: 'rgba(148,163,184,0.2)' },
+        cian_neon: { icon: '💠', bg: 'radial-gradient(circle, #22d3ee, #0284c7)' },
+        fuego: { icon: '🔥', bg: 'radial-gradient(circle, #fb923c, #dc2626)' },
+        esmeralda: { icon: '🧪', bg: 'radial-gradient(circle, #4ade80, #059669)' },
+        corazones: { icon: '💖', bg: 'radial-gradient(circle, #fb7185, #be123c)' },
+        sakura: { icon: '🌸', bg: 'radial-gradient(circle, #f9a8d4, #db2777)' },
+        dorada: { icon: '✨', bg: 'radial-gradient(circle, #fde047, #d97706)' },
+        chispas: { icon: '🌟', bg: 'radial-gradient(circle, #fef08a, #7c3aed)' },
+        galaxia: { icon: '🌌', bg: 'radial-gradient(circle, #c084fc, #1e1b4b)' },
+        arcoiris: { icon: '🌈', bg: 'linear-gradient(135deg, #ef4444, #eab308, #22c55e, #3b82f6, #a855f7)' }
+    };
+
     const BADGE_SYMBOLS = {
         veterano:'★', campeon:'♛', coleccionista:'◆', leyenda_mus:'♠',
         arcade:'🎮', estratega:'♟', explorador:'✦', maestro_puntos:'🏆'
@@ -459,9 +507,10 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             : getConfig(name);
         const style = NAME_STYLE_META[config.nameStyle] || NAME_STYLE_META.clasico;
         const badge = BADGE_SYMBOLS[config.badge] || '';
+        const prefix = TITLE_PREFIX_LABELS[config.titlePrefix] || '';
         const collection = COLLECTION_SYMBOLS[config.collection] || '';
         const key = nameKey(name);
-        return `<span class="ua-name ua-name-${config.nameStyle}" data-avatar-name-user="${escapeXml(key)}" data-avatar-name-display="${escapeXml(name)}" style="${style.css}">${badge ? `<span aria-hidden="true">${badge}</span> ` : ''}${escapeXml(name)}${collection ? ` <span aria-hidden="true">${collection}</span>` : ''}</span>`;
+        return `<span class="ua-name ua-name-${config.nameStyle}" data-avatar-name-user="${escapeXml(key)}" data-avatar-name-display="${escapeXml(name)}" style="${style.css}">${badge ? `<span aria-hidden="true">${badge}</span> ` : ''}${prefix ? `<span class="ua-title-prefix" style="opacity:.92; font-style:italic;">${escapeXml(prefix)}</span> ` : ''}${escapeXml(name)}${collection ? ` <span aria-hidden="true">${collection}</span>` : ''}</span>`;
     }
 
     function getProfileCardClass(name) {
@@ -787,6 +836,14 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
     }
 
     function renderOptionThumb(draft, key, value) {
+        if (key === 'titlePrefix') {
+            const lbl = TITLE_PREFIX_LABELS[value] || 'Sin título';
+            return `<span class="av-cosmetic-thumb" style="font-size:12px; padding:0 4px; text-align:center; line-height:1.15;">${escapeXml(lbl)}</span>`;
+        }
+        if (key === 'widgetTrail') {
+            const meta = TRAIL_PREVIEW_META[value] || TRAIL_PREVIEW_META.ninguna;
+            return `<span class="av-swatch-circle" style="background:${meta.bg}; display:grid; place-items:center; font-size:15px;">${meta.icon}</span>`;
+        }
         if (key === 'nameStyle') {
             const meta = NAME_STYLE_META[value] || NAME_STYLE_META.clasico;
             return `<span class="av-cosmetic-thumb" style="${meta.css}">Tu nombre</span>`;
@@ -856,6 +913,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         }
         let draft = getConfig(target);
         const originalDraft = { ...draft };
+        let section = "monigote";
         let tab = "cara";
         let savedScrollTop = 0;
         let busyUnlock = false;
@@ -903,20 +961,41 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             efectos: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg>'
         };
 
-        const categories = [
-            { id: "cara", label: "Cara", fields: ["expression", "faceShape", "eyeSize", "glasses", "glassesStyle", "glassesTint"] },
-            { id: "pelo", label: "Pelo", fields: ["hairColor", "hairLength", "hairStyle", "hairTexture", "beard"] },
-            { id: "ropa", label: "Ropa", fields: ["clothing"] },
-            { id: "accesorios", label: "Accesorios", fields: ["headwear", "floatingAccessory", "piercing", "tattoo", "tattooPosition", "makeup"] },
-            { id: "marco", label: "Marco", fields: ["frameStyle"] },
-            { id: "fondo", label: "Fondo", fields: ["backgroundPattern"] },
-            { id: "efectos", label: "Efectos", fields: ["profileEffect", "auraStyle"] },
-            { id: "nombre", label: "Nombre", fields: ["nameStyle"] },
-            { id: "insignias", label: "Insignias", fields: ["badge"] },
-            { id: "tarjeta", label: "Tarjeta", fields: ["cardStyle"] },
-            { id: "colecciones", label: "Colecciones", fields: ["collection"] },
-            { id: "entrada", label: "Entrada", fields: ["entranceEffect"] }
+        const storeSections = [
+            {
+                id: "monigote",
+                label: "🧑 Diseño de Monigote",
+                categories: [
+                    { id: "cara", label: "Cara", fields: ["expression", "faceShape", "eyeSize", "glasses", "glassesStyle", "glassesTint"] },
+                    { id: "pelo", label: "Pelo", fields: ["hairColor", "hairLength", "hairStyle", "hairTexture", "beard"] },
+                    { id: "ropa", label: "Ropa", fields: ["clothing"] },
+                    { id: "accesorios", label: "Accesorios", fields: ["headwear", "floatingAccessory", "piercing", "tattoo", "tattooPosition", "makeup"] },
+                    { id: "marco", label: "Marco", fields: ["frameStyle"] },
+                    { id: "fondo", label: "Fondo", fields: ["backgroundPattern"] },
+                    { id: "efectos", label: "Efectos", fields: ["profileEffect", "auraStyle"] }
+                ]
+            },
+            {
+                id: "carta",
+                label: "🪪 Diseño de Carta",
+                categories: [
+                    { id: "pronombre", label: "Pronombre", fields: ["titlePrefix"] },
+                    { id: "nombre", label: "Nombre", fields: ["nameStyle"] },
+                    { id: "tarjeta", label: "Carta", fields: ["cardStyle"] },
+                    { id: "insignias", label: "Insignias", fields: ["badge"] },
+                    { id: "colecciones", label: "Colecciones", fields: ["collection"] }
+                ]
+            },
+            {
+                id: "animacion",
+                label: "✨ Efectos de Animación",
+                categories: [
+                    { id: "estela", label: "Estela Widget", fields: ["widgetTrail"] },
+                    { id: "entrada", label: "Entrada Sala", fields: ["entranceEffect"] }
+                ]
+            }
         ];
+        const getActiveSection = () => storeSections.find(s => s.id === section) || storeSections[0];
 
         const titles = {
             expression: "Expresión facial",
@@ -938,7 +1017,9 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             makeup: "Maquillaje",
             frameStyle: "Estilo de marco",
             backgroundPattern: "Patrón de fondo",
-            profileEffect: "Efectos visuales",
+            profileEffect: "Efectos del recuadro",
+            titlePrefix: "Pronombre / Título honorífico",
+            widgetTrail: "Estela al deslizar el widget (0,5 s)",
             nameStyle: "Estilo del nombre",
             auraStyle: "Aura exterior",
             floatingAccessory: "Accesorio flotante",
@@ -1043,6 +1124,9 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             }
 
             const privileged = ["WHITELIST", "ADMIN"].includes(window.app?.getUserRank?.()?.code);
+            const activeSection = getActiveSection();
+            const categories = activeSection.categories;
+            if (!categories.some(x => x.id === tab)) tab = categories[0].id;
             const category = categories.find(x => x.id === tab) || categories[0];
 
             const cards = category.fields.flatMap(key => {
@@ -1503,8 +1587,15 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 <header class="av-head">
                     <button type="button" id="avClose" aria-label="Cerrar">✕</button>
                 </header>
+                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin:0 16px 8px;">
+                    ${storeSections.map(sec => `
+                        <button type="button" data-store-section="${sec.id}" style="margin:0; padding:8px 6px; border-radius:10px; font-size:0.74rem; font-weight:800; cursor:pointer; border:1.5px solid ${section === sec.id ? '#7e22ce' : 'rgba(148,163,184,0.35)'}; background:${section === sec.id ? '#7e22ce' : 'rgba(15,23,42,0.06)'}; color:${section === sec.id ? '#ffffff' : 'inherit'};">
+                            ${sec.label}
+                        </button>
+                    `).join("")}
+                </div>
                 <div class="av-preview">${renderPreviewHtml()}</div>
-                <nav class="av-tabs" role="tablist" aria-label="Secciones de personalización">${categories.map(c => `
+                <nav class="av-tabs" role="tablist" aria-label="Categorías">${categories.map(c => `
                     <button type="button" role="tab" aria-selected="${tab === c.id}" class="av-tab ${tab === c.id ? "active" : ""}" data-tab="${c.id}">
                         ${tabIcons[c.id] || ""}<span>${c.label}</span>
                     </button>
@@ -1528,6 +1619,13 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             if (nextTabs) {
                 nextTabs.scrollLeft = savedTabsScrollLeft;
             }
+
+            modal.querySelectorAll("[data-store-section]").forEach(b => b.onclick = () => {
+                section = b.dataset.storeSection;
+                const nextSec = getActiveSection();
+                tab = nextSec.categories[0].id;
+                render(false);
+            });
 
             modal.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
                 tab = b.dataset.tab;

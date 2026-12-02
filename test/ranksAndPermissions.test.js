@@ -25,7 +25,6 @@ const {
     getSocketRank,
     hasMinimumRank
 } = require('../lib/socketAuthorization');
-const { createEngine } = require('../games/isoItilChallenge');
 
 function createMockSocket(id, options = {}) {
     const emitter = new EventEmitter();
@@ -123,8 +122,6 @@ test('Usuarios base cumplen estrictamente el límite de 1 sala activa simultáne
     const impostor = loadGameIsolated('impostor');
 
     const mockIo = { on() {}, to() { return { emit() {} }; }, emit() {} };
-    const engine = createEngine({ startCleanup: false });
-    engine.init(mockIo);
 
     // 1. Usuario base crea su 1ª sala en Impostor -> PERMITIDO
     const baseTab1 = createMockSocket('base-tab-1', { uuid: 'uuid-base-user-1', ip: '10.0.0.5', server: mockIo });
@@ -142,13 +139,6 @@ test('Usuarios base cumplen estrictamente el límite de 1 sala activa simultáne
     assert.equal(statusSecond.allowed, false);
     assert.match(statusSecond.reason, /1\/1 sala activa/i);
 
-    // También bloqueado al intentar crear sala en ISO & ITIL Challenge
-    engine.handleSocket(mockIo, baseTab2);
-    let isoBlockedRes = null;
-    baseTab2.trigger('iso:host:create', { name: 'edgeaaa', mode: 'CLASSIC' }, (res) => { isoBlockedRes = res; });
-    assert.equal(isoBlockedRes?.ok, false);
-    assert.match(isoBlockedRes?.error || '', /Límite de usuario base/i);
-
     // 3. Otro usuario base sí puede unirse a la sala activa existente
     const guestJoiner = createMockSocket('guest-joiner', { uuid: 'uuid-guest-2', ip: '10.0.0.9', server: mockIo });
     impostor.handleSocket(mockIo, guestJoiner);
@@ -164,23 +154,14 @@ test('Usuarios base cumplen estrictamente el límite de 1 sala activa simultáne
 test('Usuarios registrados, whitelist y admin pueden crear múltiples salas simultáneas sin límite', () => {
     clearCreatedRoomsForTests();
     const mockIo = { on() {}, to() { return { emit() {} }; }, emit() {} };
-    const engine = createEngine({ startCleanup: false });
-    engine.init(mockIo);
-
     const regSocket = createMockSocket('reg-user-1', { uuid: 'uuid-reg-1', ip: '10.0.0.20', server: mockIo });
     markSocketAuthenticated(regSocket, 'registrado', true);
-    engine.handleSocket(mockIo, regSocket);
-
-    const createdCodes = [];
     for (let i = 1; i <= 3; i++) {
         assert.equal(canSocketCreateRoom(regSocket), true);
-        let res = null;
-        regSocket.trigger('iso:host:create', { name: 'registrado', mode: 'CLASSIC' }, (r) => { res = r; });
-        assert.equal(res?.ok, true, `Usuario registrado debe poder crear sala #${i}`);
-        createdCodes.push(res.code);
+        registerCreatedRoom(regSocket, 'impostor', 'ROOM-' + i);
     }
-    assert.equal(createdCodes.length, 3);
-    createdCodes.forEach(c => unregisterCreatedRoom('isoitil', c));
+    assert.equal(canSocketCreateRoom(regSocket), true);
+    for (let i = 1; i <= 3; i++) unregisterCreatedRoom('impostor', 'ROOM-' + i);
 });
 
 test('FIFA permite consultar datos a invitados pero bloquea crear salas o partidos sin cuenta verificada', () => {
@@ -433,7 +414,7 @@ test('Perfil al clicar monigote devuelve stats de Mus (rondas, ELO, rachas) e hi
     memDb.prepare('INSERT INTO users VALUES (?, ?, ?)').run('silvi', '1234', 's@test.es');
     memDb.prepare('INSERT INTO analytics VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
         '2026-W48', 'silvi', 3, '2026-11-25T10:00:00Z', '2026-11-28T18:00:00Z', '[]', 'UA',
-        JSON.stringify(['impostor', 'tabu', 'impostor', 'isoitil'])
+        JSON.stringify(['impostor', 'tabu', 'impostor'])
     );
 
     ensureRoomAccessTable(memDb);
@@ -451,7 +432,4 @@ test('Perfil al clicar monigote devuelve stats de Mus (rondas, ELO, rachas) e hi
 
     const impProfile = getPlayerRoomProfile(memDb, { username: 'silvi', room: 'impostor', authManagers: new Set(['xarlie']) });
     assert.equal(impProfile.roomVisits, 3);
-
-    const isoProfile = getPlayerRoomProfile(memDb, { username: 'silvi', room: 'isoitil', authManagers: new Set(['xarlie']) });
-    assert.equal(isoProfile.roomVisits, 1);
 });

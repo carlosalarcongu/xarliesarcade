@@ -240,7 +240,7 @@ div[id$="Screen"] > h2 {
     font-size: clamp(1.85rem, 6.5vw, 2.75rem) !important;
     line-height: 1.02 !important;
     margin: 0 auto !important;
-    padding-inline: 52px; /* Simétrico únicamente respecto a Stats/Admins */
+    padding-inline: 76px;
     text-align: center;
     letter-spacing: 0.03em;
     text-shadow: 0 2px 14px var(--title-brand-glow);
@@ -407,12 +407,7 @@ button {
     }
 
     #displayName,
-    #isoItilQuestionCounter,
-    #isoItilCorrectAnswer,
-    #isoItilResultExplanation {
-        color: var(--text-main) !important;
     }
-}
 
 .back-nav button,
 .kick-btn,
@@ -612,16 +607,8 @@ ul li {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    #isoItilAnswerGrid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 14px !important;
-    }
 
-    #isoItilAnswerGrid button {
-        min-height: 76px;
-        font-size: 1rem;
     }
-}
 
 /* ==========================================================================
    8. ESCRITORIO HORIZONTAL / PC (>= 920px)
@@ -705,81 +692,17 @@ ul li {
         margin-top: 24px !important;
     }
 
-    #isoItilLobbyView:not(.hidden) {
-        display: grid !important;
-        grid-template-columns: minmax(300px, 0.95fr) minmax(360px, 1.25fr);
-        column-gap: 24px;
-        align-items: start;
-    }
 
-    #isoItilLobbyView > div:first-child,
-    #isoItilLobbyView > #isoItilTeamsLobbyPanel {
-        grid-column: 1;
-    }
 
-    #isoItilLobbyView > div:nth-child(3),
-    #isoItilLobbyView > #isoItilPlayers,
-    #isoItilLobbyView > #isoItilHostTools,
-    #isoItilLobbyView > #isoItilPlayerWaiting {
-        grid-column: 2;
-    }
 
-    #isoItilHangmanView:not(.hidden) {
-        display: grid !important;
-        grid-template-columns: 1.05fr 1fr;
-        gap: 16px 24px;
-        align-items: start;
-    }
 
-    #isoItilHangmanView > div:first-child,
-    #isoItilHangmanView > #isoHangmanTurnBanner {
-        grid-column: 1 / -1;
-        margin-bottom: 0 !important;
-    }
 
-    #isoItilTabooView:not(.hidden) {
-        display: grid !important;
-        grid-template-columns: 1.15fr 0.85fr;
-        gap: 16px 24px;
-        align-items: center;
-    }
 
-    #isoItilTabooView > #isoTabooTurnBanner {
-        grid-column: 1 / -1;
-        margin-bottom: 0 !important;
-    }
 
-    #isoItilRouletteView:not(.hidden) {
-        display: grid !important;
-        grid-template-columns: 1.2fr 0.85fr;
-        gap: 16px 24px;
-        align-items: start;
-    }
 
-    #isoItilRouletteView > #isoRouletteTurnBanner {
-        grid-column: 1 / -1;
-        margin-bottom: 0 !important;
-    }
 
-    #isoItilResultView:not(.hidden) {
-        display: grid !important;
-        grid-template-columns: 1.1fr 0.9fr;
-        gap: 16px 24px;
-        align-items: start;
-    }
 
-    #isoItilResultView > .card:first-child {
-        grid-column: 1;
-        grid-row: 1 / span 4;
-    }
 
-    #isoItilResultView > #isoItilTeamLeaderboardSection,
-    #isoItilResultView > h4,
-    #isoItilResultView > #isoItilLeaderboard,
-    #isoItilResultView > #isoItilNextCountdown,
-    #isoItilResultView > #isoItilHostNextRound {
-        grid-column: 2;
-    }
 
     #musScreen > *,
     #fifaScreen > div,
@@ -888,11 +811,7 @@ ul li {
         color: #ffffff !important;
     }
 
-    /* Excepción: #isoItilCorrectAnswer tiene fondo verde translúcido 0.15 -> texto oscuro legible */
-    #isoItilCorrectAnswer {
-        color: #064e3b !important;
     }
-}
 
 /* Textos oscuros inline sobre superficies oscuras en Modo Oscuro */
 @media (prefers-color-scheme: dark) {
@@ -962,7 +881,6 @@ ul li {
 }
 
 @media (prefers-color-scheme: light) {
-    #isoItilLobbyBadges span,
     [style*="background: var(--bg-main)"] {
         background: rgba(15, 23, 42, 0.08) !important;
         color: #0f172a !important;
@@ -996,16 +914,7 @@ ul li {
     .mini-card *,
     .rules-box *,
     .admin-panel *,
-    #isoItilLobbyView *,
-    #isoItilQuizView *,
-    #isoItilHangmanView *,
-    #isoItilTabooView *,
-    #isoItilRouletteView *,
-    #isoItilResultView *,
-    #isoItilFinalView * {
-        border-color: inherit;
     }
-}
 
 /* ==========================================================================
    11. REGISTRO DE MUS — TAPETE ESMERALDA TRANSLÚCIDO Y CONTROLES AVANZADOS
@@ -2064,4 +1973,133 @@ html body #musScreen h2.mus-title-banner > button.mus-banner-back-arrow:active {
         font-size: 0.62rem !important;
         letter-spacing: 0 !important;
     }
+}
+/* LIVE HUB — tarjetas de salas activas */
+#hubOnlineBadge.is-admin-online-btn {
+    cursor: pointer !important;
+    border-color: rgba(74, 222, 128, 0.8) !important;
+    box-shadow: 0 0 10px rgba(46, 213, 115, 0.24) !important;
+}
+
+.active-rooms-grid {
+    grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+    align-items: stretch;
+}
+
+.active-room-card {
+    position: relative;
+    min-width: 0;
+    min-height: 145px !important;
+    padding: 12px !important;
+    display: block !important;
+    border: 1px solid var(--room-age-color, #94a3b8) !important;
+    border-left: 5px solid var(--room-age-color, #94a3b8) !important;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.active-room-card::after {
+    display: none !important;
+}
+
+.active-room-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.active-room-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.active-room-thumb-img {
+    flex: 0 0 54px;
+    width: 54px;
+    height: 54px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: var(--glass-subsurface);
+}
+
+.active-room-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.active-room-title {
+    color: var(--text-main);
+    font-size: 0.88rem;
+    font-weight: 900;
+    overflow-wrap: anywhere;
+}
+
+.active-room-id {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    overflow-wrap: anywhere;
+}
+
+.active-room-age {
+    color: var(--text-muted);
+    font-size: 0.67rem;
+    margin-top: 3px;
+}
+
+.active-room-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--text-main);
+    font-size: 0.76rem;
+    font-weight: 800;
+}
+
+.active-room-status {
+    color: var(--text-muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-align: right;
+}
+
+.active-room-players-names {
+    color: var(--text-muted);
+    font-size: 0.68rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.active-rooms-empty {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+.active-room-close-btn {
+    position: absolute !important;
+    z-index: 8 !important;
+    top: 7px !important;
+    right: 7px !important;
+    width: 25px !important;
+    height: 25px !important;
+    min-width: 25px !important;
+    min-height: 25px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255,255,255,0.55) !important;
+    font-size: 1rem !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35) !important;
 }

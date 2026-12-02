@@ -199,8 +199,7 @@ const gamesModules = {
     analytics: require('./games/analytics'),
     tierlist: require('./games/tierlist'),
     feedback: require('./games/feedback'),
-    torneos: require('./games/torneos'),
-    isoItilChallenge: require('./games/isoItilChallenge')
+    torneos: require('./games/torneos')
 };
 
 Object.keys(gamesModules).forEach(key => {
@@ -209,12 +208,107 @@ Object.keys(gamesModules).forEach(key => {
     }
 });
 
+const collectAllActiveRooms = () => {
+    const allRooms = [];
+    Object.keys(gamesModules).forEach(gameKey => {
+        const module = gamesModules[gameKey];
+        if (module && typeof module.getRooms === 'function') {
+            const rooms = module.getRooms();
+            rooms.forEach(r => {
+                allRooms.push({
+                    game: gameKey,
+                    id: r.id,
+                    players: r.players,
+                    playerNames: Array.isArray(r.playerNames) ? r.playerNames : [],
+                    status: r.state,
+                    mode: r.mode,
+                    teamMode: r.teamMode,
+                    createdAt: r.createdAt || null
+                });
+            });
+        }
+    });
+    return allRooms;
+};
+
+const collectLiveConnectedUsers = () => {
+    const users = [];
+    for (const s of io.sockets.sockets.values()) {
+        const d = s.data || {};
+        const authUser = typeof d.authenticatedUsername === 'string' && d.authenticatedUsername ? d.authenticatedUsername : null;
+        const guestUser = typeof d.liveUsername === 'string' && d.liveUsername ? d.liveUsername : null;
+        const username = authUser || guestUser || 'Anónimo';
+        const rank = getSocketRank(s);
+        const gameRooms = (d.gameRooms && typeof d.gameRooms === 'object') ? d.gameRooms : {};
+        const activeGameEntries = Object.entries(gameRooms);
+        const currentEntry = activeGameEntries[activeGameEntries.length - 1] || null;
+        const activeGame = currentEntry ? currentEntry[0] : null;
+        const activeRoomId = currentEntry ? currentEntry[1] : null;
+        users.push({
+            socketId: s.id,
+            username,
+            isAuthenticated: Boolean(authUser),
+            rank: rank.code,
+            rankLabel: rank.label,
+            screen: d.liveScreen || 'hubScreen',
+            room: activeGame || null,
+            roomId: activeRoomId || null,
+            connectedAt: d.connectedAt || Date.now()
+        });
+    }
+    return users;
+};
+
+const emitAdminLiveStatusToAdmins = () => {
+    const payload = {
+        onlineCount: io.engine.clientsCount,
+        users: collectLiveConnectedUsers(),
+        rooms: collectAllActiveRooms(),
+        updatedAt: Date.now()
+    };
+    for (const s of io.sockets.sockets.values()) {
+        if (isSocketAdmin(s)) {
+            s.emit('admin:liveStatusData', payload);
+        }
+    }
+};
+
+const broadcastHubRoomsAndAdminLive = () => {
+    const allRooms = collectAllActiveRooms();
+    try {
+        const activeKeys = new Set(allRooms.map(r => `${r.game}:${r.id}`));
+        syncActiveRoomsSnapshot(activeKeys);
+    } catch (_) {}
+    io.emit('hubRoomsUpdate', allRooms);
+    emitAdminLiveStatusToAdmins();
+};
+
+const Utils = require('./games/utils');
+Utils.registerHubRoomsNotifier(broadcastHubRoomsAndAdminLive);
+
+const broadcastOnlineCount = () => {
+    io.emit('onlineUsersCount', io.engine.clientsCount);
+    emitAdminLiveStatusToAdmins();
+};
+
 io.on('connection', (socket) => {
+    if (socket && socket.data) {
+        socket.data.connectedAt = Date.now();
+        socket.data.liveScreen = 'hubScreen';
+    }
     if (socket && socket.data) 
     // BASE_USER_ROOM_GUARD_INSTALLED
     socket.data.enforceRegisteredRoomCreation = true;
     const handshakeUuid = socket.handshake?.auth?.uuid || socket.handshake?.query?.uuid;
     if (handshakeUuid) setSocketClientUuid(socket, String(handshakeUuid));
+
+    broadcastOnlineCount();
+    socket.on('requestOnlineCount', () => {
+        socket.emit('onlineUsersCount', io.engine.clientsCount);
+    });
+    socket.on('disconnect', () => {
+        setImmediate(broadcastOnlineCount);
+    });
 
     const ROOM_GAMES_WITH_LOBBY = new Set([
         'impostor', 'lobo', 'anecdotas', 'elmas', 'tabu',
@@ -1386,23 +1480,122 @@ io.on('connection', (socket) => {
         }
     });
 
-    socket.on('requestHubRooms', () => {
-        const allRooms = [];
-        Object.keys(gamesModules).forEach(gameKey => {
-            const module = gamesModules[gameKey];
-            if (module && typeof module.getRooms === 'function') {
-                const rooms = module.getRooms();
-                rooms.forEach(r => {
-                    const normalizedGame = gameKey === 'isoItilChallenge' ? 'isoitil' : gameKey;
-                    allRooms.push({ game: normalizedGame, id: r.id, players: r.players, status: r.state, mode: r.mode, teamMode: r.teamMode });
+    socket.on('client:presence', (data) => {
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !socket.data) return;
+        if (
+            !socket.data.authenticatedUsername &&
+            typeof data.username === 'string' &&
+            data.username.trim()
+        ) {
+            socket.data.liveUsername = data.username.trim().slice(0, 32);
+        }
+        if (typeof data.screen === 'string' && data.screen.trim()) {
+            socket.data.liveScreen = data.screen.trim().slice(0, 48);
+        }
+        // La sala y la subsala solo se obtienen de Utils.setSocketGameRoom().
+        emitAdminLiveStatusToAdmins();
+    });
+
+    socket.on('admin:getLiveStatus', (data, callback) => {
+        const cb = typeof data === 'function' ? data : callback;
+        const payloadObj = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+        if (!isAuthorizedAdminSocket(socket, db, payloadObj.sessionToken)) {
+            if (typeof cb === 'function') cb({ success: false, error: 'Acceso denegado.' });
+            return;
+        }
+        const payload = {
+            success: true,
+            onlineCount: io.engine.clientsCount,
+            users: collectLiveConnectedUsers(),
+            rooms: collectAllActiveRooms(),
+            updatedAt: Date.now()
+        };
+        if (typeof cb === 'function') cb(payload);
+        socket.emit('admin:liveStatusData', payload);
+    });
+
+    socket.on('admin:closeRoom', (data, callback) => {
+        const reply = (res) => {
+            if (typeof callback === 'function') callback(res);
+            else socket.emit('admin:closeRoomResult', res);
+        };
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            return reply({ success: false, error: 'Solicitud inválida.' });
+        }
+        if (!isAuthorizedAdminSocket(socket, db, data.sessionToken)) {
+            return reply({ success: false, error: 'Acceso denegado. Solo Super Administradores.' });
+        }
+        const game = typeof data.game === 'string' ? data.game.trim() : '';
+        const roomId = typeof data.roomId === 'string' ? data.roomId.trim() : '';
+        const mod = gamesModules[game];
+        if (!mod || typeof mod.forceCloseRoom !== 'function' || !roomId) {
+            return reply({ success: false, error: 'Juego o sala no compatible con cierre remoto.' });
+        }
+        const closed = mod.forceCloseRoom(io, roomId, `La sala ${roomId} ha sido cerrada por un administrador.`);
+        if (!closed) {
+            return reply({ success: false, error: 'La sala ya no existe o estaba vacía.' });
+        }
+        // Limpiar todas las referencias de los sockets de esta sala.
+        const bindingKey = `${game}\u0000${roomId}`;
+
+        for (const activeSocket of io.sockets.sockets.values()) {
+            const d = activeSocket.data || {};
+
+            const wasInTargetRoom =
+                d.gameRooms?.[game] === roomId ||
+                (d.liveRoom === game && d.liveRoomId === roomId);
+
+            const boundPlayerId = d.gamePlayerBindings?.[bindingKey];
+
+            if (boundPlayerId) {
+                clearSocketGamePlayerBinding(activeSocket, {
+                    playerId: boundPlayerId,
+                    room: game,
+                    roomId
                 });
             }
-        });
-        socket.emit('hubRoomsUpdate', allRooms);
+
+            if (d.gameRooms?.[game] === roomId) {
+                Utils.setSocketGameRoom(activeSocket, game, null);
+            }
+
+            if (d.liveRoom === game && d.liveRoomId === roomId) {
+                d.liveRoom = null;
+                d.liveRoomId = null;
+            }
+
+            if (d.roomId === roomId) {
+                delete d.roomId;
+            }
+
+            if (wasInTargetRoom) {
+                d.liveScreen = 'hubScreen';
+            }
+        }
+
+        try {
+            unregisterCreatedRoom(game, roomId);
+        } catch (_) {}
+
+        broadcastHubRoomsAndAdminLive();
+        reply({ success: true, game, roomId });
+    });
+
+    socket.on('requestHubRooms', () => {
+        socket.emit('hubRoomsUpdate', collectAllActiveRooms());
     });
 
     socket.on('joinRoom', (data) => {
-        if (!data.name || !data.room) return;
+        if (
+            !data || typeof data !== 'object' || Array.isArray(data) ||
+            typeof data.name !== 'string' || !data.name.trim() ||
+            typeof data.room !== 'string' || !data.room.trim()
+        ) return;
+
+        if (!socket.data?.authenticatedUsername) {
+            socket.data.liveUsername = data.name.trim().slice(0, 32);
+        }
+
         const module = gamesModules[data.room];
         if (module && typeof module.handleJoin === 'function') {
             module.handleJoin(socket, data.name, data.roomId, data);
@@ -1467,6 +1660,13 @@ io.on('connection', (socket) => {
             const prefix = socketRoomPrefixes[room];
             const socketRoom = prefix ? prefix + roomId : roomId;
             if (socket.rooms?.has(socketRoom)) socket.leave(socketRoom);
+            Utils.setSocketGameRoom(socket, room, null);
+
+            if (socket.data) {
+                socket.data.liveScreen = 'hubScreen';
+            }
+
+            broadcastHubRoomsAndAdminLive();
         }
     });
 });

@@ -27,6 +27,7 @@ function createRoom(roomId) {
         currentRoundIndex: 0,
         roundStage: 'LOBBY', // LOBBY, VOTING, REVEAL, PODIUM
         sessionFeedback: {}, // Almacén de feedback por sala
+        createdAt: Date.now(),
         inactivityTimer: null
     };
     return rooms[roomId];
@@ -113,6 +114,8 @@ function saveFeedback(room) {
 function performReset(io, roomId) {
     const room = rooms[roomId];
     if (!room) return;
+    if (room.podiumResetTimer) clearTimeout(room.podiumResetTimer);
+    room.podiumResetTimer = null;
 
     room.gameInProgress = false; Utils.notifyHubRoomsChanged();
     room.roundStage = 'LOBBY';
@@ -230,13 +233,14 @@ const handleSocket = (io, socket) => {
                     io.to('elmas_' + roomId).emit('showPodium', sorted);
                     broadcastRoom(io, roomId);
 
-                    const podiumResetTimer = setTimeout(() => {
-                        // Solo resetear si sigue siendo PODIUM (el admin podría haber reseteado manual)
-                        if (room && room.roundStage === 'PODIUM') {
+                    if (room.podiumResetTimer) clearTimeout(room.podiumResetTimer);
+                    room.podiumResetTimer = setTimeout(() => {
+                        room.podiumResetTimer = null;
+                        if (rooms[roomId] === room && room.roundStage === 'PODIUM') {
                             performReset(io, roomId);
                         }
                     }, 10000);
-                    podiumResetTimer.unref?.();
+                    room.podiumResetTimer.unref?.();
 
                 } else {
                     room.roundStage = 'VOTING';
@@ -438,6 +442,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
 
     checkRoomInactivity(room.id);
     broadcastRoom(socket.server, room.id);
+    Utils.notifyHubRoomsChanged();
 };
 
 const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
@@ -597,6 +602,22 @@ function renameAccountPlayer(accountId, newName, io) {
     return { roomsUpdated };
 }
 
+function forceCloseRoom(io, roomId, reason = 'Un administrador ha cerrado la sala.') {
+    const room = rooms[roomId];
+    if (!room) return false;
+    if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
+    if (room.podiumResetTimer) clearTimeout(room.podiumResetTimer);
+    room.podiumResetTimer = null;
+    room.players.forEach(p => { if (p.timeout) clearTimeout(p.timeout); });
+    if (io) {
+        io.to('elmas_' + roomId).emit('roomClosedByAdmin', { game: 'elmas', roomId, message: reason });
+        io.in('elmas_' + roomId).socketsLeave('elmas_' + roomId);
+    }
+    delete rooms[roomId];
+    Utils.notifyHubRoomsChanged();
+    return true;
+}
+
 module.exports = {
     init: (io) => {},
     handleSocket,
@@ -605,5 +626,7 @@ module.exports = {
     assertCanRenameAccountPlayer,
     renameAccountPlayer,
     handleLeave,
-    getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'JUGANDO' : 'LOBBY' }))
+    forceCloseRoom,
+    getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.filter(p => p && p.connected !== false).length,
+        playerNames: r.players.filter(p => p && p.connected !== false).map(p => p.name), state: r.gameInProgress ? 'JUGANDO' : 'LOBBY', createdAt: r.createdAt || (r.createdAt = Date.now()) }))
 };

@@ -9,7 +9,6 @@ const socket = window.socket;
 if (window.UserAvatar && typeof window.UserAvatar.attachSocket === 'function') window.UserAvatar.attachSocket(socket);
 
 const GAME_RULES = {
-    isoitil: `🧠 ISO & ITIL CHALLENGE\n\n🎯 Objetivo:\nDemuestra tus conocimientos sobre ISO/IEC 20009, ISO/IEC 25000 (SQuaRE) e ITIL 4 en partidas multijugador.\n\n🕹️ Modalidades:\n• Clásico (Test): Acierta cuanto antes para sumar hasta 1.500 pts.\n• Ahorcado: Adivina el término técnico letra a letra.\n• Tabú ISO/ITIL: Explica el concepto sin decir las palabras prohibidas.\n• La Ruleta: Gira, compra vocales (150 pts) y resuelve el panel.\n\n👥 Equipos:\nPuedes jugar de forma individual o repartir la sala en equipos aleatorios o manuales.`,
     impostor: `🕵️ EL IMPOSTOR\n--------------------------------\n🎯 OBJETIVO\n- Civiles: Descubrir quién es el impostor.\n- Impostor: Descubrir la palabra secreta o sobrevivir sin ser detectado.\n\n🕹️ DINÁMICA\n1. Configuración: El admin elige número de impostores, categoría (ej. Comida) y si hay Pistas o no.\n\n2. Roles:\n   - Toca tu tarjeta para ver tu rol.\n   - Civiles ven la "Palabra Secreta" (ej. "Pizza").\n   - El Impostor ve "IMPOSTOR" (y una pista vaga si están activas).\n\n3. Descripción:\n   - Por turnos, cada jugador dice UNA sola palabra relacionada con la secreta.\n   - Civiles: Sed vagos para que el impostor no sepa la palabra, pero claros para que sepan que sois ciudadanos.\n   - Impostor: Escucha, deduce y miente para encajar.\n   \n4. Votación:\n   - Pulsad los nombres en la pantalla para votar al sospechoso.\n\n5. Resolución:\n   - Si se expulsa a todos los impostores: Ganan Civiles.\n   - Si el número de impostores es el mismo al de ciudadanos: Gana los Impostores.\n   - Si el Impostor es pillado, tiene una última oportunidad: ¡Adivinar la palabra! Si acierta, gana él.`,
     lobo: `🐺 EL LOBO (Werewolf)\n--------------------------------\n🎯 OBJETIVO\n- Pueblo: Eliminar a todos los Lobos.\n- Lobos: Eliminar al Pueblo hasta igualarlos en número.\n\n🕹️ DINÁMICA\n(Una persona que no esté en la sala actúa como Narrador y guía las fases de viva voz)\n(En el futuro se desarrollará un modo en el que cada jugador interactúe con la pantalla)\n\n1. Roles Especiales:\n   - 🔮 Vidente: Ve el rol de un jugador cada noche.\n   - 👧 Niña: Puede abrir los ojos con cuidado (si la pillan, muere).\n   - 💘 Cupido: Enamora a dos (si uno muere, el otro también).\n   - 🔫 Cazador: Si muere, mata a otro inmediatamente.\n\n2. La Noche (Ojos cerrados):\n   - El Admin despierta a los Lobos. Ellos miran su móvil (ven a sus compañeros) y eligen víctima en silencio.\n   - El Admin despierta a los roles especiales para sus acciones secuencialmente.\n\n3. El Día (Ojos abiertos):\n   - Se anuncia quién murió. Debate y acusaciones.\n   - Votación: Usad la interfaz para linchar a un sospechoso.\n   - El más votado muere y revela rol.`,
     anecdotas: `📜 ANÉCDOTAS\n--------------------------------\n🎯 OBJETIVO\nAdivinar de quién es la anécdota leída y ganar puntos.\n\n🕹️ DINÁMICA\n1. Escritura:\n   - Escribe una anécdota breve, secreto o historia (real o inventada).\n   - Pulsa "Listo".\n\n2. Lectura:\n   - El juego muestra una anécdota anónima en pantalla grande.\n   - Alguien la lee en voz alta.\n\n3. Votación:\n   - Vota en tu móvil quién crees que es el autor.\n   - No puedes votarte a ti mismo.\n\n4. Puntos:\n   - Ganas puntos si adivinas el autor.\n   - El autor gana puntos sial menos una persona acierta y al menos otra persona falla .`,
@@ -25,7 +24,7 @@ const GAME_RULES = {
 };
 
 const ROOM_EMOJIS = {
-    isoitil: "🧠", impostor: "🕵️", lobo: "🐺", anecdotas: "📜", elmas: "🏆", tabu: "🚫",
+    impostor: "🕵️", lobo: "🐺", anecdotas: "📜", elmas: "🏆", tabu: "🚫",
     pinturilloImp: "🎨", cifrasyletras: "🔣", feedback: "💌", orden: "🎌", 
     consejo: "🦉", fiesta: "🎉", torres: "🗼", darkstories: "📖", beber: "🍻", analytics: "📈"
 };
@@ -55,6 +54,16 @@ window.app = {
         return app.sessionToken;
     },
 
+    emitPresence: () => {
+        if (typeof socket === 'undefined' || !socket || !socket.connected) return;
+        socket.emit('client:presence', {
+            username: app.myPlayerName || 'Anónimo',
+            screen: app.currentScreenId || 'hubScreen',
+            room: app.currentRoom || null,
+            roomId: app.currentRoomId || null
+        });
+    },
+
     syncSession: () => {
         const token = app.getSessionToken();
         if (token && app.myPlayerName) {
@@ -64,6 +73,7 @@ window.app = {
                 isAuthenticated: app.isAuthenticatedUser
             });
         }
+        app.emitPresence();
     },
 
     closePlayerProfile: () => {
@@ -334,7 +344,8 @@ window.app = {
                 if (app.currentScreenId === 'authAdminScreen' && app.auth) {
                     socket.emit('getAuthRequests', app.myPlayerName);
                     app.dbAdmin.init();
-                if (app.regAdmin) app.regAdmin.load();
+                    if (app.liveAdmin) app.liveAdmin.load();
+                    if (app.regAdmin) app.regAdmin.load();
                     app.auth.loadAnnouncements();
                 } else if (app.currentScreenId === 'analyticsScreen' && app.analytics) {
                     app.analytics.init();
@@ -531,6 +542,7 @@ window.app = {
                 app.showScreen('authAdminScreen');
                 socket.emit('getAuthRequests', app.myPlayerName);
                 app.dbAdmin.init();
+                if (app.liveAdmin) app.liveAdmin.load();
                 if (app.regAdmin) app.regAdmin.load();
                 if (app.points) app.points.loadAdminCandidates();
                 app.auth.loadAnnouncements();
@@ -1106,7 +1118,6 @@ window.app = {
         document.getElementById('ordenControls')?.classList.remove('hidden');
         
         document.getElementById('fiestaScreen')?.classList.add('hidden');
-        document.getElementById('isoitilScreen')?.classList.add('hidden');
         if(app.fiesta && app.fiesta.hideAll) app.fiesta.hideAll(); 
         else {
              const fIds = ['fiestaMenu', 'fiestaGameORACULO', 'fiestaGameRONDA', 'fiestaGamePUERTA', 'fiestaGameACUSADO', 'fiestaGameCONEXION', 'fiestaGameCADENA'];
@@ -1127,7 +1138,7 @@ window.app = {
             'ordenLobby', 'ordenGame',
             'giveScreen', 'musScreen',
             'contextoScreen', 'sudokuScreen', 'consejoScreen',
-            'fiestaScreen', 'isoitilScreen', 'statsSelectionScreen',
+            'fiestaScreen', 'statsSelectionScreen',
             'fifaScreen', 'torresLobby', 'torresGame',
             'darkstoriesScreen', 'beberScreen', 'beberStatsScreen',
             'analyticsScreen', 'authAdminScreen', 'tierlistScreen', 'profileScreen', 'pointsScreen',
@@ -1147,6 +1158,7 @@ window.app = {
             history.pushState({ screen: id }, '', window.location.href);
         }
         app.currentScreenId = id;
+        if (typeof app.emitPresence === 'function') app.emitPresence();
 
         const widget = document.getElementById('floatingUserWidget');
         const widgetText = document.getElementById('floatingUserText');
@@ -1156,19 +1168,14 @@ window.app = {
         if (id === 'hubScreen') {
             const lowerName = (app.myPlayerName || '').toLowerCase();
             const isAdm = ['musero', 'administrador m', 'xarlie', 'japa'].includes(lowerName);
-            
             const btnHubStats = document.getElementById('btnHubStats');
-
+            if (btnHubStats) btnHubStats.classList.remove('hidden');
             if (isAdm && app.isAuthenticatedUser) {
                 if (btnAdminAuth) btnAdminAuth.classList.remove('hidden');
                 if (btnHubAnalytics) btnHubAnalytics.classList.remove('hidden');
             } else {
                 if (btnAdminAuth) btnAdminAuth.classList.add('hidden');
                 if (btnHubAnalytics) btnHubAnalytics.classList.add('hidden');
-            }
-
-            if (btnHubStats && (isAdm || (app.musWhitelist && app.musWhitelist.includes(lowerName)))) {
-                btnHubStats.classList.remove('hidden');
             }
         }
 
@@ -1209,7 +1216,7 @@ window.app = {
                 const roomDisplayNames = {
                     'impostor': 'El Impostor', 'tabu': 'Tabú', 'elmas': 'El MÁS...',
                     'orden': 'Orden', 'anecdotas': 'Anécdotas', 'cifrasyletras': 'Cifras y Letras',
-                    'pinturilloImp': 'El Falso Artista', 'torres': 'Torres', 'trivial': 'Trivial', 'isoitil': 'ISO & ITIL Challenge'
+                    'pinturilloImp': 'El Falso Artista', 'torres': 'Torres', 'trivial': 'Trivial'
                 };
                 
                 const roomName = roomDisplayNames[app.currentRoom] || app.currentRoom;
@@ -1225,6 +1232,10 @@ window.app = {
         }
         
         window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (id === 'hubScreen' && typeof socket !== 'undefined') {
+            socket.emit('requestOnlineCount');
+        }
 
         if (id === 'statsSelectionScreen') {
             app.updateRestrictedButtons();
@@ -1252,10 +1263,6 @@ window.app = {
 
 
     resumeActiveRoom: () => {
-        if (app.currentRoom === 'isoitil' && app.isoitil && typeof app.isoitil.resumeSession === 'function') {
-            app.isoitil.resumeSession();
-            return;
-        }
         const room = app.currentRoom || app.findActiveSession();
         if (!room || app.currentScreenId === 'hubScreen') return;
         const savedId = localStorage.getItem(room + '_playerId');
@@ -1282,8 +1289,8 @@ window.app = {
             if(room === 'fifa') { app.showScreen('fifaScreen'); if(app.fifa.init) app.fifa.init(); return; }
             if(room === 'give') { app.showScreen('giveScreen'); return; }
             if(room === 'trivial') { if(app.trivial.init) app.trivial.init(); return; }
-            if(room === 'contexto') { app.showScreen('contextoScreen'); if(app.contexto.init) app.contexto.init(); return; }
-            if(room === 'sudoku') { app.showScreen('sudokuScreen'); if(app.sudoku.init) app.sudoku.init(); return; }
+            if(room === 'contexto') { if (!app.isAuthenticatedUser) { alert('🔒 Acceso restringido: registra tu cuenta para jugar a Contexto.'); return; } app.showScreen('contextoScreen'); if(app.contexto.init) app.contexto.init(); return; }
+            if(room === 'sudoku') { if (!app.isAuthenticatedUser) { alert('🔒 Acceso restringido: registra tu cuenta para jugar al Sudoku.'); return; } app.showScreen('sudokuScreen'); if(app.sudoku.init) app.sudoku.init(); return; }
             if(room === 'feedback') { if(app.feedback.populateCats) app.feedback.populateCats(); return app.showScreen('feedbackScreen'); }
             if(room === 'darkstories') { app.showScreen('darkstoriesScreen'); if(app.darkstories.init) app.darkstories.init(); return; }
             if(room === 'beber') { app.showScreen('beberScreen'); if(app.beber.init) app.beber.init(); return; }
@@ -1313,19 +1320,6 @@ window.app = {
         }
         
         // 2. JUEGOS NORMALES (Piden crear o unirse a una sala)
-        if (room === 'isoitil') {
-            app.currentRoom = 'isoitil';
-            let savedIso = null;
-            try { savedIso = JSON.parse(localStorage.getItem('isoItilChallengeSession') || 'null'); } catch (_) {}
-            if (savedIso && savedIso.code && savedIso.token) {
-                app.showScreen('isoitilScreen');
-                if (app.isoitil && app.isoitil.init) app.isoitil.init(true);
-                return;
-            }
-            socket.emit('requestHubRooms');
-            app.renderLoginScreen('isoitil');
-            return;
-        }
 
         const savedId = localStorage.getItem(room + '_playerId');
         const savedRoomId = localStorage.getItem(room + '_roomId');
@@ -1347,7 +1341,7 @@ window.app = {
     renderLoginScreen: (room) => {
         const titleEl = document.getElementById('loginTitle');
         const emoji = (room && ROOM_EMOJIS[room]) ? ROOM_EMOJIS[room] : "👤";
-        const DISPLAY_NAMES = { isoitil: "ISO & ITIL Challenge", impostor: "El Impostor", elmas: "El MÁS...", tabu: "Tabú", anecdotas: "Anécdotas", cifrasyletras: "Cifras y Letras", pinturilloImp: "Falso Artista" };
+        const DISPLAY_NAMES = { impostor: "El Impostor", elmas: "El MÁS...", tabu: "Tabú", anecdotas: "Anécdotas", cifrasyletras: "Cifras y Letras", pinturilloImp: "Falso Artista" };
         const roomName = room ? (DISPLAY_NAMES[room] || (room.charAt(0).toUpperCase() + room.slice(1))) : "Perfil";
         
         if(titleEl) titleEl.innerText = `${roomName} ${emoji}`;
@@ -1367,9 +1361,6 @@ window.app = {
         const nameEntry = document.getElementById('nameEntryArea');
         const roomSelect = document.getElementById('roomSelectionArea');
         const nameDisplay = document.getElementById('displayName');
-
-        const isoOpts = document.getElementById('isoitilCreateOptions');
-        if (isoOpts) isoOpts.classList.toggle('hidden', room !== 'isoitil');
 
         if (app.myPlayerName) {
             nameEntry.classList.add('hidden');
@@ -1482,13 +1473,7 @@ window.app = {
             localStorage.setItem('global_username', name);
             app.myPlayerName = name; 
             socket.emit('registerVisit', name);
-            if (app.currentRoom === 'isoitil') {
-                if (targetId && targetId !== 'NEW') {
-                    app.isoitil.joinRoomByCapital(targetId, name);
-                } else {
-                    app.isoitil.createGame();
-                }
-            } else if (app.currentRoom) {
+            if (app.currentRoom) {
                 socket.emit('joinRoom', { name, room: app.currentRoom, roomId: targetId, uuid: window.arcadeUUID });
             } else {
                 app.showScreen('hubScreen');
@@ -1636,14 +1621,6 @@ window.app = {
 
         const guestVisas = [
             baseVisas[0],
-            {
-                title: 'Retos Diarios',
-                sub: 'Sudoku y Contexto',
-                theme: 'amber',
-                unlocked: true,
-                icon: baseVisas[1].icon,
-                onclick: "app.selectRoom('sudoku')"
-            },
             {
                 title: 'Tienda Avatar',
                 sub: 'Requiere cuenta',
@@ -2796,7 +2773,6 @@ window.app = {
         try {
             localStorage.removeItem('arcade_session_token');
             localStorage.removeItem('global_username');
-            localStorage.removeItem('isoItilChallengeSession');
             const keysToRemove = [];
             for (let i = 0; i < localStorage.length; i++) {
                 const k = localStorage.key(i);
@@ -2829,9 +2805,7 @@ window.app = {
         if (forceLogout) {
              const r = app.currentRoom;
              const rid = app.currentRoomId;
-             if (r === 'isoitil' && app.isoitil && typeof app.isoitil.clearLocalSession === 'function') {
-                 app.isoitil.clearLocalSession(true);
-             } else if (r && rid) {
+             if (r && rid) {
                  const id = localStorage.getItem(r + '_playerId');
                  if (id) socket.emit('leaveGame', { playerId: id, room: r, roomId: rid });
                  localStorage.removeItem(r + '_playerId');
@@ -2934,10 +2908,6 @@ socket.on('forceLogout', (data) => {
     app.currentRoom = null;
     app.currentRoomId = null;
     app.myPlayerId = null;
-
-    if (app.isoitil && typeof app.isoitil.clearLocalSession === 'function') {
-        app.isoitil.clearLocalSession(false);
-    }
 
     if (typeof app.updateRestrictedButtons === 'function') {
         app.updateRestrictedButtons();
@@ -3110,31 +3080,136 @@ socket.on('authRequestsList', (data) => {
     }
 });
 
-socket.on('hubRoomsUpdate', (rooms) => {
+
+const renderHubActiveRooms = (rooms) => {
     const hubContainer = document.getElementById('activeRoomsList');
-    if (hubContainer) {
-        if (rooms.length === 0) {
-            hubContainer.innerHTML = "<p style='color:var(--text-muted); font-size:0.8em'>No hay salas activas.</p>";
-        } else {
-            let html = "<h3>Salas Activas</h3><div class='hub-grid'>";
-            rooms.forEach(r => {
-                html += `
-                <div class="hub-card" style="border-left-color: #00cec9; padding: 10px;" data-game="${window.escapeHtml(r.game)}" data-room="${window.escapeHtml(r.id)}" onclick="app.selectActiveRoom(this.dataset.game, this.dataset.room)">
-                    <div style="font-weight:bold; color:var(--text-main);">${ROOM_EMOJIS[r.game] || '🎮'} ${window.escapeHtml(r.id)}</div>
-                    <div style="font-size:0.8em; color:var(--text-muted);">${Number(r.players) || 0} Jugadores - ${window.escapeHtml(r.status)}</div>
-                </div>`;
-            });
-            html += "</div>";
-            hubContainer.innerHTML = html;
-        }
+    if (!hubContainer) return;
+
+    if (!rooms.length) {
+        hubContainer.innerHTML =
+            "<h3>Salas Activas</h3><p class='active-rooms-empty'>No hay salas activas.</p>";
+        return;
+    }
+
+    const roomImages = {
+        impostor: '/img/games/impostor.jpg',
+        lobo: '/img/games/cards.png',
+        anecdotas: '/img/games/anecdotas.png',
+        elmas: '/img/games/elmas.jpg',
+        tabu: '/img/games/tabu.jpg',
+        cifrasyletras: '/img/games/cifrasyletras.png',
+        orden: '/img/games/orden.png',
+        pinturilloImp: '/img/games/pinturilloImp.png',
+        torres: '/img/games/torres.png',
+        fiesta: '/img/games/fiesta.jpg',
+        trivial: '/img/games/cards.png'
+    };
+
+    const labels = app.liveAdmin?.gameLabels || {};
+    const isAdmin = Boolean(app.liveAdmin?.isAdmin);
+
+    const cards = rooms.map(room => {
+        const game = String(room.game || '');
+        const roomId = String(room.id || '');
+        const safeGame = window.escapeHtml(game);
+        const safeRoom = window.escapeHtml(roomId);
+        const title = window.escapeHtml(labels[game] || game);
+        const status = window.escapeHtml(room.status || 'LOBBY');
+        const image = roomImages[game] || '/img/games/cards.png';
+
+        const players = Math.max(0, Number(room.players) || 0);
+        const names = Array.isArray(room.playerNames)
+            ? room.playerNames.filter(name => typeof name === 'string' && name.trim())
+            : [];
+
+        const namesText = names.length
+            ? names.map(name => window.escapeHtml(name)).join(' · ')
+            : 'Esperando jugadores';
+
+        const timestamp = Number(room.createdAt) || Date.now();
+        const ageMs = Math.max(0, Date.now() - timestamp);
+        const ageHours = ageMs / 3600000;
+        const shade = Math.max(52, Math.round(168 - ageHours * 14));
+        const frameColor = `rgb(${shade}, ${shade}, ${shade})`;
+
+        const elapsed = app.liveAdmin
+            ? app.liveAdmin.formatElapsed(timestamp)
+            : 'Ahora';
+
+        const closeButton = isAdmin ? `
+            <button
+                type="button"
+                class="active-room-close-btn"
+                aria-label="Cerrar sala ${safeRoom}"
+                title="Cerrar sala"
+                onclick="event.stopPropagation(); const card=this.closest('.active-room-card'); app.liveAdmin.closeRoom(card.dataset.game, card.dataset.room)">
+                ×
+            </button>
+        ` : '';
+
+        return `
+            <div
+                class="hub-card active-room-card"
+                style="--room-age-color:${frameColor}"
+                data-game="${safeGame}"
+                data-room="${safeRoom}"
+                onclick="app.selectActiveRoom(this.dataset.game, this.dataset.room)"
+            >
+                ${closeButton}
+                <div class="active-room-content">
+                    <div class="active-room-head">
+                        <img
+                            class="active-room-thumb-img"
+                            src="${image}"
+                            alt="${title}"
+                            loading="lazy"
+                            onerror="this.onerror=null;this.src='/img/games/cards.png'"
+                        >
+                        <div class="active-room-main">
+                            <div class="active-room-title">${title}</div>
+                            <div class="active-room-id">${safeRoom}</div>
+                            <div class="active-room-age">Activa desde hace ${elapsed}</div>
+                        </div>
+                    </div>
+                    <div class="active-room-meta">
+                        <span>${players} ${players === 1 ? 'jugador' : 'jugadores'}</span>
+                        <span class="active-room-status">${status}</span>
+                    </div>
+                    <div class="active-room-players-names" title="${namesText}">
+                        ${namesText}
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    hubContainer.innerHTML = `
+        <h3>Salas Activas</h3>
+        <div class="hub-grid active-rooms-grid">${cards}</div>
+    `;
+};
+
+socket.on('hubRoomsUpdate', (rooms) => {
+    const safeRooms = Array.isArray(rooms) ? rooms : [];
+
+    // Render inicial inmediato; el control de cierre solo aparece
+    // después de que el servidor confirme la autorización.
+    renderHubActiveRooms(safeRooms);
+
+    if (app.liveAdmin &&
+        typeof app.liveAdmin.refreshAuthorization === 'function') {
+        app.liveAdmin.refreshAuthorization(() => {
+            renderHubActiveRooms(safeRooms);
+        });
     }
 
     const gameContainer = document.getElementById('gameActiveRooms');
     if (gameContainer && app.currentRoom) {
-        const myGameRooms = rooms.filter(r => r.game === app.currentRoom);
-        
+        const myGameRooms = safeRooms.filter(r => r.game === app.currentRoom);
+
         if (myGameRooms.length === 0) {
-            gameContainer.innerHTML = "<p style='color:var(--text-muted); font-style:italic;'>No hay salas creadas. ¡Crea una!</p>";
+            gameContainer.innerHTML =
+                "<p style='color:var(--text-muted); font-style:italic;'>No hay salas creadas. ¡Crea una!</p>";
         } else {
             let html = "";
             myGameRooms.forEach(r => {
@@ -3144,7 +3219,7 @@ socket.on('hubRoomsUpdate', (rooms) => {
                         <span style="font-weight:bold; font-size:1.2em; color:var(--text-main);">${window.escapeHtml(r.id)}</span>
                         <span style="background:var(--admin-row); padding:2px 8px; border-radius:5px; font-size:0.8em; color:var(--text-muted);">${window.escapeHtml(r.status)}</span>
                     </div>
-                    <div style="font-size:0.9em; color:var(--text-muted); text-align:left; width:100%; margin-top:5px;">👤 ${r.players} Jugadores${r.mode ? ' · ' + window.escapeHtml(r.mode) : ''}</div>
+                    <div style="font-size:0.9em; color:var(--text-muted); text-align:left; width:100%; margin-top:5px;">👤 ${Number(r.players) || 0} Jugadores${r.mode ? ' · ' + window.escapeHtml(r.mode) : ''}</div>
                 </div>`;
             });
             gameContainer.innerHTML = html;
@@ -3206,7 +3281,288 @@ socket.on('sessionExpired', () => {
     app.showScreen('hubScreen');
 });
 
+socket.on('roomClosedByAdmin', (data) => {
+    const gameKey = (data && data.game) || app.currentRoom;
+    const roomId = (data && data.roomId) || app.currentRoomId;
+    if (gameKey) {
+        localStorage.removeItem(gameKey + '_playerId');
+        localStorage.removeItem(gameKey + '_roomId');
+        localStorage.removeItem(gameKey + '_resumeToken');
+    }
+    app.myPlayerId = null;
+    app.currentRoom = null;
+    app.currentRoomId = null;
+    alert((data && data.message) || `La sala ${roomId || ''} ha sido cerrada por un administrador.`);
+    app.showScreen('hubScreen');
+    socket.emit('requestHubRooms');
+});
+
+app.liveAdmin = {
+    isAdmin: false,
+    lastStatus: null,
+
+    setBadgeAdminAccess: (authorized) => {
+        const badge = document.getElementById('hubOnlineBadge');
+        if (!badge) return;
+
+        badge.classList.toggle('is-admin-online-btn', Boolean(authorized));
+
+        if (authorized) {
+            badge.setAttribute('role', 'button');
+            badge.setAttribute('aria-label', 'Ver usuarios conectados');
+            badge.tabIndex = 0;
+            badge.style.cursor = 'pointer';
+        } else {
+            badge.setAttribute('role', 'presentation');
+            badge.removeAttribute('tabindex');
+            badge.removeAttribute('aria-label');
+            badge.style.cursor = 'default';
+        }
+    },
+
+    refreshAuthorization: (callback) => {
+        socket.emit('admin:getLiveStatus', (res) => {
+            const authorized = Boolean(res && res.success);
+            app.liveAdmin.isAdmin = authorized;
+            app.liveAdmin.lastStatus = authorized ? res : null;
+            app.liveAdmin.setBadgeAdminAccess(authorized);
+
+            if (typeof callback === 'function') callback(res);
+        });
+    },
+
+    openOnlineModal: () => {
+        app.liveAdmin.refreshAuthorization((res) => {
+            if (!res || !res.success || !app.liveAdmin.isAdmin) return;
+
+            const modal = document.getElementById('onlineUsersModal');
+            const subtitle = document.getElementById('onlineUsersModalSubtitle');
+            const body = document.getElementById('onlineUsersModalBody');
+            if (!modal || !body) return;
+
+            const users = Array.isArray(res.users) ? res.users : [];
+
+            if (subtitle) {
+                subtitle.textContent =
+                    `${users.length} conexiones activas · Actualizado ahora`;
+            }
+
+            if (!users.length) {
+                body.innerHTML =
+                    '<div class="admin-empty-state">No hay usuarios conectados.</div>';
+            } else {
+                body.innerHTML = users.map(user => {
+                    const name = window.escapeHtml(user.username || 'Anónimo');
+                    const rank = window.escapeHtml(user.rankLabel || 'Invitado');
+                    const screen = window.escapeHtml(
+                        app.liveAdmin.screenLabels[user.screen] ||
+                        user.screen ||
+                        'Hub Principal'
+                    );
+                    const room = user.roomId
+                        ? ` · Sala ${window.escapeHtml(user.roomId)}`
+                        : '';
+
+                    return `
+                        <div class="admin-record-card">
+                            <div class="admin-record-top">
+                                <span class="admin-record-source">${rank}</span>
+                                <span class="admin-record-date">🟢 Conectado</span>
+                            </div>
+                            <div class="admin-record-summary">${name}</div>
+                            <div class="admin-record-meta">${screen}${room}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            modal.classList.remove('hidden');
+        });
+    },
+
+    closeOnlineModal: () => {
+        const modal = document.getElementById('onlineUsersModal');
+        if (modal) modal.classList.add('hidden');
+    },
+
+    gameLabels: {
+        impostor: 'El Impostor',
+        lobo: 'El Lobo',
+        anecdotas: 'Anécdotas',
+        elmas: 'El MÁS...',
+        tabu: 'Tabú',
+        pinturilloImp: 'El Falso Artista',
+        cifrasyletras: 'Cifras y Letras',
+        orden: 'Orden',
+        torres: 'Torres',
+        trivial: 'Trivial',
+        fiesta: 'Fiesta'
+    },
+    screenLabels: {
+        hubScreen: 'Hub Principal',
+        loginScreen: 'Selección de Sala',
+        profileScreen: 'Pasaporte / Perfil',
+        statsSelectionScreen: 'Menú de Estadísticas',
+        authAdminScreen: 'Panel de Admins',
+        impostorLobby: 'Lobby · Impostor',
+        impostorGame: 'Partida · Impostor',
+        tabuLobby: 'Lobby · Tabú',
+        tabuGame: 'Partida · Tabú',
+        elmasLobby: 'Lobby · El MÁS...',
+        elmasGame: 'Partida · El MÁS...',
+        ordenLobby: 'Lobby · Orden',
+        ordenGame: 'Partida · Orden',
+        anecdotasLobby: 'Lobby · Anécdotas',
+        anecdotasGame: 'Partida · Anécdotas',
+        cylLobby: 'Lobby · Cifras y Letras',
+        cylGame: 'Partida · Cifras y Letras',
+        pintuLobby: 'Lobby · Falso Artista',
+        pintuGame: 'Partida · Falso Artista',
+        torresLobby: 'Lobby · Torres',
+        torresGame: 'Partida · Torres',
+        musScreen: 'Mus',
+        fifaScreen: 'FIFA',
+        contextoScreen: 'Contexto',
+        sudokuScreen: 'Sudoku',
+        torneosLobby: 'Torneos',
+        torneosViewScreen: 'Vista de Torneo',
+        darkstoriesScreen: 'Dark Stories',
+        beberScreen: 'Beber',
+        pointsScreen: 'Ranking de Puntos',
+        tierlistScreen: 'Tier List',
+        analyticsScreen: 'Analytics'
+    },
+    formatElapsed: (ts) => {
+        if (!ts) return 'Ahora';
+        const diffSec = Math.max(0, Math.floor((Date.now() - Number(ts)) / 1000));
+        if (diffSec < 60) return `${diffSec}s`;
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return `${mins}m`;
+        const hrs = Math.floor(mins / 60);
+        return `${hrs}h ${mins % 60}m`;
+    },
+    load: () => {
+        app.liveAdmin.refreshAuthorization((res) => {
+            if (res && res.success) app.liveAdmin.render(res);
+        });
+    },
+    closeRoom: (game, roomId) => {
+        if (!game || !roomId) return;
+        const label = app.liveAdmin.gameLabels[game] || game;
+        if (!confirm(`¿Cerrar la sala "${roomId}" de ${label} y expulsar a sus jugadores?`)) return;
+        socket.emit('admin:closeRoom', { game, roomId }, (res) => {
+            if (!res || !res.success) {
+                return alert('❌ ' + (res?.error || 'No se pudo cerrar la sala.'));
+            }
+            app.liveAdmin.load();
+        });
+    },
+    render: (data) => {
+        app.liveAdmin.isAdmin = true;
+        app.liveAdmin.setBadgeAdminAccess(true);
+        const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+        const users = Array.isArray(data.users) ? data.users : [];
+        const onlineCount = Math.max(users.length, Number(data.onlineCount) || 0);
+
+        const onlineBadge = document.getElementById('adminLiveOnlineBadge');
+        const roomsBadge = document.getElementById('adminLiveRoomsBadge');
+        if (onlineBadge) onlineBadge.textContent = `🟢 ${onlineCount} online`;
+        if (roomsBadge) roomsBadge.textContent = `🎮 ${rooms.length} ${rooms.length === 1 ? 'sala activa' : 'salas activas'}`;
+
+        const roomsEl = document.getElementById('adminLiveRoomsList');
+        if (roomsEl) {
+            if (rooms.length === 0) {
+                roomsEl.innerHTML = '<div class="admin-empty-state">No hay ninguna sala abierta en este momento.</div>';
+            } else {
+                roomsEl.innerHTML = rooms.map(r => {
+                    const emoji = ROOM_EMOJIS[r.game] || '🎮';
+                    const gameTitle = window.escapeHtml(app.liveAdmin.gameLabels[r.game] || r.game);
+                    const safeRoomId = window.escapeHtml(r.id);
+                    const safeGame = window.escapeHtml(r.game);
+                    const statusText = window.escapeHtml(r.status || 'LOBBY');
+                    const isPlaying = String(r.status || '').toUpperCase().includes('JUGANDO');
+                    const statusColor = isPlaying ? '#facc15' : '#38bdf8';
+                    const names = Array.isArray(r.playerNames) && r.playerNames.length > 0
+                        ? r.playerNames.map(n => window.escapeHtml(n)).join(', ')
+                        : 'Sin jugadores conectados';
+                    const elapsed = app.liveAdmin.formatElapsed(r.createdAt);
+
+                    return `
+                        <div class="admin-record-card" style="border-left: 3px solid ${statusColor};">
+                            <div class="admin-record-top">
+                                <span class="admin-record-source" style="color:${statusColor};">${emoji} ${gameTitle} · ${statusText}</span>
+                                <span class="admin-record-date">⏱️ ${elapsed}</span>
+                            </div>
+                            <div class="admin-record-summary">Sala: ${safeRoomId} (${Number(r.players) || 0} jug.)</div>
+                            <div class="admin-record-bottom">
+                                <div class="admin-record-meta">👥 ${names}</div>
+                                <div class="admin-record-actions">
+                                    <button type="button" class="admin-act-del" data-game="${safeGame}" data-room="${safeRoomId}" onclick="app.liveAdmin.closeRoom(this.dataset.game, this.dataset.room)">🗑️ Cerrar sala</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        const usersEl = document.getElementById('adminLiveUsersList');
+        if (usersEl) {
+            if (users.length === 0) {
+                usersEl.innerHTML = '<div class="admin-empty-state">Sin conexiones activas.</div>';
+            } else {
+                const rankColors = {
+                    ADMIN: '#facc15',
+                    WHITELIST: '#2dd4bf',
+                    REGISTERED: '#4ade80',
+                    ANONYMOUS: '#94a3b8'
+                };
+                usersEl.innerHTML = users.map(u => {
+                    const safeName = window.escapeHtml(u.username || 'Anónimo');
+                    const rankColor = rankColors[u.rank] || '#94a3b8';
+                    const rankLabel = window.escapeHtml(u.rankLabel || 'Invitado');
+                    const screenText = window.escapeHtml(app.liveAdmin.screenLabels[u.screen] || u.screen || 'Hub Principal');
+                    const roomInfo = u.roomId ? ` · Sala <strong>${window.escapeHtml(u.roomId)}</strong>` : '';
+                    const elapsed = app.liveAdmin.formatElapsed(u.connectedAt);
+                    const avatarHtml = (window.UserAvatar && u.username && u.username !== 'Anónimo')
+                        ? window.UserAvatar.render(u.username, 22)
+                        : '';
+
+                    return `
+                        <div class="admin-record-card">
+                            <div class="admin-record-top">
+                                <span class="admin-record-source" style="color:${rankColor};">${rankLabel}</span>
+                                <span class="admin-record-date">🟢 ${elapsed}</span>
+                            </div>
+                            <div class="admin-record-summary" style="display:flex; align-items:center; gap:8px;">
+                                ${avatarHtml}
+                                <span>${safeName}</span>
+                            </div>
+                            <div class="admin-record-bottom">
+                                <div class="admin-record-meta">📍 ${screenText}${roomInfo}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+    }
+};
+
+socket.on('admin:liveStatusData', (data) => {
+    if (app.currentScreenId === 'authAdminScreen' && app.liveAdmin) {
+        app.liveAdmin.render(data);
+    }
+});
+
 socket.on('initSetup', (data) => { if(data.categories) app.categoriesCache = data.categories; });
+socket.on('onlineUsersCount', (count) => {
+    const el = document.getElementById('hubOnlineCountText');
+    if (!el) return;
+    const total = Math.max(0, Number(count) || 0);
+    el.textContent = `${total} online`;
+});
+socket.emit('requestOnlineCount');
 
 socket.on('torneos_forceRefresh', () => {
     if (app.currentRoom === 'torneos' || !document.getElementById('torneosLobby').classList.contains('hidden') || !document.getElementById('torneosViewScreen').classList.contains('hidden')) {

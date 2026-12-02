@@ -60,3 +60,18 @@
         <div id="playerProfileBody"></div>
     </div>
 </div>
+
+
+<div id="onlineUsersModal" class="hidden modal-overlay" style="position:fixed; inset:0; background:rgba(5,10,18,0.86); z-index:10060; display:flex; align-items:center; justify-content:center; padding:14px; backdrop-filter:blur(4px);" onclick="if(event.target===this && window.app && app.liveAdmin) app.liveAdmin.closeOnlineModal()">
+    <div class="card" style="width:100%; max-width:440px; max-height:84vh; overflow-y:auto; text-align:left; position:relative; border:2px solid #2ed573; background:linear-gradient(180deg, #1e293b 0%, #0f172a 100%); box-shadow:0 20px 50px rgba(0,0,0,0.7); padding:18px;">
+        <button type="button" aria-label="Cerrar ventana" onclick="if(window.app && app.liveAdmin) app.liveAdmin.closeOnlineModal()" style="position:absolute; top:10px; right:12px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); border-radius:50%; width:32px; height:32px; color:#f87171; font-size:1.1em; line-height:1; padding:0; cursor:pointer; box-shadow:none;">✖</button>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+            <span style="width:9px; height:9px; border-radius:50%; background:#2ed573; box-shadow:0 0 8px #2ed573; display:inline-block;"></span>
+            <h3 style="margin:0; color:#4ade80; font-size:1.08rem;">Usuarios Online Ahora</h3>
+        </div>
+        <div id="onlineUsersModalSubtitle" style="font-size:0.78rem; color:#94a3b8; margin-bottom:12px;">Cargando conexiones...</div>
+        <div id="onlineUsersModalBody" style="display:flex; flex-direction:column; gap:8px;">
+            <div style="color:#94a3b8; text-align:center; padding:16px; font-size:0.84rem;">Cargando usuarios conectados...</div>
+        </div>
+    </div>
+</div>

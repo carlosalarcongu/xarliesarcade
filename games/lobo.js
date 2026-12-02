@@ -39,6 +39,7 @@ function createRoom(roomId) {
             deathsThisNight: [],
             potions: { revive: true, kill: true }
         },
+        createdAt: Date.now(),
         inactivityTimer: null
     };
     return rooms[roomId];
@@ -486,6 +487,7 @@ const handleJoin = (socket, nameRaw, targetRoomId) => {
     
     checkRoomInactivity(room.id);
     broadcastRoom(socket.server, room.id);
+    Utils.notifyHubRoomsChanged();
 };
 
 const handleRejoin = (socket, savedId, savedRoomId) => {
@@ -546,7 +548,22 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     }
     
     broadcastRoom(io, roomId);
+    Utils.notifyHubRoomsChanged();
 };
+
+function forceCloseRoom(io, roomId, reason = 'Un administrador ha cerrado la sala.') {
+    const room = rooms[roomId];
+    if (!room) return false;
+    if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
+    room.players.forEach(p => { if (p.timeout) clearTimeout(p.timeout); });
+    if (io) {
+        io.to('lobo_' + roomId).emit('roomClosedByAdmin', { game: 'lobo', roomId, message: reason });
+        io.in('lobo_' + roomId).socketsLeave('lobo_' + roomId);
+    }
+    delete rooms[roomId];
+    Utils.notifyHubRoomsChanged();
+    return true;
+}
 
 module.exports = {
     init: (io) => {},
@@ -554,5 +571,7 @@ module.exports = {
     handleJoin,
     handleRejoin,
     handleLeave,
-    getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'JUGANDO' : 'LOBBY' }))
+    forceCloseRoom,
+    getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.filter(p => p && p.connected !== false).length,
+        playerNames: r.players.filter(p => p && p.connected !== false).map(p => p.name), state: r.gameInProgress ? 'JUGANDO' : 'LOBBY', createdAt: r.createdAt || (r.createdAt = Date.now()) }))
 };

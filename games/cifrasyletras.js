@@ -24,6 +24,7 @@ function createRoom(roomId) {
         },
         scoresBuffer: {},
         interval: null,
+        createdAt: Date.now(),
         inactivityTimer: null
     };
     return rooms[roomId];
@@ -187,15 +188,22 @@ function startRound(io, roomId) {
     
     broadcast(io, roomId);
 
+    if (room.prepInterval) clearInterval(room.prepInterval);
     let cd = 5;
-    const preInt = setInterval(() => {
-        if(!room) { clearInterval(preInt); return; }
+    room.prepInterval = setInterval(() => {
+        if (rooms[roomId] !== room) {
+            clearInterval(room.prepInterval);
+            room.prepInterval = null;
+            return;
+        }
+
         cd--;
         room.state.timer = cd;
         io.to('cyl_' + roomId).emit('timerTick', cd);
-        
+
         if (cd <= 0) {
-            clearInterval(preInt);
+            clearInterval(room.prepInterval);
+            room.prepInterval = null;
             playPhase(io, roomId);
         }
     }, 1000);
@@ -237,17 +245,22 @@ function playPhase(io, roomId) {
 
 function endGame(io, roomId) {
     const room = rooms[roomId];
+    if (!room) return;
+
     room.state.phase = 'PODIUM';
     broadcast(io, roomId);
 
-    setTimeout(() => {
-        if (rooms[roomId]) {
-            rooms[roomId].gameInProgress = false; Utils.notifyHubRoomsChanged();
-            rooms[roomId].state.phase = 'LOBBY';
-            rooms[roomId].state.round = 0;
-            rooms[roomId].players.forEach(p => p.score = 0);
-            broadcast(io, roomId);
-        }
+    if (room.resetTimer) clearTimeout(room.resetTimer);
+    room.resetTimer = setTimeout(() => {
+        room.resetTimer = null;
+        if (rooms[roomId] !== room) return;
+
+        room.gameInProgress = false;
+        Utils.notifyHubRoomsChanged();
+        room.state.phase = 'LOBBY';
+        room.state.round = 0;
+        room.players.forEach(p => p.score = 0);
+        broadcast(io, roomId);
     }, 10000);
 }
 
@@ -376,6 +389,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'cifrasyletras', roomId: room.id });
     checkRoomInactivity(room.id);
     broadcast(socket.server, room.id);
+    Utils.notifyHubRoomsChanged();
 };
 
 const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
@@ -425,11 +439,33 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     }
 };
 
+function forceCloseRoom(io, roomId, reason = 'Un administrador ha cerrado la sala.') {
+    const room = rooms[roomId];
+    if (!room) return false;
+    if (room.interval) clearInterval(room.interval);
+    if (room.prepInterval) clearInterval(room.prepInterval);
+    if (room.resetTimer) clearTimeout(room.resetTimer);
+    room.interval = null;
+    room.prepInterval = null;
+    room.resetTimer = null;
+    if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
+    room.players.forEach(p => { if (p.timeout) clearTimeout(p.timeout); });
+    if (io) {
+        io.to('cyl_' + roomId).emit('roomClosedByAdmin', { game: 'cifrasyletras', roomId, message: reason });
+        io.in('cyl_' + roomId).socketsLeave('cyl_' + roomId);
+    }
+    delete rooms[roomId];
+    Utils.notifyHubRoomsChanged();
+    return true;
+}
+
 module.exports = {
     init: (io) => {},
     handleSocket,
     handleJoin,
     handleRejoin,
     handleLeave,
-    getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'JUGANDO' : 'LOBBY' }))
+    forceCloseRoom,
+    getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.filter(p => p && p.connected !== false).length,
+        playerNames: r.players.filter(p => p && p.connected !== false).map(p => p.name), state: r.gameInProgress ? 'JUGANDO' : 'LOBBY', createdAt: r.createdAt || (r.createdAt = Date.now()) }))
 };

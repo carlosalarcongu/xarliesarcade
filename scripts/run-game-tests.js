@@ -8,7 +8,7 @@ const knownGames = [
     'impostor', 'lobo', 'anecdotas', 'elmas', 'tabu', 'pinturilloImp', 'mus',
     'cifrasyletras', 'give', 'orden', 'contexto', 'consejo', 'fiesta', 'trivial',
     'fifa', 'torres', 'darkstories', 'beber', 'analytics', 'tierlist', 'feedback',
-    'torneos', 'isoItilChallenge'
+    'torneos'
 ];
 
 if (!game || !knownGames.includes(game)) {

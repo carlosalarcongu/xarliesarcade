@@ -31,6 +31,30 @@ function saveRanking(data) {
     try { fs.writeFileSync(RANKING_FILE, JSON.stringify(data, null, 2)); } catch (e) {};
 }
 
+const FIRST_SOLVERS_FILE = path.join(__dirname, '../contexto_first_solvers.json');
+const FIRST_SOLVER_BONUS_POINTS = 20;
+
+function loadFirstSolvers() {
+    try { if (fs.existsSync(FIRST_SOLVERS_FILE)) return JSON.parse(fs.readFileSync(FIRST_SOLVERS_FILE, 'utf8')); } catch (e) {}
+    return {};
+}
+
+function saveFirstSolvers(data) {
+    try { fs.writeFileSync(FIRST_SOLVERS_FILE, JSON.stringify(data, null, 2)); } catch (e) {}
+}
+
+function claimFirstDailySolver(gameId, playerName) {
+    const key = String(gameId);
+    const solvers = loadFirstSolvers();
+    if (solvers[key]) return false;
+    solvers[key] = {
+        winner: playerName,
+        claimedAt: new Date().toISOString()
+    };
+    saveFirstSolvers(solvers);
+    return true;
+}
+
 function addPoints(playerName, amount) {
     const ranking = loadRanking();
     if (!ranking[playerName]) ranking[playerName] = 0;

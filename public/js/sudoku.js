@@ -126,6 +126,32 @@ app.sudoku = {
         });
     },
 
+    getRemainingDigitCounts: () => {
+        const counts = { "1": 9, "2": 9, "3": 9, "4": 9, "5": 9, "6": 9, "7": 9, "8": 9, "9": 9 };
+        if (Array.isArray(app.sudoku.board)) {
+            for (let i = 0; i < app.sudoku.board.length; i++) {
+                const v = app.sudoku.board[i];
+                if (counts[v] !== undefined) counts[v] = Math.max(0, counts[v] - 1);
+            }
+        }
+        return counts;
+    },
+
+    renderNumpad: () => {
+        const remaining = app.sudoku.getRemainingDigitCounts();
+        for (let n = 1; n <= 9; n++) {
+            const rem = remaining[String(n)] ?? 9;
+            const remEl = document.getElementById("sudokuRem" + n);
+            if (remEl) remEl.textContent = String(rem);
+            const btn = document.querySelector("#sudokuNumpad .sudoku-numpad-btn[data-digit=\"" + n + "\"]");
+            if (btn) {
+                const depleted = rem <= 0;
+                btn.disabled = depleted;
+                btn.classList.toggle("is-depleted", depleted);
+            }
+        }
+    },
+
     inputDigit: (digit) => {
         const idx = app.sudoku.selectedIdx;
         if (idx < 0 || idx >= 81) return;
@@ -133,6 +159,7 @@ app.sudoku = {
 
         const dStr = String(digit);
         if (!/^[1-9]$/.test(dStr)) return;
+        if ((app.sudoku.getRemainingDigitCounts()[dStr] ?? 0) <= 0) return;
 
         if (app.sudoku.notesMode) {
             if (app.sudoku.board[idx] !== '0') {
@@ -297,6 +324,7 @@ app.sudoku = {
 
             grid.appendChild(cell);
         }
+        app.sudoku.renderNumpad();
     },
 
     showRanking: () => {

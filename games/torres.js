@@ -124,6 +124,7 @@ function createRoom(roomId) {
         settings: { ...defaultSettings },
         gameInProgress: false,
         chatHistory: [],
+        createdAt: Date.now(),
         inactivityTimer: null
     };
     return rooms[roomId];
@@ -388,9 +389,42 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     }
 
     checkRoomInactivity(roomId);
-    if (room.players.length === 0) { delete rooms[roomId]; Utils.notifyHubRoomsChanged(); }
+    if (room.players.length === 0) { delete rooms[roomId]; }
     else broadcastRoom(io, roomId);
+    Utils.notifyHubRoomsChanged();
 };
+
+function forceCloseRoom(io, roomId, reason = 'Un administrador ha cerrado la sala.') {
+    const room = rooms[roomId];
+    if (!room) return false;
+
+    if (room.inactivityTimer) {
+        clearTimeout(room.inactivityTimer);
+        room.inactivityTimer = null;
+    }
+
+    for (const player of room.players || []) {
+        if (player.timeout) {
+            clearTimeout(player.timeout);
+            clearInterval(player.timeout);
+            player.timeout = null;
+        }
+    }
+
+    if (io) {
+        io.to('torres_' + roomId).emit('roomClosedByAdmin', {
+            game: 'torres',
+            roomId,
+            message: reason
+        });
+
+        io.in('torres_' + roomId).socketsLeave('torres_' + roomId);
+    }
+
+    delete rooms[roomId];
+    Utils.notifyHubRoomsChanged();
+    return true;
+}
 
 module.exports = { 
     init: ()=>{}, 
@@ -398,5 +432,18 @@ module.exports = {
     handleJoin, 
     handleRejoin, 
     handleLeave, 
-    getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'JUGANDO' : 'LOBBY' })) 
+    forceCloseRoom,
+    getRooms: () => Object.values(rooms).map(room => {
+        const connectedPlayers = (room.players || []).filter(
+            player => player && player.connected !== false
+        );
+
+        return {
+            id: room.id,
+            players: connectedPlayers.length,
+            playerNames: connectedPlayers.map(player => player.name),
+            state: room.gameInProgress ? 'JUGANDO' : 'LOBBY',
+            createdAt: room.createdAt || (room.createdAt = Date.now())
+        };
+    })
 };

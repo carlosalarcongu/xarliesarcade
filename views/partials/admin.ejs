@@ -5,6 +5,43 @@
     </div>
 
     <div class="admin-panel-wrap">
+        <!-- DESPLEGABLE 0: SALAS ACTIVAS Y USUARIOS ONLINE -->
+        <details class="admin-section" open style="--sec-accent:#38bdf8;">
+            <summary class="admin-summary">
+                <span class="admin-summary-title">📡 Salas Activas y Usuarios Online</span>
+                <span class="admin-chevron">▾</span>
+            </summary>
+            <div class="admin-section-body">
+                <div class="admin-toolbar-row" style="margin-bottom:12px;">
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <span id="adminLiveOnlineBadge" class="admin-counter-badge" style="background:rgba(46,213,115,0.16); border-color:rgba(46,213,115,0.45); color:#4ade80;">🟢 1 online</span>
+                        <span id="adminLiveRoomsBadge" class="admin-counter-badge">🎮 0 salas activas</span>
+                    </div>
+                    <div class="admin-toolbar-actions">
+                        <button type="button" class="admin-btn-primary" onclick="app.liveAdmin && app.liveAdmin.load()">Actualizar</button>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <div style="font-size:0.78rem; font-weight:800; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:8px;">
+                        🎮 Salas abiertas ahora
+                    </div>
+                    <div id="adminLiveRoomsList" class="admin-records-list">
+                        <div class="admin-empty-state">Cargando salas activas...</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="font-size:0.78rem; font-weight:800; color:#86efac; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:8px;">
+                        👥 Usuarios conectados en tiempo real
+                    </div>
+                    <div id="adminLiveUsersList" class="admin-records-list">
+                        <div class="admin-empty-state">Cargando usuarios conectados...</div>
+                    </div>
+                </div>
+            </div>
+        </details>
+
         <!-- DESPLEGABLE 1: MANEJADOR DE REGISTROS -->
         <details class="admin-section" open style="--sec-accent:#22c55e;">
             <summary class="admin-summary">

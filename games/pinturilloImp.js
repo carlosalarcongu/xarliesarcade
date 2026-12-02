@@ -42,7 +42,8 @@ function ensureRoom(roomId) {
             canvasHistory: [],
             canvasHistoryPoints: 0,
             currentStroke: [],
-            chatHistory: [], 
+            chatHistory: [],
+            createdAt: Date.now(),
             phase: 'LOBBY',
             turnData: {}
         };
@@ -217,12 +218,15 @@ const handleSocket = (io, socket) => {
                 room.chatHistory.push({ id: msgId, name: me.name, text: msg });
                 broadcast(io, roomId);
 
-                setTimeout(() => {
-                    if(rooms[roomId]) { 
-                        rooms[roomId].chatHistory = rooms[roomId].chatHistory.filter(m => m.id !== msgId);
+                if (!room.chatTimers) room.chatTimers = new Set();
+                const chatTimer = setTimeout(() => {
+                    room.chatTimers.delete(chatTimer);
+                    if (rooms[roomId] === room) {
+                        room.chatHistory = room.chatHistory.filter(m => m.id !== msgId);
                         broadcast(io, roomId);
                     }
                 }, 10000);
+                room.chatTimers.add(chatTimer);
             }
         }
 
@@ -320,6 +324,7 @@ const handleJoin = (socket, nameRaw, targetRoomId, data = {}) => {
     }
     
     broadcast(socket.server, room.id);
+    Utils.notifyHubRoomsChanged();
 };
 
 const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
@@ -374,6 +379,22 @@ const handleLeave = (playerId, roomId, io, forced = false) => {
     }
 };
 
-const getRooms = () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.length, state: r.gameInProgress ? 'JUGANDO' : 'LOBBY' }));
+function forceCloseRoom(io, roomId, reason = 'Un administrador ha cerrado la sala.') {
+    const room = rooms[roomId];
+    if (!room) return false;
+    for (const timer of room.chatTimers || []) clearTimeout(timer);
+    if (room.chatTimers) room.chatTimers.clear();
+    room.players.forEach(p => { if (p.timeout) clearTimeout(p.timeout); });
+    if (io) {
+        io.to('pintu_' + roomId).emit('roomClosedByAdmin', { game: 'pinturilloImp', roomId, message: reason });
+        io.in('pintu_' + roomId).socketsLeave('pintu_' + roomId);
+    }
+    delete rooms[roomId];
+    Utils.notifyHubRoomsChanged();
+    return true;
+}
 
-module.exports = { init: (io)=>{}, handleSocket, handleJoin, handleRejoin, handleLeave, getRooms };
+const getRooms = () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.filter(p => p && p.connected !== false).length,
+        playerNames: r.players.filter(p => p && p.connected !== false).map(p => p.name), state: r.gameInProgress ? 'JUGANDO' : 'LOBBY', createdAt: r.createdAt || (r.createdAt = Date.now()) }));
+
+module.exports = { init: (io)=>{}, handleSocket, handleJoin, handleRejoin, handleLeave, forceCloseRoom, getRooms };

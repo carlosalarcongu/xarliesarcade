@@ -21,53 +21,7 @@
             <div class="card" style="border-color: #2ed573;">
                 <p style="color:#aaa; font-size:0.9em; margin-bottom: 10px;">Hola, <strong id="displayName" style="color:white; font-size:1.2em">...</strong></p>
 
-                <div id="isoitilCreateOptions" class="hidden" style="background:#222; padding:10px; border-radius:10px; margin-bottom:12px; border: 1px solid #444; text-align:left; box-sizing:border-box; overflow:hidden;">
-                    <div class="control-row" style="background:transparent; box-shadow:none; margin:0; padding:5px 2px; justify-content:space-between; align-items:center; gap:8px;">
-                        <span>Modalidad:</span>
-                        <select id="isoItilGameMode" style="width:58%; max-width:58%; min-width:0; box-sizing:border-box; padding:6px 8px; font-size:0.9em; color:#2d3436; background:#fff; border-radius:5px; border:none; font-weight:bold;">
-                            <option value="QUIZ" selected>⚡ Clásico (Test)</option>
-                            <option value="HANGMAN">🪢 Ahorcado</option>
-                            <option value="TABOO">🚫 Tabú ISO/ITIL</option>
-                            <option value="ROULETTE">🎡 La Ruleta</option>
-                        </select>
-                    </div>
-                    <div class="control-row" style="background:transparent; box-shadow:none; margin:0; padding:5px 2px; justify-content:space-between; align-items:center; gap:8px;">
-                        <span>Equipos:</span>
-                        <select id="isoItilTeamMode" onchange="app.isoitil.onTeamModeChange()" style="width:58%; max-width:58%; min-width:0; box-sizing:border-box; padding:6px 8px; font-size:0.9em; color:#2d3436; background:#fff; border-radius:5px; border:none; font-weight:bold;">
-                            <option value="NONE" selected>👤 Individual</option>
-                            <option value="RANDOM">🎲 Aleatorios</option>
-                            <option value="MANUAL">✋ Manuales</option>
-                        </select>
-                    </div>
-                    <div id="isoItilTeamCountRow" class="control-row hidden" style="background:transparent; box-shadow:none; margin:0; padding:5px 2px; justify-content:space-between; align-items:center; gap:8px;">
-                        <span>Nº Equipos:</span>
-                        <select id="isoItilTeamCount" style="width:58%; max-width:58%; min-width:0; box-sizing:border-box; padding:6px 8px; font-size:0.9em; color:#2d3436; background:#fff; border-radius:5px; border:none; font-weight:bold;">
-                            <option value="2" selected>2 Equipos</option>
-                            <option value="3">3 Equipos</option>
-                            <option value="4">4 Equipos</option>
-                        </select>
-                    </div>
-                    <div class="control-row" style="background:transparent; box-shadow:none; margin:0; padding:5px 2px; justify-content:space-between; align-items:center; gap:8px;">
-                        <span>Rondas:</span>
-                        <select id="isoItilQuestionCount" style="width:58%; max-width:58%; min-width:0; box-sizing:border-box; padding:6px 8px; font-size:0.9em; color:#2d3436; background:#fff; border-radius:5px; border:none; font-weight:bold;">
-                            <option value="5">5 rondas</option>
-                            <option value="10" selected>10 rondas</option>
-                            <option value="15">15 rondas</option>
-                        </select>
-                    </div>
-                    <div class="control-row" style="background:transparent; box-shadow:none; margin:0; padding:5px 2px; justify-content:space-between; align-items:center; gap:8px;">
-                        <span>Tiempo (s):</span>
-                        <select id="isoItilTimerSeconds" style="width:58%; max-width:58%; min-width:0; box-sizing:border-box; padding:6px 8px; font-size:0.9em; color:#2d3436; background:#fff; border-radius:5px; border:none; font-weight:bold;">
-                            <option value="20" selected>20 seg</option>
-                            <option value="30">30 seg</option>
-                            <option value="45">45 seg</option>
-                            <option value="60">60 seg</option>
-                            <option value="90">90 seg</option>
-                        </select>
-                    </div>
-                </div>
-
-                <button id="createRoomMainBtn" class="main-btn" onclick="app.currentRoom === 'isoitil' ? app.isoitil.createGame() : app.joinGame('NEW')" style="background: #2ed573; box-shadow: 0 5px 0 #218c74;">
+                <button id="createRoomMainBtn" class="main-btn" onclick="app.joinGame('NEW')" style="background: #2ed573; box-shadow: 0 5px 0 #218c74;">
                     ➕ CREAR NUEVA SALA
                 </button>
             </div>

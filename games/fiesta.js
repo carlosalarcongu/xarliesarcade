@@ -15,6 +15,7 @@ function ensureRoomAndPlayer(socket, targetRoomId = null) {
             players: [],
             currentGame: 'MENU',
             gameState: {},
+            createdAt: Date.now(),
             inactivityTimer: null
         };
     }
@@ -227,4 +228,38 @@ const handleLeave = (playerId, roomId, io) => {
     }
 };
 
-module.exports = { init: (io) => { ioServer = io; }, handleSocket, handleJoin, handleRejoin, handleLeave };
+function forceCloseRoom(io, roomId, reason = 'Un administrador ha cerrado la sala.') {
+    const room = rooms[roomId];
+    if (!room) return false;
+    if (room.destroyTimer) clearTimeout(room.destroyTimer);
+    if (room.inactivityTimer) clearTimeout(room.inactivityTimer);
+    if (room.turnInterval) clearInterval(room.turnInterval);
+    room.turnInterval = null;
+
+    for (const player of room.players || []) {
+        if (player.timeout) {
+            clearTimeout(player.timeout);
+            clearInterval(player.timeout);
+            player.timeout = null;
+        }
+    }
+
+    const targetIo = io || ioServer;
+    if (targetIo) {
+        targetIo.to('fiesta_' + roomId).emit('roomClosedByAdmin', { game: 'fiesta', roomId, message: reason });
+        targetIo.in('fiesta_' + roomId).socketsLeave('fiesta_' + roomId);
+    }
+    delete rooms[roomId];
+    Utils.notifyHubRoomsChanged();
+    return true;
+}
+
+const getRooms = () => Object.values(rooms).map(r => ({
+    id: r.id,
+    players: r.players.filter(p => p && p.connected !== false).length,
+        playerNames: r.players.filter(p => p && p.connected !== false).map(p => p.name),
+    state: r.currentGame && r.currentGame !== 'MENU' ? `JUGANDO (${r.currentGame})` : 'LOBBY',
+    createdAt: r.createdAt || (r.createdAt = Date.now())
+}));
+
+module.exports = { init: (io) => { ioServer = io; }, handleSocket, handleJoin, handleRejoin, handleLeave, forceCloseRoom, getRooms };

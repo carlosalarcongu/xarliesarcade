@@ -271,14 +271,28 @@
 
     .sudoku-numpad-btn {
         margin: 0 !important;
-        padding: 11px 0 !important;
-        font-size: 1.15em !important;
+        padding: 7px 0 6px 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        line-height: 1.05 !important;
+        font-size: 1.12em !important;
         font-weight: 800 !important;
         border-radius: 8px !important;
         background: #2f3542 !important;
         color: #ffffff !important;
         border: 1px solid #57606f !important;
         touch-action: manipulation;
+        transition: opacity 0.15s ease, filter 0.15s ease;
+    }
+
+    .sudoku-numpad-btn .sudoku-num-rem {
+        font-size: 0.62em;
+        font-weight: 700;
+        opacity: 0.82;
+        color: #fbbf24;
     }
 
     body.light-mode .sudoku-numpad-btn,
@@ -287,6 +301,38 @@
         color: #0f172a !important;
         border: 2px solid #cbd5e1 !important;
         box-shadow: 0 2px 0 #cbd5e1 !important;
+    }
+
+    body.light-mode .sudoku-numpad-btn .sudoku-num-rem,
+    [data-theme="light"] .sudoku-numpad-btn .sudoku-num-rem {
+        color: #b45309;
+    }
+
+    .sudoku-numpad-btn.is-depleted,
+    .sudoku-numpad-btn:disabled {
+        opacity: 0.32 !important;
+        filter: grayscale(0.9) !important;
+        background: #1a202c !important;
+        color: #64748b !important;
+        border-color: #334155 !important;
+        box-shadow: none !important;
+        cursor: not-allowed !important;
+        pointer-events: none !important;
+    }
+
+    .sudoku-numpad-btn.is-depleted .sudoku-num-rem,
+    .sudoku-numpad-btn:disabled .sudoku-num-rem {
+        color: #64748b !important;
+    }
+
+    body.light-mode .sudoku-numpad-btn.is-depleted,
+    body.light-mode .sudoku-numpad-btn:disabled,
+    [data-theme="light"] .sudoku-numpad-btn.is-depleted,
+    [data-theme="light"] .sudoku-numpad-btn:disabled {
+        background: #e2e8f0 !important;
+        color: #94a3b8 !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
     }
 
     /* Modal de ranking centrado */
@@ -357,7 +403,10 @@
     <!-- Teclado numérico 1-9 -->
     <div id="sudokuNumpad" class="sudoku-numpad">
         <% for (let n = 1; n <= 9; n++) { %>
-            <button type="button" class="sudoku-numpad-btn" onclick="app.sudoku.inputDigit(<%= n %>)"><%= n %></button>
+            <button type="button" class="sudoku-numpad-btn" data-digit="<%= n %>" onclick="app.sudoku.inputDigit(<%= n %>)">
+                <span><%= n %></span>
+                <span class="sudoku-num-rem" id="sudokuRem<%= n %>">9</span>
+            </button>
         <% } %>
     </div>
 </div>

@@ -37,6 +37,7 @@ function ensureRoom(socket, roomId) {
             teams: [], 
             activeTeamIndex: 0,
             usedQuestions: [],
+            createdAt: Date.now(),
             gameLog: [], // <--- NUEVO: Historial de la partida
             boardState: {
                 dice: null,
@@ -322,12 +323,32 @@ function nextTurn(room) {
     room.boardState.failures = 0;
 }
 
-function getRooms() {
-    return Object.values(rooms).map(room => ({
-        id: room.id,
-        state: room.phase,
-        players: room.players.filter(player => player.connected).length
-    }));
+function forceCloseRoom(ioArg, roomId, reason = 'Un administrador ha cerrado la sala.') {
+    const room = rooms[roomId];
+    if (!room) return false;
+    if (room.rollTimer) clearTimeout(room.rollTimer);
+    if (room.timer) clearTimeout(room.timer);
+    const targetIo = ioArg || io;
+    if (targetIo) {
+        targetIo.to('trivial_' + roomId).emit('roomClosedByAdmin', { game: 'trivial', roomId, message: reason });
+        targetIo.in('trivial_' + roomId).socketsLeave('trivial_' + roomId);
+    }
+    delete rooms[roomId];
+    Utils.notifyHubRoomsChanged();
+    return true;
 }
 
-module.exports = { init: (i) => { io = i; }, handleSocket, handleJoin, getRooms };
+function getRooms() {
+    return Object.values(rooms).map(room => {
+        const connected = room.players.filter(player => player && player.connected !== false);
+        return {
+            id: room.id,
+            state: room.phase,
+            players: connected.length,
+            playerNames: connected.map(p => p.name),
+            createdAt: room.createdAt || (room.createdAt = Date.now())
+        };
+    });
+}
+
+module.exports = { init: (i) => { io = i; }, handleSocket, handleJoin, forceCloseRoom, getRooms };
