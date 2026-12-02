@@ -151,12 +151,26 @@ test('pistas usan puntos reales de la aplicación (-2 pts), eligen caja 3x3 meno
         });
 
         const winRes = player.lastEvent('sudoku_complete_result');
-        assert.equal(winRes.pointsAwarded, 20);
-        assert.equal(winRes.playerPoints, 28);
+        assert.equal(winRes.pointsAwarded, 40);
+        assert.equal(winRes.firstDailyBonus, true);
+        assert.equal(winRes.playerPoints, 48);
 
         // Verificar que los movimientos están en player_points vinculados a acc-carlos
         const appSum = db.prepare("SELECT SUM(points) AS total FROM player_points WHERE account_id = 'acc-carlos'").get().total;
-        assert.equal(appSum, 28);
+        assert.equal(appSum, 48);
+
+        // Un segundo jugador en el mismo día recibe solo los 20 pts base (sin bonus de 1.º del día)
+        const secondPlayer = connectPlayer('ana');
+        secondPlayer.socket.emit('sudoku_action', { type: 'loadDay', dayNumber: 1, playerName: 'ana' });
+        secondPlayer.socket.emit('sudoku_action', {
+            type: 'submitSolution',
+            dayNumber: 1,
+            boardState: row.solution,
+            playerName: 'ana'
+        });
+        const secondWin = secondPlayer.lastEvent('sudoku_complete_result');
+        assert.equal(secondWin.pointsAwarded, 20);
+        assert.equal(secondWin.firstDailyBonus, false);
     } finally {
         db.close();
     }
@@ -173,7 +187,7 @@ test('ranking ordena jugadores por puntos y solo admin puede reiniciarlo', () =>
         user.socket.emit('sudoku_action', { type: 'getRanking' });
         const ranking = user.lastEvent('sudokuRankingData');
         assert.equal(ranking[0].name, 'ikea');
-        assert.equal(ranking[0].pts, 20);
+        assert.equal(ranking[0].pts, 40);
 
         user.socket.emit('sudoku_action', { type: 'resetRanking' });
         assert.match(user.lastEvent('sudoku_error'), /permisos/i);
