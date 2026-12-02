@@ -41,7 +41,7 @@ test('Dark Stories import is side-effect free and catalog initialization is idem
     assert.deepEqual(logs, []);
     game.init({});
     game.init({});
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM ds_data WHERE id_juego = 'darkstories'").get().count, 45);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM ds_data WHERE id_juego = 'darkstories'").get().count, 63);
     db.close();
     fs.rmSync(isolatedDir, { recursive: true, force: true });
 });
