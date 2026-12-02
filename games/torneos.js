@@ -200,16 +200,19 @@ module.exports = {
                 const numGroups = groupCount;
                 const groups = [];
                 const shuffled = [...parts].sort(() => Math.random() - 0.5);
+                const buckets = Array.from({ length: numGroups }, () => []);
+                shuffled.forEach((player, idx) => {
+                    buckets[idx % numGroups].push(player);
+                });
                 for (let i = 0; i < numGroups; i++) {
-                    const groupPlayers = shuffled.slice(i * playersPerGroup, (i + 1) * playersPerGroup);
-                    // Generate round-robin matches
+                    const groupPlayers = buckets[i];
                     const matches = [];
                     for (let j = 0; j < groupPlayers.length; j++) {
                         for (let k = j + 1; k < groupPlayers.length; k++) {
-                            matches.push({ p1: groupPlayers[j], p2: groupPlayers[k], s1: 0, s2: 0 });
+                            matches.push({ p1: groupPlayers[j], p2: groupPlayers[k], s1: 0, s2: 0, played: false });
                         }
                     }
-                    groups.push({ id: `Group ${String.fromCharCode(65 + i)}`, players: groupPlayers, matches: matches });
+                    groups.push({ id: `Grupo ${String.fromCharCode(65 + i)}`, players: groupPlayers, matches: matches });
                 }
                 bData = JSON.stringify({ phase: 'GROUPS', groups: groups, bracket: null });
             }
@@ -285,6 +288,7 @@ module.exports = {
                     const standings = players.map(p => ({ name: p, pts: 0, w: 0, d: 0, l: 0, pf: 0, pc: 0 }));
                     
                     matches.forEach(m => {
+                        if (m.played === false) return;
                         const p1 = standings.find(s => s.name === m.p1);
                         const p2 = standings.find(s => s.name === m.p2);
                         if (p1 && p2) {
@@ -302,8 +306,7 @@ module.exports = {
                 
                 // Now, based on advanceMethod, order them
                 let bracketPlayers = [];
-                if (advanceMethod === 'ORDER') {
-                    // For 2 groups: A1 vs B2, A2 vs B1
+                if (advanceMethod === 'ORDER' && advancingPlayers.length === 4) {
                     const a = advancingPlayers.slice(0, 2);
                     const b = advancingPlayers.slice(2, 4);
                     bracketPlayers = [a[0], b[1], a[1], b[0]];
@@ -340,12 +343,19 @@ module.exports = {
                 if (bData.phase === 'GROUPS') {
                     if (typeof p.p1 !== 'string' || typeof p.p2 !== 'string' || p.p1 === p.p2 ||
                         !Number.isInteger(p.s1) || !Number.isInteger(p.s2) || p.s1 < 0 || p.s2 < 0 || p.s1 > 999 || p.s2 > 999) return;
-                    // Find the group and match
                     for (let group of bData.groups) {
-                        const match = group.matches.find(m => m.p1 === p.p1 && m.p2 === p.p2);
-                        if (match) {
-                            match.s1 = p.s1;
-                            match.s2 = p.s2;
+                        const directMatch = group.matches.find(m => m.p1 === p.p1 && m.p2 === p.p2);
+                        if (directMatch) {
+                            directMatch.s1 = p.s1;
+                            directMatch.s2 = p.s2;
+                            directMatch.played = true;
+                            break;
+                        }
+                        const reverseMatch = group.matches.find(m => m.p1 === p.p2 && m.p2 === p.p1);
+                        if (reverseMatch) {
+                            reverseMatch.s1 = p.s2;
+                            reverseMatch.s2 = p.s1;
+                            reverseMatch.played = true;
                             break;
                         }
                     }

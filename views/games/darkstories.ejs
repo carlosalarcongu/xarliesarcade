@@ -1,59 +1,182 @@
-<div id="darkstoriesScreen" class="hidden" style="width:100%;">
-    <div class="back-nav" style="display:flex; justify-content:center; align-items:center; position:relative; margin-bottom:20px;">
-        <span onclick="app.goBackToHub(false)" style="position:absolute; left:10px; top:10px; color:#eb4d4b; font-size:24px; cursor:pointer;">❌</span>
-        <h2 style="margin:0; color:#8c7ae6; line-height:1.5;">📖 Dark Stories</h2>
+<div id="darkstoriesScreen" class="hidden ds-noir-shell">
+    <div class="ds-atmosphere" aria-hidden="true">
+        <div class="ds-atmo-glow-top"></div>
+        <div class="ds-atmo-glow-amber"></div>
+        <div class="ds-atmo-vignette"></div>
     </div>
 
-    <div id="dsLobbyView">
-        <div style="background:#222; padding:15px; border-radius:10px; margin-bottom:20px;">
-            <div style="color:#aaa; font-size:0.9em; margin-bottom:10px;">Dificultad:</div>
-            <div style="display:flex; gap:10px;">
-                <button id="dsDiff_all" onclick="app.darkstories.setDifficulty('ALL')" style="flex:1; background:#3498db; color:#fff; font-weight:bold; padding:10px; border-radius:5px; border:none;">Todas</button>
-                <button id="dsDiff_easy" onclick="app.darkstories.setDifficulty('EASY')" style="flex:1; background:#2ed573; color:#000; font-weight:bold; padding:10px; border-radius:5px; border:none;">Fácil</button>
-                <button id="dsDiff_medium" onclick="app.darkstories.setDifficulty('MEDIUM')" style="flex:1; background:#ffa502; color:#000; font-weight:bold; padding:10px; border-radius:5px; border:none;">Medio</button>
-                <button id="dsDiff_hard" onclick="app.darkstories.setDifficulty('HARD')" style="flex:1; background:#ff4757; color:#fff; font-weight:bold; padding:10px; border-radius:5px; border:none;">Difícil</button>
+    <div class="ds-container">
+        <header class="ds-hero-header">
+            <button type="button" class="ds-close-x" onclick="app.goBackToHub(false)" aria-label="Volver al inicio">✕</button>
+            <div class="ds-brand-lockup">
+                <div class="ds-brand-book" aria-hidden="true">
+                    <svg viewBox="0 0 64 44" width="42" height="29" fill="none">
+                        <defs>
+                            <linearGradient id="dsBookLeft" x1="4" y1="6" x2="32" y2="38" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="100%" stop-color="#d8b4fe"/>
+                            </linearGradient>
+                            <linearGradient id="dsBookRight" x1="32" y1="6" x2="60" y2="38" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#f3e8ff"/>
+                                <stop offset="100%" stop-color="#a855f7"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M31 10C24 5 12 4 4 7V36C12 33 24 34 31 39V10Z" fill="url(#dsBookLeft)"/>
+                        <path d="M33 10C40 5 52 4 60 7V36C52 33 40 34 33 39V10Z" fill="url(#dsBookRight)"/>
+                        <path d="M9 14C15 12.5 22 13 27 15.5M9 20C15 18.5 22 19 27 21.5M9 26C15 24.5 22 25 27 27.5" stroke="#7e22ce" stroke-width="1.6" stroke-linecap="round" opacity="0.45"/>
+                        <path d="M55 14C49 12.5 42 13 37 15.5M55 20C49 18.5 42 19 37 21.5M55 26C49 24.5 42 25 37 27.5" stroke="#581c87" stroke-width="1.6" stroke-linecap="round" opacity="0.45"/>
+                    </svg>
+                </div>
+                <h2 class="ds-brand-title"><span>Dark</span> <em>Stories</em></h2>
+                <div class="ds-brand-ornament" aria-hidden="true">
+                    <span class="ds-orn-line"></span>
+                    <span class="ds-orn-diamond">❖</span>
+                    <span class="ds-orn-line"></span>
+                </div>
             </div>
-            <button class="main-btn" onclick="app.darkstories.drawRandomCard()" style="background:#8c7ae6; border:2px solid #8c7ae6; color:#fff; margin-top:15px;">🎲 Sacar Historia Aleatoria</button>
-            <button class="main-btn" onclick="app.darkstories.showCompletedView()" style="background:#2f3542; border:2px solid #8c7ae6; color:#8c7ae6; margin-top:15px; box-shadow:0 3px 0 #8c7ae6;">📜 Mis Historias Completadas</button>
-        </div>
+        </header>
 
-        <h3 style="color:#aaa; text-align:left; border-bottom:1px solid #444; padding-bottom:5px;">Categorías</h3>
-        <div id="dsCategoryGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:15px;">
-            <div style="color:#aaa; font-style:italic;">Cargando historias...</div>
-        </div>
-    </div>
+        <div id="dsLobbyView">
+            <div class="card ds-panel">
+                <div class="ds-section-heading-row">
+                    <span class="ds-orn-line" aria-hidden="true"></span>
+                    <span class="ds-orn-diamond" aria-hidden="true">❖</span>
+                    <span class="ds-section-label">DIFICULTAD</span>
+                    <span class="ds-orn-diamond" aria-hidden="true">❖</span>
+                    <span class="ds-orn-line" aria-hidden="true"></span>
+                </div>
 
-    <div id="dsGameView" class="hidden">
-        <div style="display:flex; justify-content:flex-start; margin-bottom:15px;">
-            <button onclick="app.darkstories.showLobbyView()" style="background:#555; border:none; color:white; padding:8px 15px; border-radius:5px; font-weight:bold; cursor:pointer;">⬅ Categorías</button>
-        </div>
+                <div class="ds-diff-bar">
+                    <button type="button" id="dsDiff_all" class="ds-diff-btn is-all is-active" onclick="app.darkstories.setDifficulty('ALL')">
+                        <span class="ds-diff-icon" aria-hidden="true">📖</span>
+                        <span class="ds-diff-text">Todas</span>
+                    </button>
+                    <button type="button" id="dsDiff_easy" class="ds-diff-btn is-easy" onclick="app.darkstories.setDifficulty('EASY')">
+                        <span class="ds-diff-icon" aria-hidden="true">💀</span>
+                        <span class="ds-diff-text">Fácil</span>
+                    </button>
+                    <button type="button" id="dsDiff_medium" class="ds-diff-btn is-medium" onclick="app.darkstories.setDifficulty('MEDIUM')">
+                        <span class="ds-diff-icon" aria-hidden="true">💀💀</span>
+                        <span class="ds-diff-text">Medio</span>
+                    </button>
+                    <button type="button" id="dsDiff_hard" class="ds-diff-btn is-hard" onclick="app.darkstories.setDifficulty('HARD')">
+                        <span class="ds-diff-icon" aria-hidden="true">💀💀💀</span>
+                        <span class="ds-diff-text">Difícil</span>
+                    </button>
+                </div>
 
-        <div style="text-align:center; margin-bottom:10px; color:#8c7ae6; font-weight:bold; font-size:1.2em;" id="dsCurrentCategoryTitle">Categoría</div>
+                <button type="button" class="main-btn ds-btn-primary ds-btn-arcane-random" onclick="app.darkstories.drawRandomCard()">
+                    <span class="ds-arcane-gem is-top" aria-hidden="true">❖</span>
+                    <span class="ds-arcane-dice-wrap" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" width="46" height="46" fill="none">
+                            <defs>
+                                <linearGradient id="dsDiceTop" x1="12" y1="8" x2="52" y2="28" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#ffffff"/>
+                                    <stop offset="100%" stop-color="#e9d5ff"/>
+                                </linearGradient>
+                                <linearGradient id="dsDiceLeft" x1="10" y1="22" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#f3e8ff"/>
+                                    <stop offset="100%" stop-color="#c084fc"/>
+                                </linearGradient>
+                                <linearGradient id="dsDiceRight" x1="32" y1="22" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#d8b4fe"/>
+                                    <stop offset="100%" stop-color="#9333ea"/>
+                                </linearGradient>
+                            </defs>
+                            <ellipse cx="32" cy="48" rx="25" ry="9" stroke="#e879f9" stroke-width="2" opacity="0.8"/>
+                            <ellipse cx="32" cy="48" rx="19" ry="6.5" stroke="#c084fc" stroke-width="1.4" opacity="0.65"/>
+                            <polygon points="32,8 52,19 32,30 12,19" fill="url(#dsDiceTop)" stroke="#f5d0fe" stroke-width="1"/>
+                            <polygon points="12,19 32,30 32,53 12,42" fill="url(#dsDiceLeft)"/>
+                            <polygon points="52,19 32,30 32,53 52,42" fill="url(#dsDiceRight)"/>
+                            <circle cx="32" cy="19" r="2.3" fill="#2e1065"/>
+                            <circle cx="24" cy="15" r="2" fill="#2e1065"/>
+                            <circle cx="40" cy="23" r="2" fill="#2e1065"/>
+                            <circle cx="18" cy="27" r="2.1" fill="#2e1065"/>
+                            <circle cx="26" cy="43" r="2.1" fill="#2e1065"/>
+                            <circle cx="46" cy="27" r="2.1" fill="#1e1b4b"/>
+                            <circle cx="42" cy="35" r="2.1" fill="#1e1b4b"/>
+                            <circle cx="38" cy="43" r="2.1" fill="#1e1b4b"/>
+                        </svg>
+                    </span>
+                    <span class="ds-arcane-label">SACAR HISTORIA<br>ALEATORIA</span>
+                    <span class="ds-arcane-gem is-bottom" aria-hidden="true">❖</span>
+                </button>
 
-        <div class="card" style="background:#1e272e; border:2px solid #8c7ae6; padding:20px; text-align:left; border-radius:10px; min-height: 200px;">
-            <div id="dsCardContent"></div>
-        </div>
-
-        <div id="dsCardControls" class="hidden" style="margin-top:20px;">
-            <button id="dsBtnFlip" class="main-btn" onclick="app.darkstories.toggleFlip()" style="background:#8c7ae6; margin-bottom:15px;">👁️ Revelar Solución</button>
-            
-            <div style="display:flex; gap:10px; margin-bottom:15px;">
-                <button id="dsBtnAcertada" onclick="app.darkstories.toggleProgress('acertadas')" style="flex:1; padding:12px; border-radius:5px; border:none; cursor:pointer; font-weight:bold;">✔️ Acertada</button>
-                <button id="dsBtnAburrida" onclick="app.darkstories.toggleProgress('aburridas')" style="flex:1; padding:12px; border-radius:5px; border:none; cursor:pointer; font-weight:bold;">🥱 Aburrida</button>
+                <button type="button" class="main-btn ds-btn-secondary" onclick="app.darkstories.showCompletedView()">
+                    <span class="ds-scroll-icon" aria-hidden="true">📜</span>
+                    <span>MIS HISTORIAS COMPLETADAS</span>
+                </button>
             </div>
 
-            <button class="main-btn" onclick="app.darkstories.drawNextCard()" style="background:#2f3542; color:#00cec9; border: 2px solid #00cec9;">⏭️ Sacar Nueva Tarjeta</button>
+            <div class="ds-cat-heading-row">
+                <h3 class="ds-sub-heading">CATEGORÍAS</h3>
+                <span class="ds-orn-diamond" aria-hidden="true">❖</span>
+                <span class="ds-orn-line" aria-hidden="true"></span>
+            </div>
+            <div id="dsCategoryGrid" class="ds-category-grid">
+                <div class="ds-empty-note">Cargando historias...</div>
+            </div>
         </div>
-    </div>
 
-    <div id="dsCompletedView" class="hidden">
-        <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
-            <button onclick="app.darkstories.showLobbyView()" style="background:#555; border:none; color:white; padding:8px 15px; border-radius:5px; font-weight:bold; cursor:pointer;">⬅ Volver</button>
-            <button onclick="app.darkstories.clearAllCompleted()" style="background:#e74c3c; border:none; color:white; padding:8px 15px; border-radius:5px; font-weight:bold; cursor:pointer;">🗑️ Borrar Todas</button>
+        <div id="dsGameView" class="hidden">
+            <div class="ds-top-actions">
+                <button type="button" class="ds-nav-pill" onclick="app.darkstories.showLobbyView()">⬅ Categorías</button>
+                <span id="dsCurrentDifficultyBadge" class="ds-diff-badge"></span>
+            </div>
+
+            <div class="ds-story-header-block">
+                <div id="dsCurrentCategoryKicker" class="ds-category-kicker">CATEGORÍA</div>
+                <div class="ds-story-title-row">
+                    <span class="ds-title-line" aria-hidden="true"></span>
+                    <h3 id="dsCurrentCategoryTitle" class="ds-story-title">Título</h3>
+                    <span class="ds-title-line" aria-hidden="true"></span>
+                </div>
+            </div>
+
+            <div class="ds-dossier-stack">
+                <div class="ds-dossier-back is-back-1" aria-hidden="true"></div>
+                <div class="ds-dossier-back is-back-2" aria-hidden="true"></div>
+
+                <div class="card ds-story-card">
+                    <svg class="ds-paperclip" viewBox="0 0 46 110" width="34" height="82" fill="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="dsClipMetal" x1="0" y1="0" x2="46" y2="110" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#f8fafc"/>
+                                <stop offset="30%" stop-color="#94a3b8"/>
+                                <stop offset="60%" stop-color="#f1f5f9"/>
+                                <stop offset="100%" stop-color="#64748b"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M14 26V82C14 91.9411 22.0589 100 32 100C41.9411 100 42 91.9411 42 82V22C42 12.0589 33.9411 4 24 4C14.0589 4 6 12.0589 6 22V76C6 82.6274 11.3726 88 18 88C24.6274 88 30 82.6274 30 76V26" stroke="rgba(15,23,42,0.35)" stroke-width="5.5" stroke-linecap="round" transform="translate(2, 3)"/>
+                        <path d="M14 26V82C14 91.9411 22.0589 100 32 100C41.9411 100 42 91.9411 42 82V22C42 12.0589 33.9411 4 24 4C14.0589 4 6 12.0589 6 22V76C6 82.6274 11.3726 88 18 88C24.6274 88 30 82.6274 30 76V26" stroke="url(#dsClipMetal)" stroke-width="4.4" stroke-linecap="round"/>
+                    </svg>
+
+                    <div class="ds-coffee-stain" aria-hidden="true"></div>
+                    <div id="dsCardContent"></div>
+                </div>
+            </div>
+
+            <div id="dsCardControls" class="hidden ds-card-controls">
+                <button type="button" id="dsBtnFlip" class="main-btn ds-btn-primary" onclick="app.darkstories.toggleFlip()">👁 REVELAR SOLUCIÓN</button>
+
+                <div class="ds-status-row">
+                    <button type="button" id="dsBtnAcertada" class="ds-toggle-btn is-acertada" onclick="app.darkstories.toggleProgress('acertadas')"><span class="ds-check-icon">✔</span> Acertada</button>
+                    <button type="button" id="dsBtnAburrida" class="ds-toggle-btn is-aburrida" onclick="app.darkstories.toggleProgress('aburridas')"><span>🥱</span> Aburrida</button>
+                </div>
+
+                <button type="button" class="main-btn ds-btn-next" onclick="app.darkstories.drawNextCard()"><span class="ds-next-arrows">⏩</span> SACAR NUEVA TARJETA</button>
+            </div>
         </div>
-        <h3 style="color:#2ed573;">Historias Completadas</h3>
-        <p style="color:#aaa; font-size:0.8em; margin-bottom:15px;">Aquí aparecen las historias que has marcado como acertadas o aburridas.</p>
-        
-        <div id="dsCompletedList" style="display:flex; flex-direction:column; gap:10px; text-align:left;"></div>
+
+        <div id="dsCompletedView" class="hidden">
+            <div class="ds-top-actions">
+                <button type="button" class="ds-nav-pill" onclick="app.darkstories.showLobbyView()">⬅ Volver</button>
+                <button type="button" class="ds-danger-pill" onclick="app.darkstories.clearAllCompleted()">🗑️ Borrar Todas</button>
+            </div>
+            <h3 class="ds-completed-heading">Historias Completadas</h3>
+            <p class="ds-muted-copy">Aquí aparecen las historias que has marcado como acertadas o aburridas.</p>
+
+            <div id="dsCompletedList" class="ds-completed-list"></div>
+        </div>
     </div>
 </div>

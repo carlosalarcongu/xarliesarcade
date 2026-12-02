@@ -9,16 +9,30 @@ window.app.darkstories = {
     progress: { acertadas: [], aburridas: [] },
     isFlipped: false,
 
+    getStorageKey: () => {
+        const rawName = (app.myPlayerName || '').trim();
+        return `ds_prog_${(rawName || 'guest').toLowerCase()}`;
+    },
+
     init: () => {
         app.darkstories.loadProgress();
+        if (Array.isArray(app.darkstories.fullCatalog) && app.darkstories.fullCatalog.length > 0) {
+            app.darkstories.setDifficulty(app.darkstories.currentDifficulty || 'ALL');
+        }
         socket.emit('darkstories_requestCatalog');
     },
 
     loadProgress: () => {
-        const saved = localStorage.getItem(`ds_prog_${app.myPlayerName}`);
+        const key = app.darkstories.getStorageKey();
+        const legacyKey = app.myPlayerName ? `ds_prog_${app.myPlayerName}` : null;
+        const saved = localStorage.getItem(key) || (legacyKey ? localStorage.getItem(legacyKey) : null);
         if (saved) {
             try {
-                app.darkstories.progress = JSON.parse(saved);
+                const parsed = JSON.parse(saved);
+                app.darkstories.progress = {
+                    acertadas: Array.isArray(parsed.acertadas) ? parsed.acertadas : [],
+                    aburridas: Array.isArray(parsed.aburridas) ? parsed.aburridas : []
+                };
             } catch (e) {
                 app.darkstories.progress = { acertadas: [], aburridas: [] };
             }
@@ -28,18 +42,20 @@ window.app.darkstories = {
     },
 
     saveProgress: () => {
-        localStorage.setItem(`ds_prog_${app.myPlayerName}`, JSON.stringify(app.darkstories.progress));
+        localStorage.setItem(app.darkstories.getStorageKey(), JSON.stringify(app.darkstories.progress));
         app.darkstories.updateTogglesUI();
     },
 
     setDifficulty: (diff) => {
         app.darkstories.currentDifficulty = diff;
-        
+
         ['all', 'easy', 'medium', 'hard'].forEach(d => {
             const btn = document.getElementById(`dsDiff_${d}`);
-            if(btn) {
-                if(d.toUpperCase() === diff) btn.style.border = "3px solid #fff";
-                else btn.style.border = "none";
+            if (btn) {
+                const active = d.toUpperCase() === diff;
+                if (btn.classList && typeof btn.classList.toggle === 'function') {
+                    btn.classList.toggle('is-active', active);
+                }
             }
         });
 
@@ -55,34 +71,34 @@ window.app.darkstories = {
         const grid = document.getElementById('dsCategoryGrid');
         if (!grid) return;
 
-        // Agrupar catálogo filtrado por categoría
         const categories = {};
         app.darkstories.filteredCatalog.forEach(c => {
-            if(!categories[c.categoria]) categories[c.categoria] = [];
+            if (!categories[c.categoria]) categories[c.categoria] = [];
             categories[c.categoria].push(c);
         });
 
         if (Object.keys(categories).length === 0) {
-            grid.innerHTML = `<div style="grid-column:1/-1; color:#aaa; font-style:italic;">No hay historias en esta dificultad.</div>`;
+            grid.innerHTML = `<div class="ds-empty-note" style="grid-column:1/-1;">No hay historias en esta dificultad.</div>`;
             return;
         }
 
         let html = '';
         Object.keys(categories).sort().forEach(cat => {
             const total = categories[cat].length;
-            const completed = categories[cat].filter(c => 
-                app.darkstories.progress.acertadas.includes(c.id_unitario) || 
+            const completed = categories[cat].filter(c =>
+                app.darkstories.progress.acertadas.includes(c.id_unitario) ||
                 app.darkstories.progress.aburridas.includes(c.id_unitario)
             ).length;
 
             const isDone = completed >= total;
-            const border = isDone ? 'border-color:#2ed573' : 'border-color:#8c7ae6';
+            const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
 
             html += `
-                <div class="card" style="padding:15px; margin-bottom:0; ${border}; cursor:pointer; background:#2f3542;" data-ds-category="${window.escapeHtml(cat)}" onclick="app.darkstories.drawCard(this.dataset.dsCategory)">
-                    <h4 style="margin:0 0 5px 0; color:#fff; font-size:1.1em;">${window.escapeHtml(cat)}</h4>
-                    <p style="margin:0; font-size:0.8em; color:#aaa;">${completed} / ${total} completadas</p>
-                    ${isDone ? `<div style="margin-top:5px; font-size:0.8em; color:#2ed573; font-weight:bold;">¡Completado!</div>` : ''}
+                <div class="card ds-cat-card ${isDone ? 'is-done' : ''}" role="button" tabindex="0" data-ds-category="${window.escapeHtml(cat)}" onclick="app.darkstories.drawCard(this.dataset.dsCategory)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();app.darkstories.drawCard(this.dataset.dsCategory);}">
+                    <h4 class="ds-cat-title">${window.escapeHtml(cat)}</h4>
+                    <p class="ds-cat-progress">${completed} / ${total} completadas</p>
+                    <div class="ds-progress-track"><div class="ds-progress-fill" style="width:${pct}%"></div></div>
+                    ${isDone ? `<div class="ds-cat-done-badge">¡Completado!</div>` : ''}
                 </div>
             `;
         });
@@ -92,9 +108,10 @@ window.app.darkstories = {
     drawCard: (category) => {
         app.darkstories.currentCategory = category;
         const pool = app.darkstories.filteredCatalog.filter(c => c.categoria === category);
-        
-        let available = pool.filter(c => 
-            !app.darkstories.progress.acertadas.includes(c.id_unitario) && 
+        if (pool.length === 0) return;
+
+        let available = pool.filter(c =>
+            !app.darkstories.progress.acertadas.includes(c.id_unitario) &&
             !app.darkstories.progress.aburridas.includes(c.id_unitario)
         );
 
@@ -105,7 +122,7 @@ window.app.darkstories = {
 
         app.darkstories.currentCard = available[Math.floor(Math.random() * available.length)];
         app.darkstories.isFlipped = false;
-        
+
         app.darkstories.showGameView();
         app.darkstories.renderCard();
     },
@@ -113,9 +130,10 @@ window.app.darkstories = {
     drawRandomCard: () => {
         app.darkstories.currentCategory = 'Aleatorio';
         const pool = app.darkstories.filteredCatalog;
-        
-        let available = pool.filter(c => 
-            !app.darkstories.progress.acertadas.includes(c.id_unitario) && 
+        if (pool.length === 0) return;
+
+        let available = pool.filter(c =>
+            !app.darkstories.progress.acertadas.includes(c.id_unitario) &&
             !app.darkstories.progress.aburridas.includes(c.id_unitario)
         );
 
@@ -126,7 +144,7 @@ window.app.darkstories = {
 
         app.darkstories.currentCard = available[Math.floor(Math.random() * available.length)];
         app.darkstories.isFlipped = false;
-        
+
         app.darkstories.showGameView();
         app.darkstories.renderCard();
     },
@@ -144,35 +162,40 @@ window.app.darkstories = {
 
         const content = document.getElementById('dsCardContent');
         const controls = document.getElementById('dsCardControls');
+        const kickerEl = document.getElementById('dsCurrentCategoryKicker');
+        const titleEl = document.getElementById('dsCurrentCategoryTitle');
+        const diffBadge = document.getElementById('dsCurrentDifficultyBadge');
         const c = app.darkstories.currentCard;
 
-        document.getElementById('dsCurrentCategoryTitle').innerText = `${c.categoria} - ${c.nombre}`;
-        if(controls) controls.classList.remove('hidden');
+        if (kickerEl) kickerEl.innerText = c.categoria || '';
+        if (titleEl) titleEl.innerText = c.nombre || '';
+        if (diffBadge) {
+            const labels = { EASY: 'Fácil', MEDIUM: 'Medio', HARD: 'Difícil' };
+            diffBadge.innerText = labels[c.dificultad] || c.dificultad || '';
+            diffBadge.className = `ds-diff-badge is-${String(c.dificultad || 'all').toLowerCase()}`;
+        }
+        if (controls) controls.classList.remove('hidden');
 
         let html = `
-            <div style="font-size:1.2em; font-weight:bold; color:#74b9ff; margin-bottom:15px;">
-                🕵️ Enunciado:
-            </div>
-            <div style="font-size:1.3em; color:#fff; line-height:1.5; margin-bottom:20px;">
-                "${window.escapeHtml(c.enunciado)}"
-            </div>
+            <div class="ds-tape-tag"><span>🕵️</span> Enunciado:</div>
+            <div class="ds-prompt-text">“${window.escapeHtml(c.enunciado)}”</div>
         `;
 
         if (app.darkstories.isFlipped) {
             html += `
-                <div style="font-size:1.2em; font-weight:bold; color:#ff7675; margin-bottom:10px; border-top:1px solid #444; padding-top:15px;">
-                    👁️ Respuesta:
-                </div>
-                <div style="font-size:1.2em; color:#ddd; line-height:1.4;">
-                    ${window.escapeHtml(c.texto)}
+                <div class="ds-answer-box">
+                    <div class="ds-tape-tag is-solution"><span>👁️</span> Respuesta:</div>
+                    <div class="ds-answer-text">${window.escapeHtml(c.texto)}</div>
                 </div>
             `;
-            document.getElementById('dsBtnFlip').innerText = "Ocultar Respuesta";
+            const btnFlip = document.getElementById('dsBtnFlip');
+            if (btnFlip) btnFlip.innerText = "🙈 OCULTAR SOLUCIÓN";
         } else {
-            document.getElementById('dsBtnFlip').innerText = "👁️ Revelar Solución";
+            const btnFlip = document.getElementById('dsBtnFlip');
+            if (btnFlip) btnFlip.innerText = "👁 REVELAR SOLUCIÓN";
         }
 
-        if(content) content.innerHTML = html;
+        if (content) content.innerHTML = html;
         app.darkstories.updateTogglesUI();
     },
 
@@ -182,7 +205,7 @@ window.app.darkstories = {
     },
 
     toggleProgress: (type) => {
-        if(!app.darkstories.currentCard) return;
+        if (!app.darkstories.currentCard) return;
         const id = app.darkstories.currentCard.id_unitario;
         const otherType = type === 'acertadas' ? 'aburridas' : 'acertadas';
 
@@ -194,38 +217,24 @@ window.app.darkstories = {
         } else {
             app.darkstories.progress[type].splice(idx, 1);
         }
-        
+
         app.darkstories.saveProgress();
     },
 
     updateTogglesUI: () => {
-        if(!app.darkstories.currentCard) return;
+        if (!app.darkstories.currentCard) return;
         const id = app.darkstories.currentCard.id_unitario;
         const btnAcertada = document.getElementById('dsBtnAcertada');
         const btnAburrida = document.getElementById('dsBtnAburrida');
 
-        if(btnAcertada) {
-            if (app.darkstories.progress.acertadas.includes(id)) {
-                btnAcertada.style.background = "#2ed573";
-                btnAcertada.style.color = "#000";
-            } else {
-                btnAcertada.style.background = "#2f3542";
-                btnAcertada.style.color = "#fff";
-            }
+        if (btnAcertada && btnAcertada.classList && typeof btnAcertada.classList.toggle === 'function') {
+            btnAcertada.classList.toggle('is-active', app.darkstories.progress.acertadas.includes(id));
         }
-
-        if(btnAburrida) {
-            if (app.darkstories.progress.aburridas.includes(id)) {
-                btnAburrida.style.background = "#ff4757";
-                btnAburrida.style.color = "#fff";
-            } else {
-                btnAburrida.style.background = "#2f3542";
-                btnAburrida.style.color = "#fff";
-            }
+        if (btnAburrida && btnAburrida.classList && typeof btnAburrida.classList.toggle === 'function') {
+            btnAburrida.classList.toggle('is-active', app.darkstories.progress.aburridas.includes(id));
         }
     },
 
-    // --- VISTAS SECUNDARIAS ---
     showLobbyView: () => {
         document.getElementById('dsLobbyView').classList.remove('hidden');
         document.getElementById('dsGameView').classList.add('hidden');
@@ -248,10 +257,11 @@ window.app.darkstories = {
 
     renderCompletedList: () => {
         const list = document.getElementById('dsCompletedList');
+        if (!list) return;
         const allCompletedIds = [...app.darkstories.progress.acertadas, ...app.darkstories.progress.aburridas];
-        
+
         if (allCompletedIds.length === 0) {
-            list.innerHTML = "<p style='color:#aaa;'>No has completado ninguna historia aún.</p>";
+            list.innerHTML = "<p class='ds-empty-note'>No has completado ninguna historia aún.</p>";
             return;
         }
 
@@ -262,19 +272,19 @@ window.app.darkstories = {
 
             const isAcertada = app.darkstories.progress.acertadas.includes(id);
             const statusIcon = isAcertada ? '✅' : '🥱';
-            const color = isAcertada ? '#2ed573' : '#ff4757';
+            const stateClass = isAcertada ? 'is-acertada' : 'is-aburrida';
 
             html += `
-                <div style="background:#222; padding:10px 15px; border-radius:8px; border-left:4px solid ${color}; display:flex; justify-content:space-between; align-items:center;">
+                <div class="ds-completed-item ${stateClass}">
                     <div>
-                        <div style="font-weight:bold; color:#fff;">${statusIcon} ${window.escapeHtml(story.nombre)}</div>
-                        <div style="font-size:0.8em; color:#aaa;">${window.escapeHtml(story.categoria)}</div>
+                        <div class="ds-completed-name">${statusIcon} ${window.escapeHtml(story.nombre)}</div>
+                        <div class="ds-completed-cat">${window.escapeHtml(story.categoria)}</div>
                     </div>
-                    <button data-story-id="${window.escapeHtml(id)}" onclick="app.darkstories.unmarkStory(this.dataset.storyId)" style="background:transparent; border:none; color:#ff4757; font-size:1.2em; cursor:pointer;">✖</button>
+                    <button type="button" class="ds-unmark-btn" data-story-id="${window.escapeHtml(id)}" onclick="app.darkstories.unmarkStory(this.dataset.storyId)" aria-label="Desmarcar historia">✖</button>
                 </div>
             `;
         });
-        list.innerHTML = html;
+        list.innerHTML = html || "<p class='ds-empty-note'>No has completado ninguna historia aún.</p>";
     },
 
     unmarkStory: (id) => {
@@ -285,7 +295,7 @@ window.app.darkstories = {
     },
 
     clearAllCompleted: () => {
-        if(confirm("¿Estás seguro de que quieres borrar tu progreso en todas las historias?")) {
+        if (confirm("¿Estás seguro de que quieres borrar tu progreso en todas las historias?")) {
             app.darkstories.progress = { acertadas: [], aburridas: [] };
             app.darkstories.saveProgress();
             app.darkstories.renderCompletedList();
@@ -294,6 +304,7 @@ window.app.darkstories = {
 };
 
 socket.on('darkstories_catalog', (data) => {
-    app.darkstories.fullCatalog = data;
-    app.darkstories.setDifficulty('ALL'); 
+    app.darkstories.fullCatalog = Array.isArray(data) ? data : [];
+    app.darkstories.loadProgress();
+    app.darkstories.setDifficulty(app.darkstories.currentDifficulty || 'ALL');
 });

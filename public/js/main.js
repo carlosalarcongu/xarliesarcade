@@ -1149,6 +1149,7 @@ window.app = {
             'fifaScreen', 'torresLobby', 'torresGame',
             'darkstoriesScreen', 'beberScreen', 'beberStatsScreen',
             'analyticsScreen', 'authAdminScreen', 'tierlistScreen', 'profileScreen', 'pointsScreen',
+            'torneosLobby', 'torneosViewScreen',
         ];
         
         screens.forEach(s => {
@@ -1289,7 +1290,7 @@ window.app = {
         }
 
         // 1. SALAS GLOBALES (No requieren crear sala ni unirse a un lobby)
-        const globalRooms = ['feedback', 'mus', 'give', 'contexto', 'sudoku', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics', 'tierlist', 'points'];
+        const globalRooms = ['feedback', 'mus', 'give', 'contexto', 'sudoku', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics', 'tierlist', 'points', 'torneos'];
 
         if (globalRooms.includes(room)) {
             if(room === 'mus') { app.showScreen('musScreen'); if(app.mus.init) app.mus.init(); return; }
@@ -1303,6 +1304,7 @@ window.app = {
             if(room === 'beber') { app.showScreen('beberScreen'); if(app.beber.init) app.beber.init(); return; }
             if(room === 'analytics') { app.showScreen('analyticsScreen'); if(app.analytics.init) app.analytics.init(); return; }
             if(room === 'points') { app.showScreen('pointsScreen'); if(app.points && app.points.init) app.points.init(); return; }
+            if(room === 'torneos') { app.showScreen('torneosLobby'); if(app.torneos && app.torneos.init) app.torneos.init(); return; }
             
             // ---> AQUÍ ESTÁ EL ENRUTAMIENTO DIRECTO A LA TIER LIST
             if(room === 'tierlist') { 

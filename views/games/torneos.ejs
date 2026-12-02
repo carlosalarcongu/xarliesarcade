@@ -1,173 +1,196 @@
 <div id="torneosLobby" class="screen hidden">
-        <div class="back-nav">
-            <button onclick="document.getElementById('torneosLobby').classList.add('hidden'); app.goBackToHub(true)">⬅ Salir</button>
-        </div>
-        <h2 style="color:#f1c40f;">🏆 Torneos del Arcade</h2>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-            <p style="color:#aaa; font-size:0.9em; margin:0;">Organiza y compite.</p>
-            <button class="start-btn" style="width:auto; padding:10px 20px; margin:0;" onclick="app.torneos.openCreateModal()">➕ CREAR TORNEO</button>
-        </div>
-        <div id="torneosListArea" style="display:flex; flex-direction:column; gap:15px;"></div>
+    <div class="back-nav">
+        <button type="button" onclick="app.goBackToHub(true)">⬅ Salir</button>
+    </div>
+    <h2 class="torneos-main-title">🏆 Torneos del Arcade</h2>
+    <div class="torneos-lobby-bar">
+        <p class="torneos-subtitle">Organiza y compite.</p>
+        <button type="button" class="start-btn torneos-create-trigger" onclick="app.torneos.openCreateModal()">➕ CREAR TORNEO</button>
+    </div>
+    <div id="torneosListArea" class="torneos-list-area"></div>
+</div>
+
+<div id="torneosViewScreen" class="screen hidden">
+    <div class="back-nav torneos-view-nav">
+        <button type="button" onclick="app.torneos.backToLobby()">⬅ Volver a Torneos</button>
+        <button type="button" id="btnTorneoAdmin" class="kick-btn hidden torneos-delete-btn" onclick="app.torneos.deleteCurrent()">🗑️ Eliminar</button>
     </div>
 
-<div id="torneosViewScreen" class="screen hidden" style="width:100%;">
-        <div class="back-nav" style="display:flex; justify-content:space-between;">
-            <button onclick="app.torneos.backToLobby()">⬅ Volver a Torneos</button>
-            <button id="btnTorneoAdmin" class="kick-btn hidden" style="width:auto; background:#e74c3c; padding:5px 15px;" onclick="app.torneos.deleteCurrent()">🗑️ Eliminar</button>
-        </div>
-        
-        <div class="card" style="background:#222; border:2px solid #f1c40f; margin-bottom:20px; text-align:left; display:flex; gap:15px; align-items:center;">
-            <div id="tvIcon" style="font-size:3.5em; background:rgba(241,196,15,0.2); padding:10px; border-radius:10px;">🏆</div>
-            <div>
-                <h1 id="tvName" style="color:#f1c40f; margin-top:0; margin-bottom:5px;">...</h1>
-                <p id="tvDesc" style="color:#ccc; font-size:0.9em; margin-bottom:5px; margin-top:0;">...</p>
-                <div style="font-size:0.8em; color:#aaa;">
-                    👑 <span id="tvCreator" style="color:#fff;"></span> | 
-                    ⚙️ <span id="tvFormat" style="color:#fff;"></span>
-                </div>
+    <div class="card torneos-hero-card">
+        <div id="tvIcon" class="torneos-hero-icon">🏆</div>
+        <div class="torneos-hero-info">
+            <h1 id="tvName" class="torneos-hero-title">...</h1>
+            <p id="tvDesc" class="torneos-hero-desc">...</p>
+            <div class="torneos-hero-meta">
+                👑 <span id="tvCreator" class="torneos-meta-strong"></span> |
+                ⚙️ <span id="tvFormat" class="torneos-meta-strong"></span>
             </div>
         </div>
-
-        <div id="tvEditControls" class="hidden" style="margin-bottom:15px; text-align:right; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
-            <button id="btnRandBracket" class="kick-btn hidden" style="width:auto; background:#9b59b6; padding:8px 15px;" onclick="app.torneos.randomizeBracket()">🎲 Randomizar</button>
-            <button id="btnManualBye" class="kick-btn hidden" style="width:auto; background:#34495e; padding:8px 15px;" onclick="app.torneos.openManualByeModal()">👉 Elegir Repesca</button>
-            <button class="main-btn" style="width:auto; background:#2ed573; padding:8px 15px;" onclick="app.torneos.openAddResultModal()">🖊️ Anotar/Editar Resultado</button>
-        </div>
-
-        <div id="tvContentArea" style="width:100%; overflow-x:auto; padding-bottom:20px;"></div>
     </div>
 
-<div id="torneosCreateModal" class="hidden modal-overlay" style="align-items:flex-start; padding-top:30px; overflow-y:auto;">
-        <div class="card" style="width:95%; max-width:500px; background:#2f3542; border:2px solid #f1c40f; text-align:left;">
-            <h2 style="color:#f1c40f; margin-top:0;">⚙️ Configurar Torneo</h2>
-            <p style="color:#aaa; font-size:0.8em; margin-bottom:15px;">Solo 1 activo por usuario Premium.</p>
+    <div id="tvEditControls" class="hidden torneos-edit-controls">
+        <button type="button" id="btnRandBracket" class="kick-btn hidden torneos-ctrl-btn is-purple" onclick="app.torneos.randomizeBracket()">🎲 Randomizar</button>
+        <button type="button" id="btnManualBye" class="kick-btn hidden torneos-ctrl-btn is-slate" onclick="app.torneos.openManualByeModal()">👉 Elegir Repesca</button>
+        <button type="button" id="btnAdvanceBracket" class="main-btn hidden torneos-ctrl-btn is-amber" onclick="app.torneos.advanceToBracket()">⚡ Pasar a Eliminatorias</button>
+        <button type="button" class="main-btn torneos-ctrl-btn is-green" onclick="app.torneos.openAddResultModal()">🖊️ Anotar/Editar Resultado</button>
+    </div>
 
-            <div style="display:flex; gap:10px; margin-bottom:10px;">
-                <select id="tcIcon" style="font-size:1.5em; padding:5px; border-radius:5px; background:#fff; color:#000;">
-                    <option value="🏆">🏆</option><option value="⚽">⚽</option><option value="⚔️">⚔️</option>
-                    <option value="🎮">🎮</option><option value="🏎️">🏎️</option><option value="🃏">🃏</option>
-                    <option value="🍺">🍺</option><option value="🥊">🥊</option><option value="🎯">🎯</option>
-                </select>
-                <input type="text" id="tcName" placeholder="Nombre (Ej: Copa Pistón)" style="flex:1; padding:10px; border-radius:5px;">
-            </div>
+    <div id="tvContentArea" class="torneos-content-area"></div>
+</div>
 
-            <textarea id="tcDesc" rows="2" placeholder="Descripción, premio, info..." style="width:100%; margin-bottom:15px; padding:10px; border-radius:5px;"></textarea>
+<div id="torneosCreateModal" class="hidden modal-overlay torneos-modal-top">
+    <div class="card torneos-modal-card is-create">
+        <h2 class="torneos-modal-title">⚙️ Configurar Torneo</h2>
+        <p class="torneos-modal-hint">Disponible para usuarios registrados con contraseña.</p>
 
-            <div style="display:flex; gap:10px; margin-bottom:15px;">
-                <div style="flex:1;">
-                    <label style="color:#eccc68; font-weight:bold; font-size:0.8em;">Visibilidad:</label>
-                    <select id="tcVis" onchange="app.torneos.toggleWhitelists()" style="width:100%; padding:8px; border-radius:5px;">
-                        <option value="public">Público</option>
-                        <option value="private">Privado (Whitelist)</option>
-                    </select>
-                </div>
-                <div style="flex:1;">
-                    <label style="color:#ff7675; font-weight:bold; font-size:0.8em;">Edición:</label>
-                    <select id="tcEdit" onchange="app.torneos.toggleWhitelists()" style="width:100%; padding:8px; border-radius:5px;">
-                        <option value="public">Todos</option>
-                        <option value="restricted">Restringido</option>
-                    </select>
-                </div>
-            </div>
-
-            <div id="tcWhitelistsArea" class="hidden" style="background:#222; padding:10px; border-radius:5px; margin-bottom:15px;">
-                <input type="text" id="tcVisList" placeholder="Pueden VER (pepe, juan...)" style="width:100%; margin-bottom:5px; padding:5px;">
-                <input type="text" id="tcEditList" placeholder="Pueden EDITAR (pepe, juan...)" style="width:100%; padding:5px;">
-            </div>
-
-            <label style="color:#2ed573; font-weight:bold; font-size:0.9em;">Formato:</label>
-            <select id="tcFormat" onchange="app.torneos.toggleFormatOptions()" style="width:100%; margin-bottom:15px; padding:10px; border-radius:5px;">
-                <option value="BRACKET">Eliminatorias (Cuadro)</option>
-                <option value="LEAGUE">Liguilla (Puntos)</option>
+        <div class="torneos-form-row">
+            <select id="tcIcon" class="torneos-icon-select" aria-label="Icono del torneo">
+                <option value="🏆">🏆</option><option value="⚽">⚽</option><option value="⚔️">⚔️</option>
+                <option value="🎮">🎮</option><option value="🏎️">🏎️</option><option value="🃏">🃏</option>
+                <option value="🍺">🍺</option><option value="🥊">🥊</option><option value="🎯">🎯</option>
             </select>
+            <input type="text" id="tcName" placeholder="Nombre (Ej: Copa Pistón)" maxlength="100" class="torneos-input-flex">
+        </div>
 
-            <div id="tcLeagueConfig" class="hidden" style="background:#1e272e; padding:10px; border-radius:5px; margin-bottom:15px;">
-                <label style="color:#aaa; font-size:0.8em;">Puntos por:</label>
-                <div style="display:flex; justify-content:space-between; text-align:center; gap:5px; margin-top:5px;">
-                    <div style="background:#222; padding:5px; border-radius:5px; flex:1;">
-                        <div style="color:#2ed573; font-size:0.7em;">Victoria</div>
-                        <button onclick="app.torneos.adjPt('W', -1)" style="padding:2px 8px;">-</button>
-                        <span id="ptW" style="color:white; font-weight:bold; margin:0 5px;">3</span>
-                        <button onclick="app.torneos.adjPt('W', 1)" style="padding:2px 8px;">+</button>
-                    </div>
-                    <div style="background:#222; padding:5px; border-radius:5px; flex:1;">
-                        <div style="color:#f1c40f; font-size:0.7em;">Empate</div>
-                        <button onclick="app.torneos.adjPt('D', -1)" style="padding:2px 8px;">-</button>
-                        <span id="ptD" style="color:white; font-weight:bold; margin:0 5px;">1</span>
-                        <button onclick="app.torneos.adjPt('D', 1)" style="padding:2px 8px;">+</button>
-                    </div>
-                    <div style="background:#222; padding:5px; border-radius:5px; flex:1;">
-                        <div style="color:#ff4757; font-size:0.7em;">Derrota</div>
-                        <button onclick="app.torneos.adjPt('L', -1)" style="padding:2px 8px;">-</button>
-                        <span id="ptL" style="color:white; font-weight:bold; margin:0 5px;">0</span>
-                        <button onclick="app.torneos.adjPt('L', 1)" style="padding:2px 8px;">+</button>
-                    </div>
-                </div>
+        <textarea id="tcDesc" rows="2" placeholder="Descripción, premio, info..." maxlength="1000" class="torneos-textarea"></textarea>
+
+        <div class="torneos-form-row">
+            <div class="torneos-field-col">
+                <label for="tcVis" class="torneos-label is-amber">Visibilidad:</label>
+                <select id="tcVis" onchange="app.torneos.toggleWhitelists()" class="torneos-select">
+                    <option value="public">Público</option>
+                    <option value="private">Privado (Whitelist)</option>
+                </select>
             </div>
-
-            <div id="tcBracketConfig" style="background:#1e272e; padding:10px; border-radius:5px; margin-bottom:15px;">
-                <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-                    <span style="color:#aaa; font-size:0.8em;">Vista del Cuadro:</span>
-                    <select id="tcBracketLayout" style="padding:2px; border-radius:3px;">
-                        <option value="SINGLE">Una dirección ➡</option>
-                        <option value="DOUBLE">Doble (Final en medio) ➡🏆⬅</option>
-                    </select>
-                </div>
-                <div style="display:flex; justify-content:space-between;">
-                    <span style="color:#aaa; font-size:0.8em;">Partido 3er y 4to puesto:</span>
-                    <input type="checkbox" id="tcThirdPlace">
-                </div>
-            </div>
-
-            <label style="color:#fff; font-weight:bold; font-size:0.9em;">Participantes (Equipos / Jugadores):</label>
-            <p style="font-size:0.7em; color:#aaa; margin-top:0;">Separados por comas. (Mínimo 3)</p>
-            <textarea id="tcParticipants" rows="3" placeholder="Hugo, Paco, Luis..." style="width:100%; margin-bottom:20px; padding:10px; border-radius:5px;"></textarea>
-
-            <div style="display:flex; gap:10px;">
-                <button onclick="document.getElementById('torneosCreateModal').classList.add('hidden')" class="kick-btn" style="flex:1;">Cancelar</button>
-                <button onclick="app.torneos.submitCreate()" class="start-btn" style="flex:1;">🏆 CREAR</button>
+            <div class="torneos-field-col">
+                <label for="tcEdit" class="torneos-label is-red">Edición:</label>
+                <select id="tcEdit" onchange="app.torneos.toggleWhitelists()" class="torneos-select">
+                    <option value="public">Todos</option>
+                    <option value="restricted">Restringido</option>
+                </select>
             </div>
         </div>
-    </div>
 
-<div id="torneosResultModal" class="hidden modal-overlay" style="align-items:center;">
-        <div class="card" style="width:90%; max-width:400px; background:#2f3542; border:2px solid #2ed573;">
-            <h3 style="color:#2ed573; margin-top:0;">Anotar Resultado</h3>
-            
-            <div id="trLeagueInputs" class="hidden">
-                <select id="trP1" style="width:100%; padding:10px; margin-bottom:10px;"></select>
-                <div style="display:flex; gap:10px; align-items:center; justify-content:center; margin-bottom:10px;">
-                    <input type="number" id="trS1" placeholder="Pts" style="width:80px; text-align:center; padding:10px;">
-                    <span style="font-weight:bold; color:#aaa;">VS</span>
-                    <input type="number" id="trS2" placeholder="Pts" style="width:80px; text-align:center; padding:10px;">
+        <div id="tcWhitelistsArea" class="hidden torneos-subpanel">
+            <input type="text" id="tcVisList" placeholder="Pueden VER (pepe, juan...)" class="torneos-input-full">
+            <input type="text" id="tcEditList" placeholder="Pueden EDITAR (pepe, juan...)" class="torneos-input-full">
+        </div>
+
+        <label for="tcFormat" class="torneos-label is-green">Formato:</label>
+        <select id="tcFormat" onchange="app.torneos.toggleFormatOptions()" class="torneos-select torneos-mb">
+            <option value="BRACKET">Eliminatorias (Cuadro)</option>
+            <option value="LEAGUE">Liguilla (Puntos)</option>
+            <option value="GROUPS_BRACKET">Fase de Grupos + Eliminatorias</option>
+        </select>
+
+        <div id="tcLeagueConfig" class="hidden torneos-subpanel">
+            <label class="torneos-subpanel-label">Puntos por:</label>
+            <div class="torneos-pts-grid">
+                <div class="torneos-pt-box">
+                    <div class="torneos-pt-title is-green">Victoria</div>
+                    <button type="button" onclick="app.torneos.adjPt('W', -1)">-</button>
+                    <span id="ptW" class="torneos-pt-val">3</span>
+                    <button type="button" onclick="app.torneos.adjPt('W', 1)">+</button>
                 </div>
-                <select id="trP2" style="width:100%; padding:10px; margin-bottom:20px;"></select>
-            </div>
-            
-            <div id="trBracketInputs" class="hidden" style="text-align:left;">
-                <p style="color:#aaa; font-size:0.9em;">Selecciona el partido:</p>
-                <select id="trMatchSelect" style="width:100%; padding:10px; margin-bottom:15px;"></select>
-                <p style="color:#aaa; font-size:0.9em;">¿Quién ha ganado?</p>
-                <select id="trWinnerSelect" style="width:100%; padding:10px; margin-bottom:20px;"></select>
-                <p style="font-size:0.7em; color:#ff4757;">⚠️ Si modificas un partido pasado, se reescribirá el cuadro en adelante.</p>
-            </div>
-
-            <div style="display:flex; gap:10px;">
-                <button onclick="document.getElementById('torneosResultModal').classList.add('hidden')" class="kick-btn" style="flex:1;">Cancelar</button>
-                <button onclick="app.torneos.submitResult()" class="main-btn" style="flex:1; background:#2ed573;">Guardar</button>
+                <div class="torneos-pt-box">
+                    <div class="torneos-pt-title is-amber">Empate</div>
+                    <button type="button" onclick="app.torneos.adjPt('D', -1)">-</button>
+                    <span id="ptD" class="torneos-pt-val">1</span>
+                    <button type="button" onclick="app.torneos.adjPt('D', 1)">+</button>
+                </div>
+                <div class="torneos-pt-box">
+                    <div class="torneos-pt-title is-red">Derrota</div>
+                    <button type="button" onclick="app.torneos.adjPt('L', -1)">-</button>
+                    <span id="ptL" class="torneos-pt-val">0</span>
+                    <button type="button" onclick="app.torneos.adjPt('L', 1)">+</button>
+                </div>
             </div>
         </div>
-    </div>
 
-<div id="torneosByeModal" class="hidden modal-overlay" style="align-items:center;">
-        <div class="card" style="width:90%; max-width:400px; background:#2f3542; border:2px solid #34495e;">
-            <h3 style="color:#fff; margin-top:0;">Seleccionar Repesca (Byes)</h3>
-            <p style="font-size:0.8em; color:#aaa;">Al ser impares, <b id="byeCountNum" style="color:#f1c40f">0</b> jugadores deben pasar directamente a la 2ª ronda. Selecciónalos:</p>
-            <div id="byeCheckboxes" style="text-align:left; max-height:200px; overflow-y:auto; background:#222; padding:10px; border-radius:5px; margin-bottom:15px;"></div>
-            <div style="display:flex; gap:10px;">
-                <button onclick="document.getElementById('torneosByeModal').classList.add('hidden')" class="kick-btn" style="flex:1;">Cancelar</button>
-                <button onclick="app.torneos.submitManualByes()" class="main-btn" style="flex:1; background:#3498db;">Aplicar</button>
+        <div id="tcGroupsConfig" class="hidden torneos-subpanel">
+            <div class="torneos-inline-row">
+                <label for="tcNumGroups" class="torneos-subpanel-label">Número de grupos:</label>
+                <select id="tcNumGroups" class="torneos-compact-select">
+                    <option value="2">2 Grupos</option>
+                    <option value="4">4 Grupos</option>
+                    <option value="8">8 Grupos</option>
+                </select>
+            </div>
+            <div class="torneos-inline-row">
+                <label for="tcPlayersPerGroup" class="torneos-subpanel-label">Jugadores por grupo (máx):</label>
+                <input type="number" id="tcPlayersPerGroup" value="4" min="2" max="16" class="torneos-compact-input">
+            </div>
+            <div class="torneos-inline-row" style="margin-bottom:0;">
+                <label for="tcAdvanceMethod" class="torneos-subpanel-label">Cruces tras grupos:</label>
+                <select id="tcAdvanceMethod" class="torneos-compact-select">
+                    <option value="ORDER">Ordenado (1º vs 2º)</option>
+                    <option value="RANDOM">Sorteo aleatorio</option>
+                </select>
             </div>
         </div>
-    </div>
 
+        <div id="tcBracketConfig" class="torneos-subpanel">
+            <div class="torneos-inline-row">
+                <label for="tcBracketLayout" class="torneos-subpanel-label">Vista del Cuadro:</label>
+                <select id="tcBracketLayout" class="torneos-compact-select">
+                    <option value="SINGLE">Una dirección ➡</option>
+                    <option value="DOUBLE">Doble (Final en medio) ➡🏆⬅</option>
+                </select>
+            </div>
+            <div class="torneos-inline-row" style="margin-bottom:0;">
+                <label for="tcThirdPlace" class="torneos-subpanel-label">Partido 3er y 4to puesto:</label>
+                <input type="checkbox" id="tcThirdPlace">
+            </div>
+        </div>
+
+        <label for="tcParticipants" class="torneos-label">Participantes (Equipos / Jugadores):</label>
+        <p class="torneos-modal-hint" style="margin-top:0;">Separados por comas. (Mínimo 3, o 4 para fase de grupos)</p>
+        <textarea id="tcParticipants" rows="3" placeholder="Hugo, Paco, Luis..." class="torneos-textarea torneos-mb-lg"></textarea>
+
+        <div class="torneos-form-row" style="margin-bottom:0;">
+            <button type="button" onclick="document.getElementById('torneosCreateModal').classList.add('hidden')" class="kick-btn" style="flex:1;">Cancelar</button>
+            <button type="button" onclick="app.torneos.submitCreate()" class="start-btn" style="flex:1;">🏆 CREAR</button>
+        </div>
+    </div>
+</div>
+
+<div id="torneosResultModal" class="hidden modal-overlay">
+    <div class="card torneos-modal-card is-result">
+        <h3 class="torneos-result-title">Anotar Resultado</h3>
+
+        <div id="trLeagueInputs" class="hidden">
+            <select id="trP1" class="torneos-select torneos-mb"></select>
+            <div class="torneos-score-row">
+                <input type="number" id="trS1" placeholder="Pts" min="0" max="999" class="torneos-score-input">
+                <span class="torneos-vs-label">VS</span>
+                <input type="number" id="trS2" placeholder="Pts" min="0" max="999" class="torneos-score-input">
+            </div>
+            <select id="trP2" class="torneos-select torneos-mb-lg"></select>
+        </div>
+
+        <div id="trBracketInputs" class="hidden" style="text-align:left;">
+            <p class="torneos-modal-hint">Selecciona el partido:</p>
+            <select id="trMatchSelect" class="torneos-select torneos-mb"></select>
+            <p class="torneos-modal-hint">¿Quién ha ganado?</p>
+            <select id="trWinnerSelect" class="torneos-select torneos-mb"></select>
+            <p class="torneos-warn-copy">⚠️ Si modificas un partido pasado, se reescribirá el cuadro en adelante.</p>
+        </div>
+
+        <div class="torneos-form-row" style="margin-bottom:0;">
+            <button type="button" onclick="document.getElementById('torneosResultModal').classList.add('hidden')" class="kick-btn" style="flex:1;">Cancelar</button>
+            <button type="button" onclick="app.torneos.submitResult()" class="main-btn" style="flex:1; background:#2ed573; color:#0f172a;">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<div id="torneosByeModal" class="hidden modal-overlay">
+    <div class="card torneos-modal-card is-bye">
+        <h3 class="torneos-bye-title">Seleccionar Repesca (Byes)</h3>
+        <p class="torneos-modal-hint">Al ser impares, <b id="byeCountNum" class="torneos-bye-count">0</b> jugadores deben pasar directamente a la 2ª ronda. Selecciónalos:</p>
+        <div id="byeCheckboxes" class="torneos-bye-list"></div>
+        <div class="torneos-form-row" style="margin-bottom:0;">
+            <button type="button" onclick="document.getElementById('torneosByeModal').classList.add('hidden')" class="kick-btn" style="flex:1;">Cancelar</button>
+            <button type="button" onclick="app.torneos.submitManualByes()" class="main-btn" style="flex:1; background:#3498db;">Aplicar</button>
+        </div>
+    </div>
+</div>
