@@ -1444,8 +1444,11 @@ app.mus = {
     },
 
     canConfirmMatches: () => {
-        const lowerName = (app.myPlayerName || '').toLowerCase();
-        return Boolean(app.mus.isAdmin() || (app.musWhitelist && app.musWhitelist.includes(lowerName)));
+        const lowerName = (app.myPlayerName || '').trim().toLowerCase();
+        return Boolean(
+            app.mus.isAdmin() ||
+            (app.isAuthenticatedUser === true && Array.isArray(app.musWhitelist) && app.musWhitelist.some(n => String(n).trim().toLowerCase() === lowerName))
+        );
     },
 
     confirmPendingMatch: (id) => {

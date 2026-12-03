@@ -338,7 +338,18 @@ module.exports = {
             const authenticatedUser = socket.data?.authenticatedUsername || '';
             const reqUser = typeof action.user === 'string' ? action.user.trim().toLowerCase() : '';
             const isAdmin = isSocketAdmin(socket);
-            const isWhitelistedMusUser = Boolean(authenticatedUser && db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(username) = ?').get(authenticatedUser));
+            const isWhitelistedMusUser = Boolean(
+                isAdmin ||
+                socket.data?.isMusWhitelisted === true ||
+                (authenticatedUser && db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(TRIM(username)) = ?').get(authenticatedUser))
+            );
+
+            if (socket?.data?.enforceRegisteredRoomCreation && !isAdmin && !isWhitelistedMusUser) {
+                const deniedMsg = '🔒 Acceso restringido: necesitas rango Whitelist o Admin para usar Mus.';
+                if (typeof callback === 'function') callback({ success: false, error: deniedMsg });
+                else socket.emit('mus_msg', deniedMsg);
+                return;
+            }
 
             if (action.type === 'getData') {
                 socket.emit('mus_data', getFullMusData());

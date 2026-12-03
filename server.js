@@ -15,6 +15,7 @@ const {
     isSocketAdmin,
     isSocketRegistered,
     getSocketRank,
+    RANK_POLICIES,
     hasMinimumRank,
     setSocketClientUuid,
     bindSocketGamePlayer,
@@ -66,6 +67,35 @@ function isAuthorizedAdminSocket(socket, db, token) {
         } catch (e) {}
     }
     return false;
+}
+
+function syncSocketWhitelistState(socket) {
+    if (!socket || !socket.data) return false;
+    const username = typeof socket.data.authenticatedUsername === 'string'
+        ? socket.data.authenticatedUsername.trim().toLowerCase()
+        : '';
+    if (!username) {
+        socket.data.isMusWhitelisted = false;
+        return false;
+    }
+    if (isSocketAdmin(socket)) {
+        socket.data.isMusWhitelisted = true;
+        return true;
+    }
+    const row = db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(TRIM(username)) = ?').get(username);
+    const isWhitelisted = Boolean(row);
+    socket.data.isMusWhitelisted = isWhitelisted;
+    return isWhitelisted;
+}
+
+function syncAllSocketsWhitelistState() {
+    const wlRows = db.prepare('SELECT username FROM mus_whitelist').all();
+    const wlSet = new Set(wlRows.map(r => String(r.username || '').trim().toLowerCase()).filter(Boolean));
+    for (const s of io.sockets.sockets.values()) {
+        if (!s.data) continue;
+        const u = typeof s.data.authenticatedUsername === 'string' ? s.data.authenticatedUsername.trim().toLowerCase() : '';
+        s.data.isMusWhitelisted = Boolean(u && (isSocketAdmin(s) || wlSet.has(u)));
+    }
 }
 
 const AUTH_MANAGERS = new Set(['musero', 'administrador m', 'xarlie']);
@@ -242,7 +272,8 @@ const collectLiveConnectedUsers = () => {
         const authUser = typeof d.authenticatedUsername === 'string' && d.authenticatedUsername ? d.authenticatedUsername : null;
         const guestUser = typeof d.liveUsername === 'string' && d.liveUsername ? d.liveUsername : null;
         const username = authUser || guestUser || 'Anónimo';
-        const rank = getSocketRank(s);
+        const rankCode = getSocketRank(s);
+        const rankPolicy = RANK_POLICIES[rankCode] || RANK_POLICIES[RANKS.ANONYMOUS];
         const gameRooms = (d.gameRooms && typeof d.gameRooms === 'object') ? d.gameRooms : {};
         const activeGameEntries = Object.entries(gameRooms);
         const currentEntry = activeGameEntries[activeGameEntries.length - 1] || null;
@@ -252,8 +283,8 @@ const collectLiveConnectedUsers = () => {
             socketId: s.id,
             username,
             isAuthenticated: Boolean(authUser),
-            rank: rank.code,
-            rankLabel: rank.label,
+            rank: rankCode,
+            rankLabel: rankPolicy.label,
             screen: d.liveScreen || 'hubScreen',
             room: activeGame || null,
             roomId: activeRoomId || null,
@@ -761,6 +792,7 @@ io.on('connection', (socket) => {
         if (session && typeof session.username === 'string' && session.username.trim().length > 0) {
             const cleanUser = session.username.trim().toLowerCase();
             markSocketAuthenticated(socket, cleanUser, true);
+            syncSocketWhitelistState(socket);
             db.prepare('UPDATE sessions SET last_seen = CURRENT_TIMESTAMP WHERE token = ?').run(token);
             socket.data.notificationSessionToken = token;
             emailNotifications.recordAccess(
@@ -927,6 +959,7 @@ io.on('connection', (socket) => {
             for (const clientSocket of io.sockets.sockets.values()) {
                 if (clientSocket.data?.authenticatedUsername === result.oldName) {
                     clientSocket.data.authenticatedUsername = result.newName;
+                    syncSocketWhitelistState(clientSocket);
                     clientSocket.emit('account:nameChanged', {
                         oldName: result.oldName,
                         newName: result.newName
@@ -1008,6 +1041,7 @@ io.on('connection', (socket) => {
         }
 
         markSocketAuthenticated(socket, lowerName, isValid);
+        syncSocketWhitelistState(socket);
 
         emailNotifications.recordLoginAttempt({
             username: lowerName,
@@ -1256,8 +1290,10 @@ io.on('connection', (socket) => {
         db.prepare('DELETE FROM mus_whitelist WHERE username = ?').run(target);
         db.prepare('DELETE FROM sessions WHERE username = ?').run(target);
         io.emit('forceKickIfUnregistered', target);
+        syncAllSocketsWhitelistState();
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
         io.emit('updateMusWhitelist', musWhitelist);
+        emitAdminLiveStatusToAdmins();
         emitAdminAuthSnapshot(socket);
     });
 
@@ -1278,8 +1314,10 @@ io.on('connection', (socket) => {
                 extraAppUsers: rawManagers,
                 linkedBy: socket.data.authenticatedUsername || null
             });
+            syncAllSocketsWhitelistState();
             const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
             io.emit('updateMusWhitelist', musWhitelist);
+            emitAdminLiveStatusToAdmins();
             io.emit('userAvatarsUpdate', getAllUserAvatars(db));
             try {
                 const fullMus = {
@@ -1307,9 +1345,11 @@ io.on('connection', (socket) => {
         if (typeof data.name !== 'string' || !data.name.trim()) return;
         db.prepare('INSERT OR IGNORE INTO mus_whitelist (username) VALUES (?)').run(data.name.trim().toLowerCase());
 
+        syncAllSocketsWhitelistState();
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
         emitAdminAuthSnapshot(socket);
         io.emit('updateMusWhitelist', musWhitelist);
+        emitAdminLiveStatusToAdmins();
     });
 
     socket.on('removeMusWhitelist', (data) => {
@@ -1317,9 +1357,11 @@ io.on('connection', (socket) => {
         if (typeof data.name !== 'string' || !data.name.trim()) return;
         db.prepare('DELETE FROM mus_whitelist WHERE username = ?').run(data.name.trim().toLowerCase());
 
+        syncAllSocketsWhitelistState();
         const musWhitelist = db.prepare('SELECT username FROM mus_whitelist ORDER BY username').all().map(r => r.username);
         emitAdminAuthSnapshot(socket);
         io.emit('updateMusWhitelist', musWhitelist);
+        emitAdminLiveStatusToAdmins();
     });
 
     socket.emit('userAvatarsUpdate', getAllUserAvatars(db));

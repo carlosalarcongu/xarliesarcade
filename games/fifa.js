@@ -81,8 +81,9 @@ module.exports = (io, socket) => {
             const roomExists = db.prepare('SELECT name FROM fifa_rooms WHERE name = ?').get(m.roomId);
             if (!roomExists) return;
 
+            const verifiedAuthor = isSocketRegistered(socket) ? socket.data.authenticatedUsername : m.addedBy;
             db.prepare('INSERT INTO fifa_matches (id, roomId, p1, p2, p3, p4, s1, s2, date, addedBy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-              .run(id, m.roomId, m.p1, m.p2 || '', m.p3, m.p4 || '', parseInt(m.s1), parseInt(m.s2), new Date().toISOString(), m.addedBy);
+              .run(id, m.roomId, m.p1, m.p2 || '', m.p3, m.p4 || '', parseInt(m.s1), parseInt(m.s2), new Date().toISOString(), verifiedAuthor);
             
             io.emit('fifa_data', getFullFifaData());
         }

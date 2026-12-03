@@ -433,3 +433,80 @@ test('Perfil al clicar monigote devuelve stats de Mus (rondas, ELO, rachas) e hi
     const impProfile = getPlayerRoomProfile(memDb, { username: 'silvi', room: 'impostor', authManagers: new Set(['xarlie']) });
     assert.equal(impProfile.roomVisits, 3);
 });
+
+
+// [REG_TEST_WHITELIST_TIERLIST_MUS]
+test('Whitelist en socket.data y acceso estricto a Tier List y Mus por rango', () => {
+    const setupDb = new Database(loadGameIsolated.databasePath);
+    setupDb.exec(`
+        DROP TABLE IF EXISTS mus_whitelist;
+        DROP TABLE IF EXISTS mus_rooms;
+        DROP TABLE IF EXISTS mus_players;
+        DROP TABLE IF EXISTS mus_matches;
+        DROP TABLE IF EXISTS tierlist_quotes;
+        DROP TABLE IF EXISTS tierlist_votes;
+        CREATE TABLE mus_whitelist (username TEXT PRIMARY KEY);
+        CREATE TABLE mus_rooms (name TEXT PRIMARY KEY, isTournament INTEGER DEFAULT 0, tournamentState TEXT);
+        CREATE TABLE mus_players (name TEXT PRIMARY KEY);
+        CREATE TABLE mus_matches (id TEXT PRIMARY KEY, roomId TEXT, p1 TEXT, p2 TEXT, p3 TEXT, p4 TEXT, s1 INTEGER, s2 INTEGER, date TEXT, addedBy TEXT);
+        CREATE TABLE tierlist_quotes (id INTEGER PRIMARY KEY, quote TEXT, author TEXT);
+        CREATE TABLE tierlist_votes (quote_id INTEGER, user TEXT, tier TEXT, PRIMARY KEY (quote_id, user));
+        INSERT INTO mus_whitelist (username) VALUES ('vip_user');
+        INSERT INTO tierlist_quotes (id, quote, author) VALUES (1, 'Frase de prueba', 'Autor');
+    `);
+    setupDb.close();
+
+    // 1. Flag isMusWhitelisted en socket.data eleva REGISTERED -> WHITELIST sin pasar whitelistSet
+    const wlSock = createMockSocket('wl-flag-sock');
+    markSocketAuthenticated(wlSock, 'vip_user', true);
+    assert.equal(getSocketRank(wlSock), RANKS.REGISTERED);
+    wlSock.data.isMusWhitelisted = true;
+    assert.equal(getSocketRank(wlSock), RANKS.WHITELIST);
+    assert.ok(RANK_POLICIES[getSocketRank(wlSock)].label.includes('Whitelist'));
+
+    // 2. Tier List rechaza ANONYMOUS y REGISTERED, y permite WHITELIST vinculando el voto al usuario autenticado
+    delete require.cache[require.resolve('../games/tierlist')];
+    const tierlist = loadGameIsolated('tierlist');
+    const mockIo = { emit() {} };
+
+    const anonTl = createMockSocket('tl-anon');
+    tierlist.handleSocket(mockIo, anonTl);
+    anonTl.trigger('tierlist_action', { type: 'getData' });
+    anonTl.trigger('tierlist_action', { type: 'vote', user: 'vip_user', quoteId: 1, tier: 'S' });
+    assert.equal(anonTl.emitted.length, 0);
+
+    const regTl = createMockSocket('tl-reg');
+    markSocketAuthenticated(regTl, 'usuario_normal', true);
+    tierlist.handleSocket(mockIo, regTl);
+    regTl.trigger('tierlist_action', { type: 'getData' });
+    regTl.trigger('tierlist_action', { type: 'vote', user: 'vip_user', quoteId: 1, tier: 'S' });
+    assert.equal(regTl.emitted.length, 0);
+
+    const vipTl = createMockSocket('tl-vip');
+    markSocketAuthenticated(vipTl, 'vip_user', true);
+    tierlist.handleSocket(mockIo, vipTl);
+    vipTl.trigger('tierlist_action', { type: 'vote', user: 'suplantado', quoteId: 1, tier: 'A' });
+    vipTl.trigger('tierlist_action', { type: 'getData' });
+    const tlData = vipTl.emitted.find(e => e.event === 'tierlist_data')?.payload;
+    assert.ok(tlData);
+    assert.equal(tlData.votes.length, 1);
+    assert.equal(tlData.votes[0].user, 'vip_user');
+    assert.equal(tlData.votes[0].tier, 'A');
+
+    // 3. Mus con enforceRegisteredRoomCreation bloquea REGISTERED y permite WHITELIST
+    delete require.cache[require.resolve('../games/mus')];
+    const mus = loadGameIsolated('mus');
+
+    const regMus = createMockSocket('mus-reg', { enforceRooms: true });
+    markSocketAuthenticated(regMus, 'usuario_normal', true);
+    mus.handleSocket(mockIo, regMus);
+    regMus.trigger('mus_action', { type: 'getData' });
+    assert.ok(regMus.emitted.some(e => e.event === 'mus_msg' && /Whitelist/i.test(e.payload)));
+    assert.equal(regMus.emitted.some(e => e.event === 'mus_data'), false);
+
+    const vipMus = createMockSocket('mus-vip', { enforceRooms: true });
+    markSocketAuthenticated(vipMus, 'vip_user', true);
+    mus.handleSocket(mockIo, vipMus);
+    vipMus.trigger('mus_action', { type: 'getData' });
+    assert.equal(vipMus.emitted.some(e => e.event === 'mus_data'), true);
+});

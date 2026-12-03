@@ -206,6 +206,7 @@ test('Mus client prevents selecting duplicate players in Situation Descriptor wh
     assert.equal(getNode('musPendingMatchesContainer').innerHTML.includes('confirmPendingMatch'), false);
 
     app.myPlayerName = 'trusted';
+    app.isAuthenticatedUser = true;
     app.mus.renderPendingMatches();
     assert.equal(getNode('musPendingMatchesContainer').innerHTML.includes('confirmPendingMatch'), true);
     assert.equal(getNode('musPendingMatchesContainer').innerHTML.includes('rejectPendingMatch'), true);

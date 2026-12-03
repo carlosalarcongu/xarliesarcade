@@ -19,8 +19,14 @@ window.app.tierlist = {
     listenerAttached: false,
 
     init: () => {
-        const lowerName = (app.myPlayerName || "").toLowerCase();
-        if (!app.musWhitelist || !app.musWhitelist.includes(lowerName)) {
+        const rank = typeof app.getUserRank === 'function' ? app.getUserRank() : { code: 'ANONYMOUS' };
+        const lowerName = (app.myPlayerName || "").trim().toLowerCase();
+        const hasAccess = app.isAuthenticatedUser === true && (
+            rank.code === 'ADMIN' ||
+            rank.code === 'WHITELIST' ||
+            (Array.isArray(app.musWhitelist) && app.musWhitelist.some(n => String(n).trim().toLowerCase() === lowerName))
+        );
+        if (!hasAccess) {
             alert("No estás en la Whitelist para acceder a la Tier List.");
             app.goBackToHub(false);
             return;
