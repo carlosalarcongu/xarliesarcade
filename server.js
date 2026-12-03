@@ -118,6 +118,9 @@ db.prepare('CREATE TABLE IF NOT EXISTS user_avatars (username TEXT PRIMARY KEY, 
 db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT, is_authenticated INTEGER, last_seen DATETIME)').run();
 ensureAccountRenameSchema(db);
 ensureAccountGameIdentitiesSchema(db);
+if (!db.pragma('table_info("users")').some(c => c.name === 'bio')) {
+    db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''");
+}
 
 const REQ_FILE = path.join(__dirname, 'pending_requests.json');
 
@@ -1345,6 +1348,52 @@ io.on('connection', (socket) => {
         }
     });
 
+    socket.on('profile:updateBio', (data, callback) => {
+        const reply = (res) => { if (typeof callback === 'function') callback(res); };
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            return reply({ success: false, error: 'Solicitud no válida.' });
+        }
+        const target = typeof data.username === 'string' ? data.username.trim().toLowerCase() : '';
+        if (!target || target.length > 80) {
+            return reply({ success: false, error: 'Usuario no válido.' });
+        }
+
+        let verifiedUser = typeof socket?.data?.authenticatedUsername === 'string'
+            ? socket.data.authenticatedUsername.trim().toLowerCase()
+            : '';
+        if (!verifiedUser && typeof data.sessionToken === 'string' && data.sessionToken.length <= 512) {
+            try {
+                const sess = db.prepare('SELECT username FROM sessions WHERE token = ? AND is_authenticated = 1').get(data.sessionToken);
+                if (sess && typeof sess.username === 'string') verifiedUser = sess.username.trim().toLowerCase();
+            } catch (_) {}
+        }
+        const isAdmin = isAuthorizedAdminSocket(socket, db, data.sessionToken);
+        if (!isAdmin && (!verifiedUser || verifiedUser !== target)) {
+            return reply({ success: false, error: 'Debes iniciar sesión con tu cuenta registrada para editar tu info.' });
+        }
+
+        try {
+            if (!db.pragma('table_info("users")').some(c => c.name === 'bio')) {
+                db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''");
+            }
+            const existing = db.prepare('SELECT username FROM users WHERE LOWER(TRIM(username)) = ?').get(target);
+            if (!existing) {
+                return reply({ success: false, error: 'Solo las cuentas registradas pueden tener estado en su Arcade ID.' });
+            }
+            const cleanBio = String(data.bio ?? '')
+                .replace(/[\r\n\t]+/g, ' ')
+                .replace(/\s{2,}/g, ' ')
+                .trim()
+                .slice(0, 120);
+
+            db.prepare('UPDATE users SET bio = ? WHERE LOWER(TRIM(username)) = ?').run(cleanBio, target);
+            io.emit('profile:bioUpdated', { username: target, bio: cleanBio });
+            reply({ success: true, username: target, bio: cleanBio });
+        } catch (err) {
+            reply({ success: false, error: 'No se pudo actualizar la info del perfil.' });
+        }
+    });
+
     socket.on('requestUserAvatars', () => {
         socket.emit('userAvatarsUpdate', getAllUserAvatars(db));
     });
@@ -1372,21 +1421,23 @@ io.on('connection', (socket) => {
         if (cleanConfig.backgroundPattern === 'palabras' && !isPrivileged) {
             reply({ success: false, error: 'El patrón de palabras personalizadas es exclusivo para usuarios Whitelist o Administradores.' }); return;
         }
-        const targetAccount = db.prepare(
-            'SELECT account_id FROM users WHERE LOWER(TRIM(username)) = ?'
-        ).get(target);
+        if (!isAdmin) {
+            const targetAccount = db.prepare(
+                'SELECT account_id FROM users WHERE LOWER(TRIM(username)) = ?'
+            ).get(target);
 
-        const missingUnlocks = getMissingAvatarUnlocks(
-            db, target, cleanConfig, targetAccount?.account_id || null
-        );
-        if (missingUnlocks.length > 0) {
-            const first = missingUnlocks[0];
-            reply({
-                success: false,
-                error: `Tienes ${missingUnlocks.length} artículo(s) sin desbloquear (ej: ${first.label} · ${first.cost} pts). Desbloquéalos con puntos antes de guardar.`,
-                missingUnlocks
-            });
-            return;
+            const missingUnlocks = getMissingAvatarUnlocks(
+                db, target, cleanConfig, targetAccount?.account_id || null
+            );
+            if (missingUnlocks.length > 0) {
+                const first = missingUnlocks[0];
+                reply({
+                    success: false,
+                    error: `Tienes ${missingUnlocks.length} artículo(s) sin desbloquear (ej: ${first.label} · ${first.cost} pts). Desbloquéalos con puntos antes de guardar.`,
+                    missingUnlocks
+                });
+                return;
+            }
         }
         db.prepare('INSERT OR REPLACE INTO user_avatars (username, config, updatedAt) VALUES (?, ?, ?)')
           .run(target, JSON.stringify(cleanConfig), new Date().toISOString());

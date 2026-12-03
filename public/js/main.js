@@ -86,14 +86,28 @@ window.app = {
         if (!rawName) return;
         const key = rawName.toLowerCase();
 
-        const modal = document.getElementById('playerProfileModal');
-        const body = document.getElementById('playerProfileBody');
+        let modal = document.getElementById('playerProfileModal');
+        let body = document.getElementById('playerProfileBody');
         if (!modal || !body) {
-            if (window.UserAvatar && typeof window.UserAvatar.openEditor === 'function') {
-                window.UserAvatar.openEditor(rawName);
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'playerProfileModal';
+                modal.className = 'modal-overlay hidden';
+                modal.style.zIndex = '10050';
+                modal.addEventListener('click', (ev) => {
+                    if (ev.target === modal) app.closePlayerProfile();
+                });
+                modal.innerHTML =
+                    '<div class="modal-box" style="position:relative; max-width:440px; width:94%; text-align:left; background:#0f172a; border:1.5px solid rgba(56,189,248,0.45); border-radius:18px; padding:16px; color:#f8fafc;">' +
+                        '<button type="button" onclick="app.closePlayerProfile()" aria-label="Cerrar" style="position:absolute; top:10px; right:10px; width:30px; height:30px; margin:0; padding:0; border-radius:999px; border:1px solid rgba(148,163,184,0.35); background:rgba(30,41,59,0.9); color:#e2e8f0; font-weight:900; cursor:pointer;">✕</button>' +
+                        '<div id="playerProfileBody"></div>' +
+                    '</div>';
+                document.body.appendChild(modal);
             }
-            return;
+            body = document.getElementById('playerProfileBody');
+            if (!body) return;
         }
+        modal.style.zIndex = '10050';
 
         const esc = (v) => typeof window.escapeHtml === 'function'
             ? window.escapeHtml(String(v ?? ''))
@@ -201,17 +215,43 @@ window.app = {
             const pointsVal = serverProfile && serverProfile.points ? Number(serverProfile.points.totalPoints || 0) : null;
             const roomVisits = serverProfile ? Number(serverProfile.roomVisits || 0) : null;
             const totalVisits = serverProfile ? Number(serverProfile.totalRoomVisits || 0) : null;
+            const favoriteRoom = serverProfile && serverProfile.favoriteRoom ? serverProfile.favoriteRoom : null;
+            const registeredAtRaw = serverProfile && serverProfile.registeredAt ? serverProfile.registeredAt : null;
+            const playerBio = serverProfile && typeof serverProfile.bio === 'string' ? serverProfile.bio.trim() : '';
+            const registeredDate = registeredAtRaw && !Number.isNaN(new Date(registeredAtRaw).getTime())
+                ? new Date(registeredAtRaw).toLocaleDateString('es-ES')
+                : null;
+            const styledDisplayName = (window.UserAvatar && typeof window.UserAvatar.renderName === 'function')
+                ? window.UserAvatar.renderName(displayName)
+                : esc(displayName);
+            const profileCardClass = (window.UserAvatar && typeof window.UserAvatar.getProfileCardClass === 'function')
+                ? window.UserAvatar.getProfileCardClass(displayName)
+                : '';
+
+            const bioBannerHtml = loading
+                ? '<div style="margin-top:8px; padding:7px 10px; border-radius:10px; background:rgba(6,15,29,0.68); border:1px solid rgba(56,189,248,0.28); font-size:0.76em; color:#94a3b8;">Cargando Arcade ID...</div>'
+                : (playerBio
+                    ? '<div style="margin-top:8px; padding:7px 10px; border-radius:10px; background:rgba(6,15,29,0.78); border:1px solid rgba(56,189,248,0.38); font-size:0.8em; color:#e2e8f0; line-height:1.35; overflow-wrap:anywhere;">💬 <span style="font-style:italic;">“' + esc(playerBio) + '”</span></div>'
+                    : (rankCode !== 'GUEST'
+                        ? '<div style="margin-top:8px; padding:6px 10px; border-radius:10px; background:rgba(6,15,29,0.55); border:1px dashed rgba(148,163,184,0.28); font-size:0.75em; color:#94a3b8; font-style:italic;">💬 Sin estado en su Arcade ID</div>'
+                        : ''));
 
             let html = '' +
-                '<div style="display:flex; align-items:center; gap:14px; padding-right:28px; margin-bottom:14px;">' +
-                    '<div style="flex-shrink:0; filter:drop-shadow(0 6px 14px rgba(0,0,0,0.45));">' + avatarSvg + '</div>' +
-                    '<div style="min-width:0; flex:1;">' +
-                        '<div style="font-size:1.25em; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + esc(displayName) + '</div>' +
-                        '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:5px;">' +
-                            rankBadgeHtml(rankCode) +
-                            (pointsVal !== null ? '<span style="font-size:0.75em; font-weight:800; padding:3px 9px; border-radius:999px; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.5); color:#fbbf24;">🪙 ' + pointsVal + ' pts</span>' : '') +
+                '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-right:26px; margin-bottom:8px;">' +
+                    '<span style="font-size:0.68em; font-weight:900; letter-spacing:0.9px; padding:3px 10px; border-radius:999px; background:rgba(15,23,42,0.92); border:1px solid rgba(251,191,36,0.65); color:#fbbf24;">🪪 ARCADE ID · PERFIL</span>' +
+                '</div>' +
+                '<div class="ua-profile-card ' + esc(profileCardClass) + '" style="padding:12px; border-radius:16px; border:1.5px solid #38bdf8; background:linear-gradient(135deg, #081426 0%, #0e2944 55%, #071222 100%); box-shadow:0 0 18px rgba(56,189,248,0.24); margin-bottom:12px;">' +
+                    '<div style="display:flex; align-items:center; gap:14px;">' +
+                        '<div style="flex-shrink:0; background:rgba(6,15,28,0.85); border-radius:16px; padding:3px; filter:drop-shadow(0 6px 14px rgba(0,0,0,0.45));">' + avatarSvg + '</div>' +
+                        '<div style="min-width:0; flex:1;">' +
+                            '<div style="font-size:1.22em; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + styledDisplayName + '</div>' +
+                            '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:5px;">' +
+                                rankBadgeHtml(rankCode) +
+                                (pointsVal !== null ? '<span style="font-size:0.75em; font-weight:800; padding:3px 9px; border-radius:999px; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.5); color:#fbbf24;">🪙 ' + pointsVal + ' pts</span>' : '') +
+                            '</div>' +
                         '</div>' +
                     '</div>' +
+                    bioBannerHtml +
                 '</div>';
 
             if (mus && (mus.matchesPlayed > 0 || (mus.roundsWon + mus.roundsLost) > 0)) {
@@ -263,8 +303,10 @@ window.app = {
                 '<div style="background:rgba(15, 23, 42, 0.55); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:0.8em; color:#cbd5e1;">' +
                     (loading
                         ? '<div style="color:#94a3b8; text-align:center;">Cargando actividad en el Arcade...</div>'
-                        : '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Visitas en esta sala:</span><strong style="color:#fff;">' + (roomVisits ?? 0) + '</strong></div>' +
+                        : '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Sala más jugada:</span><strong style="color:#fff;">' + (favoriteRoom ? esc(favoriteRoom.label + ' (' + favoriteRoom.visits + ')') : 'Sin partidas aún') + '</strong></div>' +
+                          '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Visitas en esta sala:</span><strong style="color:#fff;">' + (roomVisits ?? 0) + '</strong></div>' +
                           '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Visitas totales Arcade:</span><strong style="color:#fff;">' + (totalVisits ?? 0) + '</strong></div>' +
+                          (registeredDate ? '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Miembro desde:</span><strong style="color:#e2e8f0;">' + esc(registeredDate) + '</strong></div>' : '') +
                           '<div style="display:flex; justify-content:space-between;"><span>Última actividad:</span><span style="color:#94a3b8;">' + esc(formatLastAccess(serverProfile && serverProfile.lastRoomAccess)) + '</span></div>'
                     ) +
                 '</div>';
@@ -1912,6 +1954,75 @@ window.app = {
                 #profileScreen .dni-holder-name .ua-name-clasico {
                     color: #ffffff !important;
                 }
+                #profileScreen .dni-bio-box {
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 8px;
+                    margin-bottom: 7px;
+                    padding: 6px 9px;
+                    border-radius: 10px;
+                    background: rgba(6, 15, 29, 0.78) !important;
+                    border: 1px solid rgba(56, 189, 248, 0.36);
+                    color: #e2e8f0 !important;
+                    font-size: 0.76em;
+                    line-height: 1.3;
+                }
+                #profileScreen .dni-bio-text {
+                    flex: 1 1 auto;
+                    min-width: 0;
+                    overflow-wrap: anywhere;
+                    font-style: italic;
+                }
+                #profileScreen .dni-bio-text.is-empty {
+                    color: #94a3b8 !important;
+                }
+                #profileScreen .dni-bio-edit-btn {
+                    flex-shrink: 0;
+                    width: auto !important;
+                    margin: 0 !important;
+                    padding: 3px 7px !important;
+                    border-radius: 7px !important;
+                    border: 1px solid rgba(56, 189, 248, 0.45) !important;
+                    background: rgba(14, 165, 233, 0.16) !important;
+                    color: #7dd3fc !important;
+                    font-size: 0.88em !important;
+                    font-weight: 800 !important;
+                    cursor: pointer;
+                    line-height: 1.1;
+                }
+                #profileScreen .dni-bio-editor {
+                    margin-bottom: 7px;
+                    padding: 7px;
+                    border-radius: 10px;
+                    background: rgba(6, 15, 29, 0.92) !important;
+                    border: 1px solid #38bdf8;
+                }
+                #profileScreen .dni-bio-editor input {
+                    width: 100%;
+                    margin: 0 0 6px 0;
+                    padding: 6px 8px;
+                    border-radius: 7px;
+                    border: 1px solid rgba(148, 163, 184, 0.4);
+                    background: rgba(15, 23, 42, 0.95);
+                    color: #f8fafc;
+                    font-size: 0.78em;
+                }
+                #profileScreen .dni-bio-editor-actions {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 6px;
+                }
+                #profileScreen .dni-bio-editor-actions button {
+                    width: auto !important;
+                    margin: 0 !important;
+                    padding: 4px 10px !important;
+                    border-radius: 7px !important;
+                    font-size: 0.72em !important;
+                    font-weight: 800 !important;
+                    cursor: pointer;
+                }
                 #profileScreen .dni-rows-box {
                     width: 100%;
                     border: 1px solid rgba(56, 189, 248, 0.42);
@@ -2466,6 +2577,10 @@ window.app = {
                         </div>
                         <div class="dni-info-col">
                             <div class="dni-holder-name">${styledHolderName}</div>
+                            <div class="dni-bio-box" id="dniBioBox">
+                                <span class="dni-bio-text is-empty" id="dniBioText">${isVerified ? '💬 Cargando info...' : '💬 Regístrate para añadir tu frase de estado'}</span>
+                                ${isVerified ? '<button type="button" id="dniEditBioBtn" class="dni-bio-edit-btn" title="Editar info">✏️</button>' : ''}
+                            </div>
                             <div class="dni-rows-box">
                                 <div class="dni-row">
                                     <span class="dni-row-lbl">✅ Rango:</span>
@@ -2582,6 +2697,95 @@ window.app = {
                 if (!ptsEl) return;
 
                 const prof = res?.success && res.profile ? res.profile : {};
+                const bioTextEl = document.getElementById('dniBioText');
+                const bioBoxEl = document.getElementById('dniBioBox');
+                const editBioBtn = document.getElementById('dniEditBioBtn');
+                let currentBio = typeof prof.bio === 'string' ? prof.bio.trim() : '';
+
+                const applyBioView = (text) => {
+                    currentBio = String(text || '').trim();
+                    if (!bioTextEl) return;
+                    if (currentBio) {
+                        bioTextEl.textContent = '💬 “' + currentBio + '”';
+                        bioTextEl.classList.remove('is-empty');
+                    } else {
+                        bioTextEl.textContent = '💬 Añade una frase o estado...';
+                        bioTextEl.classList.add('is-empty');
+                    }
+                };
+                applyBioView(currentBio);
+
+                if (editBioBtn && bioBoxEl && isVerified) {
+                    editBioBtn.onclick = () => {
+                        if (document.getElementById('dniBioEditor')) return;
+                        bioBoxEl.style.display = 'none';
+                        const editor = document.createElement('div');
+                        editor.id = 'dniBioEditor';
+                        editor.className = 'dni-bio-editor';
+                        editor.innerHTML = `
+                            <input type="text" id="dniBioInput" maxlength="120" placeholder="Escribe tu info (máx. 120 caracteres)..." value="${window.escapeHtml(currentBio)}">
+                            <div class="dni-bio-editor-actions">
+                                <span id="dniBioCounter" style="font-size:0.68em; color:#94a3b8;">${currentBio.length}/120</span>
+                                <div style="display:flex; gap:6px;">
+                                    <button type="button" id="dniBioCancelBtn" style="background:rgba(148,163,184,0.18); border:1px solid rgba(148,163,184,0.4); color:#e2e8f0;">Cancelar</button>
+                                    <button type="button" id="dniBioSaveBtn" style="background:#0284c7; border:1px solid #38bdf8; color:#ffffff;">Guardar</button>
+                                </div>
+                            </div>
+                        `;
+                        bioBoxEl.parentNode.insertBefore(editor, bioBoxEl.nextSibling);
+
+                        const inputEl = document.getElementById('dniBioInput');
+                        const counterEl = document.getElementById('dniBioCounter');
+                        const cancelBtn = document.getElementById('dniBioCancelBtn');
+                        const saveBtn = document.getElementById('dniBioSaveBtn');
+
+                        if (inputEl) {
+                            inputEl.focus();
+                            inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+                            inputEl.oninput = () => {
+                                if (counterEl) counterEl.textContent = `${inputEl.value.length}/120`;
+                            };
+                            inputEl.onkeydown = (ev) => {
+                                if (ev.key === 'Enter') {
+                                    ev.preventDefault();
+                                    saveBtn?.click();
+                                } else if (ev.key === 'Escape') {
+                                    cancelBtn?.click();
+                                }
+                            };
+                        }
+
+                        const closeEditor = () => {
+                            editor.remove();
+                            bioBoxEl.style.display = '';
+                        };
+
+                        if (cancelBtn) cancelBtn.onclick = closeEditor;
+                        if (saveBtn) {
+                            saveBtn.onclick = () => {
+                                const nextBio = (inputEl?.value || '').trim();
+                                saveBtn.disabled = true;
+                                saveBtn.textContent = 'Guardando...';
+                                const sessionToken = localStorage.getItem('arcade_session_token') || app.sessionToken || '';
+                                socket.emit('profile:updateBio', {
+                                    username: name.toLowerCase(),
+                                    bio: nextBio,
+                                    sessionToken
+                                }, (saveRes) => {
+                                    if (!saveRes?.success) {
+                                        saveBtn.disabled = false;
+                                        saveBtn.textContent = 'Guardar';
+                                        alert(saveRes?.error || 'No se pudo guardar tu info.');
+                                        return;
+                                    }
+                                    applyBioView(saveRes.bio || '');
+                                    closeEditor();
+                                });
+                            };
+                        }
+                    };
+                }
+
                 const totalPts = Number(prof.points?.totalPoints || 0);
                 ptsEl.textContent = `${totalPts} pts`;
                 ptsEl.style.color = totalPts >= 0 ? '#4ade80' : '#f87171';

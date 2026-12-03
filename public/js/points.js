@@ -142,7 +142,7 @@
                                 <div class="card" style="margin:0; padding:12px 8px; border:1.5px solid ${borders[idx]}; text-align:center;">
                                     <div style="font-size:1.35em; margin-bottom:4px;">${medals[idx]}</div>
                                     <div style="margin-bottom:6px;">${av}</div>
-                                    <div style="font-weight:800; font-size:0.9em; word-break:break-word;">${window.escapeHtml(item.player)}</div>
+                                    <div data-avatar-user="${window.escapeHtml(item.player)}" style="font-weight:800; font-size:0.9em; word-break:break-word; cursor:pointer;">${window.UserAvatar && typeof window.UserAvatar.renderName === "function" ? window.UserAvatar.renderName(item.player) : window.escapeHtml(item.player)}</div>
                                     <div style="font-weight:900; font-size:1.15em; color:${ptsColor}; margin-top:3px;">${item.totalPoints} pts</div>
                                 </div>
                             `;
@@ -181,8 +181,8 @@
                         <div style="display:flex; align-items:center; gap:9px; min-width:0;">
                             <span style="font-weight:900; min-width:30px; text-align:center; color:#f1c40f;">${posBadge}</span>
                             ${av}
-                            <div style="min-width:0; font-weight:800; font-size:0.92em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                                ${window.escapeHtml(row.player)}
+                            <div data-avatar-user="${window.escapeHtml(row.player)}" style="min-width:0; font-weight:800; font-size:0.92em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer;">
+                                ${window.UserAvatar && typeof window.UserAvatar.renderName === "function" ? window.UserAvatar.renderName(row.player) : window.escapeHtml(row.player)}
                             </div>
                         </div>
                         <div style="font-weight:900; font-size:1.05em; color:${ptsColor}; flex-shrink:0;">

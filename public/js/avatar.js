@@ -792,8 +792,11 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         const innerCharacter = `${bg}${pattern}${auraSvg}${profileEffectSvg}${hairBack}${hairLengthExtra}${bodySvg}${face}${fringe}${textureSvg}<path d="M18 49Q8 43 14 57Q18 64 22 59M82 49Q92 43 86 57Q82 64 78 59" fill="#ffd2a6" stroke="#263449" stroke-width="2.5"/>${makeup}${eyes}${mouth}${beard}${tattoo}${glasses}${piercing}${hat}${accessorySvg}`;
 
         const cleanSize = Number(size) || 36;
-        const dataAttrs = override ? '' : ` data-avatar-user="${escapeXml(nameKey(name))}" data-avatar-size="${cleanSize}"`;
-        return `<svg${dataAttrs} class="${entranceClass}" width="${cleanSize}" height="${cleanSize}" viewBox="0 0 100 100" role="img" aria-label="Monigote de ${escapeXml(name)}" style="display:inline-block; vertical-align:middle; flex-shrink:0;" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${clipId}"><rect x="3" y="3" width="94" height="94" rx="22"/></clipPath>${defsExtra}</defs><g clip-path="url(#${clipId})">${innerCharacter}</g>${frameSvg}</svg>`;
+        const userKey = nameKey(name);
+        const clickable = Boolean(userKey && userKey !== 'preview');
+        const dataAttrs = clickable ? ` data-avatar-user="${escapeXml(userKey)}" data-avatar-size="${cleanSize}"` : '';
+        const cursorCss = clickable ? ' cursor:pointer;' : '';
+        return `<svg${dataAttrs} class="${entranceClass}" width="${cleanSize}" height="${cleanSize}" viewBox="0 0 100 100" role="img" aria-label="Monigote de ${escapeXml(name)}" style="display:inline-block; vertical-align:middle; flex-shrink:0;${cursorCss}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${clipId}"><rect x="3" y="3" width="94" height="94" rx="22"/></clipPath>${defsExtra}</defs><g clip-path="url(#${clipId})">${innerCharacter}</g>${frameSvg}</svg>`;
     }
 
     function loadAll() { try { return JSON.parse(localStorage.getItem('arcade_user_avatars_v2') || '{}'); } catch (_) { return {}; } }
@@ -923,12 +926,15 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         }
         const eco = userEconomyCache[target];
 
+        const isAdminEditor = (typeof window.app?.getUserRank === "function" && window.app.getUserRank().code === "ADMIN");
+
         // Marcar como desbloqueados los artículos ya guardados en su configuración actual
         Object.keys(ITEM_PRICES).forEach(f => {
             if (getItemCost(f, draft[f]) > 0) eco.unlocked.add(makeItemKey(f, draft[f]));
         });
 
         const isUnlocked = (field, value) => {
+            if (isAdminEditor) return true;
             if (getItemCost(field, value) <= 0) return true;
             return eco.unlocked.has(makeItemKey(field, value));
         };
@@ -1594,7 +1600,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                         </button>
                     `).join("")}
                 </div>
-                <div class="av-preview">${renderPreviewHtml()}</div>
+                <div class="av-preview ua-profile-card ua-card-${esc(draft.cardStyle || "clasica")}">${renderPreviewHtml()}</div>
                 <nav class="av-tabs" role="tablist" aria-label="Categorías">${categories.map(c => `
                     <button type="button" role="tab" aria-selected="${tab === c.id}" class="av-tab ${tab === c.id ? "active" : ""}" data-tab="${c.id}">
                         ${tabIcons[c.id] || ""}<span>${c.label}</span>
@@ -1696,6 +1702,9 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                     all[target] = cfg;
                     saveAll(all);
                     notify(target, cfg);
+                    if (window.app && window.app.currentScreenId === "profileScreen" && typeof window.app.renderProfileScreen === "function") {
+                        window.app.renderProfileScreen();
+                    }
                     modal.classList.add("hidden");
                 });
             };
@@ -1752,7 +1761,11 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 eco.loaded = true;
                 eco.points = Number(res.totalPoints || 0);
                 if (Array.isArray(res.unlockedItems)) {
-                    res.unlockedItems.forEach(k => eco.unlocked.add(k));
+                    const nextUnlocked = new Set(res.unlockedItems);
+                    Object.keys(ITEM_PRICES).forEach(f => {
+                        if (getItemCost(f, originalDraft[f]) > 0) nextUnlocked.add(makeItemKey(f, originalDraft[f]));
+                    });
+                    eco.unlocked = nextUnlocked;
                 }
                 if (!modal.classList.contains("hidden")) {
                     render(true);
@@ -1813,16 +1826,19 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         if (window.__avatarClickHandlerInstalled) return;
         window.__avatarClickHandlerInstalled = true;
         document.addEventListener("click", (ev) => {
-            const trigger = ev.target && typeof ev.target.closest === "function"
-                ? ev.target.closest("[data-avatar-user]")
+            const targetEl = ev.target && ev.target.nodeType === 1 ? ev.target : ev.target?.parentElement;
+            const trigger = targetEl && typeof targetEl.closest === "function"
+                ? targetEl.closest("[data-avatar-user]")
                 : null;
             if (!trigger) return;
+            if (trigger.closest("#userAvatarEditorModal") || trigger.closest("#playerProfileModal")) return;
             const user = trigger.getAttribute("data-avatar-user");
-            if (user) {
+            if (user && user !== "preview") {
+                ev.preventDefault();
                 ev.stopPropagation();
                 openProfile(user);
             }
-        });
+        }, true);
     }
 
     window.UserAvatar = {
