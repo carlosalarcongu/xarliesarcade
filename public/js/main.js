@@ -1911,6 +1911,66 @@ window.app = {
                     white-space: nowrap;
                 }
 
+                /* VISTA PREVIA DE IDENTIDAD EN SALA */
+                #profileScreen .dni-room-preview {
+                    width: 100%;
+                    margin-top: 10px;
+                    box-sizing: border-box;
+                }
+
+                #profileScreen .dni-room-preview-label {
+                    margin: 0 0 7px 2px;
+                    color: #94a3b8 !important;
+                    font-size: 0.62em;
+                    font-weight: 900;
+                    letter-spacing: 1px;
+                    text-transform: uppercase;
+                }
+
+                #profileScreen .dni-room-preview-list {
+                    list-style: none;
+                    width: 100%;
+                    margin: 0;
+                    padding: 0;
+                }
+
+                #profileScreen .dni-room-preview-list > li {
+                    background-color: var(--bg-card) !important;
+                    margin-bottom: 10px !important;
+                    padding: 12px 20px !important;
+                    border-radius: var(--card-radius) !important;
+                    display: flex !important;
+                    justify-content: space-between !important;
+                    align-items: center !important;
+                    font-weight: var(--font-bold) !important;
+                    border: var(--card-border-width) solid var(--border-input) !important;
+                    color: var(--text-main) !important;
+                    box-shadow: 0 3px 0 var(--border-input) !important;
+                }
+
+                #profileScreen .dni-room-preview-identity {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    flex: 1 1 auto;
+                    min-width: 0;
+                    color: var(--text-main) !important;
+                    font-weight: 900;
+                    overflow-wrap: anywhere;
+                }
+
+                #profileScreen .dni-room-preview-identity svg,
+                #profileScreen .dni-room-preview-identity img {
+                    display: inline-block;
+                    flex: 0 0 22px;
+                    width: 22px !important;
+                    height: 22px !important;
+                    max-width: 22px !important;
+                    max-height: 22px !important;
+                    object-fit: contain;
+                }
+
+
                 /* TARJETA DNI */
                 #profileScreen .dni-id-card {
                     width: 100%;
@@ -2600,6 +2660,18 @@ window.app = {
                                 </div>
                             </div>
                         </div>
+                    </div>
+                    <div class="dni-room-preview">
+                        <div class="dni-room-preview-label">VISTA PREVIA EN UNA SALA</div>
+                        <ul class="dni-room-preview-list">
+                            <li>
+                                <span class="dni-room-preview-identity">
+                                    ${window.UserAvatar && window.app && window.app.myPlayerName ? window.UserAvatar.render(window.app.myPlayerName, 22) : ""}
+                                    ${window.UserAvatar && window.app && window.app.myPlayerName && typeof window.UserAvatar.renderName === "function" ? window.UserAvatar.renderName(window.app.myPlayerName) : styledHolderName}
+                                    ${rank.code === "ADMIN" ? "👑" : ""}
+                                </span>
+                            </li>
+                        </ul>
                     </div>
                 </div>
 
