@@ -1176,7 +1176,7 @@ window.app = {
 
     showScreen: (id, skipHistory = false) => {
         const screens = [
-            'hubScreen', 'loginScreen', 'feedbackScreen', 
+            'hubScreen', 'guerra7Screen', 'loginScreen', 'feedbackScreen',
             'impostorLobby', 'impostorGame', 
             'loboLobby', 'loboGame', 
             'anecdotasLobby', 'anecdotasGame', 
@@ -1239,7 +1239,7 @@ window.app = {
             
             // 2. Pantallas Globales (Juegos sin sala del servidor)
             const globalScreens = [
-                'analyticsScreen', 'musScreen', 'fifaScreen', 'beberScreen', 'beberStatsScreen', 
+                'guerra7Screen', 'analyticsScreen', 'musScreen', 'fifaScreen', 'beberScreen', 'beberStatsScreen',
                 'contextoScreen', 'consejoScreen', 'fiestaScreen', 'darkstoriesScreen', 
                 'torneosLobby', 'torneosViewScreen', 'giveScreen', 'feedbackScreen', 'tierlistScreen', 'pointsScreen'
             ];

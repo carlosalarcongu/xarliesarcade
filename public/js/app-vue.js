@@ -22,7 +22,7 @@ const appVueState = Vue.reactive({
 
 function syncScreenVisibility(screenId) {
     const screens = [
-        'hubScreen', 'loginScreen', 'feedbackScreen',
+        'hubScreen', 'guerra7Screen', 'loginScreen', 'feedbackScreen',
         'impostorLobby', 'impostorGame',
         'loboLobby', 'loboGame',
         'anecdotasLobby', 'anecdotasGame',

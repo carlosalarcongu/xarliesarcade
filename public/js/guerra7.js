@@ -1,0 +1,719 @@
+(() => {
+    'use strict';
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const MAP_WIDTH = 1086;
+    const MAP_HEIGHT = 1449;
+
+    const ZONES = {
+        zone_01: { name: 'Rojo', color: '#cf514b' },
+        zone_02: { name: 'Verde', color: '#579766' },
+        zone_03: { name: 'Azul', color: '#4e8fc2' },
+        zone_04: { name: 'Violeta', color: '#9364b8' },
+        zone_05: { name: 'Amarillo', color: '#d3b84e' },
+        zone_06: { name: 'Naranja', color: '#d98742' }
+    };
+
+    let mapData = null;
+    let worldData = null;
+    let scenarioData = null;
+    let selectedProvinceId = null;
+    let selectedZoneId = null;
+    let currentView = { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT };
+    let panStart = null;
+    let listenersInstalled = false;
+    let suppressMapClickUntil = 0;
+
+    const get = id => document.getElementById(id);
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[char]);
+    }
+
+    function countryById(id) {
+        return worldData?.countries?.find(country => country.id === id) || null;
+    }
+
+    function zoneFor(province) {
+        const country = countryById(province.zoneId);
+
+        if (country) {
+            return {
+                name: country.shortName,
+                displayName: country.displayName,
+                color: country.color,
+                type: country.type
+            };
+        }
+
+        return ZONES[province.zoneId] || {
+            name: province.zoneId || 'Desconocido',
+            displayName: province.zoneId || 'Desconocido',
+            color: '#777777',
+            type: 'unknown'
+        };
+    }
+
+    function provinceById(id) {
+        return mapData?.provinces.find(province => province.id === id);
+    }
+
+
+    function renderCountryList() {
+        const container = get('g7CountryList');
+        if (!container || !mapData || !worldData) return;
+
+        const countries = [...worldData.countries].sort(
+            (a, b) => a.order - b.order
+        );
+
+        container.innerHTML = countries.map(country => {
+            const capital = provinceById(country.capitalProvinceId);
+            const neutral = country.type === 'neutral';
+            const selected = country.id === selectedZoneId;
+
+            return `
+                <button
+                    type="button"
+                    class="g7-country-option ${selected ? 'is-active' : ''}"
+                    data-g7-country="${escapeHtml(country.id)}"
+                    aria-pressed="${selected ? 'true' : 'false'}"
+                >
+                    <i class="g7-country-swatch-large" style="background:${escapeHtml(country.color)}"></i>
+                    <span>
+                        <strong>${escapeHtml(country.displayName)}</strong>
+                        <small>
+                            ${country.provinceCount} provincias ·
+                            ${neutral ? 'Neutral' : 'Jugable'}
+                            ${capital ? ' · Capital: ' + escapeHtml(capital.name) : ''}
+                        </small>
+                    </span>
+                    <i aria-hidden="true">›</i>
+                </button>
+            `;
+        }).join('');
+
+        container.querySelectorAll('[data-g7-country]').forEach(button => {
+            button.addEventListener('click', () => {
+                selectCountry(button.dataset.g7Country);
+            });
+        });
+    }
+
+    function applyViewBox() {
+        const svg = get('g7MapSvg');
+        if (!svg) return;
+
+        svg.setAttribute(
+            'viewBox',
+            `${currentView.x} ${currentView.y} ${currentView.width} ${currentView.height}`
+        );
+    }
+
+    function clampView() {
+        currentView.width = Math.min(MAP_WIDTH, Math.max(260, currentView.width));
+        currentView.height = currentView.width * MAP_HEIGHT / MAP_WIDTH;
+
+        currentView.x = Math.max(0, Math.min(MAP_WIDTH - currentView.width, currentView.x));
+        currentView.y = Math.max(0, Math.min(MAP_HEIGHT - currentView.height, currentView.y));
+    }
+
+    function zoomAt(factor, clientX, clientY) {
+        const svg = get('g7MapSvg');
+        if (!svg) return;
+
+        const rect = svg.getBoundingClientRect();
+        const rx = clientX == null ? .5 : Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const ry = clientY == null ? .5 : Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+
+        const anchorX = currentView.x + currentView.width * rx;
+        const anchorY = currentView.y + currentView.height * ry;
+        const newWidth = Math.max(260, Math.min(MAP_WIDTH, currentView.width * factor));
+        const newHeight = newWidth * MAP_HEIGHT / MAP_WIDTH;
+
+        currentView = {
+            x: anchorX - newWidth * rx,
+            y: anchorY - newHeight * ry,
+            width: newWidth,
+            height: newHeight
+        };
+
+        clampView();
+        applyViewBox();
+    }
+
+    function setZoom(direction) {
+        zoomAt(direction === 'in' ? .78 : 1.28);
+    }
+
+    function resetView() {
+        currentView = { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT };
+        applyViewBox();
+    }
+
+    function createSvgElement(tag, attributes = {}) {
+        const node = document.createElementNS(SVG_NS, tag);
+        Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
+        return node;
+    }
+
+    function renderMap() {
+        const provinceLayer = get('g7ProvinceLayer');
+        const labelLayer = get('g7LabelLayer');
+        const capitalLayer = get('g7CapitalLayer');
+
+        if (!provinceLayer || !labelLayer || !capitalLayer) {
+            throw new Error('No se han encontrado las capas SVG del mapa.');
+        }
+
+        provinceLayer.replaceChildren();
+        labelLayer.replaceChildren();
+        capitalLayer.replaceChildren();
+
+        for (const province of mapData.provinces) {
+            const zone = zoneFor(province);
+            const points = province.polygon
+                .map(point => `${(point[0] * MAP_WIDTH).toFixed(2)},${(point[1] * MAP_HEIGHT).toFixed(2)}`)
+                .join(' ');
+
+            const polygon = createSvgElement('polygon', {
+                points,
+                fill: zone.color,
+                class: 'g7-province',
+                tabindex: '0',
+                role: 'button',
+                'aria-label': `${province.name}${province.capital ? ', capital' : ''}`,
+                'data-province-id': province.id,
+                'data-zone-id': province.zoneId
+            });
+
+            polygon.addEventListener('click', event => {
+                if (Date.now() < suppressMapClickUntil) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+                selectProvince(province.id);
+            });
+            polygon.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    selectProvince(province.id);
+                }
+            });
+
+            provinceLayer.appendChild(polygon);
+
+            const labelPoint = province.labelPoint || province.centroid;
+            if (labelPoint) {
+                const label = createSvgElement('text', {
+                    x: labelPoint[0] * MAP_WIDTH,
+                    y: labelPoint[1] * MAP_HEIGHT,
+                    class: 'g7-map-label'
+                });
+                label.textContent = province.name;
+                labelLayer.appendChild(label);
+            }
+
+            if (province.capital) {
+                const point = province.labelPoint || province.centroid;
+                if (point) {
+                    const x = point[0] * MAP_WIDTH;
+                    const y = point[1] * MAP_HEIGHT - 24;
+                    const group = createSvgElement('g', { class: 'g7-capital-marker' });
+                    group.appendChild(createSvgElement('circle', {
+                        cx: x, cy: y, r: 17, class: 'g7-capital-disc'
+                    }));
+
+                    const symbol = createSvgElement('text', {
+                        x, y, class: 'g7-capital-symbol'
+                    });
+                    symbol.textContent = '♜';
+                    group.appendChild(symbol);
+                    capitalLayer.appendChild(group);
+                }
+            }
+        }
+
+        get('g7ProvinceCount').textContent = mapData.provinces.length;
+        get('g7CountryCount').textContent = new Set(mapData.provinces.map(p => p.zoneId)).size;
+        get('g7CapitalCount').textContent = mapData.provinces.filter(p => p.capital).length;
+
+        const topology = mapData.topology?.status || 'NO DEFINIDA';
+        const connections = mapData.topology?.connectionCount;
+        get('g7TopologyStatus').textContent =
+            `Topología: ${topology}.` +
+            (Number.isFinite(connections) ? ` Se han definido ${connections} conexiones entre provincias.` : '') +
+            ' Las relaciones territoriales siguen siendo preliminares.';
+
+        applyViewBox();
+        renderCountryList();
+    }
+
+    function renderEmptyInfo(message = 'Selecciona una provincia') {
+        get('g7ProvinceInfo').innerHTML = `
+            <div class="g7-empty-state">
+                <div class="g7-empty-icon">⌖</div>
+                <strong>${escapeHtml(message)}</strong>
+                <p>Haz clic sobre cualquier territorio del mapa para consultar su información.</p>
+            </div>
+        `;
+    }
+
+    function selectProvince(id) {
+        const province = provinceById(id);
+        if (!province) return;
+
+        selectedProvinceId = id;
+        selectedZoneId = province.zoneId;
+
+        document.querySelectorAll('#g7ProvinceLayer .g7-province').forEach(polygon => {
+            polygon.classList.toggle(
+                'g7-country-highlight',
+                polygon.dataset.zoneId === province.zoneId && polygon.dataset.provinceId !== id
+            );
+            polygon.classList.toggle('g7-selected', polygon.dataset.provinceId === id);
+            polygon.setAttribute(
+                'aria-pressed',
+                polygon.dataset.provinceId === id ? 'true' : 'false'
+            );
+        });
+
+        const zone = zoneFor(province);
+        const neighbors = (province.neighbors || [])
+            .map(provinceById)
+            .filter(Boolean);
+
+        const status = province.neutral ? 'País neutral' : 'País jugador';
+        const capital = province.capital ? 'Capital del país' : 'Provincia';
+
+        get('g7ProvinceInfo').innerHTML = `
+            <h3 class="g7-province-title">${escapeHtml(province.name)}</h3>
+            <div class="g7-province-tags">
+                <span class="g7-tag">${escapeHtml(capital)}</span>
+                <span class="g7-tag">${escapeHtml(status)}</span>
+            </div>
+            <div class="g7-country-line">
+                <i class="g7-country-swatch" style="background:${zone.color}"></i>
+                <span>País ${escapeHtml(zone.name)}</span>
+            </div>
+            <div class="g7-neighbor-heading">PROVINCIAS CONECTADAS (${neighbors.length})</div>
+            <div class="g7-neighbor-list">
+                ${
+                    neighbors.length
+                        ? neighbors.map(neighbor => `
+                            <button type="button" data-g7-neighbor="${escapeHtml(neighbor.id)}">
+                                ${escapeHtml(neighbor.name)}
+                            </button>
+                        `).join('')
+                        : '<span class="g7-no-neighbors">Sin conexiones registradas</span>'
+                }
+            </div>
+        `;
+
+        get('g7ProvinceInfo').querySelectorAll('[data-g7-neighbor]').forEach(button => {
+            button.addEventListener('click', () => {
+                const target = provinceById(button.dataset.g7Neighbor);
+                if (!target) return;
+                selectProvince(target.id);
+                focusProvince(target);
+            });
+        });
+
+        renderCountryList();
+    }
+
+    function selectCountry(zoneId) {
+        const country = countryById(zoneId);
+        if (!country) return;
+
+        const provinces = country.provinceIds
+            .map(provinceById)
+            .filter(Boolean);
+
+        if (!provinces.length) return;
+
+        selectedZoneId = zoneId;
+        selectedProvinceId = null;
+
+        const zone = zoneFor(provinces[0]);
+        const capital = provinceById(country.capitalProvinceId);
+
+        const controlStatus = {
+            unassigned: 'Pendiente de asignación a un jugador',
+            neutral: 'Territorio neutral',
+            assigned: country.control?.playerName
+                ? 'Controlado por ' + country.control.playerName
+                : 'Jugador asignado'
+        }[country.control?.status] || 'Estado político pendiente';
+
+        const campaignStatus = country.initialConditions?.status === 'pending_design'
+            ? 'Condiciones iniciales pendientes de diseño'
+            : 'Condiciones iniciales configuradas';
+
+        document.querySelectorAll('#g7ProvinceLayer .g7-province').forEach(polygon => {
+            const belongs = polygon.dataset.zoneId === zoneId;
+            polygon.classList.toggle('g7-country-highlight', belongs);
+            polygon.classList.remove('g7-selected');
+            polygon.setAttribute('aria-pressed', 'false');
+        });
+
+        const connectedCountries = (country.diplomacy?.connectedCountryIds || [])
+            .map(countryById)
+            .filter(Boolean);
+
+        get('g7ProvinceInfo').innerHTML = `
+            <h3 class="g7-province-title">${escapeHtml(country.emblem || "")} ${escapeHtml(country.displayName)}</h3>
+
+            <div class="g7-province-tags">
+                <span class="g7-tag">${country.type === 'neutral' ? 'País neutral' : 'País jugable'}</span>
+                <span class="g7-tag">${country.provinceCount} provincias</span>
+            </div>
+
+            <div class="g7-country-line">
+                <i class="g7-country-swatch" style="background:${escapeHtml(zone.color)}"></i>
+                <span>Capital: ${capital ? escapeHtml(capital.name) : 'Sin capital registrada'}</span>
+            </div>
+
+            <section class="g7-country-lore">
+                <div class="g7-lore-heading">CRÓNICA DE LA NACIÓN</div>
+                <p>${escapeHtml(country.chronicle || 'Crónica pendiente.')}</p>
+
+                <div class="g7-country-motto">
+                    <span>DIVISA NACIONAL</span>
+                    <strong>«${escapeHtml(country.motto || 'Sin divisa')}»</strong>
+                </div>
+
+                <div class="g7-lore-heading">POSICIÓN ESTRATÉGICA</div>
+                <p>${escapeHtml(country.strategicProfile || 'Descripción pendiente.')}</p>
+
+                <div class="g7-country-demonym">
+                    Gentilicio: ${escapeHtml(country.demonym || 'Pendiente')}
+                </div>
+            </section>
+
+            <div class="g7-country-line">
+                <span>${escapeHtml(controlStatus)}</span>
+            </div>
+
+            <div class="g7-country-line">
+                <span>${escapeHtml(campaignStatus)}</span>
+            </div>
+
+            <div class="g7-neighbor-heading">PROVINCIAS DEL PAÍS</div>
+            <div class="g7-country-province-list">
+                ${provinces.map(province => `
+                    <button
+                        type="button"
+                        class="g7-country-province-button"
+                        data-g7-country-province="${escapeHtml(province.id)}"
+                    >
+                        <span>${escapeHtml(province.name)}</span>
+                        <small>${province.capital ? '♜ CAPITAL' : 'PROVINCIA'}</small>
+                    </button>
+                `).join('')}
+            </div>
+
+            <div class="g7-neighbor-heading" style="margin-top:14px">
+                CONEXIONES CON OTROS PAÍSES
+            </div>
+            <div class="g7-neighbor-list">
+                ${
+                    connectedCountries.length
+                        ? connectedCountries.map(connected => `
+                            <button
+                                type="button"
+                                data-g7-related-country="${escapeHtml(connected.id)}"
+                            >
+                                ${escapeHtml(connected.displayName)}
+                            </button>
+                        `).join('')
+                        : '<span class="g7-no-neighbors">Sin conexiones registradas</span>'
+                }
+            </div>
+        `;
+
+        get('g7ProvinceInfo').querySelectorAll('[data-g7-country-province]').forEach(button => {
+            button.addEventListener('click', () => {
+                const province = provinceById(button.dataset.g7CountryProvince);
+                if (!province) return;
+                selectProvince(province.id);
+                focusProvince(province);
+            });
+        });
+
+        get('g7ProvinceInfo').querySelectorAll('[data-g7-related-country]').forEach(button => {
+            button.addEventListener('click', () => {
+                selectCountry(button.dataset.g7RelatedCountry);
+            });
+        });
+
+        // Encuadrar todas las provincias del país.
+        const points = provinces.flatMap(province => province.polygon || []);
+
+        if (points.length) {
+            const xs = points.map(point => point[0] * MAP_WIDTH);
+            const ys = points.map(point => point[1] * MAP_HEIGHT);
+
+            const minX = Math.min(...xs);
+            const maxX = Math.max(...xs);
+            const minY = Math.min(...ys);
+            const maxY = Math.max(...ys);
+
+            const desiredWidth = Math.max(
+                260,
+                (maxX - minX) * 1.25,
+                (maxY - minY) * 1.25 * MAP_WIDTH / MAP_HEIGHT
+            );
+
+            currentView = {
+                x: (minX + maxX) / 2 - desiredWidth / 2,
+                y: (minY + maxY) / 2 - desiredWidth * MAP_HEIGHT / MAP_WIDTH / 2,
+                width: desiredWidth,
+                height: desiredWidth * MAP_HEIGHT / MAP_WIDTH
+            };
+
+            clampView();
+            applyViewBox();
+        }
+
+        renderCountryList();
+    }
+
+    function focusProvince(province) {
+        const point = province.labelPoint || province.centroid;
+        if (!point) return;
+
+        const width = Math.min(currentView.width, MAP_WIDTH * .55);
+        const height = width * MAP_HEIGHT / MAP_WIDTH;
+        const x = point[0] * MAP_WIDTH;
+        const y = point[1] * MAP_HEIGHT;
+
+        currentView = {
+            x: x - width / 2,
+            y: y - height / 2,
+            width,
+            height
+        };
+
+        clampView();
+        applyViewBox();
+    }
+
+    function installMapControls() {
+        if (listenersInstalled) return;
+
+        const svg = get('g7MapSvg');
+        if (!svg) return;
+
+        listenersInstalled = true;
+
+        // Evita seleccionar una provincia al terminar un arrastre.
+        svg.addEventListener('click', event => {
+            if (Date.now() < suppressMapClickUntil) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+
+        svg.addEventListener('wheel', event => {
+            event.preventDefault();
+            zoomAt(event.deltaY < 0 ? .85 : 1.18, event.clientX, event.clientY);
+        }, { passive: false });
+
+        // El desplazamiento puede comenzar incluso encima de una provincia.
+        svg.addEventListener('pointerdown', event => {
+            if (event.button !== 0) return;
+
+            panStart = {
+                x: event.clientX,
+                y: event.clientY,
+                moved: false,
+                view: { ...currentView }
+            };
+
+            svg.setPointerCapture(event.pointerId);
+        });
+
+        svg.addEventListener('pointermove', event => {
+            if (!panStart) return;
+
+            const screenDx = event.clientX - panStart.x;
+            const screenDy = event.clientY - panStart.y;
+
+            if (!panStart.moved && Math.hypot(screenDx, screenDy) > 5) {
+                panStart.moved = true;
+                svg.classList.add('g7-panning');
+            }
+
+            if (!panStart.moved) return;
+
+            const rect = svg.getBoundingClientRect();
+            const dx = screenDx * panStart.view.width / rect.width;
+            const dy = screenDy * panStart.view.height / rect.height;
+
+            currentView = {
+                ...panStart.view,
+                x: panStart.view.x - dx,
+                y: panStart.view.y - dy
+            };
+
+            clampView();
+            applyViewBox();
+        });
+
+        const stopPan = () => {
+            if (panStart?.moved) {
+                suppressMapClickUntil = Date.now() + 350;
+            }
+
+            panStart = null;
+            svg.classList.remove('g7-panning');
+        };
+
+        svg.addEventListener('pointerup', stopPan);
+        svg.addEventListener('pointercancel', stopPan);
+        svg.addEventListener('lostpointercapture', stopPan);
+    }
+
+    async function init() {
+        if (mapData && worldData && scenarioData) return;
+
+        renderEmptyInfo('Cargando cartografía…');
+
+        try {
+            const [mapResponse, worldResponse, scenarioResponse] = await Promise.all([
+                fetch('/api/maps/volcanic', {
+                    headers: { Accept: 'application/json' }
+                }),
+                fetch('/api/guerra7/world', {
+                    headers: { Accept: 'application/json' }
+                }),
+                fetch('/api/guerra7/scenario', {
+                    headers: { Accept: 'application/json' }
+                })
+            ]);
+
+            if (!mapResponse.ok) {
+                throw new Error(`Error cargando geometría: HTTP ${mapResponse.status}`);
+            }
+
+            if (!worldResponse.ok) {
+                throw new Error(`Error cargando modelo político: HTTP ${worldResponse.status}`);
+            }
+
+            if (!scenarioResponse.ok) {
+                throw new Error(`Error cargando escenario: HTTP ${scenarioResponse.status}`);
+            }
+
+            const [payload, politicalPayload, scenarioPayload] = await Promise.all([
+                mapResponse.json(),
+                worldResponse.json(),
+                scenarioResponse.json()
+            ]);
+
+            if (!Array.isArray(payload.provinces) || payload.provinces.length !== 16) {
+                throw new Error('El mapa no contiene las 16 provincias esperadas.');
+            }
+
+            if (
+                politicalPayload.mapId !== 'volcanic' ||
+                !Array.isArray(politicalPayload.countries) ||
+                politicalPayload.countries.length !== 6
+            ) {
+                throw new Error('El modelo político no contiene los seis países esperados.');
+            }
+
+            if (
+                scenarioPayload.mapId !== 'volcanic' ||
+                scenarioPayload.scenarioId !== 'eldoria-origin' ||
+                scenarioPayload.enabled !== false ||
+                scenarioPayload.campaignStarted !== false ||
+                !Array.isArray(scenarioPayload.provinceStates) ||
+                scenarioPayload.provinceStates.length !== 16
+            ) {
+                throw new Error('El escenario inicial no es válido o está activado inesperadamente.');
+            }
+
+            const provinceIds = new Set(payload.provinces.map(province => province.id));
+            const scenarioProvinces = new Map(
+                scenarioPayload.provinceStates.map(province => [province.provinceId, province])
+            );
+
+            if (scenarioProvinces.size !== 16) {
+                throw new Error('Hay identificadores duplicados en el escenario.');
+            }
+
+            for (const province of payload.provinces) {
+                const state = scenarioProvinces.get(province.id);
+
+                if (
+                    !state ||
+                    state.homeCountryId !== province.zoneId ||
+                    state.initialControllerCountryId !== province.zoneId
+                ) {
+                    throw new Error(`Situación inicial incoherente en ${province.name}.`);
+                }
+            }
+
+
+
+            for (const country of politicalPayload.countries) {
+                if (!country.provinceIds.every(id => provinceIds.has(id))) {
+                    throw new Error(`Hay referencias a provincias inexistentes en ${country.id}.`);
+                }
+
+                if (!provinceIds.has(country.capitalProvinceId)) {
+                    throw new Error(`La capital de ${country.id} no existe en el mapa.`);
+                }
+            }
+
+            mapData = payload;
+            worldData = politicalPayload;
+            scenarioData = scenarioPayload;
+
+            renderMap();
+
+            const scenarioStatus = get('g7ScenarioStatus');
+            if (scenarioStatus) {
+                scenarioStatus.textContent =
+                    `Escenario en preparación: ${scenarioData.metadata.countryCount} naciones, ` +
+                    `${scenarioData.metadata.provinceCount} provincias y ` +
+                    `${scenarioData.metadata.countryConnectionCount} conexiones. ` +
+                    'No hay jugadores asignados ni campaña activa.';
+            }
+
+            installMapControls();
+            renderEmptyInfo();
+        } catch (error) {
+            console.error('[Guerra 7] No se pudo cargar el mundo:', error);
+            renderEmptyInfo('No se pudo cargar el mundo');
+            get('g7ProvinceInfo').insertAdjacentHTML(
+                'beforeend',
+                `<p class="g7-no-neighbors">${escapeHtml(error.message)}</p>`
+            );
+        }
+    }
+
+    function open() {
+        if (typeof app !== 'undefined' && typeof app.showScreen === 'function') {
+            app.showScreen('guerra7Screen');
+        }
+
+        init();
+    }
+
+    window.guerra7 = {
+        open,
+        init,
+        selectProvince,
+        setZoom,
+        resetView
+    };
+})();

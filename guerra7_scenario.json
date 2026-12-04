@@ -1,0 +1,338 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "eldoria-origin",
+  "name": "Eldoria: situación inicial",
+  "mapId": "volcanic",
+  "status": "DRAFT",
+  "enabled": false,
+  "campaignStarted": false,
+  "participation": {
+    "playableCountryCount": 4,
+    "neutralCountryCount": 2,
+    "assignments": [],
+    "assignmentStatus": "pending_design"
+  },
+  "countryStates": [
+    {
+      "countryId": "zone_01",
+      "formalName": "Redoria",
+      "type": "player",
+      "capitalProvinceId": "vm_red_capital",
+      "provinceIds": [
+        "vm_red_capital",
+        "province_02",
+        "province_03"
+      ],
+      "provinceCount": 3,
+      "initialControllerCountryId": "zone_01",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "zone_02",
+      "formalName": "Verdalia",
+      "type": "player",
+      "capitalProvinceId": "vm_green_capital",
+      "provinceIds": [
+        "vm_green_capital",
+        "province_05",
+        "province_06"
+      ],
+      "provinceCount": 3,
+      "initialControllerCountryId": "zone_02",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "zone_03",
+      "formalName": "Brumaria",
+      "type": "neutral",
+      "capitalProvinceId": "vm_blue_capital",
+      "provinceIds": [
+        "vm_blue_capital",
+        "province_08"
+      ],
+      "provinceCount": 2,
+      "initialControllerCountryId": "zone_03",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "zone_04",
+      "formalName": "Vienzia",
+      "type": "neutral",
+      "capitalProvinceId": "vm_violet_capital",
+      "provinceIds": [
+        "province_09",
+        "vm_violet_capital"
+      ],
+      "provinceCount": 2,
+      "initialControllerCountryId": "zone_04",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "zone_05",
+      "formalName": "Solaria",
+      "type": "player",
+      "capitalProvinceId": "vm_yellow_capital",
+      "provinceIds": [
+        "province_11",
+        "vm_yellow_capital",
+        "province_13"
+      ],
+      "provinceCount": 3,
+      "initialControllerCountryId": "zone_05",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "zone_06",
+      "formalName": "Narelia",
+      "type": "player",
+      "capitalProvinceId": "vm_orange_capital",
+      "provinceIds": [
+        "province_14",
+        "province_15",
+        "vm_orange_capital"
+      ],
+      "provinceCount": 3,
+      "initialControllerCountryId": "zone_06",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    }
+  ],
+  "provinceStates": [
+    {
+      "provinceId": "vm_red_capital",
+      "name": "Redunson",
+      "homeCountryId": "zone_01",
+      "initialControllerCountryId": "zone_01",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "province_02",
+      "name": "Valden",
+      "homeCountryId": "zone_01",
+      "initialControllerCountryId": "zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "province_03",
+      "name": "Darsia",
+      "homeCountryId": "zone_01",
+      "initialControllerCountryId": "zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "vm_green_capital",
+      "name": "Grenunson",
+      "homeCountryId": "zone_02",
+      "initialControllerCountryId": "zone_02",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "province_05",
+      "name": "Grelia",
+      "homeCountryId": "zone_02",
+      "initialControllerCountryId": "zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "province_06",
+      "name": "Varden",
+      "homeCountryId": "zone_02",
+      "initialControllerCountryId": "zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "vm_blue_capital",
+      "name": "Blunoson",
+      "homeCountryId": "zone_03",
+      "initialControllerCountryId": "zone_03",
+      "initialStatus": "neutral",
+      "capital": true
+    },
+    {
+      "provinceId": "province_08",
+      "name": "Azuria",
+      "homeCountryId": "zone_03",
+      "initialControllerCountryId": "zone_03",
+      "initialStatus": "neutral",
+      "capital": false
+    },
+    {
+      "provinceId": "province_09",
+      "name": "Liria",
+      "homeCountryId": "zone_04",
+      "initialControllerCountryId": "zone_04",
+      "initialStatus": "neutral",
+      "capital": false
+    },
+    {
+      "provinceId": "vm_violet_capital",
+      "name": "Vienzson",
+      "homeCountryId": "zone_04",
+      "initialControllerCountryId": "zone_04",
+      "initialStatus": "neutral",
+      "capital": true
+    },
+    {
+      "provinceId": "province_11",
+      "name": "Solven",
+      "homeCountryId": "zone_05",
+      "initialControllerCountryId": "zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "vm_yellow_capital",
+      "name": "Yelunson",
+      "homeCountryId": "zone_05",
+      "initialControllerCountryId": "zone_05",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "province_13",
+      "name": "Doralia",
+      "homeCountryId": "zone_05",
+      "initialControllerCountryId": "zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "province_14",
+      "name": "Narel",
+      "homeCountryId": "zone_06",
+      "initialControllerCountryId": "zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "province_15",
+      "name": "Orelia",
+      "homeCountryId": "zone_06",
+      "initialControllerCountryId": "zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "vm_orange_capital",
+      "name": "Orenson",
+      "homeCountryId": "zone_06",
+      "initialControllerCountryId": "zone_06",
+      "initialStatus": "homeland",
+      "capital": true
+    }
+  ],
+  "countryConnections": [
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_02",
+      "provinceAId": "vm_red_capital",
+      "provinceBId": "province_06"
+    },
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_02",
+      "provinceAId": "province_02",
+      "provinceBId": "province_06"
+    },
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_06",
+      "provinceAId": "province_02",
+      "provinceBId": "vm_orange_capital"
+    },
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_06",
+      "provinceAId": "province_03",
+      "provinceBId": "province_15"
+    },
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_06",
+      "provinceAId": "province_03",
+      "provinceBId": "vm_orange_capital"
+    },
+    {
+      "countryA": "zone_02",
+      "countryB": "zone_03",
+      "provinceAId": "province_05",
+      "provinceBId": "vm_blue_capital"
+    },
+    {
+      "countryA": "zone_03",
+      "countryB": "zone_04",
+      "provinceAId": "vm_blue_capital",
+      "provinceBId": "province_09"
+    },
+    {
+      "countryA": "zone_03",
+      "countryB": "zone_04",
+      "provinceAId": "province_08",
+      "provinceBId": "province_09"
+    },
+    {
+      "countryA": "zone_04",
+      "countryB": "zone_05",
+      "provinceAId": "vm_violet_capital",
+      "provinceBId": "province_11"
+    },
+    {
+      "countryA": "zone_05",
+      "countryB": "zone_06",
+      "provinceAId": "province_13",
+      "provinceBId": "province_14"
+    }
+  ],
+  "rules": {
+    "ownership": "pending_design",
+    "conquest": "pending_design",
+    "playerAssignment": "pending_design",
+    "neutralBehavior": "pending_design",
+    "victoryConditions": "pending_design"
+  },
+  "metadata": {
+    "provinceCount": 16,
+    "countryCount": 6,
+    "capitalCount": 6,
+    "playableCountryCount": 4,
+    "neutralCountryCount": 2,
+    "countryConnectionCount": 10
+  },
+  "notes": [
+    "Este documento define exclusivamente la situación territorial inicial.",
+    "Cada provincia conserva su país de origen aunque pueda cambiar de controlador durante una futura campaña.",
+    "Las cuatro naciones jugables empiezan con sus territorios históricos.",
+    "Las dos naciones neutrales mantienen inicialmente sus territorios.",
+    "No se asignan jugadores ni se inicializa ninguna partida.",
+    "Las unidades y las reglas militares se definen en el catálogo de combate, no como recursos o fortificaciones territoriales."
+  ]
+}

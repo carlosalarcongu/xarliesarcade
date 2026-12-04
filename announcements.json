@@ -3,7 +3,7 @@
     "id": "ann_1796067193225",
     "text": "¡Juega con tus amigos al Tabú!",
     "room": "tabu",
-    "active": false,
+    "active": true,
     "createdAt": 1796067193225
   }
 ]

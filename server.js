@@ -133,6 +133,18 @@ app.use(express.static(path.join(__dirname, 'public'), {
 }));
 
 // --- RUTA PRINCIPAL ---
+app.get('/api/guerra7/scenario', (req, res) => {
+    res.sendFile(path.join(__dirname, 'guerra7_scenario.json'));
+});
+
+app.get('/api/guerra7/world', (req, res) => {
+    res.sendFile(path.join(__dirname, 'guerra7_world.json'));
+});
+
+app.get('/api/maps/volcanic', (req, res) => {
+    res.sendFile(path.join(__dirname, 'volcanic_provinces.json'));
+});
+
 app.get('/', (req, res) => {
     res.render('index', { appVersion: getAppVersion() }); // Renderiza views/index.ejs
 });

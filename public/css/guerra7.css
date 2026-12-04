@@ -1,0 +1,847 @@
+/* ==========================================================
+   GUERRA 7 — EXPLORADOR TERRITORIAL
+   ========================================================== */
+
+.g7-screen {
+    width: min(1500px, 100%);
+    margin: 0 auto;
+    padding: 18px;
+    color: #e9e3d5;
+    font-family: inherit;
+    --g7-bg: #171918;
+    --g7-panel: #202421;
+    --g7-line: rgba(215, 197, 153, .2);
+    --g7-muted: #a7a18f;
+    --g7-gold: #c6a96a;
+}
+
+.g7-header {
+    margin-bottom: 20px;
+}
+
+.g7-header-top,
+.g7-heading,
+.g7-warning,
+.g7-panel-heading,
+.g7-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.g7-header-top {
+    margin-bottom: 22px;
+}
+
+.g7-back-button {
+    padding: 9px 13px;
+    color: #e9e3d5;
+    background: #252a26;
+    border: 1px solid var(--g7-line);
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.g7-back-button:hover {
+    background: #343a33;
+}
+
+.g7-project-mark,
+.g7-eyebrow,
+.g7-section-kicker,
+.g7-version-label,
+.g7-map-instruction,
+.g7-footer,
+.g7-seal span,
+.g7-fragile {
+    font-size: .68rem;
+    letter-spacing: .13em;
+    font-weight: 800;
+}
+
+.g7-project-mark {
+    color: var(--g7-muted);
+}
+
+.g7-project-mark span {
+    color: var(--g7-gold);
+}
+
+.g7-heading {
+    align-items: flex-end;
+    margin-bottom: 20px;
+}
+
+.g7-eyebrow,
+.g7-section-kicker {
+    color: var(--g7-gold);
+}
+
+.g7-heading h1 {
+    margin: 5px 0;
+    font-family: Georgia, serif;
+    font-size: clamp(2.5rem, 7vw, 4.7rem);
+    line-height: .98;
+    letter-spacing: .045em;
+    color: #eee7d8;
+    text-shadow: 0 3px 14px #000;
+}
+
+.g7-heading h1 span {
+    color: #bd5548;
+}
+
+.g7-heading p {
+    margin: 9px 0 0;
+    color: var(--g7-muted);
+    font-size: .9rem;
+}
+
+.g7-seal {
+    flex: 0 0 auto;
+    padding: 10px 15px;
+    border: 1px solid rgba(198, 169, 106, .48);
+    transform: rotate(-3deg);
+    text-align: center;
+    color: var(--g7-gold);
+    background: rgba(10, 12, 10, .45);
+}
+
+.g7-seal span,
+.g7-seal strong {
+    display: block;
+}
+
+.g7-seal strong {
+    margin-top: 3px;
+    font: 900 .85rem Georgia, serif;
+    letter-spacing: .1em;
+}
+
+.g7-warning {
+    justify-content: flex-start;
+    padding: 12px 15px;
+    background: linear-gradient(100deg, rgba(124, 76, 43, .32), rgba(31, 31, 27, .88));
+    border: 1px solid rgba(177, 126, 70, .4);
+    border-left: 4px solid #c17b3d;
+    border-radius: 6px;
+}
+
+.g7-warning-icon {
+    font-size: 1.5rem;
+    color: #d29a5c;
+}
+
+.g7-warning strong,
+.g7-warning span {
+    display: block;
+}
+
+.g7-warning strong {
+    font-size: .78rem;
+    letter-spacing: .12em;
+    color: #e3b57f;
+}
+
+.g7-warning div > span {
+    margin-top: 3px;
+    color: #c1b6a3;
+    font-size: .78rem;
+}
+
+.g7-fragile {
+    margin-left: auto;
+    padding: 5px 8px;
+    border: 1px dashed #c18b51;
+    color: #d5a36d;
+    transform: rotate(3deg);
+    white-space: nowrap;
+}
+
+.g7-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, .75fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.g7-map-panel,
+.g7-info-card,
+.g7-stats-card,
+.g7-notes-card {
+    min-width: 0;
+    background: linear-gradient(145deg, #242925, #191d1a);
+    border: 1px solid var(--g7-line);
+    border-radius: 9px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .28);
+}
+
+.g7-map-panel {
+    padding: 15px;
+}
+
+.g7-panel-heading {
+    margin-bottom: 14px;
+}
+
+.g7-panel-heading h2 {
+    margin: 4px 0 0;
+    font: 700 1.13rem Georgia, serif;
+    color: #e7dfce;
+}
+
+.g7-map-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #a8b89b;
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+}
+
+.g7-map-status i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #93aa78;
+    box-shadow: 0 0 9px rgba(147, 170, 120, .6);
+}
+
+.g7-map-frame {
+    position: relative;
+    padding: 28px 12px 37px;
+    overflow: hidden;
+    border: 1px solid rgba(198, 169, 106, .35);
+    border-radius: 5px;
+    background:
+        radial-gradient(ellipse at 50% 40%, rgba(119, 95, 55, .13), transparent 70%),
+        #171916;
+}
+
+.g7-map-ribbon {
+    position: absolute;
+    z-index: 3;
+    top: 8px;
+    left: 12px;
+    color: #c7b38a;
+    font: 700 .59rem Georgia, serif;
+    letter-spacing: .13em;
+}
+
+.g7-map-viewport {
+    position: relative;
+    width: 100%;
+    max-height: 76vh;
+    aspect-ratio: 1086 / 1449;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #252922;
+    border: 1px solid rgba(221, 202, 158, .3);
+    box-shadow: 0 7px 25px rgba(0, 0, 0, .45);
+}
+
+.g7-map-viewport svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+}
+
+.g7-map-viewport svg.g7-panning {
+    cursor: grabbing;
+}
+
+.g7-province {
+    stroke: #1b1b18;
+    stroke-width: 3.2;
+    stroke-linejoin: round;
+    fill-opacity: .64;
+    cursor: pointer;
+    transition: fill-opacity .15s, stroke .15s, stroke-width .15s;
+    vector-effect: non-scaling-stroke;
+}
+
+.g7-province:hover,
+.g7-province:focus {
+    fill-opacity: .9;
+    stroke: #fff0c8;
+    stroke-width: 4;
+    outline: none;
+}
+
+.g7-province.g7-selected {
+    fill-opacity: .98;
+    stroke: #fff5d5;
+    stroke-width: 6;
+}
+
+.g7-map-label {
+    fill: #fff3d4;
+    stroke: rgba(20, 20, 17, .9);
+    stroke-width: 4px;
+    paint-order: stroke;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    font: 700 16px Georgia, serif;
+    pointer-events: none;
+}
+
+.g7-capital-disc {
+    fill: rgba(20, 20, 17, .88);
+    stroke: #f0d7a1;
+    stroke-width: 3;
+}
+
+.g7-capital-symbol {
+    fill: #f5dfac;
+    text-anchor: middle;
+    dominant-baseline: central;
+    font: 26px "Segoe UI Symbol", "Apple Color Emoji", sans-serif;
+}
+
+.g7-map-controls {
+    position: absolute;
+    right: 20px;
+    bottom: 47px;
+    z-index: 4;
+    display: grid;
+    gap: 5px;
+}
+
+.g7-map-controls button {
+    width: 37px;
+    height: 37px;
+    border: 1px solid rgba(224, 204, 160, .45);
+    border-radius: 5px;
+    color: #f0e2c2;
+    background: rgba(25, 28, 24, .93);
+    font-size: 1.35rem;
+    cursor: pointer;
+}
+
+.g7-map-controls button:hover {
+    background: #41463b;
+}
+
+.g7-map-instruction {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    color: #928b77;
+    font-size: .52rem;
+}
+
+.g7-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 17px;
+    margin-top: 13px;
+    color: #bcb5a4;
+    font-size: .72rem;
+}
+
+.g7-map-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.g7-legend-capital {
+    color: #e5ca91;
+    font-size: 1rem;
+    font-style: normal;
+}
+
+.g7-legend-province {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #d5c6a1;
+    background: #79846a;
+}
+
+.g7-legend-neutral {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #d5c6a1;
+    background: #588db3;
+    border-radius: 50%;
+}
+
+.g7-sidebar {
+    display: grid;
+    gap: 14px;
+}
+
+.g7-info-card,
+.g7-stats-card,
+.g7-notes-card {
+    padding: 16px;
+}
+
+.g7-file-icon {
+    color: var(--g7-gold);
+    font-size: 1.6rem;
+}
+
+.g7-empty-state {
+    padding: 23px 10px 20px;
+    text-align: center;
+    color: #ddd4c2;
+}
+
+.g7-empty-icon {
+    margin-bottom: 8px;
+    color: var(--g7-gold);
+    font-size: 2rem;
+}
+
+.g7-empty-state strong {
+    display: block;
+    font: 700 1.1rem Georgia, serif;
+}
+
+.g7-empty-state p {
+    max-width: 270px;
+    margin: 8px auto 0;
+    color: var(--g7-muted);
+    font-size: .8rem;
+    line-height: 1.5;
+}
+
+.g7-province-title {
+    margin: 4px 0 9px;
+    font: 700 1.65rem Georgia, serif;
+    color: #f0e5d0;
+    overflow-wrap: anywhere;
+}
+
+.g7-province-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 15px;
+}
+
+.g7-tag {
+    padding: 5px 8px;
+    border: 1px solid var(--g7-line);
+    border-radius: 4px;
+    background: rgba(255,255,255,.035);
+    color: #d2c8b3;
+    font-size: .68rem;
+}
+
+.g7-country-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 12px 0;
+    color: #d7cebc;
+    font-size: .85rem;
+}
+
+.g7-country-swatch {
+    width: 13px;
+    height: 13px;
+    border: 1px solid rgba(255,255,255,.5);
+    border-radius: 3px;
+}
+
+.g7-neighbor-heading {
+    padding-top: 13px;
+    border-top: 1px solid var(--g7-line);
+    color: var(--g7-gold);
+    font-size: .66rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.g7-neighbor-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 9px;
+}
+
+.g7-neighbor-list button {
+    padding: 6px 8px;
+    border: 1px solid rgba(215, 197, 153, .2);
+    border-radius: 4px;
+    background: #292e29;
+    color: #d9d2c3;
+    font-size: .7rem;
+    cursor: pointer;
+}
+
+.g7-neighbor-list button:hover {
+    border-color: var(--g7-gold);
+    color: #fff0c8;
+}
+
+.g7-no-neighbors {
+    color: var(--g7-muted);
+    font-size: .77rem;
+}
+
+.g7-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 13px;
+}
+
+.g7-stats-grid > div {
+    padding: 12px 5px;
+    text-align: center;
+    border: 1px solid var(--g7-line);
+    background: rgba(255,255,255,.025);
+    border-radius: 5px;
+}
+
+.g7-stats-grid strong,
+.g7-stats-grid span {
+    display: block;
+}
+
+.g7-stats-grid strong {
+    color: #e3c98f;
+    font: 700 1.7rem Georgia, serif;
+}
+
+.g7-stats-grid span {
+    margin-top: 3px;
+    color: var(--g7-muted);
+    font-size: .65rem;
+}
+
+.g7-notes-card p {
+    margin: 10px 0;
+    color: #c5bdac;
+    font-size: .8rem;
+    line-height: 1.5;
+}
+
+.g7-version-label {
+    color: #89816e;
+    font-size: .54rem;
+}
+
+.g7-footer {
+    flex-wrap: wrap;
+    margin-top: 18px;
+    padding: 12px 3px 4px;
+    border-top: 1px solid var(--g7-line);
+    color: #898574;
+    font-size: .55rem;
+}
+
+.g7-screen button:focus-visible {
+    outline: 2px solid #e8ca87;
+    outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+    .g7-screen {
+        padding: 12px 9px;
+    }
+
+    .g7-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .g7-map-panel {
+        padding: 10px;
+    }
+
+    .g7-map-viewport {
+        max-height: 65vh;
+    }
+
+    .g7-heading {
+        align-items: flex-start;
+    }
+
+    .g7-seal {
+        padding: 7px 9px;
+    }
+
+    .g7-warning {
+        align-items: flex-start;
+    }
+
+    .g7-warning div > span {
+        line-height: 1.4;
+    }
+
+    .g7-fragile {
+        font-size: .55rem;
+    }
+
+    .g7-map-instruction {
+        max-width: 75%;
+        font-size: .46rem;
+    }
+
+    .g7-footer {
+        gap: 8px;
+    }
+}
+
+@media (max-width: 400px) {
+    .g7-project-mark {
+        font-size: .54rem;
+    }
+
+    .g7-heading h1 {
+        font-size: 2.45rem;
+    }
+
+    .g7-heading p {
+        font-size: .78rem;
+    }
+
+    .g7-fragile {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .g7-province {
+        transition: none;
+    }
+}
+
+
+/* ==========================================================
+   GUERRA 7 — ORGANIZACIÓN POLÍTICA Y SELECCIÓN DE PAÍSES
+   ========================================================== */
+
+.g7-countries-card {
+    min-width: 0;
+    padding: 16px;
+    background: linear-gradient(145deg, #242925, #191d1a);
+    border: 1px solid var(--g7-line);
+    border-radius: 9px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .28);
+}
+
+.g7-country-list {
+    display: grid;
+    gap: 7px;
+    margin-top: 12px;
+}
+
+.g7-country-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    padding: 10px;
+    text-align: left;
+    color: #ddd4c2;
+    background: rgba(255,255,255,.025);
+    border: 1px solid var(--g7-line);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, transform .15s;
+}
+
+.g7-country-option:hover {
+    background: rgba(255,255,255,.07);
+    border-color: rgba(215,197,153,.5);
+}
+
+.g7-country-option:active {
+    transform: scale(.99);
+}
+
+.g7-country-option.is-active {
+    background: rgba(198,169,106,.12);
+    border-color: var(--g7-gold);
+    box-shadow: inset 3px 0 #c6a96a;
+}
+
+.g7-country-option > span:nth-child(2) {
+    display: block;
+    flex: 1;
+    min-width: 0;
+}
+
+.g7-country-option strong,
+.g7-country-option small {
+    display: block;
+}
+
+.g7-country-option strong {
+    color: #e9e1d0;
+    font: 700 .88rem Georgia, serif;
+}
+
+.g7-country-option small {
+    margin-top: 4px;
+    color: var(--g7-muted);
+    font-size: .66rem;
+    line-height: 1.35;
+}
+
+.g7-country-option > i {
+    color: var(--g7-gold);
+    font-style: normal;
+    font-size: 1.1rem;
+}
+
+.g7-country-swatch-large {
+    flex: 0 0 15px;
+    width: 15px;
+    height: 15px;
+    border: 1px solid rgba(255,255,255,.55);
+    border-radius: 4px;
+    box-shadow: 0 0 9px rgba(0,0,0,.3);
+}
+
+.g7-country-option:focus-visible,
+.g7-country-province-button:focus-visible {
+    outline: 2px solid #e8ca87;
+    outline-offset: 3px;
+}
+
+.g7-country-detail {
+    margin: 8px 0 14px;
+    padding: 12px;
+    border: 1px solid var(--g7-line);
+    border-radius: 5px;
+    background: rgba(255,255,255,.025);
+}
+
+.g7-country-detail strong {
+    color: #e5d6b7;
+}
+
+.g7-country-province-list {
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.g7-country-province-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid rgba(215,197,153,.16);
+    border-radius: 4px;
+    color: #d7cebc;
+    background: #292e29;
+    text-align: left;
+    font-size: .75rem;
+    cursor: pointer;
+}
+
+.g7-country-province-button:hover {
+    border-color: var(--g7-gold);
+    color: #fff0c8;
+}
+
+.g7-country-province-button small {
+    color: #c6a96a;
+    white-space: nowrap;
+}
+
+.g7-province.g7-country-highlight {
+    fill-opacity: .86;
+    stroke: #ead09b;
+    stroke-width: 4;
+}
+
+.g7-province.g7-selected {
+    fill-opacity: 1;
+    stroke: #fff5d5;
+    stroke-width: 6;
+}
+
+@media (max-width: 760px) {
+    .g7-countries-card {
+        padding: 13px;
+    }
+
+    .g7-country-option {
+        min-height: 58px;
+    }
+}
+
+/* ==========================================================
+   GUERRA 7 — IDENTIDAD NACIONAL DE ELDORIA
+   ========================================================== */
+
+.g7-country-lore {
+    margin: 13px 0 15px;
+    padding: 12px;
+    border: 1px solid rgba(198,169,106,.23);
+    border-radius: 6px;
+    background: linear-gradient(145deg, rgba(198,169,106,.075), rgba(0,0,0,.08));
+}
+
+.g7-lore-heading {
+    color: var(--g7-gold);
+    font-size: .64rem;
+    font-weight: 900;
+    letter-spacing: .12em;
+}
+
+.g7-country-lore p {
+    margin: 8px 0 12px;
+    color: #c9c1b1;
+    font-family: Georgia, serif;
+    font-size: .79rem;
+    line-height: 1.55;
+}
+
+.g7-country-motto {
+    margin: 12px 0;
+    padding: 10px;
+    border-left: 2px solid var(--g7-gold);
+    background: rgba(0,0,0,.16);
+}
+
+.g7-country-motto span,
+.g7-country-motto strong {
+    display: block;
+}
+
+.g7-country-motto span {
+    color: #a89d83;
+    font-size: .58rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.g7-country-motto strong {
+    margin-top: 5px;
+    color: #ead9b5;
+    font: italic 1rem Georgia, serif;
+}
+
+.g7-country-demonym {
+    padding-top: 9px;
+    border-top: 1px solid var(--g7-line);
+    color: #a9a18f;
+    font-size: .68rem;
+}
+
+/* Estado del escenario inicial */
+.g7-scenario-status {
+    margin-top: 13px;
+    padding-top: 12px;
+    border-top: 1px solid var(--g7-line);
+}
+
+.g7-scenario-status p {
+    margin-bottom: 0;
+}

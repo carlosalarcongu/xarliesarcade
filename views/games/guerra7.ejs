@@ -1,0 +1,142 @@
+<section id="guerra7Screen" class="hidden g7-screen" aria-labelledby="g7Title">
+
+    <header class="g7-header">
+        <div class="g7-header-top">
+            <button type="button" class="g7-back-button" onclick="app.showScreen('hubScreen')">
+                <span aria-hidden="true">←</span> Volver al hub
+            </button>
+            <div class="g7-project-mark">XARLIE'S ARCADE <span>/ STRATEGY</span></div>
+        </div>
+
+        <div class="g7-heading">
+            <div>
+                <div class="g7-eyebrow">ATLAS POLÍTICO DE ELDORIA</div>
+                <h1 id="g7Title">GUERRA <span>7</span></h1>
+                <p>Eldoria: seis naciones y dieciséis provincias.</p>
+            </div>
+
+            <div class="g7-seal" aria-label="Proyecto en obras">
+                <span>ESTADO</span>
+                <strong>EN OBRAS</strong>
+            </div>
+        </div>
+
+        <div class="g7-warning">
+            <span class="g7-warning-icon" aria-hidden="true">⚒</span>
+            <div>
+                <strong>PRECINTADO: OBRAS</strong>
+                <span>Exploración del mapa disponible. Las campañas todavía no están habilitadas.</span>
+            </div>
+            <span class="g7-fragile">FRAGILE</span>
+        </div>
+    </header>
+
+    <main class="g7-layout">
+
+        <section class="g7-map-panel" aria-label="Mapa territorial">
+            <div class="g7-panel-heading">
+                <div>
+                    <span class="g7-section-kicker">TEATRO DE OPERACIONES</span>
+                    <h2>Territorios conocidos</h2>
+                </div>
+                <span class="g7-map-status"><i></i> CARTOGRAFÍA</span>
+            </div>
+
+            <div class="g7-map-frame">
+                <div class="g7-map-ribbon">ATLAS DE ELDORIA · MAPA VOLCÁNICO</div>
+
+                <div class="g7-map-viewport" id="g7MapViewport">
+                    <svg
+                        id="g7MapSvg"
+                        viewBox="0 0 1086 1449"
+                        role="group"
+                        aria-label="Mapa interactivo con dieciséis provincias"
+                        xmlns="http://www.w3.org/2000/svg"
+                    >
+                        <image
+                            href="/img/games/volcanicMap.png"
+                            x="0" y="0" width="1086" height="1449"
+                            preserveAspectRatio="none"
+                            pointer-events="none"
+                        />
+                        <g id="g7ProvinceLayer"></g>
+                        <g id="g7LabelLayer" pointer-events="none"></g>
+                        <g id="g7CapitalLayer" pointer-events="none"></g>
+                    </svg>
+                </div>
+
+                <div class="g7-map-controls" aria-label="Controles del mapa">
+                    <button type="button" onclick="window.guerra7.setZoom('in')" aria-label="Acercar">+</button>
+                    <button type="button" onclick="window.guerra7.setZoom('out')" aria-label="Alejar">−</button>
+                    <button type="button" onclick="window.guerra7.resetView()" aria-label="Restablecer vista">⌖</button>
+                </div>
+
+                <div class="g7-map-instruction">ARRASTRA PARA DESPLAZAR · RUEDA O BOTONES PARA ZOOM</div>
+            </div>
+
+            <div class="g7-map-legend" aria-label="Leyenda">
+                <span><i class="g7-legend-capital">♜</i> Capital</span>
+                <span><i class="g7-legend-province"></i> Provincia</span>
+                <span><i class="g7-legend-neutral"></i> País neutral</span>
+            </div>
+        </section>
+
+        <aside class="g7-sidebar">
+            <section class="g7-info-card">
+                <div class="g7-panel-heading">
+                    <div>
+                        <span class="g7-section-kicker">ARCHIVO CARTOGRÁFICO</span>
+                        <h2>Información territorial</h2>
+                    </div>
+                    <span class="g7-file-icon">⌑</span>
+                </div>
+
+                <div id="g7ProvinceInfo" class="g7-province-info" aria-live="polite">
+                    <div class="g7-empty-state">
+                        <div class="g7-empty-icon">⌖</div>
+                        <strong>Selecciona una provincia</strong>
+                        <p>Haz clic sobre cualquier territorio del mapa para consultar su información.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="g7-countries-card">
+                <div class="g7-panel-heading">
+                    <div>
+                        <span class="g7-section-kicker">ORDEN POLÍTICO</span>
+                        <h2>Países del continente</h2>
+                    </div>
+                    <span class="g7-file-icon">♜</span>
+                </div>
+                <div id="g7CountryList" class="g7-country-list" aria-label="Seleccionar país"></div>
+            </section>
+
+            <section class="g7-stats-card">
+                <span class="g7-section-kicker">DATOS DEL CONTINENTE</span>
+                <div class="g7-stats-grid">
+                    <div><strong id="g7ProvinceCount">16</strong><span>Provincias</span></div>
+                    <div><strong id="g7CountryCount">6</strong><span>Países</span></div>
+                    <div><strong id="g7CapitalCount">6</strong><span>Capitales</span></div>
+                </div>
+            </section>
+
+            <section class="g7-notes-card">
+                <span class="g7-section-kicker">ESTADO DE LA CARTOGRAFÍA</span>
+                <p id="g7TopologyStatus">Las conexiones entre provincias están en revisión.</p>
+
+                <div class="g7-scenario-status">
+                    <div class="g7-lore-heading">ESTADO DEL ESCENARIO</div>
+                    <p id="g7ScenarioStatus">Consultando situación territorial...</p>
+                </div>
+                <span class="g7-version-label">MAPA VOLCÁNICO · VERSIÓN PRELIMINAR</span>
+            </section>
+        </aside>
+
+    </main>
+
+    <footer class="g7-footer">
+        <span>GUERRA 7</span>
+        <span>ARCHIVO DE PROYECTO · XARLIE'S ARCADE</span>
+        <span>NO DISTRIBUIR</span>
+    </footer>
+</section>

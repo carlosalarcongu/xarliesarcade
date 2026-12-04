@@ -1,0 +1,339 @@
+{
+  "schemaVersion": "1.0",
+  "mapId": "volcanic",
+  "modelStatus": "EXPLORATION",
+  "campaignStatus": "NOT_CONFIGURED",
+  "rules": {
+    "ownershipSystem": "pending_design",
+    "playerAssignment": "pending_design",
+    "neutralCountryBehavior": "pending_design",
+    "resourceSystem": "pending_design",
+    "militarySystem": "pending_design"
+  },
+  "countries": [
+    {
+      "id": "zone_01",
+      "displayName": "Redoria",
+      "shortName": "Redoria",
+      "color": "#cf514b",
+      "type": "player",
+      "order": 1,
+      "formalName": "Redoria",
+      "capitalProvinceId": "vm_red_capital",
+      "capitalProvinceName": "Redunson",
+      "provinceIds": [
+        "vm_red_capital",
+        "province_02",
+        "province_03"
+      ],
+      "provinceCount": 3,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "initialConditions": {
+        "status": "pending_design",
+        "resources": null,
+        "militaryForces": null,
+        "fortifications": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "zone_02",
+          "zone_06"
+        ]
+      },
+      "demonym": "Redoriano",
+      "emblem": "🛡️",
+      "motto": "Firmes ante el fuego.",
+      "chronicle": "Las crónicas de Eldoria cuentan que los primeros pactos de Redoria se sellaron en Redunson, alrededor de las antiguas rutas que unían sus tres provincias.",
+      "strategicProfile": "Nación de tres provincias conectada con Verdalia y Narelia. Sus dos conexiones exteriores la sitúan en el circuito territorial principal del continente."
+    },
+    {
+      "id": "zone_02",
+      "displayName": "Verdalia",
+      "shortName": "Verdalia",
+      "color": "#579766",
+      "type": "player",
+      "order": 2,
+      "formalName": "Verdalia",
+      "capitalProvinceId": "vm_green_capital",
+      "capitalProvinceName": "Grenunson",
+      "provinceIds": [
+        "vm_green_capital",
+        "province_05",
+        "province_06"
+      ],
+      "provinceCount": 3,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "initialConditions": {
+        "status": "pending_design",
+        "resources": null,
+        "militaryForces": null,
+        "fortifications": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "zone_01",
+          "zone_03"
+        ]
+      },
+      "demonym": "Verdaliano",
+      "emblem": "🌿",
+      "motto": "La unión abre caminos.",
+      "chronicle": "La tradición de Verdalia atribuye su identidad a las rutas que convergen en Grenunson y a la cooperación entre sus tres provincias.",
+      "strategicProfile": "Conecta con Redoria y con la neutral Brumaria. Su posición enlaza una nación jugable con uno de los territorios neutrales."
+    },
+    {
+      "id": "zone_03",
+      "displayName": "Brumaria",
+      "shortName": "Brumaria",
+      "color": "#4e8fc2",
+      "type": "neutral",
+      "order": 3,
+      "formalName": "Brumaria",
+      "capitalProvinceId": "vm_blue_capital",
+      "capitalProvinceName": "Blunoson",
+      "provinceIds": [
+        "vm_blue_capital",
+        "province_08"
+      ],
+      "provinceCount": 2,
+      "control": {
+        "status": "neutral",
+        "playerId": null,
+        "playerName": null
+      },
+      "initialConditions": {
+        "status": "pending_design",
+        "resources": null,
+        "militaryForces": null,
+        "fortifications": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "zone_02",
+          "zone_04"
+        ]
+      },
+      "demonym": "Brumarino",
+      "emblem": "🌊",
+      "motto": "La calma guarda el paso.",
+      "chronicle": "Las historias de Eldoria presentan Blunoson como refugio de viajeros. Las dos provincias de Brumaria conservaron una antigua tradición de neutralidad.",
+      "strategicProfile": "Territorio neutral de dos provincias que enlaza Verdalia con Vienzia."
+    },
+    {
+      "id": "zone_04",
+      "displayName": "Vienzia",
+      "shortName": "Vienzia",
+      "color": "#9364b8",
+      "type": "neutral",
+      "order": 4,
+      "formalName": "Vienzia",
+      "capitalProvinceId": "vm_violet_capital",
+      "capitalProvinceName": "Vienzson",
+      "provinceIds": [
+        "province_09",
+        "vm_violet_capital"
+      ],
+      "provinceCount": 2,
+      "control": {
+        "status": "neutral",
+        "playerId": null,
+        "playerName": null
+      },
+      "initialConditions": {
+        "status": "pending_design",
+        "resources": null,
+        "militaryForces": null,
+        "fortifications": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "zone_03",
+          "zone_05"
+        ]
+      },
+      "demonym": "Vienziano",
+      "emblem": "✦",
+      "motto": "La memoria permanece.",
+      "chronicle": "Las leyendas sitúan en Vienzson una antigua casa de escribas. Su influencia dio identidad a las dos provincias que forman la neutral Vienzia.",
+      "strategicProfile": "Territorio neutral de dos provincias situado entre Brumaria y Solaria."
+    },
+    {
+      "id": "zone_05",
+      "displayName": "Solaria",
+      "shortName": "Solaria",
+      "color": "#d3b84e",
+      "type": "player",
+      "order": 5,
+      "formalName": "Solaria",
+      "capitalProvinceId": "vm_yellow_capital",
+      "capitalProvinceName": "Yelunson",
+      "provinceIds": [
+        "province_11",
+        "vm_yellow_capital",
+        "province_13"
+      ],
+      "provinceCount": 3,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "initialConditions": {
+        "status": "pending_design",
+        "resources": null,
+        "militaryForces": null,
+        "fortifications": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "zone_04",
+          "zone_06"
+        ]
+      },
+      "demonym": "Solariano",
+      "emblem": "☀️",
+      "motto": "Donde nace la luz.",
+      "chronicle": "Los relatos locales describen Yelunson como una ciudad de mercados y encuentros, origen de la unión de las tres provincias de Solaria.",
+      "strategicProfile": "Nación jugable conectada con la neutral Vienzia y con Narelia."
+    },
+    {
+      "id": "zone_06",
+      "displayName": "Narelia",
+      "shortName": "Narelia",
+      "color": "#d98742",
+      "type": "player",
+      "order": 6,
+      "formalName": "Narelia",
+      "capitalProvinceId": "vm_orange_capital",
+      "capitalProvinceName": "Orenson",
+      "provinceIds": [
+        "province_14",
+        "province_15",
+        "vm_orange_capital"
+      ],
+      "provinceCount": 3,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "initialConditions": {
+        "status": "pending_design",
+        "resources": null,
+        "militaryForces": null,
+        "fortifications": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "zone_01",
+          "zone_05"
+        ]
+      },
+      "demonym": "Nareliano",
+      "emblem": "🔥",
+      "motto": "Ninguna frontera nos separa.",
+      "chronicle": "La tradición de Narelia habla de pactos entre Orenson y sus dos provincias hermanas para mantener abiertas las rutas del continente.",
+      "strategicProfile": "Nación de tres provincias conectada con Solaria y Redoria, cerrando el circuito territorial."
+    }
+  ],
+  "interCountryConnections": [
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_02",
+      "provinceAId": "vm_red_capital",
+      "provinceBId": "province_06"
+    },
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_02",
+      "provinceAId": "province_02",
+      "provinceBId": "province_06"
+    },
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_06",
+      "provinceAId": "province_02",
+      "provinceBId": "vm_orange_capital"
+    },
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_06",
+      "provinceAId": "province_03",
+      "provinceBId": "province_15"
+    },
+    {
+      "countryA": "zone_01",
+      "countryB": "zone_06",
+      "provinceAId": "province_03",
+      "provinceBId": "vm_orange_capital"
+    },
+    {
+      "countryA": "zone_02",
+      "countryB": "zone_03",
+      "provinceAId": "province_05",
+      "provinceBId": "vm_blue_capital"
+    },
+    {
+      "countryA": "zone_03",
+      "countryB": "zone_04",
+      "provinceAId": "vm_blue_capital",
+      "provinceBId": "province_09"
+    },
+    {
+      "countryA": "zone_03",
+      "countryB": "zone_04",
+      "provinceAId": "province_08",
+      "provinceBId": "province_09"
+    },
+    {
+      "countryA": "zone_04",
+      "countryB": "zone_05",
+      "provinceAId": "vm_violet_capital",
+      "provinceBId": "province_11"
+    },
+    {
+      "countryA": "zone_05",
+      "countryB": "zone_06",
+      "provinceAId": "province_13",
+      "provinceBId": "province_14"
+    }
+  ],
+  "metadata": {
+    "provinceCount": 16,
+    "countryCount": 6,
+    "capitalCount": 6,
+    "playerCountryCount": 4,
+    "neutralCountryCount": 2,
+    "connectionCount": 10,
+    "continentName": "Eldoria"
+  },
+  "notes": [
+    "Este documento contiene el modelo político, no la geometría del mapa.",
+    "Los nombres de países son etiquetas provisionales basadas en sus colores.",
+    "La propiedad de los países jugables todavía no está asignada.",
+    "Los recursos, unidades y fortificaciones iniciales quedan pendientes.",
+    "Las conexiones entre países proceden de la topología provisional del mapa.",
+    "Este documento no activa ni inicializa ninguna campaña.",
+    "Los nombres, gentilicios, lemas y crónicas forman parte de la identidad narrativa de Eldoria."
+  ],
+  "continent": {
+    "id": "eldoria",
+    "name": "Eldoria",
+    "mapId": "volcanic",
+    "description": "Un continente de origen volcánico dividido en seis naciones y dieciséis provincias."
+  }
+}
