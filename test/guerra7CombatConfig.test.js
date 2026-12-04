@@ -154,12 +154,12 @@ test('Guerra 7: lanzamiento, Espartaco y resolución temporal están definidos',
 });
 
 test('Guerra 7: los tiempos de lanzamiento de CPU se calculan proporcionalmente', () => {
-    assert.equal(calculateCpuLaunchCooldownMs(1500), 1850);
-    assert.equal(calculateCpuLaunchCooldownMs(2000), 2467);
-    assert.equal(calculateCpuLaunchCooldownMs(4000), 4933);
+    assert.equal(calculateCpuLaunchCooldownMs(1500), 1650);
+    assert.equal(calculateCpuLaunchCooldownMs(2000), 2200);
+    assert.equal(calculateCpuLaunchCooldownMs(4000), 4400);
 
-    assert.equal(getCpuLaunchCooldownMs('warrior'), 1850);
-    assert.equal(getCpuLaunchCooldownMs('heavy_squire'), 4933);
+    assert.equal(getCpuLaunchCooldownMs('warrior'), 1650);
+    assert.equal(getCpuLaunchCooldownMs('heavy_squire'), 4400);
 
     assert.throws(() => calculateCpuLaunchCooldownMs(0), TypeError);
     assert.throws(() => calculateCpuLaunchCooldownMs(-1), TypeError);
@@ -239,7 +239,7 @@ test('Guerra 7: los mapas multijugador respetan tamaños y duraciones', () => {
 
     assert.equal(RULES.multiplayer.startAnimationMs, 5000);
     assert.equal(RULES.multiplayer.abandonedCampaignGraceMs, 120000);
-    assert.deepEqual(RULES.speed.singlePlayerMultipliers, [1, 2, 5]);
+    assert.deepEqual(RULES.speed.singlePlayerMultipliers, [1, 2]);
     assert.deepEqual(RULES.speed.multiplayerMultipliers, [1]);
 });
 

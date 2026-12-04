@@ -595,6 +595,10 @@ window.app = {
                 if (app.regAdmin) app.regAdmin.load();
                 if (app.points) app.points.loadAdminCandidates();
                 app.auth.loadAnnouncements();
+
+                socket.emit('getGuerra7FeatureSettings', response => {
+                    app.auth.renderGuerra7FeatureSettings(response);
+                });
             };
             const token = localStorage.getItem('arcade_session_token');
             if (token) {
@@ -609,6 +613,63 @@ window.app = {
             } else if (app.myPlayerName) {
                 app.showPasswordModal(app.myPlayerName, loadAdminData);
             }
+        },
+
+        renderGuerra7FeatureSettings: response => {
+            const select = document.getElementById('g7BattleVisibilitySelect');
+            const status = document.getElementById('g7BattleVisibilityStatus');
+
+            if (!select || !status) return;
+
+            if (!response || !response.success ||
+                typeof response.battleSimulationEnabled !== 'boolean') {
+                status.textContent = response?.error ||
+                    'No se pudo consultar la configuración de Guerra 7.';
+                status.classList.add('is-error');
+                select.disabled = true;
+                return;
+            }
+
+            const enabled = response.battleSimulationEnabled;
+
+            select.value = enabled ? 'visible' : 'hidden';
+            select.disabled = false;
+            status.classList.remove('is-error');
+            status.textContent = enabled
+                ? 'Estado actual: simulación visible y disponible para los jugadores.'
+                : 'Estado actual: simulación oculta; se muestra la enciclopedia militar.';
+        },
+
+        setGuerra7BattleVisibility: value => {
+            const select = document.getElementById('g7BattleVisibilitySelect');
+            const status = document.getElementById('g7BattleVisibilityStatus');
+
+            if (!select || !status) return;
+            if (!['visible', 'hidden'].includes(value)) return;
+
+            select.disabled = true;
+            status.classList.remove('is-error');
+            status.textContent = 'Guardando configuración...';
+
+            socket.emit(
+                'setGuerra7BattleVisibility',
+                { enabled: value === 'visible' },
+                response => {
+                    if (response?.success &&
+                        typeof response.battleSimulationEnabled === 'boolean') {
+                        app.auth.renderGuerra7FeatureSettings(response);
+                        return;
+                    }
+
+                    status.textContent = response?.error ||
+                        'No se pudo guardar la configuración.';
+                    status.classList.add('is-error');
+
+                    socket.emit('getGuerra7FeatureSettings', current => {
+                        app.auth.renderGuerra7FeatureSettings(current);
+                    });
+                }
+            );
         },
 
         resolveRequest: (reqId, action) => {
@@ -3207,6 +3268,27 @@ socket.on('forceKickIfUnregistered', (kickedName) => {
     if (app.myPlayerName === kickedName && !app.isAuthenticatedUser) {
         alert("⚠️ ATENCIÓN: Alguien acaba de registrar tu nickname oficialmente. Has sido desconectado.");
         app.logout();
+    }
+});
+
+socket.on('guerra7FeatureSettingsUpdated', data => {
+    if (typeof data?.battleSimulationEnabled !== 'boolean') return;
+
+    const response = {
+        success: true,
+        battleSimulationEnabled: data.battleSimulationEnabled
+    };
+
+    if (app.auth?.renderGuerra7FeatureSettings) {
+        app.auth.renderGuerra7FeatureSettings(response);
+    }
+
+    if (window.guerra7Combat?.setFeatureEnabled) {
+        window.guerra7Combat.setFeatureEnabled(
+            data.battleSimulationEnabled
+        ).catch(error => {
+            console.error('[Guerra 7] No se pudo actualizar la interfaz:', error);
+        });
     }
 });
 

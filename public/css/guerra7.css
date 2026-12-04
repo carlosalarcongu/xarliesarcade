@@ -845,3 +845,5977 @@
 .g7-scenario-status p {
     margin-bottom: 0;
 }
+
+/* =========================================================
+   GUERRA 7 · PREPARACIÓN Y CAMPO DE BATALLA
+   ========================================================= */
+
+.g7-combat-entry,
+.g7-combat-panel {
+    color: #e8e4dc;
+}
+
+.g7-combat-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 0 0 24px;
+    padding: 22px 26px;
+    border: 1px solid rgba(193, 139, 88, .3);
+    border-left: 4px solid #bd784c;
+    background:
+        linear-gradient(110deg, rgba(95, 55, 37, .25), rgba(20, 23, 27, .96));
+}
+
+.g7-combat-entry h2 {
+    margin: 5px 0;
+    color: #f0e5d5;
+    font: 800 22px/1.2 Georgia, serif;
+}
+
+.g7-combat-entry p,
+.g7-combat-heading > p,
+.g7-combat-section-title p,
+.g7-control-heading p {
+    margin: 5px 0 0;
+    color: #9c9b99;
+    font-size: 13px;
+}
+
+.g7-combat-entry > button,
+.g7-primary-button {
+    border: 1px solid #b4774d;
+    padding: 13px 20px;
+    background: linear-gradient(135deg, #965638, #633c2d);
+    color: #fff3e5;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    cursor: pointer;
+    transition: filter .2s, transform .2s;
+}
+
+.g7-combat-entry > button:hover,
+.g7-primary-button:hover {
+    filter: brightness(1.2);
+    transform: translateY(-1px);
+}
+
+.g7-combat-entry.hidden,
+.g7-combat-panel.hidden,
+.g7-battle-result.hidden {
+    display: none !important;
+}
+
+.g7-combat-panel {
+    margin: 0 0 28px;
+    padding: clamp(16px, 3vw, 30px);
+    border: 1px solid rgba(179, 132, 87, .3);
+    background:
+        radial-gradient(ellipse at 50% 0, rgba(94, 65, 45, .16), transparent 55%),
+        #131619;
+    box-shadow: 0 18px 55px rgba(0, 0, 0, .28);
+}
+
+.g7-combat-heading {
+    padding-bottom: 22px;
+    border-bottom: 1px solid rgba(255,255,255,.09);
+}
+
+.g7-combat-back {
+    display: block;
+    margin: 0 0 20px;
+    padding: 7px 0;
+    border: 0;
+    background: none;
+    color: #c4a17e;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.g7-combat-heading h2,
+.g7-arena-heading h2 {
+    margin: 7px 0;
+    color: #f0e5d5;
+    font: 800 clamp(25px, 4vw, 36px)/1.1 Georgia, serif;
+}
+
+.g7-combat-section {
+    margin-top: 25px;
+}
+
+.g7-combat-section-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin-bottom: 15px;
+}
+
+.g7-combat-section-title > span {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+    border: 1px solid #8a6041;
+    color: #d7a477;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.g7-combat-section-title h3,
+.g7-control-heading h3 {
+    margin: 0;
+    color: #e6ddd1;
+    font-size: 15px;
+}
+
+.g7-clan-choices {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.g7-clan-choice {
+    min-height: 65px;
+    padding: 12px;
+    border: 1px solid #34383b;
+    background: #1b2024;
+    color: #c9c4bd;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+}
+
+.g7-clan-choice:hover,
+.g7-clan-choice.is-active {
+    border-color: #b47a50;
+    background: #30251f;
+}
+
+.g7-clan-choice.is-active {
+    box-shadow: inset 3px 0 #c78d5a;
+}
+
+.g7-clan-choice strong,
+.g7-clan-choice small {
+    display: block;
+}
+
+.g7-clan-choice strong {
+    font-size: 13px;
+}
+
+.g7-clan-choice small {
+    margin-top: 5px;
+    color: #92918e;
+    font-size: 10px;
+}
+
+.g7-army-slots {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin: 16px 0;
+}
+
+.g7-army-slot {
+    min-height: 61px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid #4d4035;
+    background: #211e1b;
+    color: #e3c9ad;
+    font-size: 11px;
+    text-align: center;
+}
+
+.g7-army-slot.is-empty {
+    border-style: dashed;
+    border-color: #484b4d;
+    background: #181c1f;
+    color: #777b7e;
+}
+
+.g7-army-slot strong {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
+.g7-unit-choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.g7-unit-choice {
+    position: relative;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid #363b3e;
+    background: linear-gradient(145deg, #22272a, #171b1e);
+    color: #e2ddd5;
+    text-align: left;
+    cursor: pointer;
+}
+
+.g7-unit-choice:hover {
+    border-color: #9c714e;
+}
+
+.g7-unit-choice.is-selected {
+    border-color: #c28a59;
+    background: linear-gradient(145deg, #35291f, #211d19);
+}
+
+.g7-unit-choice strong,
+.g7-unit-choice small {
+    display: block;
+}
+
+.g7-unit-choice strong {
+    padding-right: 20px;
+    font-size: 13px;
+}
+
+.g7-unit-choice small {
+    margin-top: 6px;
+    color: #aaa59d;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.g7-unit-choice .g7-choice-mark {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    color: #d8a16b;
+    font-size: 15px;
+}
+
+.g7-preparation-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,.1);
+}
+
+.g7-combat-feedback {
+    color: #aaa49a;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.g7-combat-feedback.is-error {
+    color: #e28d78;
+}
+
+.g7-arena-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.g7-arena-heading h2 span {
+    color: #c17d50;
+}
+
+.g7-arena-clock {
+    min-width: 115px;
+    padding: 10px 15px;
+    border: 1px solid #584333;
+    background: #211d19;
+    text-align: center;
+}
+
+.g7-arena-clock span,
+.g7-arena-clock small {
+    display: block;
+    color: #a99a88;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.g7-arena-clock strong {
+    display: block;
+    margin: 4px 0;
+    color: #f0e4d3;
+    font: 800 25px/1 monospace;
+}
+
+.g7-arena-clock small {
+    color: #d49a68;
+}
+
+.g7-battle-scoreboard {
+    display: grid;
+    grid-template-columns: 1fr minmax(100px, 1.5fr) 1fr;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.g7-battle-team {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.g7-battle-team > span {
+    color: #bbb5ab;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.g7-battle-team strong {
+    color: #f0e5d5;
+    font: 800 24px/1 monospace;
+}
+
+.g7-battle-team small {
+    color: #93918c;
+    font-size: 10px;
+}
+
+.g7-opponent-team {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.g7-player-team strong {
+    color: #77b8d5;
+}
+
+.g7-opponent-team strong {
+    color: #d99467;
+}
+
+.g7-progress-track {
+    position: relative;
+    display: flex;
+    height: 12px;
+    overflow: hidden;
+    border: 1px solid #555;
+    background: #292d30;
+}
+
+.g7-player-progress-bar {
+    width: 50%;
+    background: #477f9b;
+    transition: width .2s linear;
+}
+
+.g7-opponent-progress-bar {
+    width: 50%;
+    background: #a45b3f;
+    transition: width .2s linear;
+}
+
+.g7-progress-marker {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: 50%;
+    width: 2px;
+    background: #f1e2c9;
+}
+
+.g7-battlefield-shell {
+    overflow: hidden;
+    border: 1px solid #55504a;
+    background: #171a1c;
+}
+
+.g7-battlefield-caption {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 13px;
+    border-bottom: 1px solid #3d4142;
+    color: #a99b89;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.g7-battlefield-viewport {
+    width: 100%;
+    overflow-x: auto;
+    background: #171c1f;
+}
+
+.g7-battlefield-viewport svg {
+    display: block;
+    width: 100%;
+    min-width: 610px;
+    height: auto;
+    background: #171c1f;
+}
+
+.g7-battlefield-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 17px;
+    padding: 10px 13px;
+    border-top: 1px solid #3d4142;
+    color: #a9a49c;
+    font-size: 10px;
+}
+
+.g7-battlefield-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.g7-battlefield-legend i {
+    width: 8px;
+    height: 8px;
+    display: inline-block;
+    border-radius: 50%;
+}
+
+.g7-legend-player { background: #65a6c7; }
+.g7-legend-opponent { background: #d18458; }
+.g7-legend-projectile { background: #f0dc9b; }
+.g7-legend-obstacle { background: #c5a35b; }
+
+.g7-battle-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.g7-control-section {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #353a3d;
+    background: #1a1f22;
+}
+
+.g7-control-heading {
+    margin-bottom: 13px;
+}
+
+.g7-control-heading h3 {
+    margin-top: 5px;
+}
+
+.g7-battle-unit-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.g7-battle-unit-button {
+    padding: 10px;
+    border: 1px solid #414548;
+    background: #22282b;
+    color: #d8d3ca;
+    text-align: left;
+    cursor: pointer;
+}
+
+.g7-battle-unit-button.is-selected {
+    border-color: #c18a5d;
+    background: #38291f;
+}
+
+.g7-battle-unit-button strong,
+.g7-battle-unit-button small {
+    display: block;
+}
+
+.g7-battle-unit-button strong {
+    font-size: 11px;
+}
+
+.g7-battle-unit-button small {
+    margin-top: 5px;
+    color: #aaa49a;
+    font-size: 10px;
+}
+
+.g7-selected-unit-info {
+    margin-top: 10px;
+    color: #aaa49a;
+    font-size: 11px;
+}
+
+.g7-lane-controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.g7-lane-controls button {
+    min-height: 43px;
+    border: 1px solid #53504a;
+    background: #282724;
+    color: #e6d7c3;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.g7-lane-controls button:hover:not(:disabled) {
+    border-color: #d29a68;
+    background: #3a2a20;
+}
+
+.g7-lane-controls button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.g7-battle-options {
+    grid-column: 1 / -1;
+}
+
+.g7-option-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 47px;
+    border-top: 1px solid rgba(255,255,255,.07);
+    color: #d1cbc2;
+    font-size: 12px;
+}
+
+.g7-toggle-button,
+.g7-spartacus-button,
+.g7-speed-controls button {
+    padding: 8px 11px;
+    border: 1px solid #56504a;
+    background: #292522;
+    color: #e4d4c2;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.g7-toggle-button.is-active,
+.g7-speed-controls button.is-active {
+    border-color: #b77c50;
+    background: #493121;
+    color: #ffd7ad;
+}
+
+.g7-spartacus-button {
+    border-color: #95613c;
+    color: #e5b27d;
+}
+
+.g7-spartacus-button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.g7-speed-controls {
+    display: flex;
+    gap: 5px;
+}
+
+.g7-battle-result {
+    margin-top: 20px;
+    padding: 25px;
+    border: 1px solid #98724e;
+    background: linear-gradient(120deg, #2c241d, #1d2022);
+    text-align: center;
+}
+
+.g7-battle-result h3 {
+    margin: 9px 0;
+    color: #f1e4d2;
+    font: 800 26px Georgia, serif;
+}
+
+.g7-battle-result p {
+    margin: 0 0 18px;
+    color: #b9b1a6;
+    font-size: 13px;
+}
+
+@media (max-width: 850px) {
+    .g7-clan-choices {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .g7-unit-choices {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .g7-combat-entry,
+    .g7-preparation-footer,
+    .g7-arena-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .g7-combat-entry > button,
+    .g7-primary-button {
+        width: 100%;
+    }
+
+    .g7-army-slots {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .g7-unit-choices,
+    .g7-battle-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .g7-battle-options {
+        grid-column: auto;
+    }
+
+    .g7-arena-clock {
+        align-self: flex-start;
+    }
+
+    .g7-battle-scoreboard {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .g7-progress-track {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .g7-battle-team strong {
+        font-size: 20px;
+    }
+}
+
+
+/* ==========================================================
+   GUERRA 7 · ENCICLOPEDIA MILITAR
+   ========================================================== */
+
+.g7-encyclopedia {
+    width: min(1180px, calc(100% - 32px));
+    margin: 24px auto 42px;
+}
+
+.g7-encyclopedia-heading {
+    padding: 28px;
+    margin-bottom: 22px;
+    border: 1px solid rgba(183, 124, 80, .38);
+    background:
+        linear-gradient(120deg, rgba(55, 39, 29, .94), rgba(24, 27, 29, .96));
+    box-shadow: 0 16px 38px rgba(0, 0, 0, .24);
+}
+
+.g7-encyclopedia-heading h2 {
+    margin: 8px 0;
+    color: #f1e4d2;
+    font: 800 clamp(25px, 4vw, 36px) Georgia, serif;
+}
+
+.g7-encyclopedia-heading p {
+    max-width: 720px;
+    margin: 0;
+    color: #c4b8aa;
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+.g7-encyclopedia-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.g7-encyclopedia-clan {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid rgba(183, 124, 80, .32);
+    background: linear-gradient(145deg, #242321, #171a1c);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .19);
+}
+
+.g7-encyclopedia-clan > header {
+    padding: 18px 20px;
+    border-bottom: 1px solid rgba(183, 124, 80, .24);
+    background: linear-gradient(110deg, rgba(116, 75, 43, .28), transparent);
+}
+
+.g7-encyclopedia-clan > header > span,
+.g7-encyclopedia-abilities > span {
+    color: #c18b5c;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .16em;
+}
+
+.g7-encyclopedia-clan > header h3 {
+    margin: 6px 0 3px;
+    color: #f0dfc8;
+    font: 800 24px Georgia, serif;
+}
+
+.g7-encyclopedia-clan > header p {
+    margin: 0;
+    color: #aaa096;
+    font-size: 11px;
+}
+
+.g7-encyclopedia-units {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+}
+
+.g7-encyclopedia-unit {
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid rgba(255, 255, 255, .075);
+    background: rgba(8, 11, 13, .42);
+}
+
+.g7-encyclopedia-unit-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.g7-encyclopedia-unit-kind {
+    color: #d7a36f;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .11em;
+}
+
+.g7-encyclopedia-unit-role {
+    color: #aaa49b;
+    font-size: 10px;
+    text-transform: uppercase;
+}
+
+.g7-encyclopedia-unit h4 {
+    margin: 8px 0 12px;
+    color: #f0e5d7;
+    font: 700 18px Georgia, serif;
+}
+
+.g7-encyclopedia-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.g7-encyclopedia-stats > span {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 6px;
+    color: #9c978f;
+    font-size: 9px;
+    text-align: center;
+    background: rgba(255, 255, 255, .035);
+}
+
+.g7-encyclopedia-stats strong {
+    color: #e7d4be;
+    font-size: 13px;
+}
+
+.g7-encyclopedia-identity {
+    margin: 10px 0 0;
+    color: #d8b27d;
+    font-size: 11px;
+}
+
+.g7-encyclopedia-abilities {
+    margin-top: 12px;
+}
+
+.g7-encyclopedia-abilities ul {
+    margin: 6px 0 0;
+    padding-left: 17px;
+    color: #bdb5aa;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.g7-encyclopedia-abilities li + li {
+    margin-top: 4px;
+}
+
+.g7-encyclopedia-abilities li strong {
+    color: #e0c09b;
+    text-transform: capitalize;
+}
+
+@media (max-width: 760px) {
+    .g7-encyclopedia-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .g7-encyclopedia {
+        width: min(100% - 20px, 600px);
+    }
+
+    .g7-encyclopedia-heading {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 390px) {
+    .g7-encyclopedia-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+
+/* GUERRA 7 · CARTAS DESPLEGABLES DE CLANES */
+
+.g7-encyclopedia-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px;
+}
+
+.g7-encyclopedia-clan {
+    min-width: 0;
+    overflow: hidden;
+    align-self: start;
+    border: 1px solid rgba(183, 124, 80, .38);
+    border-radius: 12px;
+    background: linear-gradient(145deg, #292722, #171a1c);
+    box-shadow: 0 9px 22px rgba(0, 0, 0, .22);
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.g7-encyclopedia-clan:hover {
+    border-color: rgba(215, 163, 111, .7);
+}
+
+.g7-encyclopedia-clan.is-expanded {
+    grid-column: 1 / -1;
+    border-color: rgba(215, 163, 111, .65);
+    box-shadow: 0 15px 32px rgba(0, 0, 0, .3);
+}
+
+.g7-encyclopedia-clan-toggle {
+    display: flex;
+    width: 100%;
+    min-height: 104px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 17px 19px;
+    border: 0;
+    color: #f0dfc8;
+    background:
+        linear-gradient(115deg, rgba(116, 75, 43, .32), transparent 75%);
+    text-align: left;
+    cursor: pointer;
+    transition: background .2s ease;
+}
+
+.g7-encyclopedia-clan-toggle:hover {
+    background:
+        linear-gradient(115deg, rgba(116, 75, 43, .48), rgba(255,255,255,.025));
+}
+
+.g7-encyclopedia-clan-toggle:focus-visible {
+    outline: 2px solid #d7a36f;
+    outline-offset: -3px;
+}
+
+.g7-clan-card-content {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.g7-clan-card-kicker {
+    color: #c18b5c;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .16em;
+}
+
+.g7-clan-card-content strong {
+    overflow-wrap: anywhere;
+    color: #f0dfc8;
+    font: 800 21px Georgia, serif;
+}
+
+.g7-clan-card-content small {
+    color: #aaa096;
+    font-size: 10px;
+}
+
+.g7-clan-card-chevron {
+    display: grid;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border: 1px solid rgba(193, 139, 92, .48);
+    border-radius: 50%;
+    color: #e5b27d;
+    font-size: 20px;
+    line-height: 1;
+    transition: transform .2s ease, background .2s ease;
+}
+
+.g7-encyclopedia-clan.is-expanded .g7-clan-card-chevron {
+    transform: rotate(45deg);
+    background: rgba(183, 124, 80, .18);
+}
+
+.g7-encyclopedia-units {
+    grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+    gap: 10px;
+    padding: 12px;
+    border-top: 1px solid rgba(183, 124, 80, .24);
+}
+
+.g7-encyclopedia-units:not([hidden]) {
+    display: grid;
+}
+
+.g7-encyclopedia-units[hidden] {
+    display: none !important;
+}
+
+.g7-encyclopedia-unit {
+    min-width: 0;
+    padding: 13px;
+    border-radius: 7px;
+    background: rgba(8, 11, 13, .48);
+}
+
+.g7-encyclopedia-unit h4 {
+    margin: 8px 0 11px;
+    color: #f0e5d7;
+    font: 700 17px Georgia, serif;
+}
+
+.g7-encyclopedia-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.g7-encyclopedia-abilities {
+    margin-top: 11px;
+}
+
+@media (max-width: 850px) {
+    .g7-encyclopedia-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .g7-encyclopedia-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .g7-encyclopedia-clan-toggle {
+        min-height: 88px;
+        padding: 14px 16px;
+    }
+
+    .g7-clan-card-content strong {
+        font-size: 19px;
+    }
+
+    .g7-encyclopedia-clan.is-expanded {
+        grid-column: 1;
+    }
+
+    .g7-encyclopedia-units {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ==========================================================
+   GUERRA 7 · ARENA VOLCÁNICA v1
+   ========================================================== */
+
+#g7CombatArena {
+    width: min(1120px, 100%);
+    margin-inline: auto;
+    padding: 18px;
+    border: 1px solid rgba(168, 111, 66, .55);
+    background:
+        linear-gradient(145deg, rgba(33, 27, 24, .98), rgba(13, 15, 17, .99));
+    box-shadow:
+        0 18px 55px rgba(0, 0, 0, .48),
+        inset 0 1px 0 rgba(255, 207, 151, .08);
+}
+
+.g7-arena-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.g7-arena-identity {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.g7-arena-identity h2 {
+    margin: 3px 0 0;
+    color: #f3e4d1;
+    font: 900 29px/1 Georgia, serif;
+    letter-spacing: .08em;
+}
+
+.g7-arena-identity h2 span {
+    color: #df8c4c;
+}
+
+.g7-arena-abandon,
+.g7-pause-button {
+    min-height: 43px;
+    padding: 0 17px;
+    border: 2px solid #815044;
+    border-radius: 7px;
+    color: #ffe2d4;
+    background: linear-gradient(#81352c, #451b1a);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.18),
+        0 4px 10px rgba(0,0,0,.4);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: .06em;
+    cursor: pointer;
+}
+
+.g7-arena-abandon:hover {
+    background: linear-gradient(#a34335, #5b211e);
+}
+
+.g7-arena-clock {
+    min-width: 145px;
+    padding: 8px 13px;
+    border: 2px solid #8a6743;
+    border-radius: 7px;
+    background: linear-gradient(#29231e, #151515);
+    box-shadow: inset 0 0 13px rgba(0,0,0,.45);
+    text-align: center;
+}
+
+.g7-arena-clock span,
+.g7-arena-clock small {
+    display: block;
+    color: #bca88f;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.g7-arena-clock strong {
+    display: block;
+    margin: 3px 0;
+    color: #ffdfad;
+    font: 900 31px/1 monospace;
+    text-shadow: 0 0 12px rgba(235, 155, 73, .3);
+}
+
+.g7-arena-clock small {
+    color: #d99a60;
+}
+
+.g7-arena-clock strong.is-paused {
+    color: #f4c46c;
+}
+
+.g7-arena-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 9px 12px;
+    margin-bottom: 15px;
+    border: 1px solid #5b4737;
+    border-radius: 7px;
+    background: linear-gradient(90deg, #211c18, #302820, #211c18);
+}
+
+.g7-pause-button {
+    min-width: 145px;
+    border-color: #9c7944;
+    color: #ffedc8;
+    background: linear-gradient(#93652f, #54371d);
+}
+
+.g7-pause-button.is-paused {
+    border-color: #61966a;
+    background: linear-gradient(#347d43, #194a2b);
+}
+
+.g7-arena-speed {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.g7-arena-speed > span {
+    color: #c6b59e;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .08em;
+}
+
+.g7-speed-controls {
+    display: flex;
+    gap: 7px;
+}
+
+.g7-speed-controls button {
+    min-width: 48px;
+    min-height: 39px;
+    padding: 6px 12px;
+    border: 2px solid #665547;
+    border-radius: 6px;
+    color: #e8d8c6;
+    background: linear-gradient(#403a34, #201e1c);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.g7-speed-controls button.is-active {
+    border-color: #e1a34b;
+    color: #fff0c8;
+    background: linear-gradient(#77502b, #412b1a);
+    box-shadow:
+        0 0 12px rgba(235, 158, 66, .32),
+        inset 0 0 8px rgba(255, 204, 119, .12);
+}
+
+.g7-speed-controls button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.g7-battle-scoreboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 1.8fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+    padding: 9px 12px 12px;
+    border: 1px solid #574333;
+    border-radius: 7px;
+    background: linear-gradient(90deg, rgba(90, 31, 26, .38), rgba(24, 23, 23, .95), rgba(24, 60, 91, .42));
+}
+
+.g7-battle-team {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.g7-battle-team > span {
+    color: #c9a995;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .13em;
+}
+
+.g7-battle-team strong {
+    overflow-wrap: anywhere;
+    color: #f5e5d3;
+    font: 800 17px/1.15 Georgia, serif;
+}
+
+.g7-player-team strong,
+.g7-player-team .g7-team-percentage {
+    color: #ff8e83;
+}
+
+.g7-opponent-team {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.g7-opponent-team > span,
+.g7-opponent-team strong {
+    text-align: right;
+}
+
+.g7-opponent-team strong,
+.g7-opponent-team .g7-team-percentage {
+    color: #8bc7ff;
+}
+
+.g7-team-percentage {
+    font: 900 22px/1 monospace;
+    text-shadow: 0 2px 3px #000;
+}
+
+.g7-battle-team small {
+    color: #b1a69a;
+    font-size: 9px;
+}
+
+.g7-progress-track {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    height: 27px;
+    overflow: hidden;
+    border: 3px solid #a48b6e;
+    border-radius: 7px;
+    background: #17191a;
+    box-shadow:
+        inset 0 2px 6px rgba(0,0,0,.7),
+        0 2px 5px rgba(0,0,0,.45);
+}
+
+.g7-player-progress-bar {
+    flex: 0 0 auto;
+    height: 100%;
+    background: linear-gradient(#fb6253, #a91e20);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2);
+    transition: width .2s linear;
+}
+
+.g7-opponent-progress-bar {
+    flex: 0 0 auto;
+    height: 100%;
+    background: linear-gradient(#60b8fc, #14549b);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2);
+    transition: width .2s linear;
+}
+
+.g7-progress-marker {
+    display: none;
+}
+
+.g7-battlefield-shell {
+    overflow: hidden;
+    border: 2px solid #806044;
+    border-radius: 8px;
+    background: #19110c;
+    box-shadow:
+        0 8px 25px rgba(0,0,0,.45),
+        inset 0 0 16px rgba(0,0,0,.7);
+}
+
+.g7-battlefield-caption {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 13px;
+    border-bottom: 1px solid #87532e;
+    background: linear-gradient(90deg, #35251b, #201a16, #35251b);
+    color: #f1c28d;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .11em;
+}
+
+.g7-battlefield-viewport {
+    width: 100%;
+    overflow-x: auto;
+    background-color: #25140d;
+    background-image:
+        linear-gradient(rgba(18, 12, 9, .25), rgba(18, 12, 9, .4)),
+        url('/img/games/volcanicField.png');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    scrollbar-color: #9e6239 #211712;
+}
+
+.g7-battlefield-viewport svg {
+    display: block;
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+    background: transparent;
+}
+
+.g7-battlefield-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    padding: 9px 12px;
+    border-top: 1px solid #65432d;
+    background: linear-gradient(#30231b, #1d1713);
+    color: #d0bca5;
+    font-size: 9px;
+}
+
+.g7-battlefield-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.g7-battlefield-legend i {
+    width: 9px;
+    height: 9px;
+    display: inline-block;
+    border-radius: 50%;
+}
+
+.g7-legend-player { background: #c73a33; }
+.g7-legend-opponent { background: #3284c3; }
+.g7-legend-projectile { background: #ffcc78; }
+.g7-legend-obstacle { background: #d97839; }
+
+.g7-battle-console {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(145px, .75fr) minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+    padding: 10px;
+    border: 2px solid #71604e;
+    border-radius: 9px;
+    background:
+        linear-gradient(180deg, #494039, #252321 18%, #1c1c1d 83%, #4b4037);
+    box-shadow:
+        inset 0 2px 0 rgba(255,255,255,.12),
+        0 6px 17px rgba(0,0,0,.38);
+}
+
+.g7-console-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px;
+    border: 1px solid #68605a;
+    border-radius: 6px;
+    background: linear-gradient(145deg, #282727, #171819);
+    box-shadow: inset 0 0 12px rgba(0,0,0,.45);
+}
+
+.g7-console-title {
+    color: #e8d2b2;
+    font: 900 11px Georgia, serif;
+    letter-spacing: .06em;
+    text-align: center;
+}
+
+.g7-battle-unit-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+    gap: 6px;
+}
+
+.g7-battle-unit-button {
+    min-width: 0;
+    min-height: 43px;
+    padding: 6px 5px;
+    border: 2px solid #56514a;
+    border-radius: 5px;
+    background: linear-gradient(#343230, #1d1b1a);
+    color: #eee0cf;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+    text-align: center;
+    cursor: pointer;
+}
+
+.g7-battle-unit-button.is-selected {
+    border-color: #e4a957;
+    background: linear-gradient(#754a26, #382316);
+    box-shadow: 0 0 10px rgba(232, 155, 65, .35);
+}
+
+.g7-battle-unit-button strong,
+.g7-battle-unit-button small {
+    display: block;
+}
+
+.g7-battle-unit-button strong {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
+.g7-battle-unit-button small {
+    margin-top: 4px;
+    color: #d0bca5;
+    font-size: 8px;
+}
+
+.g7-battle-unit-button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.g7-selected-unit-info {
+    color: #bcae9c;
+    font-size: 9px;
+    text-align: center;
+}
+
+.g7-console-auto {
+    align-items: center;
+}
+
+.g7-toggle-button {
+    min-width: 105px;
+    min-height: 38px;
+    padding: 7px 13px;
+    border: 2px solid #76634d;
+    border-radius: 20px;
+    background: linear-gradient(#6f2722, #431713);
+    color: #ffe1d1;
+    font-size: 10px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.g7-toggle-button.is-active {
+    border-color: #69b66a;
+    background: linear-gradient(#48a947, #17642b);
+    color: #f0ffe9;
+    box-shadow: 0 0 9px rgba(70, 190, 81, .25);
+}
+
+.g7-toggle-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.g7-spartacus-meter {
+    height: 19px;
+    padding: 3px;
+    overflow: hidden;
+    border: 2px solid #786253;
+    border-radius: 12px;
+    background: #151313;
+    box-shadow: inset 0 2px 4px #000;
+}
+
+.g7-spartacus-fill {
+    width: 0;
+    height: 100%;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #9f321b, #ff7b24, #ffd15a);
+    box-shadow: 0 0 9px rgba(255, 115, 34, .6);
+    transition: width .2s linear;
+}
+
+.g7-console-spartacus > small {
+    color: #d5b78e;
+    font-size: 8px;
+    text-align: center;
+}
+
+.g7-spartacus-button {
+    min-height: 32px;
+    padding: 6px 9px;
+    border: 1px solid #a36c3d;
+    border-radius: 5px;
+    background: linear-gradient(#65401e, #352214);
+    color: #f6d29d;
+    font-size: 9px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.g7-spartacus-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.g7-lane-dock {
+    margin-top: 10px;
+    padding: 12px;
+    border: 2px solid #61574b;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #3f3831, #201e1c);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.1),
+        0 5px 15px rgba(0,0,0,.3);
+}
+
+.g7-lane-dock-title {
+    margin-bottom: 9px;
+}
+
+.g7-lane-controls {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.g7-lane-controls button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 6px 3px;
+    border: 2px solid #716354;
+    border-radius: 5px;
+    background: linear-gradient(#494039, #27221e);
+    color: #f3e0c8;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+    font-size: 9px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.g7-lane-controls button:hover:not(:disabled) {
+    border-color: #eda951;
+    background: linear-gradient(#76502f, #3c291b);
+    box-shadow: 0 0 9px rgba(235, 156, 63, .28);
+}
+
+.g7-lane-controls button:disabled {
+    opacity: .38;
+    cursor: not-allowed;
+}
+
+#g7BattleFeedback {
+    margin-top: 10px;
+}
+
+.g7-arena-heading,
+.g7-battle-scoreboard,
+.g7-battlefield-shell,
+.g7-battle-console,
+.g7-lane-dock {
+    position: relative;
+}
+
+@media (max-width: 760px) {
+    #g7CombatArena {
+        padding: 10px;
+    }
+
+    .g7-arena-identity {
+        gap: 8px;
+    }
+
+    .g7-arena-identity h2 {
+        font-size: 22px;
+    }
+
+    .g7-arena-abandon {
+        min-height: 39px;
+        padding: 0 9px;
+        font-size: 9px;
+    }
+
+    .g7-arena-clock {
+        min-width: 112px;
+        padding: 7px;
+    }
+
+    .g7-arena-clock strong {
+        font-size: 25px;
+    }
+
+    .g7-battle-scoreboard {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 9px;
+    }
+
+    .g7-progress-track {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .g7-battle-console {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .g7-console-units {
+        grid-column: 1 / -1;
+    }
+
+    .g7-lane-controls {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .g7-arena-heading {
+        align-items: flex-start;
+    }
+
+    .g7-arena-identity {
+        align-items: flex-start;
+        flex-direction: column-reverse;
+    }
+
+    .g7-arena-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .g7-pause-button {
+        width: 100%;
+    }
+
+    .g7-arena-speed {
+        justify-content: space-between;
+    }
+
+    .g7-battle-team strong {
+        font-size: 14px;
+    }
+
+    .g7-battle-team small {
+        font-size: 8px;
+    }
+
+    .g7-team-percentage {
+        font-size: 19px;
+    }
+
+    .g7-battle-console {
+        grid-template-columns: 1fr;
+    }
+
+    .g7-console-units {
+        grid-column: auto;
+    }
+
+    .g7-console-title {
+        font-size: 10px;
+    }
+
+    .g7-lane-controls {
+        gap: 5px;
+    }
+
+    .g7-lane-controls button {
+        min-height: 43px;
+        font-size: 8px;
+    }
+}
+
+
+
+/* GUERRA 7 · CONTROLES DE COMBATE */
+.g7-pause-button.is-paused {
+    border-color: #79b987;
+    color: #e5ffe9;
+    background: linear-gradient(180deg, #398b50, #205333);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15),
+                0 0 12px rgba(70,170,95,.2);
+}
+
+.g7-lane-controls button:not(:disabled) {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.g7-lane-controls button:active:not(:disabled) {
+    transform: translateY(1px);
+    border-color: #ffd18b;
+    background: linear-gradient(#8b5a31, #49301f);
+}
+
+
+/* GUERRA 7 · SELECCIÓN MANUAL Y PERSISTENTE DE CARRIL */
+.g7-field-lane {
+    cursor: pointer;
+    outline: none;
+}
+
+.g7-field-lane:focus-visible rect:first-child {
+    stroke: #fff3cc;
+    stroke-width: 4;
+}
+
+.g7-lane-controls button.is-selected {
+    border-color: #ffd18b;
+    color: #fff1d3;
+    background: linear-gradient(180deg, #9b6535, #52321e);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.2),
+        0 0 12px rgba(238,174,92,.24);
+}
+
+.g7-deploy-lane-button {
+    display: block;
+    width: 100%;
+    min-height: 43px;
+    margin-top: 10px;
+    padding: 9px 14px;
+    border: 1px solid #d5a56d;
+    border-radius: 5px;
+    color: #fff0d6;
+    background: linear-gradient(180deg, #81512d, #49301f);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .06em;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.g7-deploy-lane-button:hover:not(:disabled) {
+    border-color: #ffe0a6;
+    background: linear-gradient(180deg, #a46b39, #614027);
+}
+
+.g7-deploy-lane-button:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+}
+
+.g7-field-lane.is-selected {
+    filter: drop-shadow(0 0 5px rgba(255,194,117,.35));
+}
+
+
+/* ==========================================================
+   GUERRA 7 · RECARGA RADIAL
+   ========================================================== */
+
+.g7-battle-unit-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.g7-unit-cooldown-wheel {
+    --g7-cooldown-fill: 100%;
+
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    border-radius: 50%;
+
+    background: conic-gradient(
+        from -90deg,
+        #eab15f 0 var(--g7-cooldown-fill),
+        #504438 var(--g7-cooldown-fill) 100%
+    );
+
+    box-shadow:
+        0 0 7px rgba(231, 163, 79, .2),
+        inset 0 0 2px rgba(255,255,255,.2);
+}
+
+.g7-unit-cooldown-wheel > span {
+    display: block;
+    width: 15px;
+    height: 15px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 50%;
+    background: #211d19;
+    box-shadow: inset 0 1px 3px #000;
+}
+
+.g7-battle-unit-button.is-selected .g7-unit-cooldown-wheel {
+    box-shadow:
+        0 0 10px rgba(255,190,103,.42),
+        inset 0 0 2px rgba(255,255,255,.2);
+}
+
+/* ==========================================================
+   GUERRA 7 · GESTO DE ATAQUE
+   ========================================================== */
+
+.g7-unit-sprite {
+    pointer-events: none;
+}
+
+.g7-melee-swing {
+    stroke-dasharray: 30 12;
+    filter: drop-shadow(0 0 4px rgba(255,205,120,.7));
+}
+
+/* ==========================================================
+   GUERRA 7 · PANTALLA ÚNICA
+   ========================================================== */
+
+html.g7-arena-active,
+html.g7-arena-active body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+html.g7-arena-active #guerra7Screen {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+html.g7-arena-active #g7CombatArena {
+    box-sizing: border-box;
+    display: grid;
+
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows:
+        auto
+        auto
+        auto
+        minmax(0, 1fr)
+        auto
+        auto;
+
+    gap: 7px;
+
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    margin: 0;
+    padding: 8px;
+
+    overflow: hidden;
+}
+
+html.g7-arena-active .g7-arena-heading {
+    min-height: 0;
+    margin: 0;
+}
+
+html.g7-arena-active .g7-arena-identity {
+    min-width: 0;
+    gap: 10px;
+}
+
+html.g7-arena-active .g7-arena-identity h2 {
+    margin: 0;
+    font-size: clamp(19px, 2.5vw, 29px);
+}
+
+html.g7-arena-active .g7-arena-abandon {
+    min-height: 35px;
+    padding: 0 10px;
+    font-size: 9px;
+}
+
+html.g7-arena-active .g7-arena-clock {
+    min-width: 98px;
+    padding: 5px 8px;
+}
+
+html.g7-arena-active .g7-arena-clock strong {
+    margin: 2px 0;
+    font-size: 23px;
+}
+
+html.g7-arena-active .g7-arena-clock span,
+html.g7-arena-active .g7-arena-clock small {
+    font-size: 8px;
+}
+
+html.g7-arena-active .g7-arena-toolbar {
+    min-height: 0;
+    margin: 0;
+    padding: 5px 8px;
+}
+
+html.g7-arena-active .g7-pause-button {
+    min-width: 100px;
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 9px;
+}
+
+html.g7-arena-active .g7-arena-speed {
+    gap: 8px;
+}
+
+html.g7-arena-active .g7-arena-speed > span {
+    font-size: 9px;
+}
+
+html.g7-arena-active .g7-speed-controls {
+    gap: 4px;
+}
+
+html.g7-arena-active .g7-speed-controls button {
+    min-width: 39px;
+    min-height: 32px;
+    padding: 4px 7px;
+    font-size: 9px;
+}
+
+html.g7-arena-active .g7-battle-scoreboard {
+    min-height: 0;
+    margin: 0;
+    padding: 6px 9px;
+    gap: 7px;
+}
+
+html.g7-arena-active .g7-battle-team {
+    gap: 2px;
+}
+
+html.g7-arena-active .g7-battle-team > span {
+    font-size: 8px;
+}
+
+html.g7-arena-active .g7-battle-team strong {
+    font-size: 14px;
+}
+
+html.g7-arena-active .g7-team-percentage {
+    font-size: 18px;
+}
+
+html.g7-arena-active .g7-battle-team small {
+    font-size: 8px;
+}
+
+html.g7-arena-active .g7-progress-track {
+    height: 17px;
+    border-width: 2px;
+}
+
+html.g7-arena-active .g7-battlefield-shell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+}
+
+html.g7-arena-active .g7-battlefield-caption {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 6px 9px;
+    font-size: 8px;
+}
+
+html.g7-arena-active .g7-battlefield-viewport {
+    position: relative;
+    display: block;
+    flex: 1 1 auto;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+
+    overflow: hidden;
+    background-position: center;
+    background-size: cover;
+}
+
+html.g7-arena-active .g7-battlefield-viewport svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+
+    background: transparent;
+}
+
+html.g7-arena-active .g7-battlefield-legend {
+    flex: 0 0 auto;
+    gap: 10px;
+    padding: 5px 8px;
+    font-size: 8px;
+}
+
+html.g7-arena-active .g7-battlefield-legend i {
+    width: 7px;
+    height: 7px;
+}
+
+html.g7-arena-active .g7-battle-console {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1.8fr)
+        minmax(100px, .7fr)
+        minmax(120px, .85fr);
+
+    gap: 5px;
+    min-height: 0;
+    margin: 0;
+    padding: 5px;
+}
+
+html.g7-arena-active .g7-console-card {
+    min-width: 0;
+    gap: 5px;
+    padding: 6px;
+}
+
+html.g7-arena-active .g7-console-title {
+    font-size: 9px;
+}
+
+html.g7-arena-active .g7-battle-unit-controls {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+}
+
+html.g7-arena-active .g7-battle-unit-button {
+    min-width: 0;
+    min-height: 54px;
+    padding: 3px 2px;
+    gap: 2px;
+}
+
+html.g7-arena-active .g7-battle-unit-button strong {
+    font-size: 8px;
+    line-height: 1.1;
+}
+
+html.g7-arena-active .g7-battle-unit-button small {
+    margin: 0;
+    font-size: 7px;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel {
+    width: 21px;
+    height: 21px;
+    flex-basis: 21px;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel > span {
+    width: 13px;
+    height: 13px;
+}
+
+html.g7-arena-active .g7-selected-unit-info {
+    margin: 2px 0 0;
+    font-size: 8px;
+}
+
+html.g7-arena-active .g7-toggle-button {
+    min-width: 72px;
+    min-height: 30px;
+    font-size: 9px;
+}
+
+html.g7-arena-active .g7-spartacus-meter {
+    width: 100%;
+    height: 12px;
+}
+
+html.g7-arena-active .g7-spartacus-button {
+    min-height: 27px;
+    padding: 4px;
+    font-size: 8px;
+}
+
+html.g7-arena-active .g7-console-spartacus > small {
+    font-size: 7px;
+}
+
+html.g7-arena-active .g7-lane-dock {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+
+    gap: 4px;
+    min-height: 0;
+    margin: 0;
+    padding: 5px;
+}
+
+html.g7-arena-active .g7-lane-dock-title {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+html.g7-arena-active .g7-lane-dock-title .g7-console-title {
+    font-size: 8px;
+    text-align: left;
+}
+
+html.g7-arena-active .g7-lane-controls {
+    display: contents;
+}
+
+html.g7-arena-active .g7-lane-controls button {
+    min-width: 0;
+    min-height: 31px;
+    padding: 3px 1px;
+    font-size: 8px;
+}
+
+html.g7-arena-active .g7-deploy-lane-button {
+    grid-column: 1 / -1;
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 8px;
+    font-size: 9px;
+}
+
+html.g7-arena-active #g7BattleFeedback {
+    display: none;
+}
+
+/* Resultado superpuesto al campo, sin añadir otra fila. */
+
+html.g7-arena-active .g7-battle-result {
+    position: absolute;
+    z-index: 8;
+    top: 8px;
+    left: 50%;
+
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+
+    width: max-content;
+    max-width: calc(100% - 24px);
+    padding: 8px 13px;
+
+    border: 1px solid #e8ba72;
+    border-radius: 8px;
+
+    background: rgba(22, 16, 12, .94);
+
+    box-shadow:
+        0 5px 24px rgba(0,0,0,.62),
+        0 0 18px rgba(232,169,91,.25);
+
+    text-align: center;
+    transform: translateX(-50%);
+}
+
+html.g7-arena-active .g7-battle-result:not(.hidden) {
+    display: flex;
+    animation: g7VictoryBanner .5s ease-out both;
+}
+
+html.g7-arena-active .g7-battle-result h3 {
+    margin: 0;
+    color: #ffe2a6;
+    font-size: clamp(11px, 2vw, 17px);
+    line-height: 1.2;
+}
+
+html.g7-arena-active .g7-battle-result p {
+    margin: 0;
+    color: #f0dfc7;
+    font-size: 9px;
+    line-height: 1.25;
+}
+
+html.g7-arena-active .g7-battle-result .g7-primary-button {
+    min-height: 26px;
+    margin-top: 3px;
+    padding: 4px 9px;
+    font-size: 8px;
+}
+
+@keyframes g7VictoryBanner {
+    from {
+        opacity: 0;
+        translate: 0 -12px;
+        scale: .94;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1;
+    }
+}
+
+/* Móviles y pantallas estrechas. */
+
+@media (max-width: 760px) {
+    html.g7-arena-active #g7CombatArena {
+        grid-template-rows:
+            auto
+            auto
+            auto
+            minmax(150px, 1fr)
+            auto
+            auto;
+
+        gap: 5px;
+        padding: 5px;
+    }
+
+    html.g7-arena-active .g7-arena-heading {
+        align-items: center;
+        gap: 5px;
+    }
+
+    html.g7-arena-active .g7-arena-identity {
+        gap: 7px;
+    }
+
+    html.g7-arena-active .g7-arena-identity h2 {
+        font-size: 20px;
+    }
+
+    html.g7-arena-active .g7-section-kicker {
+        font-size: 7px;
+        letter-spacing: .08em;
+    }
+
+    html.g7-arena-active .g7-arena-abandon {
+        min-height: 31px;
+        padding: 0 7px;
+        font-size: 8px;
+    }
+
+    html.g7-arena-active .g7-arena-clock {
+        min-width: 83px;
+        padding: 4px 5px;
+    }
+
+    html.g7-arena-active .g7-arena-clock strong {
+        font-size: 20px;
+    }
+
+    html.g7-arena-active .g7-arena-toolbar {
+        gap: 5px;
+        padding: 4px 6px;
+    }
+
+    html.g7-arena-active .g7-pause-button {
+        min-width: 85px;
+        min-height: 30px;
+        padding: 3px 6px;
+        font-size: 8px;
+    }
+
+    html.g7-arena-active .g7-arena-speed {
+        gap: 5px;
+    }
+
+    html.g7-arena-active .g7-arena-speed > span {
+        max-width: 75px;
+        font-size: 7px;
+        line-height: 1.1;
+    }
+
+    html.g7-arena-active .g7-speed-controls button {
+        min-width: 32px;
+        min-height: 29px;
+        padding: 3px 5px;
+        font-size: 8px;
+    }
+
+    html.g7-arena-active .g7-battle-scoreboard {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 5px;
+        padding: 5px 7px;
+    }
+
+    html.g7-arena-active .g7-progress-track {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        height: 13px;
+    }
+
+    html.g7-arena-active .g7-battle-team strong {
+        font-size: 12px;
+    }
+
+    html.g7-arena-active .g7-team-percentage {
+        font-size: 16px;
+    }
+
+    html.g7-arena-active .g7-battle-team small {
+        font-size: 7px;
+        line-height: 1.15;
+    }
+
+    html.g7-arena-active .g7-battle-console {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        padding: 4px;
+    }
+
+    html.g7-arena-active .g7-console-units {
+        grid-column: 1 / -1;
+    }
+
+    html.g7-arena-active .g7-console-auto,
+    html.g7-arena-active .g7-console-spartacus {
+        min-height: 53px;
+    }
+
+    html.g7-arena-active .g7-console-title {
+        font-size: 8px;
+    }
+
+    html.g7-arena-active .g7-battle-unit-controls {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    html.g7-arena-active .g7-battle-unit-button {
+        min-height: 49px;
+    }
+
+    html.g7-arena-active .g7-unit-cooldown-wheel {
+        width: 19px;
+        height: 19px;
+        flex-basis: 19px;
+    }
+
+    html.g7-arena-active .g7-unit-cooldown-wheel > span {
+        width: 11px;
+        height: 11px;
+    }
+
+    html.g7-arena-active .g7-lane-dock {
+        gap: 3px;
+        padding: 4px;
+    }
+
+    html.g7-arena-active .g7-lane-controls button {
+        min-height: 27px;
+        font-size: 8px;
+    }
+
+    html.g7-arena-active .g7-deploy-lane-button {
+        min-height: 29px;
+        font-size: 8px;
+    }
+
+    html.g7-arena-active .g7-battlefield-caption {
+        font-size: 7px;
+    }
+
+    html.g7-arena-active .g7-battlefield-legend {
+        gap: 7px;
+        padding: 4px;
+        font-size: 7px;
+    }
+}
+
+@media (max-width: 380px) {
+    html.g7-arena-active .g7-arena-identity h2 {
+        font-size: 17px;
+    }
+
+    html.g7-arena-active .g7-arena-abandon {
+        padding: 0 5px;
+        font-size: 7px;
+    }
+
+    html.g7-arena-active .g7-battle-team strong {
+        font-size: 10px;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button strong {
+        font-size: 7px;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button small {
+        font-size: 6px;
+    }
+}
+
+
+
+/* ==========================================================
+   GUERRA 7 MOBILE OVERLAY FIX 3
+   Arena realmente a pantalla completa.
+   ========================================================== */
+
+html.g7-arena-active,
+html.g7-arena-active body {
+    width: 100%;
+    height: 100%;
+    margin: 0 !important;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+html.g7-arena-active #guerra7Screen {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+/*
+ * La arena deja de formar parte del flujo de la página.
+ * Así desaparecen visualmente la cabecera y el aviso de obras
+ * mientras la batalla está abierta.
+ */
+
+html.g7-arena-active #g7CombatArena {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483000 !important;
+
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+
+    margin: 0 !important;
+    padding:
+        max(5px, env(safe-area-inset-top))
+        6px
+        max(5px, env(safe-area-inset-bottom)) !important;
+
+    gap: 5px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 35%,
+            rgba(90, 48, 28, .22),
+            transparent 70%
+        ),
+        linear-gradient(145deg, #17151a, #211b19 65%, #101b20);
+
+    isolation: isolate;
+}
+
+/* ----------------------------------------------------------
+   CABECERA DE BATALLA
+   ---------------------------------------------------------- */
+
+html.g7-arena-active #g7CombatArena .g7-arena-heading {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+
+    position: relative !important;
+
+    width: 100%;
+    height: 48px !important;
+    min-height: 0 !important;
+
+    margin: 0 !important;
+    padding: 2px 90px 2px 5px !important;
+    gap: 5px !important;
+
+    overflow: hidden !important;
+}
+
+html.g7-arena-active .g7-arena-identity {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+
+    min-width: 0 !important;
+    gap: 0 !important;
+    overflow: hidden;
+}
+
+html.g7-arena-active .g7-section-kicker {
+    margin: 0 !important;
+    font-size: 7px !important;
+    line-height: 1.1 !important;
+    letter-spacing: .09em !important;
+}
+
+html.g7-arena-active .g7-arena-identity h2 {
+    margin: 1px 0 0 !important;
+    font-size: 19px !important;
+    line-height: 1.05 !important;
+    white-space: nowrap;
+}
+
+html.g7-arena-active .g7-arena-abandon {
+    position: static !important;
+    flex: 0 0 auto !important;
+
+    min-width: 0 !important;
+    min-height: 29px !important;
+
+    margin: 0 !important;
+    padding: 4px 7px !important;
+
+    font-size: 8px !important;
+    white-space: nowrap;
+}
+
+/*
+ * El reloj se saca del flujo y se fija en la esquina superior
+ * derecha. Así nunca tapa la pausa ni los controles.
+ */
+
+html.g7-arena-active .g7-arena-clock {
+    position: fixed !important;
+    top: max(5px, env(safe-area-inset-top)) !important;
+    right: 7px !important;
+    z-index: 2147483002 !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 78px !important;
+    min-width: 78px !important;
+    min-height: 43px !important;
+
+    margin: 0 !important;
+    padding: 3px 4px !important;
+
+    border-radius: 9px !important;
+    box-sizing: border-box !important;
+    transform: none !important;
+}
+
+html.g7-arena-active .g7-arena-clock strong {
+    margin: 1px 0 !important;
+    font-size: 18px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-arena-clock span,
+html.g7-arena-active .g7-arena-clock small {
+    font-size: 7px !important;
+    line-height: 1.1 !important;
+}
+
+/* ----------------------------------------------------------
+   PAUSA Y VELOCIDAD: UNA SOLA FILA
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-arena-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+
+    width: 100%;
+    min-height: 0 !important;
+    height: 56px !important;
+
+    margin: 0 !important;
+    padding: 5px 7px !important;
+    gap: 7px !important;
+    box-sizing: border-box !important;
+}
+
+html.g7-arena-active .g7-pause-button {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 35px !important;
+
+    margin: 0 !important;
+    padding: 5px 8px !important;
+    font-size: 9px !important;
+}
+
+html.g7-arena-active .g7-arena-speed {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+
+    min-width: 0 !important;
+    gap: 4px !important;
+}
+
+html.g7-arena-active .g7-arena-speed > span {
+    display: none !important;
+}
+
+html.g7-arena-active .g7-speed-controls {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 4px !important;
+}
+
+html.g7-arena-active .g7-speed-controls button {
+    min-width: 34px !important;
+    min-height: 31px !important;
+    margin: 0 !important;
+    padding: 3px 6px !important;
+    font-size: 8px !important;
+}
+
+/* ----------------------------------------------------------
+   MARCADOR
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battle-scoreboard {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    align-items: center !important;
+
+    width: 100%;
+    min-height: 0 !important;
+    height: 75px !important;
+
+    margin: 0 !important;
+    padding: 5px 8px !important;
+    gap: 3px 7px !important;
+
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+}
+
+html.g7-arena-active .g7-battle-team {
+    min-width: 0 !important;
+    gap: 1px !important;
+}
+
+html.g7-arena-active .g7-battle-team > span {
+    font-size: 8px !important;
+}
+
+html.g7-arena-active .g7-battle-team strong {
+    font-size: 12px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-team-percentage {
+    font-size: 16px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-battle-team small {
+    font-size: 7px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-progress-track {
+    grid-column: 1 / -1 !important;
+    height: 12px !important;
+    margin: 1px 0 0 !important;
+}
+
+/* ----------------------------------------------------------
+   CAMPO: TODO EL MAPA VISIBLE
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battlefield-shell {
+    position: relative !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+
+    width: 100%;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+
+    margin: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+html.g7-arena-active .g7-battlefield-caption {
+    flex: 0 0 auto !important;
+    min-height: 25px !important;
+    padding: 4px 7px !important;
+    font-size: 7px !important;
+}
+
+html.g7-arena-active .g7-battlefield-viewport {
+    position: relative !important;
+
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 0 !important;
+
+    overflow: hidden !important;
+    background-position: center !important;
+    background-size: 100% 100% !important;
+}
+
+html.g7-arena-active .g7-battlefield-viewport svg {
+    display: block !important;
+
+    width: 100% !important;
+    height: 100% !important;
+
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+
+    background: transparent !important;
+}
+
+html.g7-arena-active .g7-battlefield-legend {
+    flex: 0 0 auto !important;
+    gap: 7px !important;
+    padding: 3px 5px !important;
+    font-size: 7px !important;
+}
+
+html.g7-arena-active .g7-battlefield-legend i {
+    width: 6px !important;
+    height: 6px !important;
+}
+
+/* ----------------------------------------------------------
+   PANEL DE UNIDADES Y HABILIDADES
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battle-console {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+
+    width: 100%;
+    min-height: 0 !important;
+    height: 108px !important;
+
+    margin: 0 !important;
+    padding: 4px !important;
+    gap: 4px !important;
+
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+}
+
+html.g7-arena-active .g7-console-units {
+    grid-column: 1 / -1 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 4px !important;
+    gap: 3px !important;
+}
+
+html.g7-arena-active .g7-console-auto,
+html.g7-arena-active .g7-console-spartacus {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 4px !important;
+    gap: 3px !important;
+}
+
+html.g7-arena-active .g7-console-title {
+    margin: 0 !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-battle-unit-controls {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button {
+    min-width: 0 !important;
+    min-height: 43px !important;
+    padding: 2px !important;
+    gap: 2px !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button strong {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 7px !important;
+    line-height: 1.05 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html.g7-arena-active .g7-battle-unit-button small {
+    margin: 0 !important;
+    font-size: 6px !important;
+    line-height: 1 !important;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel {
+    width: 18px !important;
+    height: 18px !important;
+    flex-basis: 18px !important;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel > span {
+    width: 11px !important;
+    height: 11px !important;
+}
+
+html.g7-arena-active .g7-selected-unit-info {
+    margin: 1px 0 0 !important;
+    font-size: 7px !important;
+}
+
+html.g7-arena-active .g7-toggle-button {
+    min-width: 0 !important;
+    min-height: 25px !important;
+    padding: 3px !important;
+    font-size: 8px !important;
+}
+
+html.g7-arena-active .g7-spartacus-meter {
+    width: 100% !important;
+    height: 9px !important;
+}
+
+html.g7-arena-active .g7-spartacus-button {
+    min-height: 23px !important;
+    padding: 3px !important;
+    font-size: 7px !important;
+}
+
+html.g7-arena-active .g7-console-spartacus > small {
+    font-size: 6px !important;
+}
+
+/* ----------------------------------------------------------
+   SELECTOR DE CARRIL
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-lane-dock {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+
+    width: 100%;
+    min-height: 0 !important;
+    height: 63px !important;
+
+    margin: 0 !important;
+    padding: 4px !important;
+    gap: 3px !important;
+
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+}
+
+html.g7-arena-active .g7-lane-dock-title {
+    display: none !important;
+}
+
+html.g7-arena-active .g7-lane-controls {
+    display: contents !important;
+}
+
+html.g7-arena-active .g7-lane-controls button {
+    min-width: 0 !important;
+    min-height: 25px !important;
+    margin: 0 !important;
+    padding: 2px !important;
+    font-size: 8px !important;
+}
+
+html.g7-arena-active .g7-deploy-lane-button {
+    grid-column: 1 / -1 !important;
+    min-height: 27px !important;
+
+    margin: 0 !important;
+    padding: 3px 6px !important;
+    font-size: 8px !important;
+}
+
+html.g7-arena-active #g7BattleFeedback {
+    display: none !important;
+}
+
+/* ----------------------------------------------------------
+   RESULTADO: DENTRO DEL CAMPO
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battle-result {
+    position: absolute !important;
+    z-index: 20 !important;
+
+    top: 5px !important;
+    left: 50% !important;
+
+    width: max-content !important;
+    max-width: calc(100% - 14px) !important;
+
+    padding: 6px 9px !important;
+    gap: 2px !important;
+
+    transform: translateX(-50%) !important;
+}
+
+html.g7-arena-active .g7-battle-result h3 {
+    margin: 0 !important;
+    font-size: clamp(10px, 3vw, 15px) !important;
+}
+
+html.g7-arena-active .g7-battle-result p {
+    margin: 0 !important;
+    font-size: 8px !important;
+}
+
+html.g7-arena-active .g7-battle-result .g7-primary-button {
+    min-height: 23px !important;
+    margin-top: 2px !important;
+    padding: 3px 7px !important;
+    font-size: 7px !important;
+}
+
+/* Pantallas especialmente bajas. */
+
+@media (max-height: 700px) {
+    html.g7-arena-active #g7CombatArena {
+        grid-template-rows:
+            43px
+            51px
+            66px
+            minmax(115px, 1fr)
+            98px
+            57px !important;
+        gap: 3px !important;
+        padding: 4px !important;
+    }
+
+    html.g7-arena-active .g7-arena-heading {
+        height: 43px !important;
+    }
+
+    html.g7-arena-active .g7-battle-scoreboard {
+        height: 66px !important;
+    }
+
+    html.g7-arena-active .g7-battle-console {
+        height: 98px !important;
+    }
+
+    html.g7-arena-active .g7-lane-dock {
+        height: 57px !important;
+    }
+}
+
+/* Teléfonos muy estrechos. */
+
+@media (max-width: 380px) {
+    html.g7-arena-active .g7-arena-identity h2 {
+        font-size: 16px !important;
+    }
+
+    html.g7-arena-active .g7-arena-heading {
+        padding-right: 84px !important;
+    }
+
+    html.g7-arena-active .g7-arena-clock {
+        width: 72px !important;
+        min-width: 72px !important;
+    }
+
+    html.g7-arena-active .g7-arena-abandon {
+        padding: 3px 5px !important;
+        font-size: 7px !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button strong {
+        font-size: 6px !important;
+    }
+}
+
+
+/* ==========================================================
+   GUERRA 7 SCROLL AND CONSTRUCTION SEAL 1
+   ========================================================== */
+
+/* El documento vuelve a ser desplazable, también durante
+   una batalla. Se conserva el gesto nativo de recarga móvil. */
+
+html.g7-arena-active,
+html.g7-arena-active body {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+
+    overscroll-behavior-x: none !important;
+    overscroll-behavior-y: auto !important;
+
+    touch-action: pan-y pinch-zoom !important;
+}
+
+html.g7-arena-active body {
+    -webkit-overflow-scrolling: touch !important;
+}
+
+html.g7-arena-active #guerra7Screen {
+    position: relative !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+
+    margin: 0 !important;
+    overflow: visible !important;
+}
+
+/* La arena vuelve al flujo normal de la página. */
+
+html.g7-arena-active #g7CombatArena {
+    position: relative !important;
+    inset: auto !important;
+    z-index: auto !important;
+
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows:
+        auto
+        auto
+        auto
+        minmax(320px, 48vh)
+        auto
+        auto !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+
+    margin: 0 !important;
+    padding:
+        max(6px, env(safe-area-inset-top))
+        6px
+        max(12px, env(safe-area-inset-bottom)) !important;
+
+    gap: 6px !important;
+
+    overflow: visible !important;
+    box-sizing: border-box !important;
+}
+
+/* ----------------------------------------------------------
+   CABECERA Y RELOJ
+   ---------------------------------------------------------- */
+
+html.g7-arena-active #g7CombatArena .g7-arena-heading {
+    position: relative !important;
+
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-height: 56px !important;
+
+    margin: 0 !important;
+    padding: 5px !important;
+    gap: 5px !important;
+
+    overflow: visible !important;
+}
+
+html.g7-arena-active .g7-arena-identity {
+    position: static !important;
+
+    display: flex !important;
+    flex: 1 1 145px !important;
+    flex-direction: column !important;
+
+    min-width: 0 !important;
+    gap: 1px !important;
+}
+
+html.g7-arena-active .g7-arena-identity h2 {
+    margin: 1px 0 !important;
+    font-size: clamp(17px, 4vw, 23px) !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-section-kicker {
+    margin: 0 !important;
+    font-size: 8px !important;
+}
+
+html.g7-arena-active .g7-arena-clock {
+    position: static !important;
+    inset: auto !important;
+    float: none !important;
+    transform: none !important;
+
+    display: flex !important;
+    flex: 0 0 82px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 82px !important;
+    min-width: 82px !important;
+    min-height: 48px !important;
+
+    margin: 0 !important;
+    padding: 3px !important;
+
+    box-sizing: border-box !important;
+}
+
+html.g7-arena-active .g7-arena-clock strong {
+    margin: 1px 0 !important;
+    font-size: 19px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-arena-clock span,
+html.g7-arena-active .g7-arena-clock small {
+    font-size: 7px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-arena-abandon {
+    position: static !important;
+    inset: auto !important;
+    float: none !important;
+    transform: none !important;
+
+    flex: 0 0 auto !important;
+
+    min-width: 0 !important;
+    min-height: 30px !important;
+
+    margin: 0 !important;
+    padding: 4px 8px !important;
+
+    font-size: 8px !important;
+    white-space: nowrap !important;
+}
+
+/* ----------------------------------------------------------
+   PAUSA Y VELOCIDAD
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-arena-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-height: 52px !important;
+
+    margin: 0 !important;
+    padding: 5px 7px !important;
+    gap: 6px !important;
+
+    box-sizing: border-box !important;
+}
+
+html.g7-arena-active .g7-pause-button {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 35px !important;
+
+    margin: 0 !important;
+    padding: 5px 7px !important;
+    font-size: 9px !important;
+}
+
+html.g7-arena-active .g7-arena-speed {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+
+    min-width: 0 !important;
+    gap: 4px !important;
+}
+
+html.g7-arena-active .g7-arena-speed > span {
+    display: none !important;
+}
+
+html.g7-arena-active .g7-speed-controls {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 4px !important;
+}
+
+html.g7-arena-active .g7-speed-controls button {
+    min-width: 34px !important;
+    min-height: 31px !important;
+    margin: 0 !important;
+    padding: 3px 6px !important;
+    font-size: 8px !important;
+}
+
+/* ----------------------------------------------------------
+   MARCADOR
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battle-scoreboard {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-height: 70px !important;
+
+    margin: 0 !important;
+    padding: 6px 8px !important;
+    gap: 4px 7px !important;
+
+    box-sizing: border-box !important;
+    overflow: visible !important;
+}
+
+html.g7-arena-active .g7-battle-team {
+    min-width: 0 !important;
+    gap: 2px !important;
+}
+
+html.g7-arena-active .g7-battle-team > span {
+    font-size: 8px !important;
+}
+
+html.g7-arena-active .g7-battle-team strong {
+    font-size: 13px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-team-percentage {
+    font-size: 17px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-battle-team small {
+    font-size: 7px !important;
+    line-height: 1.15 !important;
+}
+
+html.g7-arena-active .g7-progress-track {
+    grid-column: 1 / -1 !important;
+    height: 13px !important;
+    margin-top: 2px !important;
+}
+
+/* ----------------------------------------------------------
+   CAMPO
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battlefield-shell {
+    position: relative !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+
+    margin: 0 !important;
+    overflow: visible !important;
+}
+
+html.g7-arena-active .g7-battlefield-caption {
+    flex: 0 0 auto !important;
+    min-height: 27px !important;
+
+    padding: 5px 8px !important;
+    font-size: 8px !important;
+}
+
+html.g7-arena-active .g7-battlefield-viewport {
+    position: relative !important;
+
+    flex: 1 1 auto !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 300px !important;
+
+    overflow: hidden !important;
+    touch-action: pan-y pinch-zoom !important;
+
+    background-position: center !important;
+    background-size: 100% 100% !important;
+}
+
+html.g7-arena-active .g7-battlefield-viewport svg {
+    display: block !important;
+
+    width: 100% !important;
+    height: 100% !important;
+
+    min-width: 0 !important;
+    min-height: 300px !important;
+    max-width: 100% !important;
+    max-height: none !important;
+}
+
+html.g7-arena-active .g7-battlefield-legend {
+    flex: 0 0 auto !important;
+    gap: 8px !important;
+    padding: 4px 6px !important;
+    font-size: 7px !important;
+}
+
+html.g7-arena-active .g7-battlefield-legend i {
+    width: 6px !important;
+    height: 6px !important;
+}
+
+/* ----------------------------------------------------------
+   CONSOLA: UNIDADES, AUTO Y ESPARTACO
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battle-console {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: auto auto !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+
+    margin: 0 !important;
+    padding: 5px !important;
+    gap: 5px !important;
+
+    box-sizing: border-box !important;
+    overflow: visible !important;
+}
+
+html.g7-arena-active .g7-console-units {
+    grid-column: 1 / -1 !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+
+    padding: 5px !important;
+    gap: 4px !important;
+}
+
+html.g7-arena-active .g7-console-auto,
+html.g7-arena-active .g7-console-spartacus {
+    position: relative !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+
+    min-width: 0 !important;
+    min-height: 82px !important;
+
+    margin: 0 !important;
+    padding: 6px !important;
+    gap: 5px !important;
+
+    box-sizing: border-box !important;
+    overflow: visible !important;
+}
+
+html.g7-arena-active .g7-console-title {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+
+    display: block !important;
+
+    margin: 0 !important;
+    font-size: 8px !important;
+    line-height: 1.2 !important;
+}
+
+html.g7-arena-active .g7-console-spartacus > small {
+    position: static !important;
+    margin: 0 !important;
+    font-size: 7px !important;
+}
+
+html.g7-arena-active .g7-battle-unit-controls {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button {
+    min-width: 0 !important;
+    min-height: 48px !important;
+    padding: 3px !important;
+    gap: 3px !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button strong {
+    max-width: 100%;
+    overflow: hidden;
+
+    font-size: 7px !important;
+    line-height: 1.1 !important;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html.g7-arena-active .g7-battle-unit-button small {
+    margin: 0 !important;
+    font-size: 6px !important;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel {
+    width: 19px !important;
+    height: 19px !important;
+    flex-basis: 19px !important;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel > span {
+    width: 11px !important;
+    height: 11px !important;
+}
+
+html.g7-arena-active .g7-selected-unit-info {
+    margin: 2px 0 0 !important;
+    font-size: 7px !important;
+}
+
+html.g7-arena-active .g7-toggle-button {
+    min-width: 0 !important;
+    min-height: 27px !important;
+    padding: 4px !important;
+    font-size: 8px !important;
+}
+
+html.g7-arena-active .g7-spartacus-meter {
+    width: 100% !important;
+    height: 10px !important;
+}
+
+html.g7-arena-active .g7-spartacus-button {
+    min-height: 27px !important;
+    padding: 4px !important;
+    font-size: 7px !important;
+}
+
+/* ----------------------------------------------------------
+   CARRILES Y BOTÓN DE DESPLIEGUE
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-lane-dock {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+
+    margin: 0 !important;
+    padding: 5px !important;
+    gap: 4px !important;
+
+    box-sizing: border-box !important;
+    overflow: visible !important;
+}
+
+html.g7-arena-active .g7-lane-dock-title {
+    display: none !important;
+}
+
+html.g7-arena-active .g7-lane-controls {
+    display: contents !important;
+}
+
+html.g7-arena-active .g7-lane-controls button {
+    min-width: 0 !important;
+    min-height: 29px !important;
+
+    margin: 0 !important;
+    padding: 3px 1px !important;
+    font-size: 8px !important;
+}
+
+html.g7-arena-active .g7-deploy-lane-button {
+    grid-column: 1 / -1 !important;
+
+    width: 100% !important;
+    min-height: 34px !important;
+
+    margin: 0 !important;
+    padding: 5px 7px !important;
+    font-size: 8px !important;
+}
+
+html.g7-arena-active #g7BattleFeedback {
+    display: none !important;
+}
+
+/* El resultado continúa dentro del campo. */
+
+html.g7-arena-active .g7-battle-result {
+    position: absolute !important;
+    z-index: 20 !important;
+
+    top: 6px !important;
+    left: 50% !important;
+
+    max-width: calc(100% - 14px) !important;
+    padding: 7px 10px !important;
+
+    transform: translateX(-50%) !important;
+}
+
+/* ----------------------------------------------------------
+   PRECINTO DE OBRAS: TRES CINTAS DIAGONALES
+   ---------------------------------------------------------- */
+
+.g7-works-tapes {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+
+    overflow: hidden;
+    pointer-events: none;
+
+    contain: layout paint;
+}
+
+.g7-works-tape {
+    position: absolute;
+
+    left: -30vw;
+    width: 160vw;
+    height: clamp(19px, 2.8vw, 30px);
+
+    border-top: 1px solid rgba(255, 242, 170, .8);
+    border-bottom: 2px solid rgba(0, 0, 0, .8);
+
+    background: repeating-linear-gradient(
+        135deg,
+        #ffdc35 0,
+        #ffdc35 18px,
+        #171717 18px,
+        #171717 36px
+    );
+
+    box-shadow:
+        0 3px 9px rgba(0, 0, 0, .5),
+        0 0 2px rgba(255, 225, 76, .9);
+
+    opacity: .9;
+}
+
+.g7-works-tape-one {
+    top: 18%;
+    transform: rotate(-13deg);
+}
+
+.g7-works-tape-two {
+    top: 49%;
+    transform: rotate(8deg);
+}
+
+.g7-works-tape-three {
+    top: 80%;
+    transform: rotate(-5deg);
+}
+
+/* No se cruzan cintas por encima de las tropas ni los controles. */
+
+html.g7-arena-active .g7-works-tapes {
+    display: none !important;
+}
+
+/* ----------------------------------------------------------
+   PANTALLAS ESTRECHAS Y BAJAS
+   ---------------------------------------------------------- */
+
+@media (max-width: 760px) {
+    html.g7-arena-active #g7CombatArena {
+        grid-template-rows:
+            auto
+            auto
+            auto
+            minmax(300px, 46vh)
+            auto
+            auto !important;
+
+        gap: 5px !important;
+        padding-left: 5px !important;
+        padding-right: 5px !important;
+    }
+
+    html.g7-arena-active .g7-arena-heading {
+        min-height: 58px !important;
+    }
+
+    html.g7-arena-active .g7-battlefield-viewport,
+    html.g7-arena-active .g7-battlefield-viewport svg {
+        min-height: 300px !important;
+    }
+
+    html.g7-arena-active .g7-console-auto,
+    html.g7-arena-active .g7-console-spartacus {
+        min-height: 84px !important;
+    }
+}
+
+@media (max-width: 380px) {
+    html.g7-arena-active .g7-arena-identity h2 {
+        font-size: 16px !important;
+    }
+
+    html.g7-arena-active .g7-arena-clock {
+        flex-basis: 74px !important;
+        width: 74px !important;
+        min-width: 74px !important;
+    }
+
+    html.g7-arena-active .g7-lane-controls button {
+        font-size: 7px !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button strong {
+        font-size: 6px !important;
+    }
+}
+
+@media (max-height: 700px) and (max-width: 760px) {
+    html.g7-arena-active #g7CombatArena {
+        grid-template-rows:
+            auto
+            auto
+            auto
+            minmax(300px, 52vh)
+            auto
+            auto !important;
+    }
+}
+
+
+/* ==========================================================
+   GUERRA 7 · V1.1.0.0
+   PORTADA COMPACTA, CONTROLES MANUALES Y HABILIDAD ESPECIAL
+   ========================================================== */
+
+/* ----------------------------------------------------------
+   PORTADA: BOTÓN HUB + RESUMEN EN UNA FILA
+   ---------------------------------------------------------- */
+
+html.g7-landing-active #guerra7Screen .g7-header {
+    display: block !important;
+    position: relative;
+    z-index: 2;
+    margin: 0 0 12px !important;
+    padding: 8px 0 !important;
+}
+
+html.g7-landing-active #guerra7Screen .g7-header-top {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    justify-content: stretch !important;
+
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 10px !important;
+}
+
+html.g7-landing-active #guerra7Screen .g7-back-button {
+    grid-column: 1;
+    grid-row: 1;
+
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 39px !important;
+
+    margin: 0 !important;
+    padding: 7px 10px !important;
+
+    font-size: 10px !important;
+    white-space: nowrap;
+}
+
+.g7-landing-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+
+    grid-column: 2;
+    grid-row: 1;
+
+    min-width: 0;
+    gap: 2px;
+
+    padding: 2px 0;
+}
+
+.g7-landing-summary h1 {
+    margin: 0 !important;
+    color: #f2e5d1;
+    font: 900 clamp(18px, 4vw, 26px)/1 Georgia, serif;
+    letter-spacing: .035em;
+    white-space: nowrap;
+}
+
+.g7-landing-summary p {
+    margin: 2px 0 0 !important;
+    color: #c9b99f;
+    font-size: clamp(6px, 1.7vw, 9px) !important;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: .055em;
+}
+
+.g7-landing-summary > span {
+    display: inline-flex;
+    align-items: center;
+
+    margin-top: 2px;
+    padding: 2px 6px;
+
+    border: 1px solid rgba(228, 174, 91, .55);
+    border-radius: 3px;
+
+    background: rgba(91, 56, 27, .45);
+    color: #e8b967;
+
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: .12em;
+}
+
+html:not(.g7-landing-active) #guerra7Screen .g7-header {
+    display: none !important;
+}
+
+/* ----------------------------------------------------------
+   PRECINTO: SOLO EN LA PORTADA
+   ---------------------------------------------------------- */
+
+.g7-works-tapes {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+
+    overflow: hidden;
+    pointer-events: none;
+    contain: layout paint;
+}
+
+html.g7-landing-active .g7-works-tapes {
+    display: block !important;
+}
+
+html:not(.g7-landing-active) .g7-works-tapes {
+    display: none !important;
+}
+
+.g7-works-tape {
+    position: absolute;
+
+    left: -40vw;
+    width: 180vw;
+    height: clamp(18px, 2.6vw, 27px);
+
+    border-top: 1px solid rgba(255, 242, 170, .85);
+    border-bottom: 2px solid rgba(0, 0, 0, .85);
+
+    background: repeating-linear-gradient(
+        135deg,
+        #ffdc35 0,
+        #ffdc35 15px,
+        #181818 15px,
+        #181818 30px
+    );
+
+    box-shadow:
+        0 3px 9px rgba(0, 0, 0, .5),
+        0 0 3px rgba(255, 225, 76, .9);
+
+    opacity: .94;
+}
+
+.g7-works-tape-one {
+    top: 17%;
+    transform: rotate(-12deg);
+}
+
+.g7-works-tape-two {
+    top: 51%;
+    transform: rotate(7deg);
+}
+
+.g7-works-tape-three {
+    top: 83%;
+    transform: rotate(-4deg);
+}
+
+/* No mostrar las cintas sobre preparación ni sobre el combate. */
+html.g7-arena-active .g7-works-tapes {
+    display: none !important;
+}
+
+/* ----------------------------------------------------------
+   BOTONES DE UNIDADES: SOLDADO DENTRO DEL INDICADOR RADIAL
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battle-unit-controls {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    min-width: 0 !important;
+    min-height: 67px !important;
+
+    padding: 5px 2px !important;
+    gap: 4px !important;
+
+    text-align: center !important;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel {
+    --g7-cooldown-fill: 100%;
+
+    position: relative !important;
+
+    display: grid !important;
+    place-items: center !important;
+
+    width: 39px !important;
+    height: 39px !important;
+    flex: 0 0 39px !important;
+
+    border-radius: 50% !important;
+
+    background: conic-gradient(
+        from -90deg,
+        #eab15f 0 var(--g7-cooldown-fill),
+        #504438 var(--g7-cooldown-fill) 100%
+    ) !important;
+
+    box-shadow:
+        0 0 7px rgba(231, 163, 79, .2),
+        inset 0 0 2px rgba(255,255,255,.2) !important;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel > svg {
+    display: block !important;
+
+    width: 25px !important;
+    height: 25px !important;
+
+    overflow: visible;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.65));
+}
+
+html.g7-arena-active .g7-battle-unit-button strong {
+    display: block !important;
+
+    width: 100%;
+    max-width: 100%;
+
+    margin: 0 !important;
+    padding: 0 1px;
+
+    color: #eee0cf;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+
+    text-align: center !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html.g7-arena-active .g7-battle-unit-button small {
+    display: none !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button:disabled {
+    opacity: .5;
+}
+
+html.g7-arena-active .g7-battle-unit-button.is-selected {
+    border-color: #e4a957 !important;
+}
+
+/* ----------------------------------------------------------
+   HABILIDAD ESPECIAL: BOTÓN INDEPENDIENTE DE OCHO LÍNEAS
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-console-spartacus {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    min-width: 0 !important;
+    min-height: 82px !important;
+
+    padding: 6px !important;
+    gap: 0 !important;
+
+    border: 1px solid rgba(225, 169, 91, .72) !important;
+    border-radius: 8px !important;
+
+    background:
+        linear-gradient(145deg, rgba(91, 57, 29, .45), rgba(30, 25, 22, .95)) !important;
+}
+
+html.g7-arena-active .g7-console-spartacus::before {
+    content: "HABILIDAD ESPECIAL";
+    display: block;
+    margin-bottom: 5px;
+
+    color: #d3b17c;
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: .12em;
+}
+
+html.g7-arena-active .g7-spartacus-button {
+    display: grid !important;
+    place-items: center !important;
+
+    width: min(100%, 90px) !important;
+    min-width: 0 !important;
+    min-height: 55px !important;
+
+    margin: 0 !important;
+    padding: 7px !important;
+
+    border: 1px solid #80613d !important;
+    border-radius: 7px !important;
+
+    background: linear-gradient(#39312a, #201b17) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+
+    cursor: pointer;
+}
+
+html.g7-arena-active .g7-spartacus-button.is-ready {
+    border-color: #e5b866 !important;
+    box-shadow:
+        0 0 10px rgba(231, 173, 86, .28),
+        inset 0 1px 0 rgba(255,255,255,.14);
+}
+
+html.g7-arena-active .g7-spartacus-button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.g7-spartacus-bars {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    gap: 3px;
+}
+
+.g7-spartacus-bars i {
+    display: block;
+
+    width: 34px;
+    height: 3px;
+
+    border-radius: 2px;
+
+    background: #4a4034;
+    box-shadow: inset 0 1px 1px rgba(0,0,0,.5);
+
+    transition:
+        background .15s linear,
+        box-shadow .15s linear;
+}
+
+.g7-spartacus-bars i.is-filled {
+    background: #e5b35d;
+    box-shadow:
+        0 0 5px rgba(235, 176, 89, .45),
+        inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+/* Ocultar completamente la antigua zona de selección/despliegue. */
+html.g7-arena-active .g7-lane-dock {
+    display: none !important;
+}
+
+/* La consola se adapta sin crear una segunda fila vacía. */
+html.g7-arena-active .g7-battle-console {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.8fr) minmax(75px, .7fr) minmax(90px, .8fr) !important;
+    grid-template-rows: auto !important;
+    gap: 5px !important;
+    height: auto !important;
+    min-height: 0 !important;
+}
+
+html.g7-arena-active .g7-console-units {
+    grid-column: 1 !important;
+    min-width: 0 !important;
+}
+
+html.g7-arena-active .g7-console-auto,
+html.g7-arena-active .g7-console-spartacus {
+    grid-column: auto !important;
+    min-width: 0 !important;
+}
+
+/* En móviles estrechos, AUTO y habilidad siguen separados. */
+@media (max-width: 480px) {
+    html.g7-arena-active .g7-battle-console {
+        grid-template-columns:
+            minmax(0, 1.8fr)
+            minmax(65px, .65fr)
+            minmax(75px, .75fr) !important;
+        gap: 3px !important;
+        padding: 4px !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-controls {
+        gap: 3px !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button {
+        min-height: 61px !important;
+        padding: 3px 1px !important;
+    }
+
+    html.g7-arena-active .g7-unit-cooldown-wheel {
+        width: 34px !important;
+        height: 34px !important;
+        flex-basis: 34px !important;
+    }
+
+    html.g7-arena-active .g7-unit-cooldown-wheel > svg {
+        width: 22px !important;
+        height: 22px !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button strong {
+        font-size: 7px !important;
+    }
+
+    html.g7-arena-active .g7-console-spartacus {
+        min-height: 76px !important;
+        padding: 4px 2px !important;
+    }
+
+    html.g7-arena-active .g7-spartacus-button {
+        min-height: 49px !important;
+    }
+
+    .g7-spartacus-bars {
+        gap: 2px;
+    }
+
+    .g7-spartacus-bars i {
+        width: 29px;
+        height: 2.5px;
+    }
+}
+
+@media (max-width: 360px) {
+    html.g7-arena-active .g7-battle-console {
+        grid-template-columns:
+            minmax(0, 1.65fr)
+            minmax(57px, .6fr)
+            minmax(65px, .7fr) !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button strong {
+        font-size: 6px !important;
+    }
+}
+
+
+/* ==========================================================
+   GUERRA 7 · V1.1.0.0 · INTERFAZ DE COMBATE REFINADA
+   ========================================================== */
+
+/* ----------------------------------------------------------
+   CONTROLES SUPERIORES
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-arena-heading {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 2px 4px !important;
+}
+
+html.g7-arena-active .g7-arena-identity {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}
+
+html.g7-arena-active .g7-arena-identity h2 {
+    margin: 0 !important;
+    font-size: 15px !important;
+}
+
+html.g7-arena-active .g7-arena-identity .g7-section-kicker {
+    font-size: 7px !important;
+}
+
+html.g7-arena-active .g7-arena-toolbar {
+    display: grid !important;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr)
+        auto !important;
+
+    align-items: center !important;
+    width: 100% !important;
+    min-height: 47px !important;
+
+    padding: 4px 6px !important;
+    gap: 5px !important;
+    box-sizing: border-box !important;
+}
+
+html.g7-arena-active .g7-arena-abandon,
+html.g7-arena-active .g7-pause-button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 34px !important;
+
+    margin: 0 !important;
+    padding: 4px 3px !important;
+
+    box-sizing: border-box !important;
+    font-size: 8px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+}
+
+html.g7-arena-active .g7-arena-speed {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+
+    min-width: 0 !important;
+    gap: 3px !important;
+}
+
+html.g7-arena-active .g7-arena-speed > span {
+    display: none !important;
+}
+
+html.g7-arena-active .g7-speed-controls {
+    display: flex !important;
+    gap: 3px !important;
+}
+
+html.g7-arena-active .g7-speed-controls button {
+    min-width: 31px !important;
+    min-height: 30px !important;
+    padding: 3px 4px !important;
+    font-size: 8px !important;
+}
+
+/* ----------------------------------------------------------
+   MARCADOR: ATACANTE | RELOJ | DEFENSOR
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battle-scoreboard {
+    display: grid !important;
+    grid-template-columns:
+        minmax(0, 1fr)
+        68px
+        minmax(0, 1fr) !important;
+
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+
+    width: 100% !important;
+    min-height: 0 !important;
+
+    margin: 0 !important;
+    padding: 6px 8px !important;
+    gap: 5px 7px !important;
+
+    box-sizing: border-box !important;
+}
+
+html.g7-arena-active .g7-battle-team {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    gap: 2px !important;
+}
+
+html.g7-arena-active .g7-player-team {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+}
+
+html.g7-arena-active .g7-opponent-team {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    align-items: flex-end !important;
+    text-align: right !important;
+}
+
+html.g7-arena-active .g7-battle-team > span {
+    font-size: 7px !important;
+    line-height: 1.1 !important;
+}
+
+html.g7-arena-active .g7-battle-team strong {
+    font-size: clamp(10px, 3vw, 14px) !important;
+    line-height: 1.1 !important;
+    overflow-wrap: anywhere;
+}
+
+html.g7-arena-active .g7-team-percentage {
+    font-size: 15px !important;
+    line-height: 1.05 !important;
+}
+
+html.g7-arena-active .g7-battle-team small {
+    font-size: 6px !important;
+    line-height: 1.2 !important;
+}
+
+html.g7-arena-active .g7-arena-clock {
+    --g7-time-fill: 100%;
+
+    position: relative !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 66px !important;
+    min-width: 66px !important;
+    height: 66px !important;
+    min-height: 66px !important;
+
+    margin: 0 !important;
+    padding: 5px 2px !important;
+
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    isolation: isolate !important;
+
+    border: 1px solid #b38a58 !important;
+    border-radius: 12px !important;
+
+    background: conic-gradient(
+        from -90deg,
+        #e6ae60 0 var(--g7-time-fill),
+        #4c4032 var(--g7-time-fill) 100%
+    ) !important;
+
+    box-shadow:
+        0 0 8px rgba(223, 166, 87, .15),
+        inset 0 0 2px rgba(255,255,255,.2) !important;
+
+    text-align: center !important;
+}
+
+html.g7-arena-active .g7-arena-clock::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 4px;
+
+    border-radius: 8px;
+    background: linear-gradient(#2c251f, #171514);
+    box-shadow: inset 0 1px 5px rgba(0,0,0,.65);
+}
+
+html.g7-arena-active .g7-arena-clock span,
+html.g7-arena-active .g7-arena-clock small {
+    display: block !important;
+    margin: 0 !important;
+
+    color: #d3bda0 !important;
+    font-size: 6px !important;
+    line-height: 1.05 !important;
+    letter-spacing: .06em !important;
+}
+
+html.g7-arena-active .g7-arena-clock strong {
+    display: block !important;
+    margin: 3px 0 !important;
+
+    color: #ffe4b6 !important;
+    font: 900 17px/1 monospace !important;
+    letter-spacing: -.04em;
+}
+
+html.g7-arena-active .g7-arena-clock small {
+    color: #e8ad6b !important;
+}
+
+html.g7-arena-active .g7-progress-track {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    height: 13px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+}
+
+html.g7-arena-active .g7-player-progress-bar,
+html.g7-arena-active .g7-opponent-progress-bar {
+    transition: none !important;
+    will-change: width;
+}
+
+/* ----------------------------------------------------------
+   RELLENO RADIAL SOBRE TODO EL BOTÓN DE CADA SOLDADO
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battle-unit-controls {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button {
+    --g7-cooldown-fill: 100%;
+
+    position: relative !important;
+    isolation: isolate !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 79px !important;
+
+    padding: 5px 2px !important;
+    gap: 4px !important;
+
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+
+    border: 2px solid #65513c !important;
+    border-radius: 12px !important;
+
+    background: conic-gradient(
+        from -90deg,
+        rgba(224, 163, 83, .92) 0 var(--g7-cooldown-fill),
+        #292521 var(--g7-cooldown-fill) 100%
+    ) !important;
+
+    color: #f0dfc8 !important;
+    text-align: center !important;
+
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.12),
+        0 2px 4px rgba(0,0,0,.35) !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button.is-selected {
+    border-color: #ffd17a !important;
+    box-shadow:
+        0 0 10px rgba(240, 176, 88, .35),
+        inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel {
+    display: grid !important;
+    place-items: center !important;
+
+    width: 37px !important;
+    height: 37px !important;
+    flex: 0 0 37px !important;
+
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+html.g7-arena-active .g7-unit-cooldown-wheel > svg {
+    display: block !important;
+
+    width: 31px !important;
+    height: 31px !important;
+
+    overflow: visible;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.8));
+}
+
+html.g7-arena-active .g7-battle-unit-button strong {
+    display: block !important;
+
+    width: 100%;
+    max-width: 100%;
+
+    margin: 0 !important;
+    padding: 0 1px;
+
+    color: #fff0dc !important;
+    font-size: 8px !important;
+    font-weight: 900 !important;
+    line-height: 1.1 !important;
+
+    text-align: center !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button small {
+    display: none !important;
+}
+
+/* ----------------------------------------------------------
+   AUTO: TEXTO CONSTANTE, VERDE ACTIVO, ROJO INACTIVO
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-toggle-button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+
+    border: 2px solid #a34a42 !important;
+    border-radius: 9px !important;
+
+    background: linear-gradient(#853b35, #4c211f) !important;
+    color: #ffe3d7 !important;
+
+    font-size: 11px !important;
+    font-weight: 1000 !important;
+    letter-spacing: .09em !important;
+}
+
+html.g7-arena-active .g7-toggle-button.is-active {
+    border-color: #61bb78 !important;
+    background: linear-gradient(#3e9a58, #18512f) !important;
+    color: #eaffed !important;
+    box-shadow: 0 0 9px rgba(71, 194, 109, .25);
+}
+
+/* ----------------------------------------------------------
+   HABILIDAD ESPECIAL: OCHO SEGMENTOS
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-console-spartacus {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    min-width: 0 !important;
+    min-height: 79px !important;
+
+    padding: 5px !important;
+    gap: 5px !important;
+
+    border: 1px solid rgba(225, 169, 91, .72) !important;
+    border-radius: 9px !important;
+
+    background:
+        linear-gradient(145deg, rgba(91, 57, 29, .45), rgba(30, 25, 22, .95)) !important;
+}
+
+html.g7-arena-active .g7-console-spartacus::before {
+    content: "HABILIDAD ESPECIAL";
+    display: block;
+
+    width: 100%;
+    margin: 0 !important;
+
+    color: #d3b17c;
+    font-size: 7px;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: .07em;
+    text-align: center !important;
+}
+
+html.g7-arena-active .g7-spartacus-button {
+    display: grid !important;
+    place-items: center !important;
+
+    width: min(100%, 83px) !important;
+    min-width: 0 !important;
+    min-height: 51px !important;
+
+    margin: 0 !important;
+    padding: 5px !important;
+
+    border: 1px solid #80613d !important;
+    border-radius: 8px !important;
+
+    background: linear-gradient(#39312a, #201b17) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+
+    cursor: pointer;
+}
+
+html.g7-arena-active .g7-spartacus-button.is-ready {
+    border-color: #e5b866 !important;
+    box-shadow:
+        0 0 10px rgba(231, 173, 86, .28),
+        inset 0 1px 0 rgba(255,255,255,.14);
+}
+
+html.g7-arena-active .g7-spartacus-button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.g7-spartacus-bars {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 40px;
+    gap: 3px;
+}
+
+.g7-spartacus-bars i {
+    display: block;
+
+    width: 34px;
+    height: 3px;
+
+    border-radius: 2px;
+    background: #4a4034;
+
+    box-shadow: inset 0 1px 1px rgba(0,0,0,.5);
+}
+
+.g7-spartacus-bars i.is-filled {
+    background: #e5b35d;
+    box-shadow:
+        0 0 5px rgba(235, 176, 89, .45),
+        inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+/* ----------------------------------------------------------
+   DISTRIBUCIÓN DE LA CONSOLA
+   ---------------------------------------------------------- */
+
+html.g7-arena-active .g7-battle-console {
+    display: grid !important;
+    grid-template-columns:
+        minmax(0, 1.8fr)
+        minmax(65px, .62fr)
+        minmax(78px, .75fr) !important;
+
+    grid-template-rows: auto !important;
+    align-items: stretch !important;
+
+    height: auto !important;
+    min-height: 0 !important;
+
+    margin: 0 !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+html.g7-arena-active .g7-console-units {
+    grid-column: 1 !important;
+    min-width: 0 !important;
+}
+
+html.g7-arena-active .g7-console-auto {
+    grid-column: 2 !important;
+    min-width: 0 !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+
+    padding: 5px 3px !important;
+}
+
+html.g7-arena-active .g7-console-auto .g7-console-title {
+    text-align: center !important;
+}
+
+html.g7-arena-active .g7-console-spartacus {
+    grid-column: 3 !important;
+}
+
+html.g7-arena-active .g7-lane-dock {
+    display: none !important;
+}
+
+html.g7-arena-active #g7BattleFeedback {
+    display: none !important;
+}
+
+/* ----------------------------------------------------------
+   MÓVILES
+   ---------------------------------------------------------- */
+
+@media (max-width: 480px) {
+    html.g7-arena-active .g7-arena-toolbar {
+        grid-template-columns:
+            minmax(0, 1fr)
+            minmax(0, 1fr)
+            auto !important;
+        gap: 3px !important;
+    }
+
+    html.g7-arena-active .g7-arena-abandon,
+    html.g7-arena-active .g7-pause-button {
+        min-height: 32px !important;
+        padding: 3px 2px !important;
+        font-size: 7px !important;
+    }
+
+    html.g7-arena-active .g7-speed-controls button {
+        min-width: 27px !important;
+        min-height: 29px !important;
+        padding: 2px 3px !important;
+    }
+
+    html.g7-arena-active .g7-battle-scoreboard {
+        grid-template-columns:
+            minmax(0, 1fr)
+            61px
+            minmax(0, 1fr) !important;
+        gap: 4px !important;
+        padding: 5px !important;
+    }
+
+    html.g7-arena-active .g7-arena-clock {
+        width: 60px !important;
+        min-width: 60px !important;
+        height: 60px !important;
+        min-height: 60px !important;
+        border-radius: 10px !important;
+    }
+
+    html.g7-arena-active .g7-arena-clock strong {
+        font-size: 15px !important;
+    }
+
+    html.g7-arena-active .g7-battle-team strong {
+        font-size: 10px !important;
+    }
+
+    html.g7-arena-active .g7-battle-team small {
+        font-size: 6px !important;
+    }
+
+    html.g7-arena-active .g7-battle-console {
+        grid-template-columns:
+            minmax(0, 1.8fr)
+            minmax(55px, .6fr)
+            minmax(65px, .7fr) !important;
+        gap: 3px !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button {
+        min-height: 71px !important;
+        padding: 3px 1px !important;
+    }
+
+    html.g7-arena-active .g7-unit-cooldown-wheel {
+        width: 33px !important;
+        height: 33px !important;
+        flex-basis: 33px !important;
+    }
+
+    html.g7-arena-active .g7-unit-cooldown-wheel > svg {
+        width: 28px !important;
+        height: 28px !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button strong {
+        font-size: 7px !important;
+    }
+
+    html.g7-arena-active .g7-console-spartacus {
+        min-height: 75px !important;
+        padding: 3px 2px !important;
+    }
+
+    html.g7-arena-active .g7-console-spartacus::before {
+        font-size: 6px;
+    }
+
+    html.g7-arena-active .g7-spartacus-button {
+        min-height: 47px !important;
+    }
+
+    .g7-spartacus-bars {
+        gap: 2px;
+    }
+
+    .g7-spartacus-bars i {
+        width: 27px;
+        height: 2.5px;
+    }
+}
+
+@media (max-width: 360px) {
+    html.g7-arena-active .g7-arena-clock {
+        width: 56px !important;
+        min-width: 56px !important;
+        height: 56px !important;
+        min-height: 56px !important;
+    }
+
+    html.g7-arena-active .g7-arena-clock strong {
+        font-size: 13px !important;
+    }
+
+    html.g7-arena-active .g7-arena-abandon,
+    html.g7-arena-active .g7-pause-button {
+        font-size: 6px !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button strong {
+        font-size: 6px !important;
+    }
+}
+
+
+/* ==========================================================
+   GUERRA 7 · IDENTIDAD DE LOS EQUIPOS
+   ========================================================== */
+
+.g7-team-territory {
+    display: block;
+    margin: 1px 0 2px;
+    color: #ff7770;
+    font-size: 8px;
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: .035em;
+    text-transform: none;
+    overflow-wrap: anywhere;
+}
+
+.g7-team-territory.hidden {
+    display: none !important;
+}
+
+
+@media (prefers-color-scheme: light) {
+
+/* ==========================================================
+   GUERRA 7 · PALETA ESPECÍFICA PARA TEMA CLARO
+   ========================================================== */
+
+/*
+ * El modo oscuro conserva la paleta original.
+ * Estas reglas solo se aplican cuando la aplicación activa
+ * explícitamente el modo claro.
+ */
+
+#guerra7Screen,
+#guerra7Screen {
+    --g7-bg: #f3f0e8;
+    --g7-panel: #ffffff;
+    --g7-line: rgba(91, 73, 48, .24);
+    --g7-muted: #56616c;
+    --g7-gold: #795719;
+
+    --g7-text: #202a32;
+    --g7-text-soft: #47545f;
+    --g7-surface: #ffffff;
+    --g7-surface-alt: #edf1f3;
+    --g7-border: #b7c1c8;
+    --g7-shadow: rgba(31, 41, 55, .13);
+
+    color: var(--g7-text) !important;
+    color-scheme: light;
+}
+
+/* Portada y cabecera */
+
+#guerra7Screen .g7-project-mark,
+#guerra7Screen .g7-project-mark {
+    color: #45515c !important;
+}
+
+#guerra7Screen .g7-project-mark span,
+#guerra7Screen .g7-project-mark span {
+    color: #76531b !important;
+}
+
+#guerra7Screen .g7-eyebrow,
+#guerra7Screen .g7-section-kicker,
+#guerra7Screen .g7-version-label,
+#guerra7Screen .g7-map-instruction,
+#guerra7Screen .g7-eyebrow,
+#guerra7Screen .g7-section-kicker,
+#guerra7Screen .g7-version-label,
+#guerra7Screen .g7-map-instruction {
+    color: #78571c !important;
+}
+
+#guerra7Screen .g7-heading h1,
+#guerra7Screen .g7-landing-summary h1,
+#guerra7Screen .g7-heading h1,
+#guerra7Screen .g7-landing-summary h1 {
+    color: #202a32 !important;
+    text-shadow: none !important;
+}
+
+#guerra7Screen .g7-heading h1 span,
+#guerra7Screen .g7-heading h1 span {
+    color: #a63e35 !important;
+}
+
+#guerra7Screen .g7-heading p,
+#guerra7Screen .g7-landing-summary p,
+#guerra7Screen .g7-heading p,
+#guerra7Screen .g7-landing-summary p {
+    color: #53616c !important;
+}
+
+#guerra7Screen .g7-seal,
+#guerra7Screen .g7-seal {
+    color: #76551c !important;
+    background: rgba(255,255,255,.92) !important;
+    border-color: #b99a61 !important;
+    box-shadow: 0 3px 12px rgba(0,0,0,.06);
+}
+
+/* Botón de regreso */
+
+#guerra7Screen .g7-back-button,
+#guerra7Screen .g7-combat-back,
+#guerra7Screen .g7-back-button,
+#guerra7Screen .g7-combat-back {
+    color: #28343d !important;
+    background: linear-gradient(#ffffff, #e8edf0) !important;
+    border-color: #aab6bd !important;
+    box-shadow: 0 2px 5px rgba(0,0,0,.08);
+}
+
+#guerra7Screen .g7-back-button:hover,
+#guerra7Screen .g7-back-button:hover {
+    color: #14232e !important;
+    background: #dce5e9 !important;
+}
+
+/* Aviso de obras */
+
+#guerra7Screen .g7-warning,
+#guerra7Screen .g7-warning {
+    background: linear-gradient(
+        105deg,
+        #fff4dc,
+        #fffaf0
+    ) !important;
+    border-color: #d7b87d !important;
+    border-left-color: #b86f2c !important;
+    box-shadow: 0 5px 15px rgba(68, 51, 25, .08);
+}
+
+#guerra7Screen .g7-warning strong,
+#guerra7Screen .g7-warning strong {
+    color: #75420f !important;
+}
+
+#guerra7Screen .g7-warning div > span,
+#guerra7Screen .g7-warning div > span {
+    color: #51483a !important;
+}
+
+#guerra7Screen .g7-warning-icon,
+#guerra7Screen .g7-warning-icon {
+    color: #9a5d20 !important;
+}
+
+#guerra7Screen .g7-fragile,
+#guerra7Screen .g7-fragile {
+    color: #854d18 !important;
+    border-color: #a9793e !important;
+}
+
+/* Tarjetas del mapa y de información */
+
+#guerra7Screen .g7-map-panel,
+#guerra7Screen .g7-info-card,
+#guerra7Screen .g7-stats-card,
+#guerra7Screen .g7-notes-card,
+#guerra7Screen .g7-map-panel,
+#guerra7Screen .g7-info-card,
+#guerra7Screen .g7-stats-card,
+#guerra7Screen .g7-notes-card {
+    color: #202a32 !important;
+    background: linear-gradient(145deg, #ffffff, #edf1f2) !important;
+    border-color: #b9c3c8 !important;
+    box-shadow:
+        0 8px 22px rgba(40, 51, 60, .10),
+        inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+
+#guerra7Screen .g7-map-panel h2,
+#guerra7Screen .g7-map-panel h3,
+#guerra7Screen .g7-info-card h2,
+#guerra7Screen .g7-info-card h3,
+#guerra7Screen .g7-stats-card h2,
+#guerra7Screen .g7-notes-card h2,
+#guerra7Screen .g7-map-panel h2,
+#guerra7Screen .g7-map-panel h3,
+#guerra7Screen .g7-info-card h2,
+#guerra7Screen .g7-info-card h3,
+#guerra7Screen .g7-stats-card h2,
+#guerra7Screen .g7-notes-card h2 {
+    color: #202a32 !important;
+}
+
+#guerra7Screen .g7-map-panel p,
+#guerra7Screen .g7-info-card p,
+#guerra7Screen .g7-stats-card p,
+#guerra7Screen .g7-notes-card p,
+#guerra7Screen .g7-map-panel p,
+#guerra7Screen .g7-info-card p,
+#guerra7Screen .g7-stats-card p,
+#guerra7Screen .g7-notes-card p {
+    color: #4b5964 !important;
+}
+
+/* Preparación del ejército */
+
+#guerra7Screen .g7-combat-entry,
+#guerra7Screen .g7-combat-panel,
+#guerra7Screen .g7-combat-section,
+#guerra7Screen .g7-combat-entry,
+#guerra7Screen .g7-combat-panel,
+#guerra7Screen .g7-combat-section {
+    color: #202a32 !important;
+    background: linear-gradient(145deg, #ffffff, #edf1f3) !important;
+    border-color: #b8c2c9 !important;
+    box-shadow: 0 7px 20px rgba(31,41,55,.09) !important;
+}
+
+#guerra7Screen .g7-combat-entry h2,
+#guerra7Screen .g7-combat-heading h2,
+#guerra7Screen .g7-combat-section h3,
+#guerra7Screen .g7-combat-section-title h3,
+#guerra7Screen .g7-combat-entry h2,
+#guerra7Screen .g7-combat-heading h2,
+#guerra7Screen .g7-combat-section h3,
+#guerra7Screen .g7-combat-section-title h3 {
+    color: #202a32 !important;
+    text-shadow: none !important;
+}
+
+#guerra7Screen .g7-combat-entry p,
+#guerra7Screen .g7-combat-heading p,
+#guerra7Screen .g7-combat-section p,
+#guerra7Screen .g7-combat-section-title p,
+#guerra7Screen .g7-combat-entry p,
+#guerra7Screen .g7-combat-heading p,
+#guerra7Screen .g7-combat-section p,
+#guerra7Screen .g7-combat-section-title p {
+    color: #53616c !important;
+}
+
+/* Selector de clanes y tropas de preparación */
+
+#guerra7Screen .g7-clan-card,
+#guerra7Screen .g7-unit-choice,
+#guerra7Screen .g7-unit-card,
+#guerra7Screen .g7-clan-card,
+#guerra7Screen .g7-unit-choice,
+#guerra7Screen .g7-unit-card {
+    color: #28343d !important;
+    background: linear-gradient(145deg, #ffffff, #edf1f2) !important;
+    border-color: #bac4cb !important;
+}
+
+#guerra7Screen .g7-clan-card h3,
+#guerra7Screen .g7-clan-card p,
+#guerra7Screen .g7-unit-choice strong,
+#guerra7Screen .g7-unit-choice small,
+#guerra7Screen .g7-clan-card h3,
+#guerra7Screen .g7-clan-card p,
+#guerra7Screen .g7-unit-choice strong,
+#guerra7Screen .g7-unit-choice small {
+    color: #28343d !important;
+}
+
+/* Paneles de batalla */
+
+#guerra7Screen .g7-battle-scoreboard,
+#guerra7Screen .g7-battle-console,
+#guerra7Screen .g7-console-card,
+#guerra7Screen .g7-lane-dock,
+#guerra7Screen .g7-battle-scoreboard,
+#guerra7Screen .g7-battle-console,
+#guerra7Screen .g7-console-card,
+#guerra7Screen .g7-lane-dock {
+    color: #25313a !important;
+    background: linear-gradient(145deg, #ffffff, #e9eef0) !important;
+    border-color: #aebbc3 !important;
+    box-shadow: 0 4px 12px rgba(31,41,55,.10) !important;
+}
+
+#guerra7Screen .g7-battle-team > span,
+#guerra7Screen .g7-battle-team small,
+#guerra7Screen .g7-console-title,
+#guerra7Screen .g7-selected-unit-info,
+#guerra7Screen .g7-battle-team > span,
+#guerra7Screen .g7-battle-team small,
+#guerra7Screen .g7-console-title,
+#guerra7Screen .g7-selected-unit-info {
+    color: #4c5962 !important;
+}
+
+/* Nombres de los ejércitos: distintos y legibles */
+
+#guerra7Screen .g7-player-team strong,
+#guerra7Screen .g7-player-team strong {
+    color: #17557d !important;
+}
+
+#guerra7Screen .g7-opponent-team strong,
+#guerra7Screen .g7-opponent-team strong {
+    color: #8c431e !important;
+}
+
+#guerra7Screen .g7-team-territory,
+#guerra7Screen .g7-team-territory {
+    color: #c52e32 !important;
+}
+
+/* Reloj y barra de progreso */
+
+#guerra7Screen .g7-arena-clock,
+#guerra7Screen .g7-arena-clock {
+    border-color: #a9854c !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,.12) !important;
+}
+
+#guerra7Screen .g7-progress-track,
+#guerra7Screen .g7-progress-track {
+    border-color: #8d999f !important;
+}
+
+/* Campo de batalla: se conserva la ilustración volcánica */
+
+#guerra7Screen .g7-battlefield-shell,
+#guerra7Screen .g7-battlefield-shell {
+    background: #ffffff !important;
+    border-color: #aab7bf !important;
+    box-shadow: 0 6px 18px rgba(0,0,0,.10) !important;
+}
+
+#guerra7Screen .g7-battlefield-caption,
+#guerra7Screen .g7-battlefield-legend,
+#guerra7Screen .g7-battlefield-caption,
+#guerra7Screen .g7-battlefield-legend {
+    color: #384752 !important;
+    background: linear-gradient(#ffffff, #e8edef) !important;
+    border-color: #b8c3c9 !important;
+}
+
+#guerra7Screen .g7-battlefield-legend span,
+#guerra7Screen .g7-battlefield-legend span {
+    color: #47545e !important;
+}
+
+/* Botones de selección de carril */
+
+#guerra7Screen .g7-lane-controls button,
+#guerra7Screen .g7-lane-controls button {
+    color: #35434c !important;
+    background: linear-gradient(#ffffff, #e8edef) !important;
+    border-color: #aab6bd !important;
+}
+
+#guerra7Screen .g7-lane-controls button.is-selected,
+#guerra7Screen .g7-lane-controls button.is-selected {
+    color: #59370e !important;
+    background: linear-gradient(#ffe8b5, #e9bf73) !important;
+    border-color: #ae7a30 !important;
+}
+
+/* Unidades y habilidades */
+
+#guerra7Screen .g7-battle-unit-button,
+#guerra7Screen .g7-battle-unit-button {
+    color: #28343d !important;
+    border-color: #aab6bd !important;
+}
+
+#guerra7Screen .g7-battle-unit-button strong,
+#guerra7Screen .g7-battle-unit-button strong {
+    color: #26343d !important;
+}
+
+#guerra7Screen .g7-console-spartacus,
+#guerra7Screen .g7-console-spartacus {
+    background: linear-gradient(145deg, #fff8e9, #eee5d3) !important;
+    border-color: #c2a16a !important;
+}
+
+#guerra7Screen .g7-console-spartacus::before,
+#guerra7Screen .g7-console-spartacus::before {
+    color: #71511e !important;
+}
+
+/* Resultado y pie */
+
+#guerra7Screen .g7-battle-result,
+#guerra7Screen .g7-battle-result {
+    color: #28343d !important;
+    background: linear-gradient(145deg, #ffffff, #f1e9d9) !important;
+    border-color: #b69762 !important;
+}
+
+#guerra7Screen .g7-battle-result h3,
+#guerra7Screen .g7-battle-result h3 {
+    color: #29343b !important;
+}
+
+#guerra7Screen .g7-battle-result p,
+#guerra7Screen .g7-battle-result p {
+    color: #4e5960 !important;
+}
+
+#guerra7Screen .g7-footer,
+#guerra7Screen .g7-footer {
+    color: #53616a !important;
+    border-color: #bdc7cc !important;
+}
+
+/* Transiciones de cambio de tema */
+
+#guerra7Screen .g7-map-panel,
+#guerra7Screen .g7-info-card,
+#guerra7Screen .g7-stats-card,
+#guerra7Screen .g7-notes-card,
+#guerra7Screen .g7-combat-entry,
+#guerra7Screen .g7-combat-panel,
+#guerra7Screen .g7-combat-section,
+#guerra7Screen .g7-battle-scoreboard,
+#guerra7Screen .g7-battle-console,
+#guerra7Screen .g7-console-card {
+    transition:
+        background-color .2s ease,
+        border-color .2s ease,
+        color .2s ease,
+        box-shadow .2s ease;
+}
+
+/* Fin de la paleta de Guerra 7 */
+
+
+/* ==========================================================
+   GUERRA 7 · AJUSTES COMPLEMENTARIOS PARA TEMA CLARO
+   ========================================================== */
+
+/* Tarjetas generales */
+
+#guerra7Screen .g7-notes-card,
+#guerra7Screen .g7-countries-card,
+#guerra7Screen .g7-country-detail,
+#guerra7Screen .g7-country-lore,
+#guerra7Screen .g7-encyclopedia-heading,
+#guerra7Screen .g7-encyclopedia-clan {
+    color: #293640 !important;
+    background: linear-gradient(145deg, #ffffff, #eaf0f3) !important;
+    border-color: #b8c4ca !important;
+    box-shadow: 0 6px 18px rgba(31, 41, 55, .09) !important;
+}
+
+/* Selector de países */
+
+#guerra7Screen .g7-country-option,
+#guerra7Screen .g7-country-province-button {
+    color: #293640 !important;
+    background: linear-gradient(145deg, #ffffff, #edf1f3) !important;
+    border-color: #bdc8ce !important;
+}
+
+#guerra7Screen .g7-country-option:hover,
+#guerra7Screen .g7-country-province-button:hover {
+    background: #e4edf1 !important;
+    border-color: #8d9fa9 !important;
+}
+
+#guerra7Screen .g7-country-option.is-active {
+    background: linear-gradient(145deg, #fff4dc, #f1dfb8) !important;
+    border-color: #ae884b !important;
+}
+
+#guerra7Screen .g7-country-option strong,
+#guerra7Screen .g7-country-option small,
+#guerra7Screen .g7-country-detail strong,
+#guerra7Screen .g7-country-lore p {
+    color: #35434c !important;
+}
+
+#guerra7Screen .g7-country-motto {
+    background: rgba(91, 107, 115, .09) !important;
+}
+
+#guerra7Screen .g7-country-motto span {
+    color: #687780 !important;
+}
+
+#guerra7Screen .g7-country-motto strong {
+    color: #384b56 !important;
+}
+
+/* Tarjetas de clanes y ejército */
+
+#guerra7Screen .g7-clan-choice {
+    color: #293640 !important;
+    background: linear-gradient(145deg, #ffffff, #edf1f3) !important;
+    border-color: #bdc8ce !important;
+}
+
+#guerra7Screen .g7-clan-choice:hover {
+    background: #e7eef1 !important;
+    border-color: #a47d4d !important;
+}
+
+#guerra7Screen .g7-clan-choice.is-active {
+    background: linear-gradient(145deg, #fff4df, #eedcb8) !important;
+    border-color: #b58b4d !important;
+}
+
+#guerra7Screen .g7-clan-choice small {
+    color: #586770 !important;
+}
+
+#guerra7Screen .g7-army-slot {
+    color: #34434c !important;
+    background: linear-gradient(145deg, #ffffff, #e9eef0) !important;
+    border-color: #bac6cc !important;
+}
+
+#guerra7Screen .g7-army-slot.is-empty {
+    color: #687780 !important;
+    background: #e8edef !important;
+    border-color: #c4cdd2 !important;
+}
+
+#guerra7Screen .g7-unit-choice {
+    color: #293640 !important;
+    background: linear-gradient(145deg, #ffffff, #edf1f3) !important;
+    border-color: #bdc8ce !important;
+}
+
+#guerra7Screen .g7-unit-choice.is-selected {
+    background: linear-gradient(145deg, #fff3dc, #eedcb8) !important;
+    border-color: #b58b4d !important;
+}
+
+#guerra7Screen .g7-unit-choice small {
+    color: #586770 !important;
+}
+
+/* Paneles principales de la arena */
+
+#guerra7Screen .g7-arena-toolbar,
+#guerra7Screen .g7-control-section,
+#guerra7Screen .g7-battle-unit-controls,
+#guerra7Screen .g7-console-card,
+#guerra7Screen .g7-lane-dock {
+    color: #293640 !important;
+    background: linear-gradient(145deg, #ffffff, #e9eef1) !important;
+    border-color: #b7c3ca !important;
+    box-shadow: 0 5px 16px rgba(31, 41, 55, .10) !important;
+}
+
+#guerra7Screen .g7-arena-speed > span,
+#guerra7Screen .g7-console-title,
+#guerra7Screen .g7-control-heading h3,
+#guerra7Screen .g7-control-heading p {
+    color: #465761 !important;
+}
+
+/* Marcador y reloj */
+
+#guerra7Screen .g7-arena-clock {
+    color: #34434c !important;
+    background: linear-gradient(145deg, #fffdf8, #e8e1d3) !important;
+    border-color: #b89a65 !important;
+    box-shadow: 0 3px 10px rgba(31, 41, 55, .13) !important;
+}
+
+#guerra7Screen .g7-arena-clock::before {
+    background: linear-gradient(#ffffff, #ece5d8) !important;
+}
+
+#guerra7Screen .g7-arena-clock span,
+#guerra7Screen .g7-arena-clock small {
+    color: #6a5a43 !important;
+}
+
+#guerra7Screen .g7-arena-clock strong {
+    color: #543c20 !important;
+}
+
+/* Barra de progreso */
+
+#guerra7Screen .g7-progress-track {
+    background: #dce3e7 !important;
+    border-color: #a9b5bc !important;
+}
+
+/* Unidades seleccionables: evitar fondos oscuros */
+
+#guerra7Screen .g7-battle-unit-button {
+    color: #293640 !important;
+    background: linear-gradient(145deg, #ffffff, #e7edf0) !important;
+    border-color: #aebcc4 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+
+#guerra7Screen .g7-battle-unit-button strong {
+    color: #293640 !important;
+}
+
+#guerra7Screen .g7-battle-unit-button small {
+    color: #586873 !important;
+}
+
+#guerra7Screen .g7-battle-unit-button.is-selected {
+    color: #4c3518 !important;
+    background: linear-gradient(145deg, #fff0c9, #e8c98c) !important;
+    border-color: #b68b49 !important;
+}
+
+#guerra7Screen .g7-battle-unit-button.is-selected strong {
+    color: #4c3518 !important;
+}
+
+/* Controles de velocidad */
+
+#guerra7Screen .g7-speed-controls button {
+    color: #394953 !important;
+    background: linear-gradient(#ffffff, #e5ebee) !important;
+    border-color: #aab8c0 !important;
+    box-shadow: 0 2px 4px rgba(31,41,55,.10) !important;
+}
+
+#guerra7Screen .g7-speed-controls button.is-active {
+    color: #563b16 !important;
+    background: linear-gradient(#ffe8b5, #e9bf73) !important;
+    border-color: #ae7a30 !important;
+}
+
+/* Medidor y botón de Espartaco */
+
+#guerra7Screen .g7-spartacus-meter {
+    background: #e3e9ec !important;
+    border-color: #aebbc2 !important;
+    box-shadow: inset 0 1px 4px rgba(31,41,55,.12) !important;
+}
+
+#guerra7Screen .g7-spartacus-button {
+    color: #68471d !important;
+    background: linear-gradient(145deg, #fff6df, #ead5a9) !important;
+    border-color: #b58b4d !important;
+}
+
+#guerra7Screen .g7-spartacus-button.is-ready {
+    color: #54330e !important;
+    background: linear-gradient(145deg, #ffe9ad, #edc46f) !important;
+    border-color: #a9782d !important;
+}
+
+/* Ruedas de enfriamiento */
+
+#guerra7Screen .g7-unit-cooldown-wheel > span {
+    color: #35434c !important;
+    background: #ffffff !important;
+    border-color: #bac5ca !important;
+    box-shadow: inset 0 1px 3px rgba(31,41,55,.12) !important;
+}
+
+/* Enciclopedia */
+
+#guerra7Screen .g7-encyclopedia-clan > header {
+    background: linear-gradient(110deg, #f4e9d8, #edf1f3) !important;
+}
+
+#guerra7Screen .g7-encyclopedia-clan > header h3,
+#guerra7Screen .g7-encyclopedia-clan-toggle,
+#guerra7Screen .g7-clan-card-content strong,
+#guerra7Screen .g7-encyclopedia-unit h4 {
+    color: #293640 !important;
+}
+
+#guerra7Screen .g7-encyclopedia-clan > header p,
+#guerra7Screen .g7-clan-card-content small,
+#guerra7Screen .g7-encyclopedia-unit-role,
+#guerra7Screen .g7-encyclopedia-stats > span {
+    color: #586873 !important;
+}
+
+#guerra7Screen .g7-encyclopedia-unit {
+    color: #293640 !important;
+    background: linear-gradient(145deg, #ffffff, #edf1f3) !important;
+    border-color: #c4cdd2 !important;
+}
+
+#guerra7Screen .g7-encyclopedia-stats > span {
+    background: #e7ecef !important;
+}
+
+#guerra7Screen .g7-encyclopedia-stats strong {
+    color: #354b58 !important;
+}
+
+/* Cabecera e identidad de la arena */
+
+#guerra7Screen .g7-arena-identity h2 {
+    color: #293640 !important;
+}
+
+#guerra7Screen .g7-arena-identity h2 span {
+    color: #a65c31 !important;
+}
+
+/*
+ * El campo volcánico y sus ilustraciones se conservan.
+ * Solo se aclaran el marco, el pie y la leyenda.
+ */
+#guerra7Screen .g7-battlefield-shell {
+    background: #ffffff !important;
+}
+
+#guerra7Screen .g7-battlefield-caption,
+#guerra7Screen .g7-battlefield-legend {
+    color: #384752 !important;
+    background: linear-gradient(#ffffff, #e8edef) !important;
+    border-color: #b8c3c9 !important;
+}
+
+}
+
+
+
+/* ==========================================================
+   GUERRA 7 · RELLENOS RADIALES Y FIGURAS DE TROPAS
+   ========================================================== */
+
+@media (prefers-color-scheme: light) {
+
+    html.g7-arena-active .g7-battle-unit-button {
+        color: #293640 !important;
+        border-color: #aebcc4 !important;
+
+        background: conic-gradient(
+            from -90deg,
+            #dba34c 0 var(--g7-cooldown-fill),
+            #e5ecef var(--g7-cooldown-fill) 100%
+        ) !important;
+
+        box-shadow:
+            inset 0 1px 0 rgba(255,255,255,.82),
+            0 2px 5px rgba(31,41,55,.13) !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button.is-selected {
+        border-color: #a8752e !important;
+
+        background: conic-gradient(
+            from -90deg,
+            #efbe69 0 var(--g7-cooldown-fill),
+            #f5e9d2 var(--g7-cooldown-fill) 100%
+        ) !important;
+
+        box-shadow:
+            0 0 0 1px rgba(174,122,48,.25),
+            0 3px 8px rgba(31,41,55,.14) !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button > strong {
+        color: #263640 !important;
+        text-shadow: 0 1px 0 rgba(255,255,255,.75);
+    }
+
+    html.g7-arena-active .g7-console-title,
+    html.g7-arena-active .g7-selected-unit-info,
+    html.g7-arena-active .g7-battle-team > span,
+    html.g7-arena-active .g7-battle-team small {
+        color: #465761 !important;
+    }
+
+    html.g7-arena-active .g7-battle-unit-button .g7-unit-portrait {
+        filter: drop-shadow(0 1px 1px rgba(38,42,45,.28));
+    }
+}
+
+/* La figura conserva siempre una zona propia, independiente del texto. */
+
+html.g7-arena-active .g7-battle-unit-button {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button .g7-unit-cooldown-wheel {
+    display: grid !important;
+    place-items: center !important;
+
+    width: 37px !important;
+    height: 37px !important;
+    min-width: 37px !important;
+    flex: 0 0 37px !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button .g7-unit-portrait {
+    display: block !important;
+    width: 33px !important;
+    height: 33px !important;
+    max-width: 100% !important;
+    flex: 0 0 33px !important;
+    overflow: visible !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button > strong {
+    display: block !important;
+
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+
+    flex: 0 0 auto !important;
+
+    margin: 0 !important;
+    padding: 0 1px !important;
+
+    font-size: clamp(6px, 1.8vw, 8px) !important;
+    font-weight: 900 !important;
+    line-height: 1.05 !important;
+
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+}
+
+html.g7-arena-active .g7-battle-unit-button > small {
+    display: none !important;
+}
+
+/* ==========================================================
+   GUERRA 7 · DEGRADADO HORIZONTAL DEL CAMPO VOLCÁNICO
+   ========================================================== */
+
+/*
+ * La máscara actúa únicamente de izquierda a derecha.
+ * Los límites superior e inferior permanecen nítidos.
+ */
+
+#guerra7Screen .g7-battlefield-viewport {
+    position: relative !important;
+    isolation: isolate !important;
+
+    -webkit-mask-image: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(0,0,0,.24) 5%,
+        #000 17%,
+        #000 83%,
+        rgba(0,0,0,.24) 95%,
+        transparent 100%
+    );
+
+    mask-image: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(0,0,0,.24) 5%,
+        #000 17%,
+        #000 83%,
+        rgba(0,0,0,.24) 95%,
+        transparent 100%
+    );
+}
+
+@media (max-width: 600px) {
+    #guerra7Screen .g7-battlefield-viewport {
+        -webkit-mask-image: linear-gradient(
+            90deg,
+            transparent 0%,
+            #000 13%,
+            #000 87%,
+            transparent 100%
+        );
+
+        mask-image: linear-gradient(
+            90deg,
+            transparent 0%,
+            #000 13%,
+            #000 87%,
+            transparent 100%
+        );
+    }
+}
+
+
+
+/* ==========================================================
+   GUERRA 7 · V1.1 · DEGRADADO SUAVE Y BOTONES CLAROS
+   ========================================================== */
+
+@media (prefers-color-scheme: light) {
+
+    /*
+     * El campo conserva un fondo oscuro en sus extremos.
+     * El degradado horizontal se mezcla con el propio fondo,
+     * sin revelar el fondo blanco de la página.
+     */
+
+    #guerra7Screen .g7-battlefield-shell {
+        background: #211914 !important;
+    }
+
+    #guerra7Screen .g7-battlefield-viewport {
+        position: relative !important;
+        isolation: isolate !important;
+
+        background-color: #211914 !important;
+
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
+    }
+
+    #guerra7Screen .g7-battlefield-viewport::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+
+        display: block;
+        pointer-events: none;
+
+        background: linear-gradient(
+            90deg,
+
+            #211914 0%,
+            rgba(33, 25, 20, .97) 2%,
+            rgba(33, 25, 20, .88) 5%,
+            rgba(33, 25, 20, .68) 9%,
+            rgba(33, 25, 20, .38) 15%,
+            rgba(33, 25, 20, .12) 21%,
+            transparent 28%,
+
+            transparent 72%,
+            rgba(33, 25, 20, .12) 79%,
+            rgba(33, 25, 20, .38) 85%,
+            rgba(33, 25, 20, .68) 91%,
+            rgba(33, 25, 20, .88) 95%,
+            rgba(33, 25, 20, .97) 98%,
+            #211914 100%
+        );
+    }
+
+    /*
+     * ABANDONAR: rojo claro, texto oscuro y contraste suficiente.
+     */
+
+    html.g7-arena-active #g7CombatArena .g7-arena-abandon {
+        border: 2px solid #bd7169 !important;
+        border-color: #bd7169 !important;
+
+        color: #682b28 !important;
+
+        background: linear-gradient(
+            180deg,
+            #f8ded9,
+            #eab8b1
+        ) !important;
+
+        box-shadow:
+            inset 0 1px 0 rgba(255,255,255,.9),
+            0 3px 8px rgba(109, 47, 42, .16) !important;
+
+        text-shadow: none !important;
+    }
+
+    html.g7-arena-active #g7CombatArena .g7-arena-abandon:hover {
+        color: #59201e !important;
+
+        background: linear-gradient(
+            180deg,
+            #f4cbc5,
+            #e4a49b
+        ) !important;
+
+        border-color: #a95650 !important;
+        box-shadow: 0 4px 11px rgba(109, 47, 42, .22) !important;
+    }
+
+    html.g7-arena-active #g7CombatArena .g7-arena-abandon:active {
+        background: linear-gradient(
+            180deg,
+            #e7aaa2,
+            #d9958d
+        ) !important;
+
+        transform: translateY(1px);
+    }
+
+    /*
+     * PAUSAR: dorado claro, coordinado con el resto de la interfaz.
+     */
+
+    html.g7-arena-active #g7CombatArena .g7-pause-button {
+        border: 2px solid #b18b4d !important;
+        border-color: #b18b4d !important;
+
+        color: #62451c !important;
+
+        background: linear-gradient(
+            180deg,
+            #fff1ca,
+            #e9c982
+        ) !important;
+
+        box-shadow:
+            inset 0 1px 0 rgba(255,255,255,.95),
+            0 3px 8px rgba(117, 83, 33, .16) !important;
+
+        text-shadow: none !important;
+    }
+
+    html.g7-arena-active #g7CombatArena .g7-pause-button:hover {
+        color: #523812 !important;
+
+        background: linear-gradient(
+            180deg,
+            #ffe8ad,
+            #dfb966
+        ) !important;
+
+        border-color: #987238 !important;
+        box-shadow: 0 4px 11px rgba(117, 83, 33, .2) !important;
+    }
+
+    html.g7-arena-active #g7CombatArena .g7-pause-button:active {
+        background: linear-gradient(
+            180deg,
+            #ebce8f,
+            #d9b66f
+        ) !important;
+
+        transform: translateY(1px);
+    }
+
+    /*
+     * REANUDAR: verde claro cuando la partida está pausada.
+     */
+
+    html.g7-arena-active #g7CombatArena .g7-pause-button.is-paused {
+        color: #235a34 !important;
+
+        border-color: #79aa82 !important;
+
+        background: linear-gradient(
+            180deg,
+            #e1f3df,
+            #b9dfbd
+        ) !important;
+
+        box-shadow:
+            inset 0 1px 0 rgba(255,255,255,.92),
+            0 3px 8px rgba(48, 113, 66, .14) !important;
+    }
+
+    html.g7-arena-active #g7CombatArena .g7-pause-button.is-paused:hover {
+        color: #174b2a !important;
+
+        background: linear-gradient(
+            180deg,
+            #d1ebd2,
+            #a8d5af
+        ) !important;
+
+        border-color: #579766 !important;
+    }
+
+    /*
+     * Estados deshabilitados y accesibilidad.
+     */
+
+    html.g7-arena-active #g7CombatArena .g7-arena-abandon:disabled,
+    html.g7-arena-active #g7CombatArena .g7-pause-button:disabled {
+        opacity: .58;
+        cursor: not-allowed;
+        box-shadow: none !important;
+    }
+
+    html.g7-arena-active #g7CombatArena .g7-arena-abandon:focus-visible,
+    html.g7-arena-active #g7CombatArena .g7-pause-button:focus-visible {
+        outline: 3px solid #527f98 !important;
+        outline-offset: 3px !important;
+    }
+}
+
+
+
+/* ==========================================================
+   GUERRA 7 · V1.1 · DEGRADADO CLARO Y MARCADOR LEGIBLE
+   ========================================================== */
+
+@media (prefers-color-scheme: light) {
+
+    /*
+     * El degradado forma parte del fondo del viewport.
+     * Las unidades SVG permanecen por encima, sin perder
+     * contraste ni opacidad en los extremos del campo.
+     */
+
+    #guerra7Screen .g7-battlefield-shell {
+        background: #eaf0f2 !important;
+    }
+
+    #guerra7Screen .g7-battlefield-viewport {
+        background-color: #eaf0f2 !important;
+
+        background-image:
+            linear-gradient(
+                90deg,
+                #eaf0f2 0%,
+                rgba(234,240,242,.94) 2%,
+                rgba(234,240,242,.78) 5%,
+                rgba(234,240,242,.53) 9%,
+                rgba(234,240,242,.29) 14%,
+                rgba(234,240,242,.10) 20%,
+                transparent 27%,
+
+                transparent 73%,
+                rgba(234,240,242,.10) 80%,
+                rgba(234,240,242,.29) 86%,
+                rgba(234,240,242,.53) 91%,
+                rgba(234,240,242,.78) 95%,
+                rgba(234,240,242,.94) 98%,
+                #eaf0f2 100%
+            ),
+            linear-gradient(
+                rgba(18,12,9,.25),
+                rgba(18,12,9,.4)
+            ),
+            url('/img/games/volcanicField.png') !important;
+
+        background-repeat:
+            no-repeat,
+            no-repeat,
+            no-repeat !important;
+
+        background-position:
+            center,
+            center,
+            center !important;
+
+        background-size:
+            100% 100%,
+            cover,
+            cover !important;
+
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
+    }
+
+    /*
+     * Desactivar la antigua capa superpuesta oscura.
+     * El degradado ahora está detrás del SVG.
+     */
+
+    #guerra7Screen .g7-battlefield-viewport::after {
+        content: none !important;
+    }
+
+    /*
+     * Porcentajes del atacante: rojo oscuro y sólido.
+     */
+
+    #guerra7Screen .g7-player-team .g7-team-percentage {
+        color: #a92f38 !important;
+        font-weight: 900 !important;
+        text-shadow: none !important;
+        filter: none !important;
+        -webkit-text-stroke: 0 transparent !important;
+    }
+
+    /*
+     * Porcentajes del defensor: azul oscuro y sólido.
+     */
+
+    #guerra7Screen .g7-opponent-team .g7-team-percentage {
+        color: #205d88 !important;
+        font-weight: 900 !important;
+        text-shadow: none !important;
+        filter: none !important;
+        -webkit-text-stroke: 0 transparent !important;
+    }
+
+    #guerra7Screen .g7-battle-team .g7-team-percentage {
+        line-height: 1.05 !important;
+        letter-spacing: -.025em;
+    }
+}

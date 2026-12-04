@@ -1,35 +1,46 @@
 <section id="guerra7Screen" class="hidden g7-screen" aria-labelledby="g7Title">
 
-    <header class="g7-header">
-        <div class="g7-header-top">
-            <button type="button" class="g7-back-button" onclick="app.showScreen('hubScreen')">
+
+    <header class="g7-header" aria-label="Guerra 7">
+        <div class="g7-header-top g7-landing-top">
+            <button type="button" class="g7-back-button"
+                onclick="app.showScreen('hubScreen')">
                 <span aria-hidden="true">←</span> Volver al hub
             </button>
-            <div class="g7-project-mark">XARLIE'S ARCADE <span>/ STRATEGY</span></div>
-        </div>
 
-        <div class="g7-heading">
-            <div>
-                <div class="g7-eyebrow">ATLAS POLÍTICO DE ELDORIA</div>
-                <h1 id="g7Title">GUERRA <span>7</span></h1>
-                <p>Eldoria: seis naciones y dieciséis provincias.</p>
+            <div class="g7-landing-summary">
+                <h1 id="g7Title">GUERRA 7</h1>
+                <p>ATLAS POLÍTICO · 6 NACIONES · 16 PROVINCIAS</p>
+                <span>EN OBRAS</span>
             </div>
-
-            <div class="g7-seal" aria-label="Proyecto en obras">
-                <span>ESTADO</span>
-                <strong>EN OBRAS</strong>
-            </div>
-        </div>
-
-        <div class="g7-warning">
-            <span class="g7-warning-icon" aria-hidden="true">⚒</span>
-            <div>
-                <strong>PRECINTADO: OBRAS</strong>
-                <span>Exploración del mapa disponible. Las campañas todavía no están habilitadas.</span>
-            </div>
-            <span class="g7-fragile">FRAGILE</span>
         </div>
     </header>
+
+    <section id="g7CombatEntry" class="g7-combat-entry" aria-label="Entrenamiento">
+        <div>
+            <span class="g7-section-kicker">SIMULACIÓN TÁCTICA · MODO INDIVIDUAL</span>
+            <h2>Campo de entrenamiento</h2>
+            <p>Prepara tu ejército y combate contra un rival controlado por la máquina.</p>
+        </div>
+        <button type="button" id="g7OpenCombat">
+            PREPARAR EJÉRCITO <span aria-hidden="true">→</span>
+        </button>
+    </section>
+
+    <section id="g7Encyclopedia" class="g7-encyclopedia hidden"
+        aria-labelledby="g7EncyclopediaTitle">
+
+        <div class="g7-encyclopedia-heading">
+            <span class="g7-section-kicker">ARCHIVO MILITAR · DOCUMENTACIÓN</span>
+            <h2 id="g7EncyclopediaTitle">Los siete clanes de Eldoria</h2>
+            <p>
+                Consulta las tropas, características y habilidades conocidas
+                de cada clan. La simulación de combate no está habilitada.
+            </p>
+        </div>
+
+        <div id="g7ClanEncyclopedia" class="g7-encyclopedia-grid"></div>
+    </section>
 
     <main class="g7-layout">
 
@@ -133,6 +144,193 @@
         </aside>
 
     </main>
+
+    <section id="g7CombatPreparation" class="g7-combat-panel hidden"
+        aria-labelledby="g7PreparationTitle">
+
+        <div class="g7-combat-heading">
+            <button type="button" id="g7PreparationBack" class="g7-combat-back">
+                ← Volver al mapa
+            </button>
+            <span class="g7-section-kicker">FASE 01 · PREPARACIÓN</span>
+            <h2 id="g7PreparationTitle">Organiza tu ejército</h2>
+            <p>Escoge un clan y configura las unidades que estarán disponibles durante la batalla.</p>
+        </div>
+
+        <div class="g7-combat-section">
+            <div class="g7-combat-section-title">
+                <span>01</span>
+                <div>
+                    <h3>Seleccionar clan</h3>
+                    <p>El clan determina las dos unidades exclusivas disponibles.</p>
+                </div>
+            </div>
+            <div id="g7ClanChoices" class="g7-clan-choices"></div>
+        </div>
+
+        <div class="g7-combat-section">
+            <div class="g7-combat-section-title">
+                <span>02</span>
+                <div>
+                    <h3>Composición del ejército</h3>
+                    <p>Selecciona hasta seis tipos de unidad. Cada clan comienza con cinco desbloqueados.</p>
+                </div>
+            </div>
+
+            <div id="g7ArmySlots" class="g7-army-slots" aria-label="Seis posiciones del ejército"></div>
+            <div id="g7UnitChoices" class="g7-unit-choices"></div>
+        </div>
+
+        <div class="g7-preparation-footer">
+            <div id="g7PreparationFeedback" class="g7-combat-feedback" aria-live="polite">
+                Ejército inicial preparado: cinco unidades desbloqueadas y una plaza vacía.
+            </div>
+            <button type="button" id="g7CreateBattle" class="g7-primary-button">
+                INICIAR BATALLA <span aria-hidden="true">→</span>
+            </button>
+        </div>
+    </section>
+
+    <section id="g7CombatArena" class="g7-combat-panel hidden"
+        aria-labelledby="g7ArenaTitle">
+
+        <!-- CABECERA Y TIEMPO -->
+        <div class="g7-arena-heading">
+            <div class="g7-arena-identity">
+
+
+                <div>
+                    <span class="g7-section-kicker">TEATRO DE OPERACIONES</span>
+                    <h2 id="g7ArenaTitle">GUERRA <span>7</span></h2>
+                </div>
+            </div>
+
+
+        </div>
+
+        <!-- PAUSA Y VELOCIDAD -->
+        <div class="g7-arena-toolbar">
+            <button type="button" id="g7ArenaBack" class="g7-arena-abandon">
+                    ← ABANDONAR
+                </button>
+
+            <button
+                type="button"
+                id="g7PauseBattle"
+                class="g7-pause-button"
+                aria-pressed="false"
+            >
+                Ⅱ PAUSAR
+            </button>
+
+            <div class="g7-arena-speed">
+                <span>VELOCIDAD</span>
+                <div class="g7-speed-controls">
+                    <button type="button" data-g7-speed="1" class="is-active">×1</button>
+                    <button type="button" data-g7-speed="2">×2</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MARCADOR ATACANTE / DEFENSOR -->
+        <div class="g7-battle-scoreboard">
+<div class="g7-battle-team g7-player-team">
+                <span>ATACANTE</span>
+                <strong id="g7PlayerClanName">TU EJÉRCITO</strong>
+                <small class="g7-team-territory hidden" id="g7PlayerTerritory"></small>
+                <div class="g7-team-percentage" id="g7PlayerProgress">50%</div>
+                <small id="g7PlayerBattleStats">0 unidades desplegadas</small>
+            </div>
+<div class="g7-arena-clock">
+                <span>TIEMPO RESTANTE</span>
+                <strong id="g7BattleTime">03:00</strong>
+                <small id="g7BattleStatus">BATALLA EN CURSO</small>
+            </div>
+<div class="g7-battle-team g7-opponent-team">
+                <span>DEFENSOR</span>
+                <strong id="g7OpponentClanName">RIVAL CPU</strong>
+                <small class="g7-team-territory hidden" id="g7OpponentTerritory"></small>
+                <div class="g7-team-percentage" id="g7OpponentProgress">50%</div>
+                <small id="g7OpponentBattleStats">0 unidades desplegadas</small>
+            </div>
+<div class="g7-progress-track" aria-label="Progreso de ambos ejércitos">
+                <div id="g7PlayerProgressBar" class="g7-player-progress-bar"></div>
+                <div id="g7OpponentProgressBar" class="g7-opponent-progress-bar"></div>
+                <span class="g7-progress-marker"></span>
+            </div>
+</div>
+
+        <!-- CAMPO VOLCÁNICO -->
+        <div class="g7-battlefield-shell">
+            <div class="g7-battlefield-caption">
+                <span>⚔ CAMPO · 8 CARRILES</span>
+                <span>12 METROS</span>
+            </div>
+
+            <div class="g7-battlefield-viewport">
+                <svg id="g7Battlefield"
+                    viewBox="0 0 1600 760"
+                    role="group" preserveAspectRatio="none"
+                    aria-label="Campo volcánico con ocho carriles y unidades enfrentadas">
+                    <text x="600" y="280" text-anchor="middle" fill="#aaa">
+                        Esperando datos de batalla...
+                    </text>
+                </svg>
+<section id="g7BattleResult" class="g7-battle-result hidden"
+            aria-live="polite">
+            <span class="g7-section-kicker">RESULTADO DEL ENFRENTAMIENTO</span>
+            <h3 id="g7BattleResultTitle">Batalla finalizada</h3>
+            <p id="g7BattleResultDescription"></p>
+            <button type="button" id="g7ResultBack" class="g7-primary-button">
+                VOLVER A LA PREPARACIÓN
+            </button>
+        </section>
+
+            </div>
+
+            <div class="g7-battlefield-legend">
+                <span><i class="g7-legend-player"></i> Atacante</span>
+                <span><i class="g7-legend-opponent"></i> Defensor</span>
+                <span><i class="g7-legend-projectile"></i> Proyectiles</span>
+                <span><i class="g7-legend-obstacle"></i> Obstáculos</span>
+            </div>
+        </div>
+
+        <!-- CONSOLA INFERIOR DE PIEDRA -->
+        <div class="g7-battle-console">
+
+            <section class="g7-console-card g7-console-units">
+                <div class="g7-console-title">UNIDADES</div>
+                <div id="g7BattleUnitControls" class="g7-battle-unit-controls"></div>
+                <div id="g7SelectedUnitInfo" class="g7-selected-unit-info"></div>
+            </section>
+
+            <section class="g7-console-card g7-console-auto">
+                <div class="g7-console-title">AUTO</div>
+                <button type="button" id="g7AutoLaunch" class="g7-toggle-button">
+                    ACTIVADO
+                </button>
+            </section>
+
+                        <section class="g7-console-card g7-console-spartacus"
+                aria-label="Habilidad especial">
+                <button type="button"
+                    id="g7Spartacus"
+                    class="g7-spartacus-button"
+                    aria-label="Habilidad especial"
+                    title="Habilidad especial"
+                    disabled>
+                </button>
+            </section>
+
+        </div>
+
+        <div id="g7BattleFeedback" class="g7-combat-feedback" aria-live="polite">
+            Preparando campo de batalla...
+        </div>
+
+
+    </section>
 
     <footer class="g7-footer">
         <span>GUERRA 7</span>

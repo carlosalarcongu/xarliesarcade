@@ -707,6 +707,12 @@
         }
 
         init();
+
+        if (window.guerra7Combat?.openMap) {
+            window.guerra7Combat.openMap().catch(error => {
+                console.error('[Guerra 7] Error al actualizar el modo del mapa:', error);
+            });
+        }
     }
 
     window.guerra7 = {

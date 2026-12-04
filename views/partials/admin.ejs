@@ -5,6 +5,37 @@
     </div>
 
     <div class="admin-panel-wrap">
+
+        <details class="admin-section" open style="--sec-accent:#d97745;">
+            <summary class="admin-summary">
+                <span class="admin-summary-title">⚔️ Guerra 7 · Configuración del juego</span>
+                <span class="admin-chevron">▾</span>
+            </summary>
+            <div class="admin-section-body">
+                <p class="admin-help-text">
+                    Controla si los jugadores pueden acceder a la simulación de batallas.
+                    El mapa y la exploración territorial permanecen disponibles en ambos modos.
+                </p>
+
+                <div class="admin-filter-field">
+                    <label for="g7BattleVisibilitySelect">Simulación de batalla</label>
+                    <select
+                        id="g7BattleVisibilitySelect"
+                        class="admin-select-full"
+                        onchange="app.auth.setGuerra7BattleVisibility(this.value)"
+                    >
+                        <option value="visible">Visible — simulación disponible</option>
+                        <option value="hidden">Oculta — enciclopedia militar</option>
+                    </select>
+                </div>
+
+                <p
+                    id="g7BattleVisibilityStatus"
+                    class="admin-help-text"
+                    aria-live="polite"
+                >Consultando configuración...</p>
+            </div>
+        </details>
         <!-- DESPLEGABLE 0: SALAS ACTIVAS Y USUARIOS ONLINE -->
         <details class="admin-section" open style="--sec-accent:#38bdf8;">
             <summary class="admin-summary">

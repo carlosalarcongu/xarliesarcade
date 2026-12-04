@@ -52,6 +52,21 @@ const {
     isArgon2idHash
 } = require('./lib/passwordSecurity');
 
+const {
+    createCombatSessionManager
+} = require('./lib/guerra7/combatSessions');
+
+const {
+    createCombatRouter
+} = require('./lib/guerra7/combatApi');
+
+const {
+    ensureGuerra7FeatureSettings,
+    getGuerra7BattleSimulationEnabled,
+    setGuerra7BattleSimulationEnabled
+} = require('./lib/guerra7/featureSettings');
+
+
 function isAuthorizedAdminSocket(socket, db, token) {
     if (isSocketAdmin(socket)) return true;
     if (typeof token === 'string' && token.length >= 8 && token.length <= 128) {
@@ -116,6 +131,12 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: MAX_SOCKET_PAYLOAD_BYTES, pingTimeout: 60000, pingInterval: 25000 });
 
+// Guerra 7: batallas individuales temporales, independientes de Socket.IO.
+// La separación entre franjas permanece como parámetro geométrico provisional.
+const guerra7CombatSessions = createCombatSessionManager();
+
+
+
 // --- CONFIGURACIÓN DE EJS ---
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -131,6 +152,17 @@ app.use(express.static(path.join(__dirname, 'public'), {
         }
     }
 }));
+
+
+// API de combate individual de Guerra 7.
+app.use(
+    '/api/guerra7/battles',
+    createCombatRouter({
+        sessionManager: guerra7CombatSessions,
+        laneSpacingM: 1,
+        isSimulationEnabled: () => getGuerra7BattleSimulationEnabled(db)
+    })
+);
 
 // --- RUTA PRINCIPAL ---
 app.get('/api/guerra7/scenario', (req, res) => {
@@ -150,6 +182,7 @@ app.get('/', (req, res) => {
 });
 
 const db = new Database(path.join(__dirname, 'arcade.db'));
+ensureGuerra7FeatureSettings(db);
 ensureRoomAccessTable(db);
 ensurePlayerPointsTable(db);
 const emailNotifications = createEmailNotifications(db);
@@ -1182,6 +1215,66 @@ io.on('connection', (socket) => {
             .map(username => ({ username, isSuperAdmin: true }));
         targetSocket.emit('authRequestsList', { requests, musWhitelist, registeredUsers, musPlayers, superAdmins });
     };
+
+    socket.on('getGuerra7FeatureSettings', (callback) => {
+        const reply = result => {
+            if (typeof callback === 'function') callback(result);
+        };
+
+        if (!isSocketAdmin(socket, AUTH_MANAGERS)) {
+            reply({ success: false, error: 'No autorizado.' });
+            return;
+        }
+
+        try {
+            reply({
+                success: true,
+                battleSimulationEnabled: getGuerra7BattleSimulationEnabled(db)
+            });
+        } catch (error) {
+            console.error('[Guerra 7] Error consultando configuración:', error.message);
+            reply({ success: false, error: 'No se pudo consultar la configuración.' });
+        }
+    });
+
+    socket.on('setGuerra7BattleVisibility', (data, callback) => {
+        const reply = result => {
+            if (typeof callback === 'function') callback(result);
+        };
+
+        if (!isSocketAdmin(socket, AUTH_MANAGERS)) {
+            reply({ success: false, error: 'No autorizado.' });
+            return;
+        }
+
+        if (
+            !data ||
+            typeof data !== 'object' ||
+            Array.isArray(data) ||
+            Object.keys(data).length !== 1 ||
+            typeof data.enabled !== 'boolean'
+        ) {
+            reply({ success: false, error: 'Configuración no válida.' });
+            return;
+        }
+
+        try {
+            const enabled = setGuerra7BattleSimulationEnabled(db, data.enabled);
+            const update = {
+                success: true,
+                battleSimulationEnabled: enabled
+            };
+
+            io.emit('guerra7FeatureSettingsUpdated', {
+                battleSimulationEnabled: enabled
+            });
+
+            reply(update);
+        } catch (error) {
+            console.error('[Guerra 7] Error guardando configuración:', error.message);
+            reply({ success: false, error: 'No se pudo guardar la configuración.' });
+        }
+    });
 
     socket.on('getAuthRequests', (adminName) => {
         if (!isSocketAdmin(socket, AUTH_MANAGERS)) return;
