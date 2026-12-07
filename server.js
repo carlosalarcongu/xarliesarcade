@@ -62,6 +62,8 @@ const {
 
 const {
     ensureGuerra7FeatureSettings,
+    getGuerra7GameMode,
+    setGuerra7GameMode,
     getGuerra7BattleSimulationEnabled,
     setGuerra7BattleSimulationEnabled
 } = require('./lib/guerra7/featureSettings');
@@ -160,7 +162,8 @@ app.use(
     createCombatRouter({
         sessionManager: guerra7CombatSessions,
         laneSpacingM: 1,
-        isSimulationEnabled: () => getGuerra7BattleSimulationEnabled(db)
+        isSimulationEnabled: () => getGuerra7GameMode(db) === 'simulation',
+        getGameMode: () => getGuerra7GameMode(db)
     })
 );
 
@@ -278,7 +281,8 @@ const gamesModules = {
     analytics: require('./games/analytics'),
     tierlist: require('./games/tierlist'),
     feedback: require('./games/feedback'),
-    torneos: require('./games/torneos')
+    torneos: require('./games/torneos'),
+    guerra7: require('./games/guerra7')
 };
 
 Object.keys(gamesModules).forEach(key => {
@@ -392,7 +396,7 @@ io.on('connection', (socket) => {
 
     const ROOM_GAMES_WITH_LOBBY = new Set([
         'impostor', 'lobo', 'anecdotas', 'elmas', 'tabu',
-        'pinturilloImp', 'cifrasyletras', 'orden', 'torres'
+        'pinturilloImp', 'cifrasyletras', 'orden', 'torres', 'guerra7'
     ]);
 
     socket.use((packet, next) => {
@@ -1229,6 +1233,7 @@ io.on('connection', (socket) => {
         try {
             reply({
                 success: true,
+                gameMode: getGuerra7GameMode(db),
                 battleSimulationEnabled: getGuerra7BattleSimulationEnabled(db)
             });
         } catch (error) {
@@ -1260,12 +1265,16 @@ io.on('connection', (socket) => {
 
         try {
             const enabled = setGuerra7BattleSimulationEnabled(db, data.enabled);
+            const mode = getGuerra7GameMode(db);
+
             const update = {
                 success: true,
+                gameMode: mode,
                 battleSimulationEnabled: enabled
             };
 
             io.emit('guerra7FeatureSettingsUpdated', {
+                gameMode: mode,
                 battleSimulationEnabled: enabled
             });
 
@@ -1273,6 +1282,51 @@ io.on('connection', (socket) => {
         } catch (error) {
             console.error('[Guerra 7] Error guardando configuración:', error.message);
             reply({ success: false, error: 'No se pudo guardar la configuración.' });
+        }
+    });
+
+
+    socket.on('setGuerra7GameMode', (data, callback) => {
+        const reply = result => {
+            if (typeof callback === 'function') callback(result);
+        };
+
+        if (!isSocketAdmin(socket, AUTH_MANAGERS)) {
+            reply({ success: false, error: 'No autorizado.' });
+            return;
+        }
+
+        if (
+            !data ||
+            typeof data !== 'object' ||
+            Array.isArray(data) ||
+            Object.keys(data).length !== 1 ||
+            !['encyclopedia', 'simulation', 'campaign'].includes(data.mode)
+        ) {
+            reply({ success: false, error: 'Modalidad no válida.' });
+            return;
+        }
+
+        try {
+            const mode = setGuerra7GameMode(db, data.mode);
+            const update = {
+                success: true,
+                gameMode: mode,
+                battleSimulationEnabled: mode === 'simulation'
+            };
+
+            io.emit('guerra7FeatureSettingsUpdated', {
+                gameMode: mode,
+                battleSimulationEnabled: mode === 'simulation'
+            });
+
+            reply(update);
+        } catch (error) {
+            console.error('[Guerra 7] Error guardando modalidad:', error.message);
+            reply({
+                success: false,
+                error: 'No se pudo guardar la modalidad de Guerra 7.'
+            });
         }
     });
 
@@ -1847,6 +1901,7 @@ io.on('connection', (socket) => {
                 lobo: 'lobo_',
                 anecdotas: 'anecdotas_',
                 elmas: 'elmas_',
+                guerra7: 'guerra7_',
                 tabu: 'tabu_',
                 pinturilloImp: 'pintu_',
                 cifrasyletras: 'cyl_',

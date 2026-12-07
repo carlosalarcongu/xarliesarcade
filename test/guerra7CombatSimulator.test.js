@@ -39,6 +39,7 @@ function makeBattle(options = {}) {
         battleId: options.battleId || 'test-battle',
         laneSpacingM: options.laneSpacingM ?? 1,
         randomSeed: options.randomSeed ?? 12345,
+        autoRotateLaunch: options.autoRotateLaunch ?? false,
         teams: options.teams || [
             makeTeam('red'),
             makeTeam('blue')
@@ -216,6 +217,26 @@ test('Guerra 7: el modo automático solo despliega la unidad seleccionada', () =
 
     assert.equal(redUnits.length, 2);
     assert.ok(redUnits.every(unit => unit.unitTypeId === 'archer'));
+});
+
+test('Guerra 7 campaña: el automático solo despliega la tropa seleccionada', () => {
+    const battle = makeBattle({
+        autoRotateLaunch: false,
+        teams: [
+            makeTeam('red', ['warrior', 'archer'], {
+                selectedUnitId: 'warrior',
+                autoLaunch: true
+            }),
+            makeTeam('blue')
+        ]
+    });
+
+    simulator.advanceBattle(battle, 3000);
+
+    const redUnits = battle.units.filter(unit => unit.teamId === 'red');
+
+    assert.ok(redUnits.length >= 2);
+    assert.ok(redUnits.every(unit => unit.unitTypeId === 'warrior'));
 });
 
 test('Guerra 7: los equipos CPU utilizan recargas proporcionales', () => {

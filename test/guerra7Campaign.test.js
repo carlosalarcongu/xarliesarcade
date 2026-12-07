@@ -1,0 +1,388 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Module = require('node:module');
+
+const gamePath = require.resolve('../games/guerra7');
+delete require.cache[gamePath];
+
+const originalLoad = Module._load;
+
+const fakeUtils = {
+    notifyHubRoomsChanged() {},
+    setSocketGameRoom(socket, game, roomId) {
+        socket.data.gameRooms ||= {};
+        socket.data.gameRooms[game] = roomId || null;
+    },
+    getSocketGameRoom(socket, game) {
+        return socket.data.gameRooms?.[game] || null;
+    }
+};
+
+const fakeAuthorization = {
+    isSocketAdmin() { return false; },
+    canSocketCreateRoom(socket) { return socket.allowCreateRoom !== false; },
+    unregisterCreatedRoom() {}
+};
+
+class FakeDatabase {
+    prepare() {
+        return { get() { return null; } };
+    }
+}
+
+Module._load = function (request, parent, isMain) {
+    if (parent?.filename === gamePath) {
+        if (request === 'better-sqlite3') return FakeDatabase;
+        if (request === './utils') return fakeUtils;
+        if (request === '../lib/socketAuthorization') return fakeAuthorization;
+    }
+    return originalLoad.call(this, request, parent, isMain);
+};
+
+let game;
+try {
+    game = require('../games/guerra7');
+} finally {
+    Module._load = originalLoad;
+}
+
+function createIo() {
+    const emitted = [];
+    return {
+        emitted,
+        sockets: { sockets: new Map() },
+        to(room) {
+            return {
+                emit(event, payload) {
+                    emitted.push({ room, event, payload });
+                }
+            };
+        }
+    };
+}
+
+function createSocket(id, io, options = {}) {
+    const handlers = new Map();
+    const emitted = [];
+    const joinedRooms = new Set();
+
+    const socket = {
+        id,
+        data: { enforceRegisteredRoomCreation: true },
+        allowCreateRoom: options.allowCreateRoom !== false,
+        handlers,
+        emitted,
+        joinedRooms,
+        server: io,
+        on(event, handler) { handlers.set(event, handler); },
+        emit(event, payload) { emitted.push({ event, payload }); },
+        join(room) { joinedRooms.add(room); },
+        leave(room) { joinedRooms.delete(room); }
+    };
+
+    io.sockets.sockets.set(id, socket);
+    return socket;
+}
+
+function lastEvent(socket, event) {
+    return socket.emitted.filter(item => item.event === event).at(-1);
+}
+
+function sendAction(socket, action) {
+    const handler = socket.handlers.get('guerra7_campaign_action');
+    assert.equal(typeof handler, 'function');
+    handler(action);
+}
+
+test('Guerra 7: permisos, sala, cuatro plazas, clanes y seis naciones', () => {
+    const io = createIo();
+
+    const denied = createSocket('denied', io, { allowCreateRoom: false });
+    game.handleJoin(denied, 'invitado', 'NEW', {});
+    assert.match(lastEvent(denied, 'joinError')?.payload || '', /permiso|registrada/i);
+    assert.equal(game.getRooms().length, 0);
+
+    const deniedNamed = createSocket('denied-named', io, { allowCreateRoom: false });
+    game.handleJoin(deniedNamed, 'invitado2', 'G7-EXTERNA', {});
+    assert.match(lastEvent(deniedNamed, 'joinError')?.payload || '', /permiso|registrada/i);
+
+    const host = createSocket('host', io);
+    game.handleSocket(io, host);
+    game.handleJoin(host, 'capitan', 'NEW', {});
+
+    const joined = lastEvent(host, 'joinedSuccess')?.payload;
+    assert.ok(joined?.roomId);
+    assert.equal(joined.room, 'guerra7');
+    assert.match(joined.resumeToken, /^[a-f0-9]{64}$/);
+
+    const roomId = joined.roomId;
+
+    const sync = host.handlers.get('guerra7_campaign_sync');
+    assert.equal(typeof sync, 'function');
+    sync();
+    assert.ok(lastEvent(host, 'guerra7CampaignState'));
+
+    sendAction(host, { type: 'selectClan', clanId: 'inventado' });
+    assert.match(lastEvent(host, 'guerra7CampaignError')?.payload || '', /clan/i);
+
+    sendAction(host, { type: 'selectClan', clanId: 'cazador' });
+    sendAction(host, { type: 'selectNation', nationId: 'redoria' });
+    sendAction(host, { type: 'startWar' });
+
+    // La asignación ahora se emite individualmente a cada participante.
+    const allocation = lastEvent(host, 'guerra7CampaignAllocation')?.payload;
+
+    assert.ok(allocation);
+    assert.equal(allocation.phase, 'ALLOCATING');
+    assert.equal(allocation.nations.length, 6);
+    assert.equal(allocation.provinces.length, 16);
+    assert.equal(allocation.countryConnections.length, 10);
+    assert.equal(allocation.teams.length, 6);
+
+    const neutralTeams = allocation.teams.filter(team => team.isNeutral);
+    assert.equal(neutralTeams.length, 2);
+    assert.ok(neutralTeams.every(team => team.isBot && team.botRole === 'defensive'));
+
+    const playableBots = allocation.teams.filter(team => !team.isNeutral && team.isBot);
+    assert.equal(playableBots.length, 3);
+
+    const humanTeams = allocation.teams.filter(team => !team.isNeutral && !team.isBot);
+    assert.equal(humanTeams.length, 1);
+    assert.equal(humanTeams[0].clanId, 'cazador');
+
+    assert.equal(allocation.provinces.filter(province => province.capital).length, 6);
+
+    assert.ok(allocation.teams.some(
+        team => team.nationId === 'brumaria' &&
+            team.capitalProvinceId === 'vm_blue_capital'
+    ));
+
+    assert.ok(allocation.teams.some(
+        team => team.nationId === 'vienzia' &&
+            team.capitalProvinceId === 'vm_violet_capital'
+    ));
+
+    game.forceCloseRoom(io, roomId);
+    assert.equal(game.getRooms().some(room => room.id === roomId), false);
+
+    const capacityHost = createSocket('capacity-host', io);
+    game.handleJoin(capacityHost, 'jugador1', 'NEW', {});
+    const capacityRoomId = lastEvent(capacityHost, 'joinedSuccess')?.payload?.roomId;
+    assert.ok(capacityRoomId);
+
+    for (let i = 2; i <= 4; i++) {
+        const player = createSocket(`capacity-${i}`, io);
+        game.handleJoin(player, `jugador${i}`, capacityRoomId, {});
+        assert.ok(lastEvent(player, 'joinedSuccess'));
+    }
+
+    const fifth = createSocket('capacity-5', io);
+    game.handleJoin(fifth, 'jugador5', capacityRoomId, {});
+    assert.match(lastEvent(fifth, 'joinError')?.payload || '', /cuatro|4 participantes/i);
+
+    game.forceCloseRoom(io, capacityRoomId);
+    assert.equal(game.getRooms().some(room => room.id === capacityRoomId), false);
+});
+
+
+test('Guerra 7: volver al hub conserva la plaza y permite recuperar la sesión', () => {
+    const io = createIo();
+    const first = createSocket('detach-first', io);
+
+    game.handleSocket(io, first);
+    game.handleJoin(first, 'capitan', 'NEW', {});
+
+    const joined = lastEvent(first, 'joinedSuccess')?.payload;
+
+    assert.ok(joined?.roomId);
+    assert.match(
+        joined.roomId,
+        /^G7-(REDUNSON|GRENUNSON|BLUNOSON|VIENZSON|YELUNSON|ORENSON)-[A-F0-9]{4}$/
+    );
+
+    const detach = first.handlers.get('guerra7_campaign_detach');
+    assert.equal(typeof detach, 'function');
+
+    detach({
+        playerId: joined.playerId,
+        roomId: joined.roomId
+    });
+
+    assert.equal(
+        lastEvent(first, 'guerra7CampaignDetached')?.payload?.success,
+        true
+    );
+
+    assert.equal(
+        first.joinedRooms.has('guerra7_' + joined.roomId),
+        false
+    );
+
+    const second = createSocket('detach-second', io);
+    game.handleSocket(io, second);
+
+    game.handleRejoin(
+        second,
+        joined.playerId,
+        joined.roomId,
+        { resumeToken: joined.resumeToken }
+    );
+
+    const resumed = lastEvent(second, 'joinedSuccess')?.payload;
+
+    assert.equal(resumed?.isRejoin, true);
+    assert.equal(resumed?.playerId, joined.playerId);
+    assert.equal(resumed?.roomId, joined.roomId);
+
+    const sync = second.handlers.get('guerra7_campaign_sync');
+    sync();
+
+    const state = lastEvent(second, 'guerra7CampaignState')?.payload;
+    const player = state?.players.find(item => item.id === joined.playerId);
+
+    assert.equal(player?.connected, true);
+    assert.equal(player?.abandoned, false);
+
+    game.forceCloseRoom(io, joined.roomId);
+});
+
+test('Guerra 7: un participante puede reclamar una nación de IA tras comenzar la guerra', async () => {
+    const io = createIo();
+    const host = createSocket('late-host', io);
+
+    game.handleSocket(io, host);
+    game.handleJoin(host, 'capitan', 'NEW', {});
+
+    const joinedHost = lastEvent(host, 'joinedSuccess')?.payload;
+    const roomId = joinedHost.roomId;
+
+    sendAction(host, {
+        type: 'selectClan',
+        clanId: 'cazador'
+    });
+
+    sendAction(host, {
+        type: 'selectNation',
+        nationId: 'redoria'
+    });
+
+    sendAction(host, { type: 'startWar' });
+
+    // Espera a que termine el reparto inicial de cinco segundos.
+    await new Promise(resolve => setTimeout(resolve, 5100));
+
+    const latePlayer = createSocket('late-player', io);
+    game.handleSocket(io, latePlayer);
+
+    game.handleJoin(latePlayer, 'refuerzo', roomId, {});
+
+    const joinedLate = lastEvent(latePlayer, 'joinedSuccess')?.payload;
+
+    assert.ok(joinedLate?.playerId);
+    assert.equal(joinedLate.roomId, roomId);
+
+    const sync = latePlayer.handlers.get('guerra7_campaign_sync');
+    sync();
+
+    const initialState = lastEvent(
+        latePlayer,
+        'guerra7CampaignState'
+    )?.payload;
+
+    assert.equal(initialState.phase, 'ACTIVE');
+
+    const available = initialState.teams.find(team =>
+        team.isBot && !team.isNeutral && !team.playerId
+    );
+
+    assert.ok(available, 'Debe existir una nación jugable controlada por IA.');
+
+    sendAction(latePlayer, {
+        type: 'claimNation',
+        nationId: available.nationId
+    });
+
+    sync();
+
+    const updatedState = lastEvent(
+        latePlayer,
+        'guerra7CampaignState'
+    )?.payload;
+
+    const claimed = updatedState.teams.find(
+        team => team.nationId === available.nationId
+    );
+
+    const player = updatedState.players.find(
+        item => item.id === joinedLate.playerId
+    );
+
+    assert.equal(claimed.isBot, false);
+    assert.equal(claimed.playerId, joinedLate.playerId);
+    assert.equal(claimed.playerName, 'refuerzo');
+    assert.equal(player.nationId, available.nationId);
+
+    game.forceCloseRoom(io, roomId);
+});
+
+test('Guerra 7: el cliente conserva las credenciales al volver al hub', () => {
+    const client = require('node:fs').readFileSync('public/js/guerra7-campaign.js', 'utf8');
+    assert.match(client, /guerra7_campaign_detach/);
+    assert.match(client, /Conservamos localStorage/);
+    assert.match(client, /claim-nation/);
+});
+
+
+test('Guerra 7: cada participante recibe su propio estado de lobby', () => {
+    const io = createIo();
+
+    const host = createSocket('identity-host', io);
+    game.handleSocket(io, host);
+    game.handleJoin(host, 'anfitrion', 'NEW', {});
+
+    const roomId = lastEvent(host, 'joinedSuccess')?.payload?.roomId;
+    assert.ok(roomId);
+
+    const guest = createSocket('identity-guest', io);
+    game.handleSocket(io, guest);
+    game.handleJoin(guest, 'invitado', roomId, {});
+
+    sendAction(host, {
+        type: 'selectClan',
+        clanId: 'cazador'
+    });
+
+    const hostState = lastEvent(host, 'guerra7CampaignState')?.payload;
+    const guestState = lastEvent(guest, 'guerra7CampaignState')?.payload;
+
+    assert.ok(hostState, 'El anfitrión debe recibir el estado del lobby');
+    assert.ok(guestState, 'El invitado debe recibir el estado del lobby');
+
+    const hostMe = hostState.players.find(player => player.isMe);
+    const guestMe = guestState.players.find(player => player.isMe);
+
+    assert.ok(hostMe, 'El estado del anfitrión debe identificarlo como isMe');
+    assert.ok(guestMe, 'El estado del invitado debe identificarlo como isMe');
+
+    assert.equal(hostState.viewerId, hostMe.id);
+    assert.equal(guestState.viewerId, guestMe.id);
+    assert.notEqual(hostState.viewerId, guestState.viewerId);
+
+    assert.equal(hostMe.clanId, 'cazador');
+
+    sendAction(host, {
+        type: 'selectNation',
+        nationId: 'redoria'
+    });
+
+    const updatedHostState =
+        lastEvent(host, 'guerra7CampaignState')?.payload;
+
+    const updatedHostMe =
+        updatedHostState?.players.find(player => player.isMe);
+
+    assert.equal(updatedHostMe?.nationId, 'redoria');
+    assert.equal(updatedHostState?.viewerId, hostMe.id);
+});

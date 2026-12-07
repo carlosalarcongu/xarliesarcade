@@ -13,24 +13,25 @@
             </summary>
             <div class="admin-section-body">
                 <p class="admin-help-text">
-                    Controla si los jugadores pueden acceder a la simulación de batallas.
-                    El mapa y la exploración territorial permanecen disponibles en ambos modos.
+                    Selecciona la experiencia de Guerra 7 que estará disponible
+                    para todos los jugadores. El cambio se guarda en el servidor
+                    y se aplica también a los clientes conectados.
                 </p>
 
                 <div class="admin-filter-field">
-                    <label for="g7BattleVisibilitySelect">Simulación de batalla</label>
+                    <label for="g7GameModeSelect">Modalidad activa</label>
                     <select
-                        id="g7BattleVisibilitySelect"
+                        id="g7GameModeSelect"
                         class="admin-select-full"
-                        onchange="app.auth.setGuerra7BattleVisibility(this.value)"
+                        onchange="app.auth.setGuerra7GameMode(this.value)"
                     >
-                        <option value="visible">Visible — simulación disponible</option>
-                        <option value="hidden">Oculta — enciclopedia militar</option>
+                        <option value="simulation">Simulación + enciclopedia</option>
+                        <option value="campaign">Habilitar guerras</option>
                     </select>
                 </div>
 
                 <p
-                    id="g7BattleVisibilityStatus"
+                    id="g7GameModeStatus"
                     class="admin-help-text"
                     aria-live="polite"
                 >Consultando configuración...</p>

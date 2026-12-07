@@ -1,0 +1,1580 @@
+(function () {
+    'use strict';
+
+    const socket = window.socket;
+    if (!socket) return;
+
+    const get = id => document.getElementById(id);
+
+    let state = null;
+    let catalog = null;
+    let world = null;
+    let initialized = false;
+    let timerInterval = null;
+    let loadingSources = null;
+    let battles = [];
+    let selectedMapProvinceId = null;
+    let syncTimeout = null;
+    let syncWaitingForConnect = false;
+    let armySavePending = false;
+    let campaignMapPlaceholder = null;
+    let currentOpenCampaignBattleId = null;
+    let pendingCampaignBattleId = null;
+
+    function element(tag, className, text) {
+        const node = document.createElement(tag);
+
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) {
+            node.textContent = String(text);
+        }
+
+        return node;
+    }
+
+    function feedback(message, error = false) {
+        const target = get('g7CampaignFeedback');
+        if (!target) return;
+
+        target.textContent = message || '';
+        target.classList.toggle('is-error', Boolean(error));
+        target.classList.toggle('is-success', !error && Boolean(message));
+    }
+
+    function send(action) {
+        if (!socket.connected) {
+            feedback('No hay conexión con el servidor. Reconecta antes de continuar.', true);
+            return;
+        }
+
+        socket.emit('guerra7_campaign_action', action);
+    }
+
+    function clearCampaignSyncTimeout() {
+        if (syncTimeout) {
+            clearTimeout(syncTimeout);
+            syncTimeout = null;
+        }
+    }
+
+    function requestCampaignSync() {
+        clearCampaignSyncTimeout();
+
+        if (!socket.connected) {
+            feedback('Esperando conexión con el servidor...', true);
+
+            if (!syncWaitingForConnect) {
+                syncWaitingForConnect = true;
+
+                socket.once('connect', () => {
+                    syncWaitingForConnect = false;
+                    requestCampaignSync();
+                });
+            }
+
+            return;
+        }
+
+        feedback('El servidor está procesando la sincronización...');
+
+        syncTimeout = setTimeout(() => {
+            syncTimeout = null;
+
+            feedback(
+                'No se recibió confirmación del servidor. El evento de sincronización no ha sido respondido.',
+                true
+            );
+        }, 10000);
+
+        socket.emit('guerra7_campaign_sync', response => {
+            clearCampaignSyncTimeout();
+
+            if (!response || response.ok !== true) {
+                feedback(
+                    response?.message || 'El servidor no pudo sincronizar la sala.',
+                    true
+                );
+                return;
+            }
+        });
+    }
+
+    async function loadSources() {
+        if (loadingSources) return loadingSources;
+
+        loadingSources = (async () => {
+            const [catalogResponse, worldResponse] = await Promise.all([
+                fetch('/api/guerra7/battles/catalog', {
+                    headers: { Accept: 'application/json' },
+                    cache: 'no-store'
+                }),
+                fetch('/api/guerra7/world', {
+                    headers: { Accept: 'application/json' },
+                    cache: 'no-store'
+                })
+            ]);
+
+            if (!catalogResponse.ok || !worldResponse.ok) {
+                throw new Error('No se pudo consultar el catálogo militar o el mapa político.');
+            }
+
+            const catalogData = await catalogResponse.json();
+            const worldData = await worldResponse.json();
+
+            if (
+                !Array.isArray(catalogData.clans) ||
+                catalogData.clans.length !== 7 ||
+                !Array.isArray(worldData.countries) ||
+                worldData.countries.length !== 6
+            ) {
+                throw new Error('Los datos recibidos no coinciden con el diseño de Eldoria.');
+            }
+
+            catalog = catalogData;
+            world = worldData;
+        })();
+
+        try {
+            await loadingSources;
+        } catch (error) {
+            loadingSources = null;
+            throw error;
+        }
+    }
+
+    function myPlayer() {
+        const players = state?.players || [];
+        const viewerId = state?.viewerId || window.app?.myPlayerId;
+
+        return players.find(player => player.isMe && !player.abandoned) ||
+            players.find(player =>
+                player.id === viewerId &&
+                !player.abandoned
+            ) ||
+            null;
+    }
+
+    function nationWorldData(nation) {
+        return world?.countries?.find(country => country.id === nation.zoneId) || null;
+    }
+
+    function nationColor(nation) {
+        const color = nationWorldData(nation)?.color;
+        return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)
+            ? color
+            : '#777777';
+    }
+
+
+    function syncCampaignMap(refreshSelection = true) {
+        if (typeof window.guerra7?.setCampaignState !== 'function') {
+            return;
+        }
+
+        window.guerra7.setCampaignState(
+            state,
+            battles,
+            renderProvinceAction,
+            refreshSelection
+        );
+    }
+
+
+    function renderProvinceAction(selection) {
+        selectedMapProvinceId = selection?.provinceId || selectedMapProvinceId;
+
+        const container = get('g7ProvinceInfo');
+        const previous = get('g7CampaignProvinceAction');
+
+        previous?.remove();
+
+        if (!container || !state || !selection) return;
+
+        if (selection.activateAction) {
+            const actionType = selection.actionType;
+
+            if (actionType === 'attack' && selection.canAttack) {
+                feedback('Ordenando ataque contra la provincia seleccionada...');
+                send({
+                    type: 'attackProvince',
+                    provinceId: selection.provinceId
+                });
+                return;
+            }
+
+            if (actionType === 'defend' && selection.canDefend) {
+                feedback('Asumiendo el control de la defensa...');
+                send({
+                    type: 'defendProvince',
+                    provinceId: selection.provinceId
+                });
+                return;
+            }
+        }
+
+        const panel = element('div', 'g7-campaign-province-action');
+        panel.id = 'g7CampaignProvinceAction';
+
+        panel.append(
+            element('span', 'g7-section-kicker', 'CONTROL TERRITORIAL'),
+            element(
+                'strong',
+                'g7-campaign-current-owner',
+                'Control actual: ' + selection.ownerName
+            )
+        );
+
+        let message = '';
+
+        if (state.phase !== 'ACTIVE') {
+            message = 'Las órdenes estarán disponibles cuando comience la guerra.';
+        } else if (!selection.hasPlayerTeam) {
+            message = 'No tienes una nación asignada en esta campaña.';
+        } else if (selection.isOwn && selection.underAttack) {
+            message = 'Tu provincia está siendo atacada. Puedes asumir su defensa.';
+        } else if (selection.isOwn) {
+            message = 'Esta provincia ya está bajo tu control.';
+        } else if (selection.underAttack) {
+            message = 'Esta provincia ya está siendo atacada.';
+        } else if (!selection.isFrontier) {
+            message = 'Esta provincia no tiene frontera con tu territorio.';
+        } else if (selection.playerBusy) {
+            message = 'Ya estás participando en otra batalla.';
+        }
+
+        if (selection.canAttack) {
+            const button = element(
+                'button',
+                'g7-campaign-attack-button',
+                '⚔  INICIAR ATAQUE'
+            );
+
+            button.type = 'button';
+            button.addEventListener('click', () => {
+                if (!socket.connected) {
+                    feedback('No hay conexión con el servidor.', true);
+                    return;
+                }
+
+                button.disabled = true;
+
+                send({
+                    type: 'attackProvince',
+                    provinceId: selection.provinceId
+                });
+            });
+
+            panel.prepend(button);
+            panel.append(
+                element(
+                    'p',
+                    'g7-campaign-attack-hint',
+                    'Territorio fronterizo disponible para conquistar.'
+                )
+            );
+        } else if (selection.canDefend) {
+            const button = element(
+                'button',
+                'g7-campaign-defense-button',
+                'ESCUDO · ASUMIR DEFENSA'
+            );
+
+            button.type = 'button';
+            button.addEventListener('click', () => {
+                if (!socket.connected) {
+                    feedback('No hay conexión con el servidor.', true);
+                    return;
+                }
+
+                button.disabled = true;
+
+                send({
+                    type: 'defendProvince',
+                    provinceId: selection.provinceId
+                });
+            });
+
+            panel.append(
+                element(
+                    'p',
+                    'g7-campaign-attack-hint',
+                    'La defensa está controlada por la IA. Puedes sustituirla.'
+                ),
+                button
+            );
+        } else {
+            panel.append(
+                element(
+                    'p',
+                    'g7-campaign-attack-hint',
+                    message || 'No hay ninguna orden disponible en este territorio.'
+                )
+            );
+        }
+
+        container.append(panel);
+    }
+
+
+    function renderPlayers() {
+        const container = get('g7CampaignPlayers');
+        if (!container || !state) return;
+
+        container.replaceChildren();
+
+        const players = (state.players || []).filter(player => !player.abandoned);
+
+        for (let i = 0; i < state.maxHumanPlayers; i++) {
+            const player = players[i] || null;
+            const slot = element(
+                'article',
+                'g7-campaign-player-slot' +
+                    (player ? ' is-occupied' : ' is-empty')
+            );
+
+            const number = element('span', 'g7-campaign-player-number', `0${i + 1}`);
+            const identity = element('div', 'g7-campaign-player-identity');
+
+            identity.append(
+                element('strong', '', player
+                    ? player.name
+                    : 'Plaza disponible')
+            );
+
+            if (player) {
+                const details = [];
+
+                if (player.isHost) details.push('ANFITRIÓN');
+                if (!player.connected) details.push('DESCONECTADO');
+
+                const nation = state.nations.find(
+                    item => item.id === player.nationId
+                );
+
+                if (nation) details.push(nation.name);
+                if (player.clanId) {
+                    const clan = catalog?.clans.find(item => item.id === player.clanId);
+                    if (clan) details.push(clan.name);
+                }
+
+                identity.append(
+                    element('small', '', details.join(' · ') || 'Eligiendo configuración')
+                );
+            } else {
+                identity.append(
+                    element('small', '', 'Esperando participante')
+                );
+            }
+
+            slot.append(number, identity);
+            container.append(slot);
+        }
+
+        const count = get('g7CampaignPlayerCount');
+        if (count) count.textContent = `${players.length}/${state.maxHumanPlayers}`;
+    }
+
+    function renderModes() {
+        const me = myPlayer();
+        const host = Boolean(me?.isHost);
+        const lobby = state?.phase === 'LOBBY';
+
+        document.querySelectorAll('[data-g7-action="set-mode"]').forEach(button => {
+            const active = button.dataset.mode === state?.selectionMode;
+            button.classList.toggle('is-active', active);
+            button.disabled = !host || !lobby;
+            button.setAttribute('aria-pressed', String(active));
+        });
+    }
+
+    function renderNations() {
+        const container = get('g7CampaignNations');
+        if (!container || !state) return;
+
+        container.replaceChildren();
+
+        const me = myPlayer();
+        const lobby = state.phase === 'LOBBY';
+
+        for (const nation of state.nations) {
+            const selectedBy = state.players.find(
+                player => !player.abandoned && player.nationId === nation.id
+            );
+
+            const card = element(
+                'article',
+                'g7-campaign-nation-card' +
+                    (selectedBy?.id === me?.id ? ' is-selected' : '') +
+                    (!nation.playable ? ' is-neutral' : '')
+            );
+
+            card.style.setProperty('--nation-color', nationColor(nation));
+
+            const title = element('strong', '', nation.name);
+            const description = element(
+                'small',
+                '',
+                `${nation.provinceCount} provincias · Capital: ${
+                    state.provinces.find(
+                        province => province.id === nation.capitalProvinceId
+                    )?.name || 'Sin datos'
+                }`
+            );
+
+            let status = '';
+
+            if (!nation.playable) {
+                status = 'IA DEFENSIVA';
+            } else if (selectedBy) {
+                status = selectedBy.id === me?.id
+                    ? 'TU NACIÓN'
+                    : `Elegida por ${selectedBy.name}`;
+            } else {
+                status = 'DISPONIBLE';
+            }
+
+            const button = element('button', 'g7-campaign-nation-button');
+            button.type = 'button';
+            button.textContent = nation.playable ? status : 'NACIÓN NEUTRAL';
+            button.dataset.g7Action = 'select-nation';
+            button.dataset.nationId = nation.id;
+
+            button.disabled =
+                !me ||
+                !nation.playable ||
+                !lobby ||
+                state.selectionMode !== 'manual' ||
+                Boolean(selectedBy && selectedBy.id !== me.id);
+
+            card.append(title, description, button);
+            container.append(card);
+        }
+    }
+
+    function renderClans() {
+        const container = get('g7CampaignClans');
+        if (!container) return;
+
+        container.replaceChildren();
+
+        if (!catalog) {
+            container.append(
+                element('p', 'g7-campaign-help', 'Consultando el catálogo militar...')
+            );
+            return;
+        }
+
+        const me = myPlayer();
+        const lobby = state?.phase === 'LOBBY';
+
+        for (const clan of catalog.clans) {
+            const button = element('button', 'g7-campaign-clan-button');
+            button.type = 'button';
+            button.dataset.g7Action = 'select-clan';
+            button.dataset.clanId = clan.id;
+
+            const active = me?.clanId === clan.id;
+            button.classList.toggle('is-selected', active);
+            button.disabled = !me || !lobby;
+            button.setAttribute('aria-pressed', String(active));
+
+            button.append(
+                element('strong', '', clan.name),
+                element('small', '', `${clan.initialUnitIds.length} unidades iniciales`)
+            );
+
+            container.append(button);
+        }
+    }
+
+    function renderStartButton() {
+        const button = get('g7CampaignStart');
+        const hint = get('g7CampaignStartHint');
+
+        if (!button || !state) return;
+
+        const me = myPlayer();
+        const host = Boolean(me?.isHost);
+        const humans = state.players.filter(player => !player.abandoned);
+
+        const allClansChosen = humans.length > 0 &&
+            humans.every(player =>
+                catalog?.clans.some(clan => clan.id === player.clanId)
+            );
+
+        const allNationsChosen = state.selectionMode === 'random' ||
+            (
+                humans.every(player => Boolean(player.nationId)) &&
+                new Set(humans.map(player => player.nationId)).size === humans.length
+            );
+
+        const ready = state.phase === 'LOBBY' &&
+            host &&
+            allClansChosen &&
+            allNationsChosen;
+
+        button.disabled = !ready;
+
+        if (!hint) return;
+
+        if (!host) {
+            hint.textContent = 'El anfitrión debe iniciar la guerra.';
+        } else if (!allClansChosen) {
+            hint.textContent = 'Todos los participantes deben elegir un clan.';
+        } else if (!allNationsChosen) {
+            hint.textContent = state.selectionMode === 'manual'
+                ? 'Todos deben elegir una nación diferente.'
+                : 'Falta completar la selección.';
+        } else {
+            hint.textContent = 'Los cuatro equipos están preparados. Puedes iniciar la guerra.';
+        }
+    }
+
+    function formatTime(milliseconds) {
+        const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+        const minutes = Math.floor(seconds / 60);
+
+        return `${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    }
+
+
+    function placeCampaignMapLayout() {
+        const layout = get('g7CampaignMapLayout');
+        const slot = get('g7CampaignMapSlot');
+
+        if (!layout || !slot) return;
+
+        if (!campaignMapPlaceholder && layout.parentNode) {
+            campaignMapPlaceholder = document.createComment(
+                'Posición original del mapa de Guerra 7'
+            );
+
+            layout.parentNode.insertBefore(
+                campaignMapPlaceholder,
+                layout
+            );
+        }
+
+        if (layout.parentNode !== slot) {
+            slot.appendChild(layout);
+        }
+    }
+
+    function restoreCampaignMapLayout() {
+        const layout = get('g7CampaignMapLayout');
+
+        if (
+            layout &&
+            campaignMapPlaceholder &&
+            campaignMapPlaceholder.parentNode
+        ) {
+            campaignMapPlaceholder.parentNode.insertBefore(
+                layout,
+                campaignMapPlaceholder
+            );
+
+            campaignMapPlaceholder.remove();
+            campaignMapPlaceholder = null;
+        }
+    }
+
+
+    function renderWar() {
+        const war = get('g7CampaignWar');
+        const lobby = get('g7CampaignLobby');
+        const startRow = get('g7CampaignStart')?.closest('.g7-campaign-start-row');
+
+        if (!war || !state) return;
+
+        // Durante la guerra, el mapa es la única vista territorial.
+        // Las tarjetas de países y el inventario de provincias quedan ocultos.
+        const countryOverview = get('g7CampaignTeams');
+        if (countryOverview) {
+            countryOverview.classList.add('hidden');
+            countryOverview.hidden = true;
+            countryOverview.setAttribute('aria-hidden', 'true');
+        }
+
+        const territoryInventory = get('g7CampaignTerritories');
+        if (territoryInventory) {
+            territoryInventory.classList.add('hidden');
+            territoryInventory.hidden = true;
+            territoryInventory.setAttribute('aria-hidden', 'true');
+        }
+
+
+        const active = ['ALLOCATING', 'ACTIVE', 'FINISHED'].includes(state.phase);
+
+        war.classList.toggle('hidden', !active);
+        if (lobby) lobby.classList.toggle('hidden', active);
+        if (startRow) startRow.classList.toggle('hidden', active);
+
+        if (active) {
+            placeCampaignMapLayout();
+        } else {
+            restoreCampaignMapLayout();
+        }
+
+        const allocation = get('g7CampaignAllocation');
+
+        if (allocation) {
+            allocation.classList.toggle('hidden', state.phase !== 'ALLOCATING');
+        }
+
+        const title = get('g7CampaignWarTitle');
+        const description = get('g7CampaignWarDescription');
+
+        if (title) {
+            title.textContent = state.phase === 'ALLOCATING'
+                ? 'Repartiendo territorios'
+                : state.phase === 'FINISHED'
+                    ? 'Campaña finalizada'
+                    : 'Guerra de Eldoria';
+        }
+
+        if (description) {
+            description.textContent = state.phase === 'ALLOCATING'
+                ? 'El servidor está asignando los territorios iniciales.'
+                : state.phase === 'FINISHED'
+                    ? 'El periodo de campaña ha terminado.'
+                    : 'Selecciona territorios, organiza tu ejército y controla las fronteras.';
+        }
+
+        renderTeams();
+        renderAvailableNations();
+        renderArmy();
+        renderTerritories();
+        renderClock();
+    }
+
+
+    function renderAvailableNations() {
+        const container = get('g7CampaignAvailableNations');
+
+        if (!container || !state) return;
+
+        container.replaceChildren();
+
+        const me = myPlayer();
+        const availablePhase = ['ALLOCATING', 'ACTIVE'].includes(state.phase);
+        const canChoose = availablePhase && me && !me.nationId;
+
+        container.classList.toggle('hidden', !canChoose);
+
+        if (!canChoose) return;
+
+        container.append(
+            element('strong', '', 'ELIGE TU NACIÓN')
+        );
+
+        const available = (state.teams || []).filter(team =>
+            team.isBot &&
+            !team.isNeutral &&
+            !team.playerId
+        );
+
+        if (available.length === 0) {
+            container.append(
+                element(
+                    'p',
+                    'g7-campaign-help',
+                    'No quedan naciones jugables libres en esta campaña.'
+                )
+            );
+            return;
+        }
+
+        container.append(
+            element(
+                'p',
+                'g7-campaign-help',
+                'Puedes incorporarte a una nación que hasta ahora controlaba la IA.'
+            )
+        );
+
+        for (const team of available) {
+            const card = element('article', 'g7-campaign-available-card');
+            const title = element('strong', '', team.nationName);
+            const description = element(
+                'small',
+                '',
+                `Ejército actual: ${team.clanId || 'sin clan'} · Controlado por IA`
+            );
+
+            const button = element(
+                'button',
+                'g7-campaign-claim-button',
+                'ASUMIR EL MANDO'
+            );
+
+            button.type = 'button';
+            button.dataset.g7Action = 'claim-nation';
+            button.dataset.nationId = team.nationId;
+
+            card.append(title, description, button);
+            container.append(card);
+        }
+    }
+
+
+    function renderTeams() {
+        const container = get('g7CampaignTeams');
+
+        if (!container || !state) return;
+
+        container.replaceChildren();
+
+        const activityLabels = {
+            ATTACKING: 'ATACANDO',
+            DEFENDING: 'DEFENDIENDO',
+            BOTH: 'ATACANDO Y DEFENDIENDO',
+            IDLE: 'VALORANDO'
+        };
+
+        for (const team of state.teams || []) {
+            const nation = state.nations.find(
+                item => item.id === team.nationId
+            );
+
+            const card = element(
+                'article',
+                'g7-campaign-team-card g7-campaign-country-card' +
+                    (team.isNeutral ? ' is-neutral' : '')
+            );
+
+            if (nation) {
+                card.style.setProperty(
+                    '--nation-color',
+                    nationColor(nation)
+                );
+            }
+
+            const provinceCount = (state.provinces || []).filter(
+                province => province.ownerCountryId === team.zoneId
+            ).length;
+
+            const activity = team.activity || 'IDLE';
+
+            card.append(
+                element(
+                    'span',
+                    'g7-section-kicker',
+                    team.isNeutral ? 'NEUTRAL' : team.isBot ? 'IA' : 'JUGADOR'
+                ),
+                element('strong', 'g7-country-card-name', team.nationName),
+                element(
+                    'span',
+                    'g7-country-card-player',
+                    team.playerName || 'IA'
+                ),
+                element(
+                    'span',
+                    'g7-country-card-stats',
+                    `${provinceCount} provincias · ♛ ${Number(team.crowns) || 0}`
+                ),
+                element(
+                    'span',
+                    'g7-country-card-activity g7-activity-' +
+                        activity.toLowerCase(),
+                    activityLabels[activity] || 'VALORANDO'
+                )
+            );
+
+            container.append(card);
+        }
+    }
+
+    function renderArmy() {
+        const container = get('g7CampaignArmy');
+        const choices = get('g7CampaignArmyChoices');
+
+        if (!container || !choices || !state) return;
+
+        choices.replaceChildren();
+
+        const me = myPlayer();
+
+        const team = (state.teams || []).find(
+            item => item.playerId === me?.id
+        );
+
+        const visible = state.phase === 'ACTIVE' && Boolean(team);
+
+        container.classList.toggle('hidden', !visible);
+
+        if (!visible || !team) return;
+
+        const clan = catalog?.clans.find(item => item.id === team.clanId);
+
+        const unlockedUnitIds = Array.isArray(team.unlockedUnitIds) &&
+            team.unlockedUnitIds.length
+            ? team.unlockedUnitIds
+            : clan?.initialUnitIds || [];
+
+        const selectedUnitIds = Array.isArray(team.selectedUnitIds)
+            ? team.selectedUnitIds
+            : [...unlockedUnitIds];
+
+        const selected = new Set(selectedUnitIds);
+
+        const maximum = catalog?.rules?.maximumSelectedUnitTypes || 6;
+
+        const heading = get('g7CampaignArmyCount');
+
+        if (heading) {
+            const crowns = Number(team.crowns) || 0;
+            heading.textContent =
+                `${selected.size}/${maximum} tipos seleccionados · ` +
+                `${unlockedUnitIds.length} desbloqueados · ${crowns} ♛`;
+        }
+
+        const availableUnits = (catalog?.units || []).filter(
+            unit => unlockedUnitIds.includes(unit.id)
+        );
+
+        for (const unit of availableUnits) {
+            const isSelected = selected.has(unit.id);
+
+            const button = element(
+                'button',
+                'g7-battle-unit-button g7-campaign-army-unit' +
+                    (isSelected ? ' is-selected' : '')
+            );
+
+            button.type = 'button';
+            button.dataset.g7Action = 'toggle-army-unit';
+            button.dataset.unitId = unit.id;
+            button.disabled = armySavePending;
+            button.setAttribute('aria-pressed', String(isSelected));
+            button.title =
+                `${unit.name} · ${unit.damage} daño · ${unit.speedMps} m/s`;
+
+            button.append(
+                element('strong', '', unit.name),
+                element(
+                    'small',
+                    '',
+                    isSelected ? 'EN EL EJÉRCITO' : 'DISPONIBLE'
+                )
+            );
+
+            choices.append(button);
+        }
+
+        const hint = get('g7CampaignArmyHint');
+
+        if (hint) {
+            hint.textContent = armySavePending
+                ? 'Guardando composición...'
+                : 'La composición se utilizará en tus próximos ataques. Las batallas iniciadas no cambian.';
+        }
+    }
+
+
+    function renderStandings() {
+        const panel = get('g7CampaignStandings');
+        const list = get('g7CampaignStandingsList');
+
+        if (!panel || !list) return;
+
+        list.replaceChildren();
+
+        const standings = Array.isArray(state?.standings)
+            ? state.standings
+            : [];
+
+        const visible =
+            state?.phase === 'FINISHED' &&
+            standings.length > 0;
+
+        panel.hidden = !visible;
+        panel.classList.toggle('hidden', !visible);
+
+        if (!visible) return;
+
+        for (const result of standings) {
+            const row = document.createElement('li');
+            row.className = 'g7-campaign-standing-row';
+
+            const position = document.createElement('span');
+            position.className = 'g7-campaign-standing-position';
+            position.textContent = String(result.position || '—');
+
+            const identity = document.createElement('div');
+            identity.className = 'g7-campaign-standing-identity';
+
+            const playerName = document.createElement('strong');
+            playerName.textContent = String(result.name || 'Jugador');
+
+            const nationName = document.createElement('small');
+            nationName.textContent = String(result.nationName || '');
+
+            identity.append(playerName, nationName);
+
+            const metrics = document.createElement('span');
+            metrics.className = 'g7-campaign-standing-metrics';
+            metrics.textContent =
+                `${Number(result.provinces) || 0} provincias · ` +
+                `${Number(result.capitals) || 0} capitales · ` +
+                `${Number(result.crowns) || 0} coronas`;
+
+            row.append(position, identity, metrics);
+            list.append(row);
+        }
+    }
+
+
+    function renderTerritories() {
+        const container = get('g7CampaignTerritories');
+        if (!container || !state) return;
+
+        container.replaceChildren();
+
+        for (const team of state.teams || []) {
+            const nation = state.nations.find(
+                item => item.id === team.nationId
+            );
+
+            const provinces = state.provinces.filter(
+                province => province.ownerCountryId === team.zoneId
+            );
+
+            const card = element('article', 'g7-campaign-territory-card');
+
+            if (nation) {
+                card.style.setProperty('--nation-color', nationColor(nation));
+            }
+
+            const heading = element('div', 'g7-campaign-territory-heading');
+            heading.append(
+                element('strong', '', team.nationName),
+                element('small', '', `${provinces.length} provincias`)
+            );
+
+            const list = element('ul', 'g7-campaign-province-list');
+
+            for (const province of provinces) {
+                const item = element('li');
+                const isCapital = province.capital;
+
+                const conquered = province.homeCountryId !== team.zoneId;
+
+                const provinceLabel = isCapital
+                    ? (conquered ? 'CAPITAL CONQUISTADA' : 'CAPITAL')
+                    : (conquered ? 'CONQUISTADA' : 'PROVINCIA');
+
+                item.append(
+                    element('span', '', isCapital ? '♜' : '◆'),
+                    element('strong', '', province.name),
+                    element('small', '', provinceLabel)
+                );
+
+                list.append(item);
+            }
+
+            card.append(heading, list);
+            container.append(card);
+        }
+    }
+
+    function renderClock() {
+        const clock = get('g7CampaignClock');
+        if (!clock || !state) return;
+
+        if (state.phase === 'ALLOCATING') {
+            clock.textContent = '00:05';
+            return;
+        }
+
+        if (state.phase === 'FINISHED') {
+            clock.textContent = '00:00';
+            return;
+        }
+
+        if (state.phase !== 'ACTIVE' || !state.campaignEndsAt) {
+            clock.textContent = '10:00';
+            return;
+        }
+
+        const estimatedServerNow = Date.now();
+        const remaining = Math.max(
+            0,
+            state.campaignEndsAt - estimatedServerNow
+        );
+
+        clock.textContent = formatTime(remaining);
+    }
+
+    function renderPhase() {
+        const target = get('g7CampaignPhase');
+        if (!target || !state) return;
+
+        const labels = {
+            LOBBY: 'SALA ABIERTA',
+            ALLOCATING: 'ASIGNANDO TERRITORIOS',
+            ACTIVE: 'GUERRA EN CURSO',
+            FINISHED: 'CAMPAÑA FINALIZADA'
+        };
+
+        target.textContent = labels[state.phase] || state.phase;
+        target.dataset.phase = state.phase;
+    }
+
+    function sendCampaignBattleAction(action) {
+        return new Promise((resolve, reject) => {
+            if (!socket.connected) {
+                reject(new Error('Se ha perdido la conexión con la campaña.'));
+                return;
+            }
+
+            const timeout = setTimeout(() => {
+                reject(new Error('El servidor no confirmó la orden de combate.'));
+            }, 10000);
+
+            socket.emit(
+                'guerra7_campaign_battle_action',
+                action,
+                response => {
+                    clearTimeout(timeout);
+
+                    if (!response?.ok) {
+                        reject(new Error(
+                            response?.error || 'El servidor ha rechazado la orden.'
+                        ));
+                        return;
+                    }
+
+                    resolve(response);
+                }
+            );
+        });
+    }
+
+
+    function sendCampaignPurchase(action) {
+        return new Promise((resolve, reject) => {
+            if (!socket.connected) {
+                reject(new Error('Se ha perdido la conexión con la campaña.'));
+                return;
+            }
+
+            const timeout = setTimeout(() => {
+                reject(new Error('El servidor no confirmó la compra.'));
+            }, 10000);
+
+            socket.emit('guerra7_campaign_purchase', action, response => {
+                clearTimeout(timeout);
+
+                if (!response?.ok) {
+                    reject(new Error(
+                        response?.error || 'No se pudo completar la compra.'
+                    ));
+                    return;
+                }
+
+                resolve(response);
+            });
+        });
+    }
+
+    function attachCampaignTeam(battle) {
+        const me = myPlayer();
+
+        const team = state?.teams?.find(
+            item => item.playerId === me?.id
+        ) || null;
+
+        return {
+            ...battle,
+            campaignTeam: team ? {
+                ...team,
+                unlockedUnitIds: [...(team.unlockedUnitIds || [])],
+                selectedUnitIds: [...(team.selectedUnitIds || [])]
+            } : null
+        };
+    }
+
+    function tryOpenPendingCampaignBattle() {
+        if (!pendingCampaignBattleId) return false;
+
+        const battle = battles.find(
+            item => item.battleId === pendingCampaignBattleId
+        );
+
+        if (!battle?.viewerSide) return false;
+
+        pendingCampaignBattleId = null;
+        void openCampaignBattleFromMap(battle);
+        return true;
+    }
+
+    async function openCampaignBattleFromMap(battle) {
+        if (!battle?.viewerSide) {
+            feedback('No tienes control sobre esta batalla.', true);
+            return;
+        }
+
+        if (typeof window.guerra7Combat?.openCampaignBattle !== 'function') {
+            feedback('El simulador de combate no está disponible.', true);
+            return;
+        }
+
+        currentOpenCampaignBattleId = battle.battleId;
+
+        try {
+            await window.guerra7Combat.openCampaignBattle(
+                attachCampaignTeam(battle),
+                sendCampaignBattleAction,
+                sendCampaignPurchase,
+                () => {
+                    currentOpenCampaignBattleId = null;
+                    renderCampaignBattleAccess();
+                }
+            );
+        } catch (error) {
+            currentOpenCampaignBattleId = null;
+            feedback(error.message || 'No se pudo abrir la batalla.', true);
+        }
+    }
+
+    function renderCampaignBattleAccess() {
+        const host = get('g7CampaignMapSlot') || get('g7CampaignEntry');
+        if (!host) return;
+
+        let panel = get('g7CampaignBattleAccess');
+
+        if (!panel) {
+            panel = element('div', 'g7-campaign-battle-access');
+            panel.id = 'g7CampaignBattleAccess';
+            host.prepend(panel);
+        }
+
+        panel.replaceChildren();
+
+        const available = (battles || []).filter(battle =>
+            battle.viewerSide &&
+            ['ACTIVE', 'FINISHED'].includes(battle.status)
+        );
+
+        panel.hidden = available.length === 0;
+
+        for (const battle of available) {
+            const finished = battle.status === 'FINISHED';
+            const button = element(
+                'button',
+                'g7-campaign-battle-resume',
+                `${finished ? 'VER RESULTADO' : 'RETOMAR BATALLA'} · ${battle.provinceName || 'PROVINCIA'}`
+            );
+
+            button.type = 'button';
+            button.addEventListener('click', () => {
+                void openCampaignBattleFromMap(battle);
+            });
+
+            panel.append(button);
+        }
+    }
+
+    function render() {
+        if (!state || !catalog || !world) return;
+
+        // Identifica las fases posteriores al lobby para compactar la vista.
+        const campaignEntry = get('g7CampaignEntry');
+
+        campaignEntry?.classList.toggle(
+            'g7-is-war',
+            ['ALLOCATING', 'ACTIVE', 'FINISHED'].includes(
+                String(state.phase || '').toUpperCase()
+            )
+        );
+
+        const roomCode = get('g7CampaignRoomCode');
+        if (roomCode) roomCode.textContent = state.roomName || state.roomId || '—';
+
+        renderPhase();
+        renderPlayers();
+        renderModes();
+        renderNations();
+        renderStandings();
+        renderClans();
+        renderStartButton();
+        renderWar();
+        syncCampaignMap();
+        renderCampaignBattleAccess();
+
+        if (currentOpenCampaignBattleId) {
+            const openedBattle = battles.find(
+                battle => battle.battleId === currentOpenCampaignBattleId
+            );
+
+            if (openedBattle) {
+                window.guerra7Combat?.updateCampaignBattle?.(
+                    attachCampaignTeam(openedBattle)
+                );
+            }
+        }
+    }
+
+    async function copyRoom() {
+        const roomName = state?.roomName || state?.roomId;
+        if (!roomName) return;
+
+        try {
+            await navigator.clipboard.writeText(roomName);
+            feedback(`Sala ${roomName} copiada.`);
+        } catch (_) {
+            window.prompt('Copia el nombre de la sala:', roomName);
+        }
+    }
+
+    function leave() {
+        const playerId = window.app?.myPlayerId;
+        const roomId = window.app?.currentRoomId;
+
+        restoreCampaignMapLayout();
+
+        if (
+            playerId &&
+            roomId &&
+            window.app.currentRoom === 'guerra7'
+        ) {
+            socket.emit('guerra7_campaign_detach', {
+                playerId,
+                roomId
+            });
+        }
+
+        // Conservamos localStorage: permite recuperar la misma plaza
+        // y el mismo país al volver a entrar.
+        clearCampaignSyncTimeout();
+
+        battles = [];
+        state = null;
+        selectedMapProvinceId = null;
+        currentOpenCampaignBattleId = null;
+        pendingCampaignBattleId = null;
+        armySavePending = false;
+
+        window.guerra7Combat?.openMap?.();
+        window.guerra7?.clearCampaignState?.();
+
+        window.app.myPlayerId = null;
+        window.app.currentRoom = null;
+        window.app.currentRoomId = null;
+
+        window.app.showScreen('hubScreen');
+        socket.emit('requestHubRooms');
+    }
+
+    function init() {
+        if (!initialized) {
+            initialized = true;
+
+            get('g7CampaignEntry')?.addEventListener('click', event => {
+                const button = event.target.closest('[data-g7-action]');
+                if (!button || button.disabled) return;
+
+                const action = button.dataset.g7Action;
+
+                if (action === 'copy-room') {
+                    copyRoom();
+                } else if (action === 'set-mode') {
+                    send({
+                        type: 'setSelectionMode',
+                        mode: button.dataset.mode
+                    });
+                } else if (action === 'select-nation') {
+                    send({
+                        type: 'selectNation',
+                        nationId: button.dataset.nationId
+                    });
+                } else if (action === 'select-clan') {
+                    send({
+                        type: 'selectClan',
+                        clanId: button.dataset.clanId
+                    });
+                } else if (action === 'claim-nation') {
+                    send({
+                        type: 'claimNation',
+                        nationId: button.dataset.nationId
+                    });
+                } else if (action === 'toggle-army-unit') {
+                    const me = myPlayer();
+
+                    const team = (state?.teams || []).find(
+                        item => item.playerId === me?.id
+                    );
+
+                    if (!team || armySavePending) return;
+
+                    const unlocked = new Set(team.unlockedUnitIds || []);
+                    const unitId = button.dataset.unitId;
+
+                    if (!unlocked.has(unitId)) {
+                        feedback('Esa unidad no está desbloqueada.', true);
+                        return;
+                    }
+
+                    const selected = new Set(team.selectedUnitIds || []);
+                    const maximum = catalog?.rules?.maximumSelectedUnitTypes || 6;
+
+                    if (selected.has(unitId)) {
+                        if (selected.size <= 1) {
+                            feedback('El ejército debe conservar al menos una unidad.', true);
+                            return;
+                        }
+
+                        selected.delete(unitId);
+                    } else {
+                        if (selected.size >= maximum) {
+                            feedback(`El máximo permitido es ${maximum} tipos de unidad.`, true);
+                            return;
+                        }
+
+                        selected.add(unitId);
+                    }
+
+                    armySavePending = true;
+                    renderArmy();
+
+                    send({
+                        type: 'setArmy',
+                        selectedUnitIds: Array.from(selected)
+                    });
+
+                    feedback('Guardando la composición del ejército...');
+                } else if (action === 'start-war') {
+                    send({ type: 'startWar' });
+                }
+            });
+
+            socket.on('guerra7CampaignState', next => {
+                clearCampaignSyncTimeout();
+
+                try {
+                    state = next;
+                    armySavePending = false;
+                    render();
+                    feedback('Sala sincronizada correctamente.');
+                } catch (error) {
+                    console.error('[Guerra 7] Error renderizando estado de campaña:', error);
+                    feedback(
+                        'El servidor ha respondido, pero ha fallado la interfaz: ' +
+                        (error.message || 'Error de renderizado'),
+                        true
+                    );
+                }
+            });
+
+            socket.on('guerra7CampaignUnitUnlocked', purchase => {
+                if (!state || !purchase?.team) return;
+
+                const targetTeam = (state.teams || []).find(
+                    item => item.nationId === purchase.team.nationId
+                );
+
+                if (targetTeam) {
+                    targetTeam.crowns = Number(purchase.team.crowns) || 0;
+                    targetTeam.unlockedUnitIds = [
+                        ...(purchase.team.unlockedUnitIds || [])
+                    ];
+                    targetTeam.selectedUnitIds = [
+                        ...(purchase.team.selectedUnitIds || [])
+                    ];
+                }
+
+                renderArmy();
+            });
+
+            socket.on('guerra7CampaignSyncReady', () => {
+                clearCampaignSyncTimeout();
+            });
+
+            socket.on('guerra7CampaignSyncError', error => {
+                clearCampaignSyncTimeout();
+
+                feedback(
+                    typeof error === 'string'
+                        ? error
+                        : error?.message || 'No se pudo sincronizar la sala.',
+                    true
+                );
+            });
+
+            socket.on('guerra7CampaignAllocation', next => {
+                state = next;
+                render();
+                feedback('Asignando los territorios iniciales. La guerra comenzará en cinco segundos.');
+            });
+
+            socket.on('guerra7CampaignStarted', next => {
+                state = next;
+                render();
+                feedback('La guerra ha comenzado. ¡Defiende tu nación y conquista Eldoria!');
+            });
+
+            socket.on('guerra7CampaignFinished', next => {
+                state = next;
+                render();
+                feedback('El tiempo inicial de campaña ha terminado.');
+            });
+
+
+            socket.on('guerra7CampaignBattleState', next => {
+                const incomingBattles = Array.isArray(next?.battles)
+                    ? next.battles
+                    : [];
+
+                const signature = list => list
+                    .map(battle => [
+                        battle.battleId,
+                        battle.provinceId,
+                        battle.status,
+                        battle.viewerSide
+                    ].join(':'))
+                    .sort()
+                    .join('|');
+
+                const battlesChanged =
+                    signature(battles) !== signature(incomingBattles);
+
+                let ownershipChanged = false;
+
+                if (
+                    state &&
+                    Array.isArray(next?.provinces)
+                ) {
+                    const previousProvinces = state.provinces || [];
+
+                    ownershipChanged = next.provinces.some(province => {
+                        const previous = previousProvinces.find(
+                            item => item.id === province.id
+                        );
+
+                        return previous?.ownerCountryId !== province.ownerCountryId;
+                    });
+
+                    if (ownershipChanged) {
+                        state.provinces = next.provinces;
+                        renderTerritories();
+                    }
+                }
+
+                battles = incomingBattles;
+
+                if (currentOpenCampaignBattleId) {
+                    const openedBattle = battles.find(
+                        battle => battle.battleId === currentOpenCampaignBattleId
+                    );
+
+                    if (openedBattle) {
+                        window.guerra7Combat?.updateCampaignBattle?.(
+                            attachCampaignTeam(openedBattle)
+                        );
+                    }
+                }
+
+                tryOpenPendingCampaignBattle();
+
+                renderCampaignBattleAccess();
+
+                if (battlesChanged || ownershipChanged) {
+                    renderTeams();
+                    renderArmy();
+                }
+
+                syncCampaignMap(battlesChanged || ownershipChanged);
+            });
+
+            socket.on('guerra7CampaignAttackCreated', next => {
+                pendingCampaignBattleId = next?.battleId || null;
+
+                feedback(
+                    'Ataque iniciado contra ' +
+                    (next?.provinceName || 'el territorio seleccionado') +
+                    '.'
+                );
+
+                tryOpenPendingCampaignBattle();
+            });
+
+            socket.on('guerra7CampaignDefenseStarted', next => {
+                pendingCampaignBattleId = next?.battleId || null;
+
+                feedback(
+                    'Has tomado el control de la defensa de ' +
+                    (next?.provinceName || 'la provincia') +
+                    '.'
+                );
+
+                tryOpenPendingCampaignBattle();
+            });
+
+            socket.on('guerra7CampaignBattleError', message => {
+                feedback(
+                    typeof message === 'string'
+                        ? message
+                        : 'No se pudo ejecutar la orden de combate.',
+                    true
+                );
+
+                syncCampaignMap(true);
+            });
+
+            socket.on('guerra7CampaignError', message => {
+                armySavePending = false;
+
+                feedback(
+                    typeof message === 'string' ? message : 'No se pudo ejecutar la acción.',
+                    true
+                );
+
+                syncCampaignMap(true);
+            });
+
+            if (!timerInterval) {
+                timerInterval = setInterval(renderClock, 1000);
+            }
+        }
+
+        // Sincronizar la sala inmediatamente, sin esperar al mapa.
+        requestCampaignSync();
+
+        // Cargar el catálogo y el modelo político de forma independiente.
+        loadSources()
+            .then(() => {
+                if (state) render();
+            })
+            .catch(error => {
+                console.error(
+                    '[Guerra 7] No se pudieron cargar las fuentes de campaña:',
+                    error
+                );
+                feedback(
+                    error.message || 'No se pudo cargar el lobby de Guerra 7.',
+                    true
+                );
+            });
+
+        // La cartografía se inicializa en paralelo y no bloquea Socket.IO.
+        if (typeof window.guerra7?.init === 'function') {
+            Promise.resolve()
+                .then(() => window.guerra7.init())
+                .then(() => {
+                    if (state) syncCampaignMap();
+                })
+                .catch(error => {
+                    console.error(
+                        '[Guerra 7] No se pudo inicializar la cartografía:',
+                        error
+                    );
+                });
+        }
+    }
+
+    window.guerra7Campaign = { init, leave };
+
+    if (window.app) {
+        window.app.guerra7Campaign = window.guerra7Campaign;
+    }
+})();

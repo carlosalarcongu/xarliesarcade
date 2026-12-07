@@ -1,0 +1,1564 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const Database = require('better-sqlite3');
+const Utils = require('./utils');
+const {
+    CLANS,
+    getInitialUnitIdsForClan
+} = require('../lib/guerra7/combatConfig');
+const CampaignBattles = require('../lib/guerra7/campaignBattleManager');
+const CampaignStandings = require('../lib/guerra7/campaignStandings');
+const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
+
+const db = new Database(path.join(__dirname, '../arcade.db'));
+const rooms = Object.create(null);
+
+const GAME_KEY = 'guerra7';
+const ROOM_PREFIX = 'guerra7_';
+
+const MAX_HUMAN_PLAYERS = 4;
+const CAMPAIGN_DURATION_MS = 10 * 60 * 1000;
+const ALLOCATION_DURATION_MS = 5000;
+const EMPTY_ROOM_GRACE_MS = 120 * 1000;
+const CAMPAIGN_BATTLE_TICK_MS = 50;
+const CAMPAIGN_BATTLE_BROADCAST_MS = 100;
+
+const SCENARIO_PATH = path.join(__dirname, '../guerra7_scenario.json');
+
+const SCENARIO = JSON.parse(
+    fs.readFileSync(SCENARIO_PATH, 'utf8')
+);
+
+if (
+    !SCENARIO ||
+    !Array.isArray(SCENARIO.countryStates) ||
+    !Array.isArray(SCENARIO.provinceStates) ||
+    !Array.isArray(SCENARIO.countryConnections)
+) {
+    throw new Error('[Guerra 7] El escenario territorial no tiene una estructura válida.');
+}
+
+if (
+    SCENARIO.countryStates.length !== 6 ||
+    SCENARIO.provinceStates.length !== 16
+) {
+    throw new Error('[Guerra 7] La campaña inicial requiere seis países y dieciséis provincias.');
+}
+
+const NATIONS = Object.freeze(
+    SCENARIO.countryStates.map(country => {
+        if (
+            !country ||
+            typeof country.countryId !== 'string' ||
+            typeof country.formalName !== 'string' ||
+            !['player', 'neutral'].includes(country.type) ||
+            !Array.isArray(country.provinceIds) ||
+            typeof country.capitalProvinceId !== 'string'
+        ) {
+            throw new Error('[Guerra 7] Hay una nación con datos incompletos.');
+        }
+
+        const id = country.formalName
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '');
+
+        if (!country.provinceIds.includes(country.capitalProvinceId)) {
+            throw new Error(
+                `[Guerra 7] La capital de ${country.formalName} no pertenece a su territorio.`
+            );
+        }
+
+        return Object.freeze({
+            id,
+            name: country.formalName,
+            zoneId: country.countryId,
+            capitalProvinceId: country.capitalProvinceId,
+            provinceIds: Object.freeze(country.provinceIds.slice()),
+            provinceCount: country.provinceCount,
+            playable: country.type === 'player',
+            type: country.type
+        });
+    })
+);
+
+const SCENARIO_PROVINCES = Object.freeze(
+    SCENARIO.provinceStates.map(province => Object.freeze({
+        id: province.provinceId,
+        name: province.name,
+        homeCountryId: province.homeCountryId,
+        initialControllerCountryId: province.initialControllerCountryId,
+        initialStatus: province.initialStatus,
+        capital: Boolean(province.capital)
+    }))
+);
+
+const PLAYABLE_NATIONS = NATIONS.filter(nation => nation.playable);
+const NEUTRAL_NATIONS = NATIONS.filter(nation => !nation.playable);
+
+const PLAYABLE_NATION_IDS = new Set(
+    PLAYABLE_NATIONS.map(nation => nation.id)
+);
+
+if (
+    PLAYABLE_NATIONS.length !== 4 ||
+    NEUTRAL_NATIONS.length !== 2 ||
+    SCENARIO_PROVINCES.filter(province => province.capital).length !== 6
+) {
+    throw new Error('[Guerra 7] La distribución política inicial no coincide con el diseño.');
+}
+
+const SCENARIO_PROVINCE_IDS = new Set(
+    SCENARIO_PROVINCES.map(province => province.id)
+);
+
+for (const nation of NATIONS) {
+    if (
+        nation.provinceIds.length !== nation.provinceCount ||
+        !nation.provinceIds.every(id => SCENARIO_PROVINCE_IDS.has(id))
+    ) {
+        throw new Error(
+            `[Guerra 7] Las provincias de ${nation.name} no coinciden con el escenario.`
+        );
+    }
+
+    const capital = SCENARIO_PROVINCES.find(
+        province => province.id === nation.capitalProvinceId
+    );
+
+    if (!capital || !capital.capital) {
+        throw new Error(`[Guerra 7] No se encuentra la capital de ${nation.name}.`);
+    }
+}
+
+
+function issueResumeToken(player) {
+    const token = crypto.randomBytes(32).toString('hex');
+    player.resumeTokenHash = crypto
+        .createHash('sha256')
+        .update(token)
+        .digest('hex');
+    return token;
+}
+
+function hasValidResumeToken(player, token) {
+    if (
+        typeof token !== 'string' ||
+        !/^[a-f0-9]{64}$/i.test(token) ||
+        !player.resumeTokenHash
+    ) {
+        return false;
+    }
+
+    const candidate = crypto.createHash('sha256').update(token).digest();
+    const expected = Buffer.from(player.resumeTokenHash, 'hex');
+
+    return candidate.length === expected.length &&
+        crypto.timingSafeEqual(candidate, expected);
+}
+
+function cleanName(value) {
+    if (typeof value !== 'string') return '';
+
+    return value
+        .replace(/👑|👤/g, '')
+        .trim()
+        .toLowerCase();
+}
+
+function normalizeCapitalRoomId(value) {
+    return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '');
+}
+
+function getCapitalRoomOptions() {
+    return NATIONS.map(nation => {
+        const province = SCENARIO_PROVINCES.find(
+            item => item.id === nation.capitalProvinceId
+        );
+
+        if (!province || typeof province.name !== 'string') {
+            return null;
+        }
+
+        return {
+            id: normalizeCapitalRoomId(province.name),
+            name: province.name
+        };
+    }).filter(item => item && item.id);
+}
+
+function getCapitalIdFromRoomId(roomId) {
+    const match = String(roomId || '').match(
+        /^G7-([A-Z0-9]+)-[A-F0-9]{4}$/i
+    );
+
+    return match
+        ? match[1].toUpperCase()
+        : normalizeCapitalRoomId(roomId);
+}
+
+function getCapitalRoomName(roomId) {
+    const capitalId = getCapitalIdFromRoomId(roomId);
+
+    return getCapitalRoomOptions().find(
+        item => item.id === capitalId
+    )?.name || roomId;
+}
+
+function createRoomId(preferredCapitalId = null) {
+    const occupiedCapitalIds = new Set(
+        Object.values(rooms).map(room =>
+            getCapitalIdFromRoomId(room.id)
+        )
+    );
+
+    const available = getCapitalRoomOptions().filter(
+        item => !occupiedCapitalIds.has(item.id)
+    );
+
+    if (available.length === 0) {
+        throw new Error('No quedan capitales disponibles para crear una sala.');
+    }
+
+    const preferred = preferredCapitalId
+        ? available.find(
+            item => item.id === normalizeCapitalRoomId(preferredCapitalId)
+        )
+        : null;
+
+    const selected = preferred ||
+        available[crypto.randomInt(available.length)];
+
+    let roomId;
+
+    do {
+        const suffix = crypto.randomBytes(2)
+            .toString('hex')
+            .toUpperCase();
+
+        roomId = `G7-${selected.id}-${suffix}`;
+    } while (Object.hasOwn(rooms, roomId));
+
+    return roomId;
+}
+
+function clearRoomTimer(room, key) {
+    if (room && room.timers && room.timers[key]) {
+        clearTimeout(room.timers[key]);
+        room.timers[key] = null;
+    }
+}
+
+function createRoom(roomId) {
+    const room = {
+        id: roomId,
+        roomName: getCapitalRoomName(roomId),
+        game: GAME_KEY,
+        players: [],
+        hostPlayerId: null,
+        createdAt: Date.now(),
+        phase: 'LOBBY',
+        selectionMode: 'manual',
+        selectionOrder: [],
+        teams: [],
+        activeBattles: [],
+        lastBattleTickAt: null,
+        provinces: SCENARIO_PROVINCES.map(province => ({
+            ...province,
+            ownerCountryId: province.initialControllerCountryId,
+            previousOwnerCountryId: null,
+            protectedAgainstCountryId: null,
+            protectionUntil: 0,
+            lastConqueredAt: null,
+            conquestCount: 0
+        })),
+        campaignStartedAt: null,
+        campaignEndsAt: null,
+        timers: {
+            allocation: null,
+            campaign: null,
+            empty: null,
+            battles: null
+        }
+    };
+
+    rooms[roomId] = room;
+    return room;
+}
+
+function destroyRoom(roomId) {
+    const room = rooms[roomId];
+    if (!room) return;
+
+    for (const key of Object.keys(room.timers)) {
+        clearRoomTimer(room, key);
+    }
+
+    delete rooms[roomId];
+
+    try {
+        require('../lib/socketAuthorization')
+            .unregisterCreatedRoom(GAME_KEY, roomId);
+    } catch (error) {
+        console.error('[Guerra 7] No se pudo desregistrar la sala:', error);
+    }
+
+    Utils.notifyHubRoomsChanged();
+}
+
+function getConnectedPlayers(room) {
+    return room.players.filter(player => player.connected && !player.abandoned);
+}
+
+function scheduleEmptyRoomClose(room) {
+    if (!room || getConnectedPlayers(room).length > 0) return;
+
+    clearRoomTimer(room, 'empty');
+
+    room.timers.empty = setTimeout(() => {
+        const current = rooms[room.id];
+        if (!current) return;
+
+        if (getConnectedPlayers(current).length === 0) {
+            destroyRoom(current.id);
+        }
+    }, EMPTY_ROOM_GRACE_MS);
+
+    room.timers.empty.unref?.();
+}
+
+function cancelEmptyRoomClose(room) {
+    clearRoomTimer(room, 'empty');
+}
+
+
+function getPublicState(room, viewerId = null) {
+    const players = room.players.map(player => ({
+        id: player.id,
+        name: player.name,
+        connected: player.connected,
+        abandoned: Boolean(player.abandoned),
+        isHost: player.id === room.hostPlayerId,
+        isMe: player.id === viewerId,
+        nationId: player.nationId || null,
+        clanId: player.clanId || null,
+        isBot: false
+    }));
+
+    const activeBattles = (room.activeBattles || []).filter(record =>
+        record.status === 'ACTIVE' &&
+        record.engineBattle?.status === 'active'
+    );
+
+    const teams = room.teams.map(team => {
+        const provinceCount = room.provinces.filter(
+            province => province.ownerCountryId === team.zoneId
+        ).length;
+
+        const attacking = activeBattles.some(
+            battle => battle.attackerNationId === team.nationId
+        );
+
+        const defending = activeBattles.some(
+            battle => battle.defenderNationId === team.nationId
+        );
+
+        const activity = attacking && defending
+            ? 'BOTH'
+            : attacking
+                ? 'ATTACKING'
+                : defending
+                    ? 'DEFENDING'
+                    : 'IDLE';
+
+        return {
+            nationId: team.nationId,
+            nationName: team.nationName,
+            zoneId: team.zoneId,
+            capitalProvinceId: team.capitalProvinceId,
+            playerId: team.playerId || null,
+            playerName: team.playerName,
+            clanId: team.clanId || null,
+            isBot: Boolean(team.isBot),
+            isNeutral: Boolean(team.isNeutral),
+            botRole: team.botRole || null,
+
+            // Datos estratégicos calculados por el servidor.
+            provinceCount,
+            crowns: Number.isSafeInteger(team.crowns) ? team.crowns : 0,
+            activity,
+
+            // Composición del ejército disponible.
+            selectedUnitIds: Array.isArray(team.selectedUnitIds)
+                ? [...team.selectedUnitIds]
+                : [],
+            unlockedUnitIds: Array.isArray(team.unlockedUnitIds)
+                ? [...team.unlockedUnitIds]
+                : []
+        };
+    });
+
+    const standings = CampaignStandings.buildCampaignStandings(room);
+
+    return {
+        roomId: room.id,
+        roomName: room.roomName,
+        phase: room.phase,
+        hostPlayerId: room.hostPlayerId,
+        selectionMode: room.selectionMode,
+        selectionOrder: room.selectionOrder,
+        players,
+        teams,
+        standings,
+        nations: NATIONS,
+        provinces: room.provinces,
+        countryConnections: SCENARIO.countryConnections,
+        playableNationIds: Array.from(PLAYABLE_NATION_IDS),
+        maxHumanPlayers: MAX_HUMAN_PLAYERS,
+        campaignDurationMs: CAMPAIGN_DURATION_MS,
+        allocationDurationMs: ALLOCATION_DURATION_MS,
+        campaignStartedAt: room.campaignStartedAt,
+        campaignEndsAt: room.campaignEndsAt,
+        serverTime: Date.now(),
+        viewerId
+    };
+}
+
+
+const { toSocketPayload } = require('../lib/guerra7/socketPayload');
+
+function broadcastRoom(io, room, eventName = 'guerra7CampaignState') {
+    if (!room || !rooms[room.id]) return;
+
+    // Cada participante recibe su propia vista del estado.
+    // Es imprescindible para que getPublicState marque correctamente
+    // isMe y viewerId en las selecciones del lobby.
+    for (const player of getConnectedPlayers(room)) {
+        const recipientSocket = player.socketId
+            ? io?.sockets?.sockets?.get(player.socketId)
+            : null;
+
+        if (!recipientSocket) continue;
+
+        const publicState = toSocketPayload(
+            getPublicState(room, player.id)
+        );
+
+        recipientSocket.emit(eventName, publicState);
+    }
+}
+
+function notifyRoomChanged(io, room) {
+    broadcastRoom(io, room);
+    Utils.notifyHubRoomsChanged();
+}
+
+function broadcastBattleState(io, room) {
+    if (!room || !rooms[room.id] || !io?.sockets?.sockets) return;
+
+    for (const player of getConnectedPlayers(room)) {
+        const socket = player.socketId
+            ? io.sockets.sockets.get(player.socketId)
+            : null;
+
+        if (!socket) continue;
+
+        const payload = toSocketPayload({
+            battles: CampaignBattles.getPublicBattles(room, player.id),
+            provinces: room.provinces,
+            serverTime: Date.now()
+        });
+
+        socket.emit('guerra7CampaignBattleState', payload);
+    }
+}
+
+function tickCampaignBattles(io, roomId) {
+    const room = rooms[roomId];
+    if (!room) return;
+
+    if (!['ACTIVE', 'FINISHED'].includes(room.phase)) return;
+
+    const now = Date.now();
+    const previousTick = room.lastBattleTickAt || now;
+
+    // Evita recuperar de golpe varios segundos si el event loop se bloquea.
+    const deltaMs = Math.min(
+        250,
+        Math.max(0, now - previousTick)
+    );
+
+    room.lastBattleTickAt = now;
+
+    if (deltaMs > 0) {
+        const result = CampaignBattles.advanceRoom(room, deltaMs, now);
+
+        if (result.changed) {
+            const lastBroadcast = room.lastBattleBroadcastAt || 0;
+            const shouldBroadcast =
+                result.finished.length > 0 ||
+                now - lastBroadcast >= CAMPAIGN_BATTLE_BROADCAST_MS;
+
+            if (shouldBroadcast) {
+                room.lastBattleBroadcastAt = now;
+                broadcastBattleState(io, room);
+            }
+
+            if (result.finished.length > 0) {
+                notifyRoomChanged(io, room);
+            }
+        }
+
+        if (
+            room.phase === 'FINISHED' &&
+            !room.activeBattles.some(battle => battle.status === 'ACTIVE')
+        ) {
+            clearRoomTimer(room, 'battles');
+            room.timers.battles = null;
+            room.lastBattleTickAt = null;
+        }
+    }
+
+    // Al finalizar la campaña, el reloj de las batallas existentes
+    // continúa únicamente hasta resolver el último enfrentamiento.
+    if (
+        room.phase === 'FINISHED' &&
+        !room.activeBattles.some(battle => battle.status === 'ACTIVE')
+    ) {
+        clearRoomTimer(room, 'battles');
+        room.timers.battles = null;
+        room.lastBattleTickAt = null;
+    }
+}
+
+function getPlayerForSocket(room, socket) {
+    if (!room || !socket) return null;
+
+    return room.players.find(player =>
+        player.socketId === socket.id &&
+        player.connected &&
+        !player.abandoned
+    ) || null;
+}
+
+function getAuthenticatedAccount(socket, username) {
+    if (!username) return null;
+
+    const account = db.prepare(`
+        SELECT username, account_id
+        FROM users
+        WHERE LOWER(TRIM(username))=?
+        LIMIT 1
+    `).get(username);
+
+    if (account && !account.account_id) {
+        throw new Error('La cuenta no tiene una identidad interna válida.');
+    }
+
+    return account || null;
+}
+
+function handleJoin(socket, nameRaw, targetRoomId, data = {}) {
+    if (
+        !socket ||
+        !socket.data ||
+        !data ||
+        typeof data !== 'object' ||
+        Array.isArray(data)
+    ) {
+        return socket?.emit('joinError', 'Solicitud de entrada no válida.');
+    }
+
+    const authenticatedUsername =
+        typeof socket.data.authenticatedUsername === 'string'
+            ? socket.data.authenticatedUsername.trim().toLowerCase()
+            : '';
+
+    const name = authenticatedUsername || cleanName(nameRaw);
+
+    if (
+        !name ||
+        name.length > 32 ||
+        !(name === 'administrador m' || /^[a-z0-9]+$/.test(name))
+    ) {
+        return socket.emit('joinError', 'Nombre no válido.');
+    }
+
+    let account = null;
+
+    try {
+        account = getAuthenticatedAccount(socket, authenticatedUsername);
+    } catch (error) {
+        return socket.emit('joinError', error.message);
+    }
+
+    if (!authenticatedUsername) {
+        const registered = db.prepare(`
+            SELECT 1
+            FROM users
+            WHERE LOWER(TRIM(username))=?
+            LIMIT 1
+        `).get(name);
+
+        if (registered) {
+            return socket.emit(
+                'joinError',
+                'Ese nombre pertenece a una cuenta registrada. Inicia sesión.'
+            );
+        }
+    }
+
+    if (
+        targetRoomId !== null &&
+        targetRoomId !== undefined &&
+        targetRoomId !== '' &&
+        targetRoomId !== 'NEW' &&
+        (
+            typeof targetRoomId !== 'string' ||
+            !/^[A-Za-z0-9 _-]{1,40}$/.test(targetRoomId) ||
+            ['__proto__', 'constructor', 'prototype'].includes(targetRoomId)
+        )
+    ) {
+        return socket.emit('joinError', 'Identificador de sala no válido.');
+    }
+
+    let resolvedTargetRoomId = targetRoomId;
+    let requestedCapitalId = null;
+    let invalidCapitalRequest = false;
+
+    const exactExistingRoom =
+        typeof targetRoomId === 'string' &&
+        Object.hasOwn(rooms, targetRoomId);
+
+    if (
+        typeof targetRoomId === 'string' &&
+        targetRoomId !== '' &&
+        targetRoomId !== 'NEW' &&
+        !exactExistingRoom
+    ) {
+        const internalMatch = targetRoomId.match(
+            /^G7-([A-Za-z0-9]+)-[A-F0-9]{4}$/i
+        );
+
+        const capitalInput = internalMatch
+            ? internalMatch[1]
+            : targetRoomId;
+
+        const capitalId = normalizeCapitalRoomId(capitalInput);
+
+        const requestedCapital = getCapitalRoomOptions().find(
+            item => item.id === capitalId
+        );
+
+        if (requestedCapital) {
+            requestedCapitalId = requestedCapital.id;
+
+            const roomByCapital = Object.values(rooms).find(
+                room =>
+                    getCapitalIdFromRoomId(room.id) === requestedCapital.id
+            );
+
+            if (roomByCapital) {
+                resolvedTargetRoomId = roomByCapital.id;
+            }
+        } else {
+            invalidCapitalRequest = true;
+        }
+    }
+
+    const existingRoom =
+        typeof resolvedTargetRoomId === 'string' &&
+        resolvedTargetRoomId !== '' &&
+        resolvedTargetRoomId !== 'NEW' &&
+        Object.hasOwn(rooms, resolvedTargetRoomId);
+
+    const requiresCreation = !existingRoom;
+
+    if (requiresCreation && !canSocketCreateRoom(socket)) {
+        return socket.emit(
+            'joinError',
+            'No tienes permiso para crear otra sala. Únete a una sala existente o registra tu cuenta.'
+        );
+    }
+
+    if (invalidCapitalRequest) {
+        return socket.emit(
+            'joinError',
+            'No existe una capital con ese nombre. Las salas utilizan nombres de capitales.'
+        );
+    }
+
+    if (requiresCreation && Object.keys(rooms).length >= 4) {
+        return socket.emit('joinError', 'Máximo de cuatro salas de Guerra 7 alcanzado.');
+    }
+
+    let room = null;
+    let newRoom = false;
+
+    if (!existingRoom) {
+        const requestedId = createRoomId(requestedCapitalId);
+
+        room = createRoom(requestedId);
+        newRoom = true;
+    } else {
+        room = rooms[resolvedTargetRoomId];
+    }
+
+    if (!['LOBBY', 'ALLOCATING', 'ACTIVE'].includes(room.phase)) {
+        if (newRoom) destroyRoom(room.id);
+        return socket.emit('joinError', 'Esta guerra ya ha finalizado.');
+    }
+
+    if (
+        room.players.filter(player => !player.abandoned).length
+        >= MAX_HUMAN_PLAYERS
+    ) {
+        if (newRoom) destroyRoom(room.id);
+        return socket.emit('joinError', 'La sala ya tiene cuatro participantes.');
+    }
+
+    const duplicate = room.players.find(player =>
+        !player.abandoned &&
+        player.name.toLowerCase() === name.toLowerCase()
+    );
+
+    if (duplicate) {
+        if (newRoom) destroyRoom(room.id);
+        return socket.emit(
+            'joinError',
+            duplicate.connected
+                ? 'Ese nombre ya está participando en esta sala.'
+                : 'Ya existe una sesión con ese nombre. Recupera la sesión anterior.'
+        );
+    }
+
+    const playerId = crypto.randomUUID();
+    const player = {
+        id: playerId,
+        uuid: crypto.randomUUID(),
+        socketId: socket.id,
+        name,
+        accountId: account?.account_id || null,
+        connected: true,
+        abandoned: false,
+        isAdmin: room.players.length === 0 || isSocketAdmin(socket),
+        nationId: null,
+        clanId: null,
+        resumeTokenHash: null
+    };
+
+    const resumeToken = issueResumeToken(player);
+
+    room.players.push(player);
+
+    if (
+        !room.hostPlayerId ||
+        !room.players.some(item =>
+            item.id === room.hostPlayerId &&
+            !item.abandoned
+        )
+    ) {
+        room.hostPlayerId = player.id;
+    }
+
+    socket.join(ROOM_PREFIX + room.id);
+    Utils.setSocketGameRoom(socket, GAME_KEY, room.id);
+
+    socket.data.uuid = player.uuid;
+    socket.data.guerra7PlayerId = player.id;
+
+    socket.emit('joinedSuccess', {
+        playerId: player.id,
+        name: player.name,
+        room: GAME_KEY,
+        roomId: room.id,
+        roomName: room.roomName,
+        resumeToken
+    });
+
+    cancelEmptyRoomClose(room);
+    notifyRoomChanged(socket.server, room);
+
+    return { success: true, roomId: room.id, roomName: room.roomName, created: newRoom };
+}
+
+function handleRejoin(socket, savedId, savedRoomId, data = {}) {
+    if (
+        !socket ||
+        !socket.data ||
+        typeof savedId !== 'string' ||
+        typeof savedRoomId !== 'string' ||
+        !Object.hasOwn(rooms, savedRoomId) ||
+        !data ||
+        typeof data !== 'object' ||
+        Array.isArray(data)
+    ) {
+        return socket?.emit('sessionExpired');
+    }
+
+    const room = rooms[savedRoomId];
+
+    const player = room.players.find(item =>
+        item.id === savedId &&
+        !item.connected &&
+        !item.abandoned &&
+        hasValidResumeToken(item, data.resumeToken)
+    );
+
+    if (!player) return socket.emit('sessionExpired');
+
+    if (player.accountId) {
+        const username =
+            typeof socket.data.authenticatedUsername === 'string'
+                ? socket.data.authenticatedUsername.trim().toLowerCase()
+                : '';
+
+        let account = null;
+
+        try {
+            account = getAuthenticatedAccount(socket, username);
+        } catch (_) {
+            return socket.emit('sessionExpired');
+        }
+
+        if (!account || account.account_id !== player.accountId) {
+            return socket.emit('sessionExpired');
+        }
+    }
+
+    player.socketId = socket.id;
+    player.connected = true;
+
+    const resumeToken = issueResumeToken(player);
+
+    socket.join(ROOM_PREFIX + room.id);
+    Utils.setSocketGameRoom(socket, GAME_KEY, room.id);
+
+    socket.data.uuid = player.uuid;
+    socket.data.guerra7PlayerId = player.id;
+
+    socket.emit('joinedSuccess', {
+        playerId: player.id,
+        name: player.name,
+        room: GAME_KEY,
+        roomId: room.id,
+        roomName: room.roomName,
+        isRejoin: true,
+        resumeToken
+    });
+
+    cancelEmptyRoomClose(room);
+    notifyRoomChanged(socket.server, room);
+}
+
+function shuffle(items) {
+    const result = items.slice();
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = crypto.randomInt(i + 1);
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+}
+
+
+function assignTeams(room) {
+    const humans = room.players.filter(player => !player.abandoned);
+
+    if (humans.length === 0) {
+        throw new Error('No hay participantes humanos.');
+    }
+
+    if (humans.some(player => !player.clanId)) {
+        throw new Error('Todos los jugadores deben elegir un clan.');
+    }
+
+    if (humans.some(player => !Object.hasOwn(CLANS, player.clanId))) {
+        throw new Error('Uno de los clanes seleccionados no existe.');
+    }
+
+    if (room.selectionMode === 'manual') {
+        if (humans.some(player => !player.nationId)) {
+            throw new Error('Todos los jugadores deben elegir una nación.');
+        }
+
+        const chosen = humans.map(player => player.nationId);
+
+        if (new Set(chosen).size !== chosen.length) {
+            throw new Error('Dos jugadores no pueden elegir la misma nación.');
+        }
+
+        if (chosen.some(id => !PLAYABLE_NATION_IDS.has(id))) {
+            throw new Error('Hay una nación seleccionada no válida.');
+        }
+    } else {
+        const available = shuffle(PLAYABLE_NATIONS);
+
+        for (const player of humans) {
+            const nation = available.shift();
+
+            if (!nation) {
+                throw new Error('No quedan naciones jugables disponibles.');
+            }
+
+            player.nationId = nation.id;
+        }
+    }
+
+    const playerByNation = new Map(
+        humans.map(player => [player.nationId, player])
+    );
+
+    return NATIONS.map(nation => {
+        const player = nation.playable
+            ? playerByNation.get(nation.id) || null
+            : null;
+
+        const isNeutral = !nation.playable;
+        const isBot = isNeutral || !player;
+
+        const clanId = player?.clanId ||
+            Object.keys(CLANS)[crypto.randomInt(Object.keys(CLANS).length)];
+
+        const unlockedUnitIds = getInitialUnitIdsForClan(clanId);
+
+        return {
+            nationId: nation.id,
+            nationName: nation.name,
+            zoneId: nation.zoneId,
+            provinceIds: nation.provinceIds,
+            provinceCount: nation.provinceCount,
+            capitalProvinceId: nation.capitalProvinceId,
+            playerId: player?.id || null,
+            playerName: player
+                ? player.name
+                : isNeutral
+                    ? `IA defensiva · ${nation.name}`
+                    : `IA · ${nation.name}`,
+            clanId,
+
+            unlockedUnitIds: [...unlockedUnitIds],
+            selectedUnitIds: [...unlockedUnitIds],
+            crowns: 0,
+
+            isBot,
+            isNeutral,
+            botRole: isNeutral ? 'defensive' : (isBot ? 'campaign' : null)
+        };
+    });
+}
+
+
+function startWar(io, room) {
+    if (room.phase !== 'LOBBY') {
+        throw new Error('La guerra ya ha comenzado.');
+    }
+
+    if (getConnectedPlayers(room).length === 0) {
+        throw new Error('No hay jugadores conectados.');
+    }
+
+    room.teams = assignTeams(room);
+    room.selectionOrder = shuffle(
+        getConnectedPlayers(room).map(player => player.id)
+    );
+
+    room.phase = 'ALLOCATING';
+
+    broadcastRoom(io, room, 'guerra7CampaignAllocation');
+
+    room.timers.allocation = setTimeout(() => {
+        const current = rooms[room.id];
+        if (!current || current.phase !== 'ALLOCATING') return;
+
+        current.phase = 'ACTIVE';
+        current.campaignStartedAt = Date.now();
+        current.campaignEndsAt =
+            current.campaignStartedAt + CAMPAIGN_DURATION_MS;
+
+        current.lastBattleTickAt = current.campaignStartedAt;
+
+        clearRoomTimer(current, 'battles');
+        current.timers.battles = setInterval(
+            () => tickCampaignBattles(io, current.id),
+            CAMPAIGN_BATTLE_TICK_MS
+        );
+        current.timers.battles.unref?.();
+
+        broadcastRoom(io, current, 'guerra7CampaignStarted');
+        broadcastBattleState(io, current);
+        broadcastRoom(io, current);
+
+        current.timers.campaign = setTimeout(() => {
+            const active = rooms[current.id];
+            if (!active || active.phase !== 'ACTIVE') return;
+
+            active.phase = 'FINISHED';
+            broadcastRoom(io, active, 'guerra7CampaignFinished');
+            broadcastRoom(io, active);
+
+            if (!active.activeBattles.some(battle => battle.status === 'ACTIVE')) {
+                clearRoomTimer(active, 'battles');
+                active.timers.battles = null;
+                active.lastBattleTickAt = null;
+            }
+        }, CAMPAIGN_DURATION_MS);
+
+        current.timers.campaign.unref?.();
+    }, ALLOCATION_DURATION_MS);
+
+    room.timers.allocation.unref?.();
+    Utils.notifyHubRoomsChanged();
+}
+
+function handleCampaignAction(io, socket, action) {
+    if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+
+    const roomId = Utils.getSocketGameRoom(socket, GAME_KEY);
+    const room = rooms[roomId];
+    const player = room && getPlayerForSocket(room, socket);
+
+    if (!room || !player) {
+        return socket.emit('guerra7CampaignError', 'No se ha encontrado tu sesión.');
+    }
+
+    try {
+        if (action.type === 'selectNation') {
+            if (room.phase !== 'LOBBY') {
+                throw new Error('La selección ya está cerrada.');
+            }
+
+            if (room.selectionMode !== 'manual') {
+                throw new Error('La asignación de naciones es aleatoria.');
+            }
+
+            if (!PLAYABLE_NATION_IDS.has(action.nationId)) {
+                throw new Error('Nación no disponible para jugadores.');
+            }
+
+            const occupied = room.players.find(other =>
+                other.id !== player.id &&
+                !other.abandoned &&
+                other.nationId === action.nationId
+            );
+
+            if (occupied) throw new Error('Esa nación ya está elegida.');
+
+            player.nationId = action.nationId;
+        } else if (action.type === 'selectClan') {
+            if (room.phase !== 'LOBBY') {
+                throw new Error('La selección ya está cerrada.');
+            }
+
+            if (
+                typeof action.clanId !== 'string' ||
+                !Object.hasOwn(CLANS, action.clanId)
+            ) {
+                throw new Error('El clan seleccionado no existe en el catálogo militar.');
+            }
+
+            player.clanId = action.clanId;
+        } else if (action.type === 'setSelectionMode') {
+            if (player.id !== room.hostPlayerId) {
+                throw new Error('Solo el anfitrión puede cambiar la configuración.');
+            }
+
+            if (room.phase !== 'LOBBY') {
+                throw new Error('La configuración ya está cerrada.');
+            }
+
+            if (!['manual', 'random'].includes(action.mode)) {
+                throw new Error('Modalidad de selección no válida.');
+            }
+
+            room.selectionMode = action.mode;
+
+            if (action.mode === 'random') {
+                room.players.forEach(item => {
+                    item.nationId = null;
+                });
+            }
+        } else if (action.type === 'startWar') {
+            if (player.id !== room.hostPlayerId) {
+                throw new Error('Solo el anfitrión puede iniciar la guerra.');
+            }
+
+            startWar(io, room);
+        } else if (action.type === 'claimNation') {
+            if (!['ALLOCATING', 'ACTIVE'].includes(room.phase)) {
+                throw new Error('Esta opción solo está disponible durante la guerra.');
+            }
+
+            if (player.nationId) {
+                throw new Error('Ya tienes una nación asignada.');
+            }
+
+            const nation = NATIONS.find(
+                item => item.id === action.nationId && item.playable
+            );
+
+            if (!nation) {
+                throw new Error('La nación seleccionada no está disponible.');
+            }
+
+            const team = room.teams.find(
+                item => item.nationId === nation.id
+            );
+
+            if (
+                !team ||
+                team.isNeutral ||
+                !team.isBot ||
+                team.playerId
+            ) {
+                throw new Error('Esa nación ya no está disponible.');
+            }
+
+            const occupied = room.players.some(other =>
+                other.id !== player.id &&
+                !other.abandoned &&
+                other.nationId === nation.id
+            );
+
+            if (occupied) {
+                throw new Error('Esa nación ya tiene un participante.');
+            }
+
+            // El nuevo jugador hereda el ejército de la IA.
+            // No se modifican las tropas ni el territorio inicial.
+            player.nationId = team.nationId;
+            player.clanId = team.clanId;
+
+            team.playerId = player.id;
+            team.playerName = player.name;
+            team.isBot = false;
+            team.botRole = null;
+
+            notifyRoomChanged(io, room);
+        } else if (action.type === 'setArmy') {
+            const result = CampaignBattles.setArmySelection(
+                room,
+                player,
+                action.selectedUnitIds
+            );
+
+            socket.emit('guerra7CampaignArmyUpdated', result);
+            notifyRoomChanged(io, room);
+        } else if (action.type === 'defendProvince') {
+            const record = CampaignBattles.startDefense(
+                room,
+                player,
+                action.provinceId
+            );
+
+            socket.emit('guerra7CampaignDefenseStarted', {
+                battleId: record.id,
+                provinceId: record.provinceId,
+                provinceName: record.provinceName
+            });
+
+            broadcastBattleState(io, room);
+            notifyRoomChanged(io, room);
+        } else if (action.type === 'attackProvince') {
+            const record = CampaignBattles.startAttack(
+                room,
+                player,
+                action.provinceId
+            );
+
+            socket.emit('guerra7CampaignAttackCreated', {
+                battleId: record.id,
+                provinceId: record.provinceId,
+                provinceName: record.provinceName
+            });
+
+            broadcastBattleState(io, room);
+            notifyRoomChanged(io, room);
+        } else {
+            throw new Error('Acción de campaña desconocida.');
+        }
+
+        if (room.phase === 'LOBBY') {
+            notifyRoomChanged(io, room);
+        }
+    } catch (error) {
+        socket.emit(
+            'guerra7CampaignError',
+            error.message || 'No se pudo ejecutar la acción.'
+        );
+    }
+}
+
+function handleSocket(io, socket) {
+    socket.on('guerra7_campaign_sync', ack => {
+        const respond = payload => {
+            if (typeof ack === 'function') {
+                try {
+                    ack(payload);
+                } catch (error) {
+                    console.error('[Guerra7 Sync] Error enviando confirmación:', error);
+                }
+            }
+        };
+
+        try {
+            const roomId = Utils.getSocketGameRoom(socket, GAME_KEY);
+            const room = typeof roomId === 'string' &&
+                Object.hasOwn(rooms, roomId)
+                    ? rooms[roomId]
+                    : null;
+
+            if (!room) {
+                const message = 'El servidor no encuentra tu sala de Guerra 7. Sal de la sala y vuelve a entrar.';
+
+                console.warn('[Guerra7 Sync] ROOM_NOT_FOUND', {
+                    socketId: socket.id,
+                    roomId: roomId || null,
+                    registeredRoomId: socket.data?.gameRooms?.[GAME_KEY] || null
+                });
+
+                socket.emit('guerra7CampaignSyncError', {
+                    code: 'ROOM_NOT_FOUND',
+                    message
+                });
+
+                respond({ ok: false, code: 'ROOM_NOT_FOUND', message });
+                return;
+            }
+
+            const player = getPlayerForSocket(room, socket);
+
+            if (!player) {
+                const message = 'Tu sesión no está vinculada correctamente a esta sala. Vuelve a entrar.';
+
+                console.warn('[Guerra7 Sync] PLAYER_NOT_FOUND', {
+                    socketId: socket.id,
+                    roomId: room.id,
+                    playerId: socket.data?.guerra7PlayerId || null
+                });
+
+                socket.emit('guerra7CampaignSyncError', {
+                    code: 'PLAYER_NOT_FOUND',
+                    message
+                });
+
+                respond({ ok: false, code: 'PLAYER_NOT_FOUND', message });
+                return;
+            }
+
+            const publicState = getPublicState(room, player.id);
+
+            socket.emit('guerra7CampaignState', publicState);
+            broadcastBattleState(io, room);
+
+            socket.emit('guerra7CampaignSyncReady', {
+                roomId: room.id,
+                serverTime: Date.now()
+            });
+
+            console.info('[Guerra7 Sync] OK', {
+                roomId: room.id,
+                playerId: player.id,
+                phase: room.phase,
+                players: room.players.length
+            });
+
+            respond({
+                ok: true,
+                roomId: room.id,
+                phase: room.phase,
+                playerCount: room.players.length
+            });
+        } catch (error) {
+            const message = error.message || 'Error interno sincronizando Guerra 7.';
+
+            console.error('[Guerra7 Sync] SYNC_FAILED:', error);
+
+            socket.emit('guerra7CampaignSyncError', {
+                code: 'SYNC_FAILED',
+                message
+            });
+
+            respond({ ok: false, code: 'SYNC_FAILED', message });
+        }
+    });
+
+    socket.on('guerra7_campaign_purchase', (action, ack) => {
+        const respond = payload => {
+            if (typeof ack !== 'function') return;
+            try {
+                ack(payload);
+            } catch (error) {
+                console.error('[Guerra7 Purchase] Error enviando ACK:', error);
+            }
+        };
+
+        const roomId = Utils.getSocketGameRoom(socket, GAME_KEY);
+        const room = rooms[roomId];
+        const player = room && getPlayerForSocket(room, socket);
+
+        if (!room || !player) {
+            respond({
+                ok: false,
+                error: 'No se ha encontrado tu sesión de campaña.'
+            });
+            return;
+        }
+
+        try {
+            const purchase = CampaignBattles.purchaseUnitUnlock(
+                room,
+                player,
+                action?.battleId,
+                action?.unitId
+            );
+
+            socket.emit('guerra7CampaignUnitUnlocked', purchase);
+            respond({ ok: true, purchase });
+
+            broadcastRoom(io, room);
+            broadcastBattleState(io, room);
+        } catch (error) {
+            const message =
+                error.message || 'No se pudo completar la compra.';
+
+            respond({ ok: false, error: message });
+        }
+    });
+
+    socket.on('guerra7_campaign_action', action => {
+        handleCampaignAction(io, socket, action);
+    });
+
+    socket.on('guerra7_campaign_battle_action', (action, ack) => {
+        const respond = payload => {
+            if (typeof ack !== 'function') return;
+            try {
+                ack(payload);
+            } catch (error) {
+                console.error('[Guerra7 Battle] Error enviando ACK:', error);
+            }
+        };
+
+        const roomId = Utils.getSocketGameRoom(socket, GAME_KEY);
+        const room = rooms[roomId];
+        const player = room && getPlayerForSocket(room, socket);
+
+        if (!room || !player) {
+            const error = 'No se ha encontrado tu sesión de campaña.';
+            socket.emit('guerra7CampaignBattleError', error);
+            respond({ ok: false, error });
+            return;
+        }
+
+        try {
+            const result = CampaignBattles.handleBattleAction(
+                room,
+                player,
+                action
+            );
+
+            const response = {
+                ok: true,
+                battleId: result.battleId,
+                sideId: result.sideId,
+                command: action.command,
+                accepted: result.result?.accepted !== false,
+                reason: result.result?.reason || null,
+                result: result.result,
+                snapshot: result.snapshot
+            };
+
+            socket.emit(
+                'guerra7CampaignBattleActionResult',
+                response
+            );
+
+            respond(response);
+            broadcastBattleState(io, room);
+        } catch (error) {
+            const message =
+                error.message || 'No se pudo ejecutar la orden de combate.';
+
+            socket.emit('guerra7CampaignBattleError', message);
+            respond({ ok: false, error: message });
+        }
+    });
+
+    socket.on('guerra7_campaign_detach', data => {
+        const roomId = Utils.getSocketGameRoom(socket, GAME_KEY);
+        const room = rooms[roomId];
+        const player = room && getPlayerForSocket(room, socket);
+
+        if (
+            !room ||
+            !player ||
+            (data?.playerId && data.playerId !== player.id) ||
+            (data?.roomId && data.roomId !== room.id)
+        ) {
+            return;
+        }
+
+        // El participante conserva su plaza, nación y credenciales.
+        // Solo queda desconectado temporalmente de la interfaz.
+        player.connected = false;
+
+        if (player.id === room.hostPlayerId) {
+            room.hostPlayerId =
+                getConnectedPlayers(room)[0]?.id ||
+                room.players.find(item => !item.abandoned)?.id ||
+                null;
+        }
+
+        socket.leave(ROOM_PREFIX + room.id);
+        Utils.setSocketGameRoom(socket, GAME_KEY, null);
+
+        if (socket.data) {
+            socket.data.guerra7PlayerId = null;
+        }
+
+        if (getConnectedPlayers(room).length === 0) {
+            scheduleEmptyRoomClose(room);
+        }
+
+        notifyRoomChanged(socket.server, room);
+
+        socket.emit('guerra7CampaignDetached', {
+            success: true,
+            roomId: room.id
+        });
+    });
+
+    socket.on('disconnect', () => {
+        const roomId = Utils.getSocketGameRoom(socket, GAME_KEY);
+        const room = rooms[roomId];
+        if (!room) return;
+
+        const player = room.players.find(
+            item => item.socketId === socket.id && item.connected
+        );
+
+        if (!player) return;
+
+        player.connected = false;
+
+        if (player.id === room.hostPlayerId) {
+            room.hostPlayerId =
+                getConnectedPlayers(room)[0]?.id ||
+                room.players.find(item => !item.abandoned)?.id ||
+                null;
+        }
+
+        if (getConnectedPlayers(room).length === 0) {
+            scheduleEmptyRoomClose(room);
+        }
+
+        notifyRoomChanged(io, room);
+    });
+}
+
+function handleLeave(playerId, roomId, io) {
+    const room = rooms[roomId];
+    if (!room) return;
+
+    const index = room.players.findIndex(player => player.id === playerId);
+    if (index === -1) return;
+
+    const player = room.players[index];
+
+    if (room.phase === 'LOBBY') {
+        room.players.splice(index, 1);
+    } else {
+        player.connected = false;
+        player.abandoned = true;
+        player.socketId = null;
+
+        const team = room.teams.find(
+            item => item.playerId === player.id
+        );
+
+        if (team && !team.isNeutral) {
+            team.playerId = null;
+            team.playerName = `IA · ${team.nationName}`;
+            team.isBot = true;
+            team.botRole = 'campaign';
+        }
+    }
+
+    if (room.hostPlayerId === playerId) {
+        room.hostPlayerId =
+            getConnectedPlayers(room)[0]?.id ||
+            room.players.find(item => !item.abandoned)?.id ||
+            null;
+    }
+
+    if (room.players.length === 0) {
+        destroyRoom(roomId);
+        return;
+    }
+
+    if (getConnectedPlayers(room).length === 0) {
+        scheduleEmptyRoomClose(room);
+    }
+
+    notifyRoomChanged(io, room);
+}
+
+function forceCloseRoom(io, roomId, reason = 'Cerrada por administración.') {
+    const room = rooms[roomId];
+    if (!room) return false;
+
+    io.to(ROOM_PREFIX + roomId).emit('roomClosedByAdmin', {
+        game: GAME_KEY,
+        roomId,
+        message: reason
+    });
+
+    for (const player of room.players) {
+        const socket = player.socketId
+            ? io.sockets.sockets.get(player.socketId)
+            : null;
+
+        if (socket) {
+            socket.leave(ROOM_PREFIX + roomId);
+            Utils.setSocketGameRoom(socket, GAME_KEY, null);
+        }
+    }
+
+    destroyRoom(roomId);
+    return true;
+}
+
+function getRooms() {
+    return Object.values(rooms).map(room => {
+        const connected = getConnectedPlayers(room);
+
+        return {
+            id: room.id,
+            game: GAME_KEY,
+            players: connected.length,
+            playerNames: connected.map(player => player.name),
+            state: room.phase,
+            createdAt: room.createdAt
+        };
+    });
+}
+
+module.exports = {
+    init() {},
+    handleSocket,
+    handleJoin,
+    handleRejoin,
+    handleLeave,
+    forceCloseRoom,
+    getRooms
+};

@@ -26,7 +26,7 @@ const GAME_RULES = {
 const ROOM_EMOJIS = {
     impostor: "🕵️", lobo: "🐺", anecdotas: "📜", elmas: "🏆", tabu: "🚫",
     pinturilloImp: "🎨", cifrasyletras: "🔣", feedback: "💌", orden: "🎌", 
-    consejo: "🦉", fiesta: "🎉", torres: "🗼", darkstories: "📖", beber: "🍻", analytics: "📈"
+    guerra7: "⚔️", consejo: "🦉", fiesta: "🎉", torres: "🗼", darkstories: "📖", beber: "🍻", analytics: "📈"
 };
 
 window.app = {
@@ -616,13 +616,22 @@ window.app = {
         },
 
         renderGuerra7FeatureSettings: response => {
-            const select = document.getElementById('g7BattleVisibilitySelect');
-            const status = document.getElementById('g7BattleVisibilityStatus');
+            const select = document.getElementById('g7GameModeSelect');
+            const status = document.getElementById('g7GameModeStatus');
 
             if (!select || !status) return;
 
-            if (!response || !response.success ||
-                typeof response.battleSimulationEnabled !== 'boolean') {
+            const allowedModes = ['simulation', 'campaign'];
+
+            const mode = allowedModes.includes(response?.gameMode)
+                ? response.gameMode
+                : response?.battleSimulationEnabled === true
+                    ? 'simulation'
+                    : response?.battleSimulationEnabled === false
+                        ? 'simulation'
+                        : null;
+
+            if (!response?.success || !mode) {
                 status.textContent = response?.error ||
                     'No se pudo consultar la configuración de Guerra 7.';
                 status.classList.add('is-error');
@@ -630,45 +639,62 @@ window.app = {
                 return;
             }
 
-            const enabled = response.battleSimulationEnabled;
-
-            select.value = enabled ? 'visible' : 'hidden';
+            select.value = mode;
             select.disabled = false;
             status.classList.remove('is-error');
-            status.textContent = enabled
-                ? 'Estado actual: simulación visible y disponible para los jugadores.'
-                : 'Estado actual: simulación oculta; se muestra la enciclopedia militar.';
+
+            const descriptions = {
+                simulation:
+                    'Estado actual: simulación táctica y enciclopedia militar disponibles.',
+                campaign:
+                    'Estado actual: guerras habilitadas. Campaña territorial multijugador de Eldoria.'
+            };
+
+            status.textContent = descriptions[mode];
         },
 
-        setGuerra7BattleVisibility: value => {
-            const select = document.getElementById('g7BattleVisibilitySelect');
-            const status = document.getElementById('g7BattleVisibilityStatus');
+        setGuerra7GameMode: value => {
+            const select = document.getElementById('g7GameModeSelect');
+            const status = document.getElementById('g7GameModeStatus');
 
-            if (!select || !status) return;
-            if (!['visible', 'hidden'].includes(value)) return;
+            const allowedModes = ['simulation', 'campaign'];
+
+            if (!select || !status || !allowedModes.includes(value)) return;
 
             select.disabled = true;
             status.classList.remove('is-error');
-            status.textContent = 'Guardando configuración...';
+            status.textContent = 'Guardando modalidad...';
 
             socket.emit(
-                'setGuerra7BattleVisibility',
-                { enabled: value === 'visible' },
+                'setGuerra7GameMode',
+                { mode: value },
                 response => {
-                    if (response?.success &&
-                        typeof response.battleSimulationEnabled === 'boolean') {
+                    if (
+                        response?.success &&
+                        allowedModes.includes(response.gameMode)
+                    ) {
                         app.auth.renderGuerra7FeatureSettings(response);
                         return;
                     }
 
                     status.textContent = response?.error ||
-                        'No se pudo guardar la configuración.';
+                        'No se pudo guardar la modalidad.';
+
                     status.classList.add('is-error');
 
                     socket.emit('getGuerra7FeatureSettings', current => {
                         app.auth.renderGuerra7FeatureSettings(current);
                     });
                 }
+            );
+        },
+
+        // Compatibilidad para llamadas antiguas del panel.
+        setGuerra7BattleVisibility: value => {
+            if (!['visible', 'hidden'].includes(value)) return;
+
+            app.auth.setGuerra7GameMode(
+                value === 'visible' ? 'simulation' : 'campaign'
             );
         },
 
@@ -1433,6 +1459,17 @@ window.app = {
         
         // 2. JUEGOS NORMALES (Piden crear o unirse a una sala)
 
+        if (
+            room === 'guerra7' &&
+            app.currentRoom === 'guerra7' &&
+            app.myPlayerId &&
+            app.currentRoomId
+        ) {
+            app.showScreen('guerra7Screen');
+            app.guerra7Campaign?.init?.();
+            return;
+        }
+
         const savedId = localStorage.getItem(room + '_playerId');
         const savedRoomId = localStorage.getItem(room + '_roomId');
         const resumeToken = localStorage.getItem(room + '_resumeToken');
@@ -1453,7 +1490,7 @@ window.app = {
     renderLoginScreen: (room) => {
         const titleEl = document.getElementById('loginTitle');
         const emoji = (room && ROOM_EMOJIS[room]) ? ROOM_EMOJIS[room] : "👤";
-        const DISPLAY_NAMES = { impostor: "El Impostor", elmas: "El MÁS...", tabu: "Tabú", anecdotas: "Anécdotas", cifrasyletras: "Cifras y Letras", pinturilloImp: "Falso Artista" };
+        const DISPLAY_NAMES = { guerra7: "Guerra 7", impostor: "El Impostor", elmas: "El MÁS...", tabu: "Tabú", anecdotas: "Anécdotas", cifrasyletras: "Cifras y Letras", pinturilloImp: "Falso Artista" };
         const roomName = room ? (DISPLAY_NAMES[room] || (room.charAt(0).toUpperCase() + room.slice(1))) : "Perfil";
         
         if(titleEl) titleEl.innerText = `${roomName} ${emoji}`;
@@ -3272,20 +3309,35 @@ socket.on('forceKickIfUnregistered', (kickedName) => {
 });
 
 socket.on('guerra7FeatureSettingsUpdated', data => {
-    if (typeof data?.battleSimulationEnabled !== 'boolean') return;
+    const allowedModes = ['simulation', 'campaign'];
+
+    const mode = allowedModes.includes(data?.gameMode)
+        ? data.gameMode
+        : data?.battleSimulationEnabled === true
+            ? 'simulation'
+            : data?.battleSimulationEnabled === false
+                ? 'simulation'
+                : null;
+
+    if (!mode) return;
 
     const response = {
         success: true,
-        battleSimulationEnabled: data.battleSimulationEnabled
+        gameMode: mode,
+        battleSimulationEnabled: mode === 'simulation'
     };
 
     if (app.auth?.renderGuerra7FeatureSettings) {
         app.auth.renderGuerra7FeatureSettings(response);
     }
 
-    if (window.guerra7Combat?.setFeatureEnabled) {
+    if (window.guerra7Combat?.setGameMode) {
+        window.guerra7Combat.setGameMode(mode).catch(error => {
+            console.error('[Guerra 7] No se pudo actualizar la modalidad:', error);
+        });
+    } else if (window.guerra7Combat?.setFeatureEnabled) {
         window.guerra7Combat.setFeatureEnabled(
-            data.battleSimulationEnabled
+            mode === 'simulation'
         ).catch(error => {
             console.error('[Guerra 7] No se pudo actualizar la interfaz:', error);
         });
@@ -3624,6 +3676,47 @@ socket.on('joinedSuccess', (data) => {
     else if (data.room === 'lobo') app.showScreen('loboLobby');
     else if (data.room === 'anecdotas') app.showScreen('anecdotasLobby'); 
     else if (data.room === 'elmas') app.showScreen('elmasLobby');
+    else if (data.room === 'guerra7') {
+        app.showScreen('guerra7Screen');
+
+        const campaignFeedback = document.getElementById('g7CampaignFeedback');
+        const campaignModule = app.guerra7Campaign;
+
+        if (campaignModule && typeof campaignModule.init === 'function') {
+            console.info('[Guerra 7] joinedSuccess: módulo de campaña disponible.');
+
+            if (campaignFeedback) {
+                campaignFeedback.textContent =
+                    'Entrada confirmada. Inicializando la campaña...';
+                campaignFeedback.classList.remove('is-error');
+            }
+
+            try {
+                campaignModule.init();
+            } catch (error) {
+                console.error('[Guerra 7] Error ejecutando init():', error);
+
+                if (campaignFeedback) {
+                    campaignFeedback.textContent =
+                        'Error iniciando Guerra 7: ' +
+                        (error.message || 'Error desconocido');
+                    campaignFeedback.classList.add('is-error');
+                }
+            }
+        } else {
+            const message =
+                'ERROR: el módulo de campaña de Guerra 7 no se ha cargado.';
+
+            console.error('[Guerra 7]', message, {
+                campaignModule: typeof campaignModule
+            });
+
+            if (campaignFeedback) {
+                campaignFeedback.textContent = message;
+                campaignFeedback.classList.add('is-error');
+            }
+        }
+    }
     else if (data.room === 'tabu') app.showScreen('tabuLobby');
     else if (data.room === 'pinturilloImp') app.showScreen('pinturilloImpLobby');
     else if (data.room === 'cifrasyletras') app.showScreen('cylLobby');

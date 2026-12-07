@@ -4,14 +4,12 @@
     <header class="g7-header" aria-label="Guerra 7">
         <div class="g7-header-top g7-landing-top">
             <button type="button" class="g7-back-button"
-                onclick="app.showScreen('hubScreen')">
+                onclick="window.guerra7Campaign ? window.guerra7Campaign.leave() : app.showScreen('hubScreen')">
                 <span aria-hidden="true">←</span> Volver al hub
             </button>
 
             <div class="g7-landing-summary">
                 <h1 id="g7Title">GUERRA 7</h1>
-                <p>ATLAS POLÍTICO · 6 NACIONES · 16 PROVINCIAS</p>
-                <span>EN OBRAS</span>
             </div>
         </div>
     </header>
@@ -27,22 +25,226 @@
         </button>
     </section>
 
+    <section
+        id="g7CampaignEntry"
+        class="g7-combat-entry hidden g7-campaign-entry"
+        aria-label="Campaña multijugador de Eldoria"
+    >
+        <div class="g7-campaign-shell">
+            <header class="g7-campaign-heading g7-campaign-heading-compact">
+                <div class="g7-campaign-duration">
+                    <strong>10:00</strong>
+                    <span>DURACIÓN</span>
+                </div>
+            </header>
+
+            <div class="g7-campaign-room-bar">
+                <div>
+                    <span class="g7-section-kicker">SALA MULTIJUGADOR</span>
+                    <strong id="g7CampaignRoomCode">Conectando...</strong>
+                </div>
+                <button type="button" data-g7-action="copy-room" id="g7CampaignCopyRoom">
+                    COPIAR SALA
+                </button>
+                <span id="g7CampaignPhase" class="g7-campaign-phase">CARGANDO SALA</span>
+            </div>
+
+            <div id="g7CampaignFeedback" class="g7-campaign-feedback" role="status" aria-live="polite">
+
+            </div>
+
+            <div id="g7CampaignLobby" class="g7-campaign-lobby">
+                <section class="g7-campaign-card">
+                    <div class="g7-campaign-card-heading">
+                        <div>
+                            <span class="g7-section-kicker">PARTICIPANTES</span>
+                            <h3>Consejo de guerra</h3>
+                        </div>
+                        <strong id="g7CampaignPlayerCount">0/4</strong>
+                    </div>
+
+                    <div id="g7CampaignPlayers" class="g7-campaign-player-list"></div>
+
+                    <div class="g7-campaign-card-divider"></div>
+
+                    <div class="g7-campaign-card-heading">
+                        <div>
+                            <span class="g7-section-kicker">CONFIGURACIÓN</span>
+                            <h3>Asignación de naciones</h3>
+                        </div>
+                    </div>
+
+                    <div class="g7-campaign-mode-controls">
+                        <button type="button" data-g7-action="set-mode" data-mode="manual">
+                            ELECCIÓN MANUAL
+                        </button>
+                        <button type="button" data-g7-action="set-mode" data-mode="random">
+                            ALEATORIA
+                        </button>
+                    </div>
+
+
+                </section>
+
+                <div class="g7-campaign-choice-grid">
+
+                <section class="g7-campaign-card g7-campaign-choice-card">
+                    <div class="g7-campaign-card-heading">
+                        <div>
+                            <span class="g7-section-kicker">MAPA POLÍTICO</span>
+                            <h3>Seleccionar nación</h3>
+                        </div>
+                    </div>
+
+                    <div id="g7CampaignNations" class="g7-campaign-nations"></div>
+                </section>
+
+                <section class="g7-campaign-card g7-campaign-choice-card">
+                    <div class="g7-campaign-card-heading">
+                        <div>
+                            <span class="g7-section-kicker">IDENTIDAD MILITAR</span>
+                            <h3>Seleccionar clan</h3>
+                        </div>
+                    </div>
+
+                    <div id="g7CampaignClans" class="g7-campaign-clans">
+                        <p class="g7-campaign-help">Consultando el catálogo militar...</p>
+                    </div>
+                </section>
+
+            </div>
+            </div>
+
+            <div class="g7-campaign-start-row">
+                <div>
+                    <strong id="g7CampaignStartHint">Esperando configuración...</strong>
+
+                </div>
+                <button
+                    type="button"
+                    id="g7CampaignStart"
+                    class="g7-primary-button"
+                    data-g7-action="start-war"
+                    disabled
+                >
+                    INICIAR GUERRA <span aria-hidden="true">→</span>
+                </button>
+            </div>
+
+            <section id="g7CampaignWar" class="g7-campaign-war hidden">
+                <div class="g7-campaign-war-heading">
+                    <div>
+                        <span class="g7-section-kicker">CAMPAÑA MULTIJUGADOR · ELDORIA</span>
+                        <h3 id="g7CampaignWarTitle">Distribución inicial</h3>
+                        <p id="g7CampaignWarDescription">
+                            Preparando las seis naciones y sus dieciséis provincias.
+                        </p>
+                    </div>
+                    <div class="g7-campaign-clock">
+                        <span>TIEMPO RESTANTE</span>
+                        <strong id="g7CampaignClock">10:00</strong>
+                    </div>
+                </div>
+
+                <div id="g7CampaignAllocation" class="g7-campaign-allocation hidden">
+                    <div class="g7-campaign-allocation-symbol">♜</div>
+                    <strong>Asignando territorios</strong>
+                    <span>Las fronteras de Eldoria se están preparando...</span>
+                    <div class="g7-campaign-allocation-track"><i></i></div>
+                </div>
+
+                <div
+                    id="g7CampaignAvailableNations"
+                    class="g7-campaign-available-nations hidden"
+                    aria-live="polite"
+                ></div>
+
+                <div
+                    id="g7CampaignTeams"
+                    class="g7-campaign-teams hidden"
+                    hidden
+                    aria-label="Estado de los seis países"
+                ></div>
+
+                <div
+                    id="g7CampaignMapSlot"
+                    class="g7-campaign-map-slot"
+                ></div>
+
+                <section
+                    id="g7CampaignStandings"
+                    class="g7-campaign-standings hidden"
+                    aria-label="Clasificación final de la campaña"
+                    hidden
+                >
+                    <header>
+                        <span class="g7-section-kicker">RESULTADO DE ELDORIA</span>
+                        <h3>Clasificación final</h3>
+                    </header>
+                    <ol id="g7CampaignStandingsList"></ol>
+                </section>
+
+                <section
+                    id="g7CampaignArmy"
+                    class="g7-campaign-army hidden"
+                    aria-label="Composición del ejército"
+                >
+                    <div class="g7-campaign-army-heading">
+                        <div>
+                            <span class="g7-section-kicker">RESERVA MILITAR</span>
+                            <h4>Tu ejército disponible</h4>
+                        </div>
+                        <strong id="g7CampaignArmyCount">0/6</strong>
+                    </div>
+
+                    <div
+                        id="g7CampaignArmyChoices"
+                        class="g7-campaign-army-choices"
+                    ></div>
+
+                    <p id="g7CampaignArmyHint" class="g7-campaign-help">
+                        Configura los tipos de unidad que llevarás a tus próximos ataques.
+                    </p>
+                </section>
+
+                <div
+                    id="g7CampaignTerritories"
+                    class="g7-campaign-territories hidden"
+                    hidden
+                ></div>
+            </section>
+        </div>
+    </section>
+
+
     <section id="g7Encyclopedia" class="g7-encyclopedia hidden"
         aria-labelledby="g7EncyclopediaTitle">
 
         <div class="g7-encyclopedia-heading">
-            <span class="g7-section-kicker">ARCHIVO MILITAR · DOCUMENTACIÓN</span>
-            <h2 id="g7EncyclopediaTitle">Los siete clanes de Eldoria</h2>
-            <p>
-                Consulta las tropas, características y habilidades conocidas
-                de cada clan. La simulación de combate no está habilitada.
-            </p>
+            <div class="g7-encyclopedia-summary">
+                <span class="g7-section-kicker">ARCHIVO MILITAR · DOCUMENTACIÓN</span>
+                <h2 id="g7EncyclopediaTitle">Los siete clanes de Eldoria</h2>
+                <p>7 clanes · 17 unidades · Características y habilidades especiales.</p>
+            </div>
+
+            <button
+                type="button"
+                id="g7EncyclopediaToggle"
+                class="g7-encyclopedia-expand"
+                aria-label="Desplegar enciclopedia militar"
+                aria-expanded="false"
+                aria-controls="g7ClanEncyclopedia"
+            >+</button>
         </div>
 
-        <div id="g7ClanEncyclopedia" class="g7-encyclopedia-grid"></div>
-    </section>
+        <div
+            id="g7ClanEncyclopedia"
+            class="g7-encyclopedia-grid"
+            hidden
+        ></div>
+        <div class="g7-encyclopedia-archive">\n    <aside class="g7-sidebar">\n                <section class="g7-info-card">\n                    <div class="g7-panel-heading">\n                        <div>\n                            <span class="g7-section-kicker">ARCHIVO CARTOGRÁFICO</span>\n                            <h2>Información territorial</h2>\n                        </div>\n                        <span class="g7-file-icon">⌑</span>\n                    </div>\n    \n                    <div id="g7ProvinceInfo" class="g7-province-info" aria-live="polite">\n                        <div class="g7-empty-state">\n                            <div class="g7-empty-icon">⌖</div>\n                            <strong>Selecciona una provincia</strong>\n                            <p>Haz clic sobre cualquier territorio del mapa para consultar su información.</p>\n                        </div>\n                    </div>\n                </section>\n    \n                <section class="g7-countries-card">\n                    <div class="g7-panel-heading">\n                        <div>\n                            <span class="g7-section-kicker">ORDEN POLÍTICO</span>\n                            <h2>Países del continente</h2>\n                        </div>\n                        <span class="g7-file-icon">♜</span>\n                    </div>\n                    <div id="g7CountryList" class="g7-country-list" aria-label="Seleccionar país"></div>\n                </section>\n    \n                <section class="g7-stats-card">\n                    <span class="g7-section-kicker">DATOS DEL CONTINENTE</span>\n                    <div class="g7-stats-grid">\n                        <div><strong id="g7ProvinceCount">16</strong><span>Provincias</span></div>\n                        <div><strong id="g7CountryCount">6</strong><span>Países</span></div>\n                        <div><strong id="g7CapitalCount">6</strong><span>Capitales</span></div>\n                    </div>\n                </section>\n            </aside>\n        </div>\n\n    </section>
 
-    <main class="g7-layout">
+    <main id="g7CampaignMapLayout" class="g7-layout">
 
         <section class="g7-map-panel" aria-label="Mapa territorial">
             <div class="g7-panel-heading">
@@ -73,6 +275,7 @@
                         <g id="g7ProvinceLayer"></g>
                         <g id="g7LabelLayer" pointer-events="none"></g>
                         <g id="g7CapitalLayer" pointer-events="none"></g>
+                        <g id="g7CampaignActionLayer"></g>
                     </svg>
                 </div>
 
@@ -92,56 +295,7 @@
             </div>
         </section>
 
-        <aside class="g7-sidebar">
-            <section class="g7-info-card">
-                <div class="g7-panel-heading">
-                    <div>
-                        <span class="g7-section-kicker">ARCHIVO CARTOGRÁFICO</span>
-                        <h2>Información territorial</h2>
-                    </div>
-                    <span class="g7-file-icon">⌑</span>
-                </div>
 
-                <div id="g7ProvinceInfo" class="g7-province-info" aria-live="polite">
-                    <div class="g7-empty-state">
-                        <div class="g7-empty-icon">⌖</div>
-                        <strong>Selecciona una provincia</strong>
-                        <p>Haz clic sobre cualquier territorio del mapa para consultar su información.</p>
-                    </div>
-                </div>
-            </section>
-
-            <section class="g7-countries-card">
-                <div class="g7-panel-heading">
-                    <div>
-                        <span class="g7-section-kicker">ORDEN POLÍTICO</span>
-                        <h2>Países del continente</h2>
-                    </div>
-                    <span class="g7-file-icon">♜</span>
-                </div>
-                <div id="g7CountryList" class="g7-country-list" aria-label="Seleccionar país"></div>
-            </section>
-
-            <section class="g7-stats-card">
-                <span class="g7-section-kicker">DATOS DEL CONTINENTE</span>
-                <div class="g7-stats-grid">
-                    <div><strong id="g7ProvinceCount">16</strong><span>Provincias</span></div>
-                    <div><strong id="g7CountryCount">6</strong><span>Países</span></div>
-                    <div><strong id="g7CapitalCount">6</strong><span>Capitales</span></div>
-                </div>
-            </section>
-
-            <section class="g7-notes-card">
-                <span class="g7-section-kicker">ESTADO DE LA CARTOGRAFÍA</span>
-                <p id="g7TopologyStatus">Las conexiones entre provincias están en revisión.</p>
-
-                <div class="g7-scenario-status">
-                    <div class="g7-lore-heading">ESTADO DEL ESCENARIO</div>
-                    <p id="g7ScenarioStatus">Consultando situación territorial...</p>
-                </div>
-                <span class="g7-version-label">MAPA VOLCÁNICO · VERSIÓN PRELIMINAR</span>
-            </section>
-        </aside>
 
     </main>
 
@@ -281,6 +435,8 @@
             <span class="g7-section-kicker">RESULTADO DEL ENFRENTAMIENTO</span>
             <h3 id="g7BattleResultTitle">Batalla finalizada</h3>
             <p id="g7BattleResultDescription"></p>
+            <div id="g7CampaignBattleDetails" class="g7-campaign-result-details hidden"></div>
+            <div id="g7CampaignUnitShop" class="g7-campaign-unit-shop hidden"></div>
             <button type="button" id="g7ResultBack" class="g7-primary-button">
                 VOLVER A LA PREPARACIÓN
             </button>

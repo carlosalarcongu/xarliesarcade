@@ -57,6 +57,8 @@
     let currentView = 'map';
     let creatingBattle = false;
     let featureEnabled = true;
+    let gameMode = 'simulation';
+    let campaignAdapter = null;
 
     const ABILITY_DESCRIPTIONS = Object.freeze({
         shield_protection:
@@ -96,7 +98,11 @@
     }
 
     function setView(view) {
-        if (!featureEnabled && view !== 'map') {
+        if (
+            !featureEnabled &&
+            view !== 'map' &&
+            !(view === 'arena' && campaignAdapter)
+        ) {
             view = 'map';
         }
 
@@ -129,12 +135,17 @@
 
         setHidden(
             get('g7CombatEntry'),
-            !isMap || !featureEnabled
+            !isMap || gameMode !== 'simulation'
         );
 
         setHidden(
             get('g7Encyclopedia'),
-            !isMap || featureEnabled
+            !isMap || gameMode !== 'simulation'
+        );
+
+        setHidden(
+            get('g7CampaignEntry'),
+            !isMap || gameMode !== 'campaign'
         );
 
         setHidden(
@@ -149,7 +160,7 @@
 
         setHidden(
             get('g7CombatArena'),
-            view !== 'arena' || !featureEnabled
+            view !== 'arena' || (!featureEnabled && !campaignAdapter)
         );
     }
 
@@ -216,7 +227,13 @@
         }
 
         catalog = payload;
-        featureEnabled = payload.features?.battleSimulationEnabled !== false;
+        gameMode = ['simulation', 'campaign'].includes(payload.features?.gameMode)
+            ? payload.features.gameMode
+            : payload.features?.battleSimulationEnabled === false
+                ? 'simulation'
+                : 'simulation';
+
+        featureEnabled = gameMode === 'simulation';
 
         selectedClanId = catalog.clans[0].id;
         selectedUnitIds = [...catalog.clans[0].initialUnitIds];
@@ -399,7 +416,7 @@
                 : `
                     <div class="g7-army-slot is-empty">
                         <span>POSICIÓN ${index + 1}</span>
-                        <strong>VACÍA</strong>
+                        <strong>VACÍO</strong>
                     </div>
                 `;
         }).join('');
@@ -608,11 +625,16 @@
     }
 
     function playerTeam() {
-        return snapshot?.teams.find(team => team.id === 'player') || null;
+        const id = campaignAdapter?.viewerSide || 'player';
+        return snapshot?.teams.find(team => team.id === id) || null;
     }
 
     function opponentTeam() {
-        return snapshot?.teams.find(team => team.id === 'opponent') || null;
+        const id = campaignAdapter
+            ? (campaignAdapter.viewerSide === 'attacker' ? 'defender' : 'attacker')
+            : 'opponent';
+
+        return snapshot?.teams.find(team => team.id === id) || null;
     }
 
     function formatTime(milliseconds) {
@@ -797,62 +819,64 @@
     }
 
     function renderScoreboard() {
-        const player = playerTeam();
-        const opponent = opponentTeam();
-        if (!player || !opponent) return;
+        const attacker = campaignAdapter
+            ? snapshot.teams.find(team => team.id === 'attacker')
+            : playerTeam();
 
-        const playerClan = findClan(player.clanId);
-        const opponentClan = findClan(opponent.clanId);
+        const defender = campaignAdapter
+            ? snapshot.teams.find(team => team.id === 'defender')
+            : opponentTeam();
 
-        const playerProgress = Math.max(
+        if (!attacker || !defender) return;
+
+        const attackerClan = findClan(attacker.clanId);
+        const defenderClan = findClan(defender.clanId);
+
+        const progressOf = team => Math.max(
             0,
             Math.min(
                 100,
                 Number(
-                    snapshot.progressByTeam?.player ??
-                    snapshot.progressPercent
+                    snapshot.progressByTeam?.[team.id] ??
+                    (
+                        team.id === 'defender' || team.id === 'opponent'
+                            ? 100 - (Number(snapshot.progressPercent) || 0)
+                            : snapshot.progressPercent
+                    )
                 ) || 0
             )
         );
 
-        const opponentProgress = Math.max(
-            0,
-            Math.min(
-                100,
-                Number(
-                    snapshot.progressByTeam?.opponent ??
-                    (100 - playerProgress)
-                ) || 0
-            )
-        );
+        const attackerProgress = progressOf(attacker);
+        const defenderProgress = progressOf(defender);
 
         renderTeamIdentity(
             'g7PlayerClanName',
             'g7PlayerTerritory',
-            player,
-            playerClan,
+            attacker,
+            attackerClan,
             'ATACANTE'
         );
 
         renderTeamIdentity(
             'g7OpponentClanName',
             'g7OpponentTerritory',
-            opponent,
-            opponentClan,
+            defender,
+            defenderClan,
             'DEFENSOR'
         );
 
         get('g7PlayerProgress').textContent =
-            `${playerProgress.toFixed(1)}%`;
+            `${attackerProgress.toFixed(1)}%`;
 
         get('g7OpponentProgress').textContent =
-            `${opponentProgress.toFixed(1)}%`;
+            `${defenderProgress.toFixed(1)}%`;
 
         get('g7PlayerBattleStats').textContent =
-            `${player.stats.unitsLaunched} unidades desplegadas · ${player.stats.frontImpacts} impactos`;
+            `${Number(attacker.stats?.unitsLaunched) || 0} unidades desplegadas · ${Number(attacker.stats?.frontImpacts) || 0} impactos`;
 
         get('g7OpponentBattleStats').textContent =
-            `${opponent.stats.unitsLaunched} unidades desplegadas · ${opponent.stats.frontImpacts} impactos`;
+            `${Number(defender.stats?.unitsLaunched) || 0} unidades desplegadas · ${Number(defender.stats?.frontImpacts) || 0} impactos`;
 
         if (lastScoreSnapshot !== snapshot) {
             const playerBar = get('g7PlayerProgressBar');
@@ -868,9 +892,9 @@
                 startedAt: performance.now(),
                 durationMs: 440,
                 fromPlayer,
-                toPlayer: playerProgress,
+                toPlayer: attackerProgress,
                 fromOpponent,
-                toOpponent: opponentProgress
+                toOpponent: defenderProgress
             };
 
             lastScoreSnapshot = snapshot;
@@ -938,7 +962,7 @@
     }
 
     function renderUnitSprite(unit, x, y) {
-        const player = unit.teamId === 'player';
+        const player = unit.teamId === 'player' || unit.teamId === 'attacker';
         const type = findUnit(unit.unitTypeId);
 
         const profile = String(
@@ -1432,26 +1456,30 @@
                 };
             });
 
-        const elapsedSincePrevious = lastSnapshotReceivedAt
+        const defaultIntervalMs = campaignAdapter ? 100 : POLL_INTERVAL_MS;
+        const rawElapsed = lastSnapshotReceivedAt
             ? now - lastSnapshotReceivedAt
-            : POLL_INTERVAL_MS;
+            : defaultIntervalMs;
+
+        const clampedSample = Math.max(40, Math.min(220, rawElapsed));
+        window.__g7SnapshotEmaMs = window.__g7SnapshotEmaMs
+            ? window.__g7SnapshotEmaMs * 0.72 + clampedSample * 0.28
+            : defaultIntervalMs;
 
         lastSnapshotReceivedAt = now;
         unitInterpolationStartedAt = now;
+
+        const minInterpolationMs = campaignAdapter ? 65 : 95;
+        const maxInterpolationMs = campaignAdapter ? 145 : 190;
 
         unitInterpolationDurationMs =
             nextSnapshot.paused === true ||
             nextSnapshot.status !== 'active'
                 ? 0
                 : Math.max(
-                    150,
-                    Math.min(240, elapsedSincePrevious + 8)
+                    minInterpolationMs,
+                    Math.min(maxInterpolationMs, window.__g7SnapshotEmaMs * 1.05)
                 );
-
-        if (unitAnimationFrame !== null) {
-            cancelAnimationFrame(unitAnimationFrame);
-            unitAnimationFrame = null;
-        }
     }
 
     function updateCooldownWheels(now = performance.now()) {
@@ -1925,17 +1953,66 @@
         const mapY = lane =>
             top + Math.max(0, Math.min(LANE_COUNT - 1, lane)) * laneHeight;
 
-        group.innerHTML = unitInterpolation.map(entry => {
-            const x =
-                entry.fromX +
-                (entry.toX - entry.fromX) * progress;
+        const existingNodes = new Map();
+        group.querySelectorAll(':scope > g[data-g7-unit-id]').forEach(node => {
+            existingNodes.set(node.dataset.g7UnitId, node);
+        });
 
-            return renderUnitSprite(
-                entry.unit,
-                mapX(x),
-                mapY(entry.unit.laneIndex)
-            );
-        }).join('');
+        const activeIds = new Set();
+
+        for (const entry of unitInterpolation) {
+            const unit = entry.unit;
+            const id = String(unit.id);
+            activeIds.add(id);
+
+            const interpX = entry.fromX + (entry.toX - entry.fromX) * progress;
+            const px = mapX(interpX);
+            const py = mapY(unit.laneIndex);
+            const player = unit.teamId === 'player' || unit.teamId === 'attacker';
+            const facing = player ? 1 : -1;
+            const attackMotion = getAttackMotion(unit);
+
+            const healthMax = Math.max(1, Number(unit.maxHealth) || 1);
+            const health = Math.max(0, Number(unit.currentHealth) || 0);
+            const healthRatio = Math.max(0, Math.min(1, health / healthMax));
+            const visualKey = `${unit.unitTypeId}:${unit.teamId}:${attackMotion.swing > 0 ? 1 : 0}`;
+
+            let node = existingNodes.get(id);
+            if (!node || node.dataset.g7VisualKey !== visualKey) {
+                const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                wrapper.innerHTML = renderUnitSprite(unit, px, py).trim();
+                const created = wrapper.firstElementChild;
+                if (!created) continue;
+                created.dataset.g7UnitId = id;
+                created.dataset.g7VisualKey = visualKey;
+                if (node) {
+                    group.replaceChild(created, node);
+                } else {
+                    group.appendChild(created);
+                }
+                node = created;
+            } else {
+                node.setAttribute(
+                    'transform',
+                    `translate(${px + facing * attackMotion.lunge} ${py})`
+                );
+                const rects = node.querySelectorAll(':scope > rect');
+                if (rects.length >= 2) {
+                    const bar = rects[1];
+                    bar.setAttribute('width', String(36 * healthRatio));
+                    bar.setAttribute(
+                        'fill',
+                        healthRatio > 0.6 ? '#7dd18b' : healthRatio > 0.3 ? '#e5c15d' : '#e35b4f'
+                    );
+                }
+            }
+        }
+
+        for (const [id, node] of existingNodes) {
+            if (!activeIds.has(id)) {
+                node.remove();
+            }
+        }
 
         updateCooldownWheels();
     }
@@ -1965,39 +2042,59 @@
         const mapY = lane =>
             top + Math.max(0, Math.min(LANE_COUNT - 1, lane)) * laneHeight;
 
-        group.innerHTML = projectileInterpolation.map(entry => {
+        const existingNodes = new Map();
+        group.querySelectorAll(':scope > g[data-g7-proj-id]').forEach(node => {
+            existingNodes.set(node.dataset.g7ProjId, node);
+        });
+
+        const activeIds = new Set();
+
+        for (const entry of projectileInterpolation) {
             const projectile = entry.projectile;
+            const id = String(projectile.id);
+            activeIds.add(id);
 
-            const x = mapX(
-                entry.fromX +
-                (entry.toX - entry.fromX) * progress
-            );
-
+            const x = mapX(entry.fromX + (entry.toX - entry.fromX) * progress);
             const y = mapY(projectile.laneIndex);
             const direction = projectile.direction || 1;
-
-            const player = projectile.ownerTeamId === 'player';
+            const player = projectile.ownerTeamId === 'player' || projectile.ownerTeamId === 'attacker';
             const color = player ? '#ffbd72' : '#78caff';
 
-            return `
-                <g transform="translate(${x} ${y})"
-                    filter="url(#g7ProjectileGlow)">
-                    <path
-                        d="M ${-direction * 11} 0
-                           L ${direction * 9} 0
-                           M ${direction * 2} -5
-                           L ${direction * 10} 0
-                           L ${direction * 2} 5"
-                        fill="none"
-                        stroke="${color}"
-                        stroke-width="3.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"/>
-                    <circle cx="0" cy="0" r="2.5"
-                        fill="#fff3ca"/>
-                </g>
-            `;
-        }).join('');
+            let node = existingNodes.get(id);
+            if (!node) {
+                const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                wrapper.innerHTML = `
+                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})"
+                        filter="url(#g7ProjectileGlow)">
+                        <path
+                            d="M ${-direction * 11} 0
+                               L ${direction * 9} 0
+                               M ${direction * 2} -5
+                               L ${direction * 10} 0
+                               L ${direction * 2} 5"
+                            fill="none"
+                            stroke="${color}"
+                            stroke-width="3.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"/>
+                        <circle cx="0" cy="0" r="2.5"
+                            fill="#fff3ca"/>
+                    </g>
+                `.trim();
+                const created = wrapper.firstElementChild;
+                if (created) {
+                    group.appendChild(created);
+                }
+            } else {
+                node.setAttribute('transform', `translate(${x} ${y})`);
+            }
+        }
+
+        for (const [id, node] of existingNodes) {
+            if (!activeIds.has(id)) {
+                node.remove();
+            }
+        }
     }
 
     function createVictoryTroops() {
@@ -2394,80 +2491,158 @@
             player.selectedUnitId;
 
         const cooldownCapturedAt = performance.now();
+        const selectedRoster = Array.isArray(player.selectedUnitIds)
+            ? player.selectedUnitIds.slice(0, 6)
+            : [];
 
-        container.innerHTML = player.selectedUnitIds.map(unitId => {
-            const unit = findUnit(unitId);
-            if (!unit) return '';
+        const rosterKey = selectedRoster.join('|');
 
-            const cooldown = Math.max(
-                0,
-                Number(player.launchCooldowns[unitId]) || 0
-            );
+        if (container.dataset.g7RosterKey !== rosterKey) {
+            container.dataset.g7RosterKey = rosterKey;
 
-            const maximumCooldown = Math.max(
-                1,
-                Number(unit.launchCooldownMs) || 1
-            );
+            container.innerHTML = Array.from(
+                { length: 6 },
+                (_, index) => {
+                    const unitId = selectedRoster[index];
+                    const unit = unitId ? findUnit(unitId) : null;
 
-            const fill = Math.max(
-                0,
-                Math.min(
-                    100,
-                    (1 - cooldown / maximumCooldown) * 100
-                )
-            );
+                    if (!unit) {
+                        return `
+                            <div
+                                class="g7-battle-unit-slot is-empty"
+                                data-g7-slot="${index}"
+                                aria-label="Posición ${index + 1}: VACÍO"
+                            >
+                                <div class="g7-battle-unit-empty">VACÍO</div>
+                            </div>
+                        `;
+                    }
 
-            const ready = cooldown <= 0;
+                    const cooldown = Math.max(
+                        0,
+                        Number(player.launchCooldowns?.[unitId]) || 0
+                    );
 
-            return `
-                <button
-                    type="button"
-                    class="g7-battle-unit-button ${
-                        displayedUnitId === unitId ? 'is-selected' : ''
-                    }"
-                    data-g7-select-unit="${escapeHtml(unitId)}"
-                    style="--g7-cooldown-fill:${fill}%"
-                    aria-label="Lanzar ${escapeHtml(unit.name)}${
-                        ready ? '' : '. Recarga pendiente'
-                    }"
-                    title="${escapeHtml(unit.name)}"
-                    ${finished ? 'disabled' : ''}
-                >
-                    <span
-                        class="g7-unit-cooldown-wheel"
-                        data-g7-cooldown-wheel
-                        data-cooldown-remaining="${cooldown}"
-                        data-cooldown-max="${maximumCooldown}"
-                        data-cooldown-at="${cooldownCapturedAt}"
-                        data-cooldown-speed="${snapshot.speedMultiplier || 1}"
-                        data-cooldown-running="${
-                            !paused && !finished ? 'true' : 'false'
-                        }"
-                        style="--g7-cooldown-fill:${fill}%"
-                        aria-hidden="true"
-                    >
-                        ${renderUnitPortrait(unit)}
-                    </span>
+                    const maximumCooldown = Math.max(
+                        1,
+                        Number(unit.launchCooldownMs) || 1
+                    );
 
-                    <strong>${escapeHtml(getUnitShortName(unit))}</strong>
-                </button>
-            `;
-        }).join('');
+                    const fill = Math.max(
+                        0,
+                        Math.min(
+                            100,
+                            (1 - cooldown / maximumCooldown) * 100
+                        )
+                    );
+
+                    const ready = cooldown <= 0;
+
+                    return `
+                        <div class="g7-battle-unit-slot" data-g7-slot="${index}">
+                            <button
+                                type="button"
+                                class="g7-battle-unit-button ${
+                                    displayedUnitId === unitId ? 'is-selected' : ''
+                                }"
+                                data-g7-select-unit="${escapeHtml(unitId)}"
+                                style="--g7-cooldown-fill:${fill}%"
+                                aria-label="Lanzar ${escapeHtml(unit.name)}${
+                                    ready ? '' : '. Recarga pendiente'
+                                }"
+                                title="${escapeHtml(unit.name)}"
+                                ${finished ? 'disabled' : ''}
+                            >
+                                <span
+                                    class="g7-unit-cooldown-wheel"
+                                    data-g7-cooldown-wheel
+                                    data-cooldown-remaining="${cooldown}"
+                                    data-cooldown-max="${maximumCooldown}"
+                                    data-cooldown-at="${cooldownCapturedAt}"
+                                    data-cooldown-speed="${snapshot.speedMultiplier || 1}"
+                                    data-cooldown-running="${
+                                        !paused && !finished ? 'true' : 'false'
+                                    }"
+                                    style="--g7-cooldown-fill:${fill}%"
+                                    aria-hidden="true"
+                                >
+                                    ${renderUnitPortrait(unit)}
+                                </span>
+
+                                <strong>${escapeHtml(getUnitShortName(unit))}</strong>
+                            </button>
+
+                            <small class="g7-battle-unit-full-name">
+                                ${escapeHtml(unit.name)}
+                            </small>
+                        </div>
+                    `;
+                }
+            ).join('');
+        } else {
+            container.querySelectorAll('[data-g7-select-unit]').forEach(button => {
+                const unitId = button.dataset.g7SelectUnit;
+                const unit = findUnit(unitId);
+                if (!unit) return;
+
+                const cooldown = Math.max(
+                    0,
+                    Number(player.launchCooldowns?.[unitId]) || 0
+                );
+
+                const maximumCooldown = Math.max(
+                    1,
+                    Number(unit.launchCooldownMs) || 1
+                );
+
+                button.classList.toggle('is-selected', displayedUnitId === unitId);
+                button.disabled = finished;
+
+                const wheel = button.querySelector('[data-g7-cooldown-wheel]');
+                if (wheel) {
+                    const prevRemaining = Number(wheel.dataset.cooldownRemaining) || 0;
+                    const prevAt = Number(wheel.dataset.cooldownAt) || cooldownCapturedAt;
+                    const prevSpeed = Number(wheel.dataset.cooldownSpeed) || 1;
+                    const prevRunning = wheel.dataset.cooldownRunning === 'true';
+                    const localEstimate = prevRunning
+                        ? Math.max(0, prevRemaining - Math.max(0, cooldownCapturedAt - prevAt) * prevSpeed)
+                        : prevRemaining;
+
+                    // Solo reanclar si el servidor reporta una nueva recarga o una desviación > 140ms
+                    if (
+                        cooldown > localEstimate + 60 ||
+                        Math.abs(cooldown - localEstimate) > 140 ||
+                        (cooldown === 0 && localEstimate > 0)
+                    ) {
+                        wheel.dataset.cooldownRemaining = String(cooldown);
+                        wheel.dataset.cooldownAt = String(cooldownCapturedAt);
+                    }
+
+                    wheel.dataset.cooldownMax = String(maximumCooldown);
+                    wheel.dataset.cooldownSpeed = String(snapshot.speedMultiplier || 1);
+                    wheel.dataset.cooldownRunning = !paused && !finished ? 'true' : 'false';
+                }
+            });
+            updateCooldownWheels(cooldownCapturedAt);
+        }
 
         const selected = findUnit(displayedUnitId);
-
-        get('g7SelectedUnitInfo').textContent = selected
-            ? `${getUnitShortName(selected)}: ${selected.health} PV · ${selected.damage} daño · ${selected.speedMps} m/s`
-            : '';
+        const infoEl = get('g7SelectedUnitInfo');
+        if (infoEl) {
+            infoEl.textContent = selected
+                ? `${getUnitShortName(selected)}: ${selected.health} PV · ${selected.damage} daño · ${selected.speedMps} m/s`
+                : '';
+        }
 
         const autoButton = get('g7AutoLaunch');
-
-        autoButton.textContent = 'AUTO';
-        autoButton.classList.toggle(
-            'is-active',
-            player.autoLaunch
-        );
-        autoButton.disabled = paused || finished;
+        if (autoButton) {
+            autoButton.textContent = 'AUTO';
+            autoButton.classList.toggle(
+                'is-active',
+                Boolean(player.autoLaunch)
+            );
+            autoButton.disabled = paused || finished;
+        }
 
         const displayedSpeed =
             pendingBattleSettings.speedMultiplier ??
@@ -2536,12 +2711,104 @@
             `Habilidad especial · ${spartacus.chargesRemaining} cargas`;
     }
 
+    function renderCampaignBattleDetails() {
+        const details = get('g7CampaignBattleDetails');
+        const shop = get('g7CampaignUnitShop');
+
+        if (!details || !shop) return;
+
+        if (!campaignAdapter || snapshot?.status !== 'finished') {
+            setHidden(details, true);
+            setHidden(shop, true);
+            return;
+        }
+
+        setHidden(details, false);
+
+        const statistics = campaignAdapter.result?.statistics || {};
+        const rewards = campaignAdapter.result?.crownsAwarded || {};
+
+        details.innerHTML = ['attacker', 'defender'].map(side => {
+            const team = snapshot.teams.find(item => item.id === side);
+            const stats = statistics[side] || {};
+
+            const percent = Number(
+                stats.maxVictoryPercent ??
+                snapshot.progressByTeam?.[side] ??
+                0
+            );
+
+            const crowns = Number(rewards[side]) || 0;
+
+            return `
+                <article class="g7-campaign-result-side">
+                    <strong>${escapeHtml(team?.name || side)}</strong>
+                    <span>${Number(stats.frontImpacts) || 0} impactos en el frente</span>
+                    <span>${Number(stats.unitsLaunched) || 0} tropas desplegadas</span>
+                    <span>${percent.toFixed(1)} % máximo</span>
+                    <span>+${crowns} coronas</span>
+                </article>
+            `;
+        }).join('');
+
+        const won =
+            snapshot.result?.winnerTeamId === campaignAdapter.viewerSide;
+
+        const team = campaignAdapter.team || {};
+        const balance = Number(team.crowns) || 0;
+        const cost = campaignAdapter.unitUnlockCost || 20;
+
+        if (!won || !campaignAdapter.sendPurchase) {
+            setHidden(shop, true);
+            return;
+        }
+
+        setHidden(shop, false);
+
+        const unlocked = new Set(team.unlockedUnitIds || []);
+        const lockedUnits = (catalog?.units || []).filter(
+            unit => !unlocked.has(unit.id)
+        );
+
+        if (!lockedUnits.length) {
+            shop.innerHTML = `
+                <strong>TODAS LAS UNIDADES DESBLOQUEADAS</strong>
+                <span>Saldo: ${balance} coronas</span>
+            `;
+            return;
+        }
+
+        shop.innerHTML = `
+            <div class="g7-campaign-shop-heading">
+                <strong>DESBLOQUEAR TROPAS</strong>
+                <span>SALDO: ${balance} ♛</span>
+                <small>Cada unidad cuesta ${cost} coronas</small>
+            </div>
+            <div class="g7-campaign-shop-units">
+                ${lockedUnits.map(unit => `
+                    <button
+                        type="button"
+                        data-g7-buy-unit="${escapeHtml(unit.id)}"
+                        ${balance < cost ? 'disabled' : ''}
+                    >
+                        <strong>${escapeHtml(unit.name)}</strong>
+                        <span>DESBLOQUEAR · ${cost} ♛</span>
+                    </button>
+                `).join('')}
+            </div>
+        `;
+    }
+
     function renderResult() {
         const resultPanel = get('g7BattleResult');
         const finished = snapshot.status === 'finished';
 
         setHidden(resultPanel, !finished);
-        if (!finished) return;
+
+        if (!finished) {
+            renderCampaignBattleDetails();
+            return;
+        }
 
         const winnerId = snapshot.result?.winnerTeamId;
 
@@ -2550,10 +2817,13 @@
         );
 
         if (winner) {
-            const winnerName =
-                findClan(winner.clanId)?.name ||
-                winner.name ||
-                'Ejército vencedor';
+            const winnerName = campaignAdapter
+                ? (winner.name || 'Ejército vencedor')
+                : (
+                    findClan(winner.clanId)?.name ||
+                    winner.name ||
+                    'Ejército vencedor'
+                );
 
             const provinceName =
                 battleTerritory?.province?.name ||
@@ -2569,7 +2839,7 @@
             get('g7BattleResultDescription').textContent =
                 `${provinceName} · ${countryName} · ${formatTime(snapshot.elapsedMs)}`;
 
-            if (!victoryStartedAt) {
+            if (!campaignAdapter && !victoryStartedAt) {
                 createVictoryTroops();
                 refreshUnitAnimation();
             }
@@ -2581,9 +2851,10 @@
         }
 
         get('g7BattleStatus').textContent = 'BATALLA FINALIZADA';
+        renderCampaignBattleDetails();
     }
 
-    function renderArena() {
+    function renderArena(options = {}) {
         if (!snapshot) return;
 
         if (lastAnimatedSnapshot !== snapshot) {
@@ -2610,6 +2881,10 @@
         const pauseButton = get('g7PauseBattle');
 
         if (pauseButton) {
+            pauseButton.hidden = Boolean(campaignAdapter);
+            pauseButton.disabled =
+                Boolean(campaignAdapter) || snapshot.status !== 'active';
+
             pauseButton.textContent = isPaused
                 ? '▶ REANUDAR'
                 : 'Ⅱ PAUSAR';
@@ -2619,12 +2894,36 @@
                 String(isPaused)
             );
 
-            pauseButton.disabled = snapshot.status !== 'active';
+            pauseButton.disabled =
+                Boolean(campaignAdapter) || snapshot.status !== 'active';
             pauseButton.classList.toggle('is-paused', isPaused);
         }
 
+        const arenaBack = get('g7ArenaBack');
+        if (arenaBack) {
+            arenaBack.textContent = campaignAdapter
+                ? '← VOLVER AL MAPA'
+                : '← ABANDONAR';
+        }
+
+        const resultBack = get('g7ResultBack');
+        if (resultBack && campaignAdapter) {
+            resultBack.textContent = 'VOLVER AL MAPA';
+        }
+
+        const speedControls = document.querySelector('.g7-arena-speed');
+        if (speedControls) {
+            speedControls.hidden = Boolean(campaignAdapter);
+        }
+
         renderScoreboard();
-        renderBattlefield();
+
+        // Durante las actualizaciones en vivo no reconstruimos el SVG:
+        // el ciclo requestAnimationFrame conserva la animación continua.
+        if (options.preserveBattlefield !== true) {
+            renderBattlefield();
+        }
+
         renderUnitControls();
         renderResult();
 
@@ -2636,8 +2935,10 @@
         body = undefined,
         successMessage = 'Orden recibida por el servidor.'
     ) {
+        const activeBattleId = campaignAdapter?.battleId || battleId;
+
         if (
-            !battleId ||
+            !activeBattleId ||
             snapshot?.status !== 'active' ||
             snapshot?.paused === true
         ) {
@@ -2645,6 +2946,51 @@
         }
 
         try {
+            if (campaignAdapter) {
+                const commands = {
+                    '/launch': 'launch',
+                    '/select': 'select',
+                    '/lane': 'lane',
+                    '/auto-launch': 'auto',
+                    '/spartacus': 'spartacus'
+                };
+
+                const command = commands[path];
+
+                if (!command) {
+                    throw new Error('Orden no disponible en campaña.');
+                }
+
+                const payload = await campaignAdapter.sendAction({
+                    battleId: campaignAdapter.battleId,
+                    command,
+                    ...(body || {})
+                });
+
+                if (!payload?.ok) {
+                    throw new Error(
+                        payload?.error || 'El servidor ha rechazado la orden.'
+                    );
+                }
+
+                if (payload.snapshot) {
+                    snapshot = payload.snapshot;
+                }
+
+                if (payload.accepted === false) {
+                    setFeedback(
+                        'g7BattleFeedback',
+                        payload.reason || 'El servidor no ha aceptado la orden.',
+                        true
+                    );
+                } else {
+                    setFeedback('g7BattleFeedback', successMessage);
+                }
+
+                renderArena({ preserveBattlefield: path !== '/lane' });
+                return payload;
+            }
+
             const options = { method: 'POST' };
 
             if (body !== undefined) {
@@ -2702,8 +3048,7 @@
         }
 
         if (
-            snapshot?.teams?.find(team => team.id === 'player')
-                ?.selectedLaneIndex === laneIndex
+            playerTeam()?.selectedLaneIndex === laneIndex
         ) {
             return;
         }
@@ -2851,12 +3196,15 @@
         }
 
         pendingManualLaunchUnitId = unitTypeId;
-        manualSelectionInFlight = true;
 
-        try {
-            await changeSelectedUnit(unitTypeId);
-        } finally {
-            manualSelectionInFlight = false;
+        if (player.selectedUnitId !== unitTypeId) {
+            manualSelectionInFlight = true;
+
+            try {
+                await changeSelectedUnit(unitTypeId);
+            } finally {
+                manualSelectionInFlight = false;
+            }
         }
 
         await processPendingManualLaunch();
@@ -2959,7 +3307,7 @@
     }
 
     async function changeSpeed(multiplier) {
-        if (snapshot?.status !== 'active') return;
+        if (campaignAdapter || snapshot?.status !== 'active') return;
 
         if (snapshot.paused === true) {
             pendingBattleSettings.speedMultiplier = multiplier;
@@ -2972,6 +3320,7 @@
 
     async function togglePause() {
         if (
+            campaignAdapter ||
             !battleId ||
             !snapshot ||
             snapshot.status !== 'active' ||
@@ -3039,6 +3388,7 @@
         stopPolling();
 
         if (
+            campaignAdapter ||
             !battleId ||
             currentView !== 'arena' ||
             snapshot?.status !== 'active' ||
@@ -3053,6 +3403,7 @@
 
     async function pollBattle() {
         if (
+            campaignAdapter ||
             polling ||
             pauseRequestInFlight ||
             !battleId ||
@@ -3121,18 +3472,253 @@
     }
 
     async function backToMap() {
+        if (campaignAdapter) {
+            const onBack = campaignAdapter.onBack;
+            closeCampaignBattle();
+            setView('map');
+            if (typeof onBack === 'function') onBack();
+            return;
+        }
+
         await abandonBattle();
         setView('map');
     }
 
     async function backToPreparation() {
+        if (campaignAdapter) {
+            await backToMap();
+            return;
+        }
+
         await abandonBattle();
         setView('preparation');
         renderPreparation();
     }
 
+    async function openCampaignBattle(
+        publicBattle,
+        sendCampaignAction,
+        sendCampaignPurchase = null,
+        onBack = null
+    ) {
+        if (
+            !publicBattle ||
+            typeof publicBattle.battleId !== 'string' ||
+            !publicBattle.snapshot ||
+            !['attacker', 'defender'].includes(publicBattle.viewerSide) ||
+            typeof sendCampaignAction !== 'function'
+        ) {
+            throw new Error('La batalla de campaña no contiene datos válidos.');
+        }
+
+        if (campaignAdapter?.battleId === publicBattle.battleId) {
+            updateCampaignBattle(publicBattle);
+            return true;
+        }
+
+        if (!catalog) await loadCatalog();
+
+        if (battleId) {
+            await abandonBattle();
+        }
+
+        stopPolling();
+
+        campaignAdapter = {
+            battleId: publicBattle.battleId,
+            viewerSide: publicBattle.viewerSide,
+            sendAction: sendCampaignAction,
+            sendPurchase: sendCampaignPurchase,
+            onBack,
+            team: publicBattle.campaignTeam || null,
+            result: publicBattle.result || null,
+            unitUnlockCost: Number(publicBattle.result?.unitUnlockCost) || 20,
+            provinceName: publicBattle.provinceName || 'Provincia',
+            attackerName: publicBattle.attackerName || 'Atacante',
+            defenderName: publicBattle.defenderName || 'Defensor'
+        };
+
+        battleId = null;
+        accessToken = null;
+
+        battleTerritory = {
+            province: {
+                name: campaignAdapter.provinceName
+            },
+            country: {
+                displayName:
+                    `${campaignAdapter.attackerName} vs ${campaignAdapter.defenderName}`
+            }
+        };
+
+        snapshot = JSON.parse(JSON.stringify(publicBattle.snapshot));
+
+        snapshot.teams = snapshot.teams.map(team => ({
+            ...team,
+            provinceName: campaignAdapter.provinceName,
+            countryName: team.name
+        }));
+
+        lastAnimatedSnapshot = null;
+        lastSnapshotReceivedAt = 0;
+        unitInterpolation = [];
+        projectileInterpolation = [];
+        attackAnimations.clear();
+        seenCombatEventKeys.clear();
+        victoryTroops = [];
+        victoryStartedAt = 0;
+        battleClockSnapshot = null;
+        lastScoreSnapshot = null;
+        scoreInterpolation = null;
+
+        setView('arena');
+        setFeedback(
+            'g7BattleFeedback',
+            campaignAdapter.viewerSide === 'attacker'
+                ? 'Controlas el ejército atacante.'
+                : 'Controlas el ejército defensor.'
+        );
+
+        renderArena();
+
+        if (unitAnimationFrame === null) {
+            refreshUnitAnimation();
+        }
+
+        return true;
+    }
+
+    function updateCampaignBattle(publicBattle) {
+        if (
+            !campaignAdapter ||
+            !publicBattle ||
+            publicBattle.battleId !== campaignAdapter.battleId ||
+            !publicBattle.snapshot
+        ) {
+            return false;
+        }
+
+        if (
+            publicBattle.viewerSide &&
+            publicBattle.viewerSide !== campaignAdapter.viewerSide
+        ) {
+            return false;
+        }
+
+        campaignAdapter.team =
+            publicBattle.campaignTeam || campaignAdapter.team;
+
+        campaignAdapter.result =
+            publicBattle.result || campaignAdapter.result;
+
+        campaignAdapter.unitUnlockCost =
+            Number(publicBattle.result?.unitUnlockCost) ||
+            campaignAdapter.unitUnlockCost;
+
+        campaignAdapter.provinceName =
+            publicBattle.provinceName || campaignAdapter.provinceName;
+
+        campaignAdapter.attackerName =
+            publicBattle.attackerName || campaignAdapter.attackerName;
+
+        campaignAdapter.defenderName =
+            publicBattle.defenderName || campaignAdapter.defenderName;
+
+        battleTerritory = {
+            province: {
+                name: campaignAdapter.provinceName
+            },
+            country: {
+                displayName:
+                    `${campaignAdapter.attackerName} vs ${campaignAdapter.defenderName}`
+            }
+        };
+
+        const next = JSON.parse(JSON.stringify(publicBattle.snapshot));
+
+        // La finalización pública de campaña tiene prioridad sobre
+        // posibles discrepancias en el estado interno del snapshot.
+        const isFinished =
+            publicBattle.status === 'FINISHED' ||
+            publicBattle.status === 'finished' ||
+            next.status === 'finished';
+
+        if (isFinished) {
+            next.status = 'finished';
+
+            const finalResult =
+                publicBattle.result || campaignAdapter.result;
+
+            next.result = {
+                ...(next.result || {}),
+                ...(finalResult || {}),
+                winnerTeamId:
+                    finalResult?.winnerTeamId ??
+                    next.result?.winnerTeamId ??
+                    null
+            };
+        }
+
+        next.teams = next.teams.map(team => ({
+            ...team,
+            provinceName: campaignAdapter.provinceName,
+            countryName: team.name
+        }));
+
+        snapshot = next;
+
+        // Actualizamos tropas, marcadores, reloj y resultado sin recrear
+        // el campo ni cancelar requestAnimationFrame en cada snapshot.
+        renderArena({ preserveBattlefield: true });
+
+        if (unitAnimationFrame === null) {
+            refreshUnitAnimation();
+        }
+
+        return true;
+    }
+
+    function closeCampaignBattle() {
+        if (!campaignAdapter) return;
+
+        stopPolling();
+
+        if (unitAnimationFrame !== null) {
+            cancelAnimationFrame(unitAnimationFrame);
+            unitAnimationFrame = null;
+        }
+
+        unitInterpolation = [];
+        projectileInterpolation = [];
+        attackAnimations.clear();
+        seenCombatEventKeys.clear();
+        victoryTroops = [];
+        victoryStartedAt = 0;
+        lastAnimatedSnapshot = null;
+        lastSnapshotReceivedAt = 0;
+        battleClockSnapshot = null;
+        lastScoreSnapshot = null;
+        scoreInterpolation = null;
+
+        campaignAdapter = null;
+        snapshot = null;
+        battleTerritory = null;
+    }
+
+    function backFromBattleResult() {
+        if (campaignAdapter) {
+            backToMap();
+        } else {
+            backToPreparation();
+        }
+    }
+
     async function openMap() {
         stopPolling();
+
+        if (campaignAdapter) {
+            closeCampaignBattle();
+        }
 
         if (battleId) {
             await abandonBattle();
@@ -3169,10 +3755,41 @@
         }
     }
 
+    async function setGameMode(mode) {
+        if (!['simulation', 'campaign'].includes(mode)) return;
+
+        if (campaignAdapter) closeCampaignBattle();
+
+        gameMode = mode;
+        featureEnabled = mode === 'simulation';
+
+        if (catalog) {
+            renderEncyclopedia();
+        }
+
+        if (mode !== 'simulation') {
+            stopPolling();
+
+            if (battleId) {
+                await abandonBattle();
+            }
+
+            setView('map');
+            return;
+        }
+
+        if (currentView === 'map') {
+            setView('map');
+        }
+    }
+
     async function setFeatureEnabled(enabled) {
         if (typeof enabled !== 'boolean') return;
 
+        if (campaignAdapter) closeCampaignBattle();
+
         featureEnabled = enabled;
+        gameMode = enabled ? 'simulation' : 'campaign';
 
         if (catalog) {
             renderEncyclopedia();
@@ -3199,6 +3816,32 @@
     }
 
     function installControls() {
+        get('g7EncyclopediaToggle')?.addEventListener('click', () => {
+            const button = get('g7EncyclopediaToggle');
+            const panel = get('g7ClanEncyclopedia');
+
+            if (!button || !panel) return;
+
+            const expanded = button.getAttribute('aria-expanded') === 'true';
+            const nextExpanded = !expanded;
+
+            button.setAttribute('aria-expanded', String(nextExpanded));
+            button.textContent = nextExpanded ? '−' : '+';
+            button.setAttribute(
+                'aria-label',
+                nextExpanded
+                    ? 'Plegar enciclopedia militar'
+                    : 'Desplegar enciclopedia militar'
+            );
+
+            panel.hidden = !nextExpanded;
+
+            get('g7Encyclopedia')?.classList.toggle(
+                'is-expanded',
+                nextExpanded
+            );
+        });
+
         get('g7ClanEncyclopedia')?.addEventListener('click', event => {
             const button = event.target.closest('[data-g7-clan-toggle]');
             if (!button) return;
@@ -3219,7 +3862,103 @@
         get('g7OpenCombat')?.addEventListener('click', open);
         get('g7PreparationBack')?.addEventListener('click', backToMap);
         get('g7ArenaBack')?.addEventListener('click', backToMap);
-        get('g7ResultBack')?.addEventListener('click', backToPreparation);
+        get('g7ResultBack')?.addEventListener('click', backFromBattleResult);
+
+        // GUERRA7_CAMPAIGN_PURCHASE_UI_LISTENER
+        get('g7CampaignUnitShop')?.addEventListener('click', async event => {
+            const button = event.target.closest('[data-g7-buy-unit]');
+
+            if (!button) return;
+
+            if (
+                !campaignAdapter ||
+                typeof campaignAdapter.sendPurchase !== 'function'
+            ) {
+                setFeedback(
+                    'g7BattleFeedback',
+                    'La tienda no está conectada con la campaña.',
+                    true
+                );
+                return;
+            }
+
+            const unitId = button.dataset.g7BuyUnit;
+            const activeBattleId = campaignAdapter.battleId;
+
+            if (!unitId || !activeBattleId || button.disabled) return;
+
+            button.disabled = true;
+
+            try {
+                const response = await campaignAdapter.sendPurchase({
+                    battleId: activeBattleId,
+                    unitId
+                });
+
+                if (!response?.ok || !response.purchase) {
+                    throw new Error(
+                        response?.error || 'El servidor no ha confirmado la compra.'
+                    );
+                }
+
+                const purchase = response.purchase;
+                const currentTeam = campaignAdapter.team || {};
+                const cost =
+                    Number(purchase.cost) ||
+                    Number(campaignAdapter.unitUnlockCost) ||
+                    20;
+
+                // Aprovechar el equipo actualizado si el servidor lo devuelve.
+                if (purchase.team && typeof purchase.team === 'object') {
+                    campaignAdapter.team = purchase.team;
+                } else {
+                    // Actualización optimista. El broadcast de campaña
+                    // posterior sustituirá estos datos por el estado autoritativo.
+                    const unlocked = new Set(
+                        currentTeam.unlockedUnitIds || []
+                    );
+
+                    unlocked.add(unitId);
+
+                    const returnedBalance = Number(
+                        purchase.crowns ?? purchase.balance
+                    );
+
+                    campaignAdapter.team = {
+                        ...currentTeam,
+                        crowns: Number.isFinite(returnedBalance)
+                            ? returnedBalance
+                            : Math.max(
+                                0,
+                                (Number(currentTeam.crowns) || 0) - cost
+                            ),
+                        unlockedUnitIds: [...unlocked]
+                    };
+                }
+
+                const unitName =
+                    purchase.unitName ||
+                    catalog?.units?.find(unit => unit.id === unitId)?.name ||
+                    unitId;
+
+                setFeedback(
+                    'g7BattleFeedback',
+                    `${unitName} desbloqueada para tu nación.`
+                );
+
+                renderCampaignBattleDetails();
+
+            } catch (error) {
+                setFeedback(
+                    'g7BattleFeedback',
+                    error.message || 'No se pudo desbloquear la unidad.',
+                    true
+                );
+
+                button.disabled = false;
+            }
+        });
+
         get('g7CreateBattle')?.addEventListener('click', startBattle);
 
         get('g7ClanChoices')?.addEventListener('click', event => {
@@ -3273,7 +4012,10 @@
         open,
         openMap,
         setFeatureEnabled,
-        isFeatureEnabled
+        setGameMode,
+        isFeatureEnabled,
+        openCampaignBattle,
+        updateCampaignBattle
     };
 })();
 

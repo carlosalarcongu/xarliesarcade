@@ -23,6 +23,9 @@
     let panStart = null;
     let listenersInstalled = false;
     let suppressMapClickUntil = 0;
+    let campaignState = null;
+    let campaignBattles = [];
+    let campaignSelectionHandler = null;
 
     const get = id => document.getElementById(id);
 
@@ -157,6 +160,282 @@
         applyViewBox();
     }
 
+
+
+    function getCampaignProvinceSelection(province) {
+        if (!campaignState || !Array.isArray(campaignState.provinces)) {
+            return null;
+        }
+
+        const currentProvince = campaignState.provinces.find(
+            item => item.id === province.id
+        );
+
+        const ownerZoneId =
+            currentProvince?.ownerCountryId || province.zoneId;
+
+        const me = (campaignState.players || []).find(
+            player => player.isMe && !player.abandoned
+        ) || null;
+        const playerId = me?.id || campaignState.viewerId || window.app?.myPlayerId;
+
+        const playerTeam = campaignState.teams?.find(
+            team => team.playerId === playerId
+        ) || null;
+
+        const ownerTeam = campaignState.teams?.find(
+            team => team.zoneId === ownerZoneId
+        ) || null;
+
+        const ownerCountry = countryById(ownerZoneId);
+
+        const activeBattle = campaignBattles.find(battle =>
+            battle.status === 'ACTIVE' &&
+            battle.provinceId === province.id
+        ) || null;
+
+        const underAttack = Boolean(activeBattle);
+
+        const playerBusy = campaignBattles.some(battle =>
+            battle.status === 'ACTIVE' &&
+            Boolean(battle.viewerSide)
+        );
+
+        const isOwn = Boolean(
+            playerTeam &&
+            playerTeam.zoneId === ownerZoneId
+        );
+
+        const isFrontier = Boolean(
+            playerTeam &&
+            !isOwn &&
+            (province.neighbors || []).some(neighborId => {
+                const neighbor = campaignState.provinces.find(
+                    item => item.id === neighborId
+                );
+
+                return neighbor?.ownerCountryId === playerTeam.zoneId;
+            })
+        );
+
+        const now = Date.now();
+
+        const initialCapitalProtected = Boolean(
+            province.capital &&
+            currentProvince?.ownerCountryId ===
+                currentProvince?.initialControllerCountryId &&
+            Number.isFinite(campaignState.campaignStartedAt) &&
+            now < campaignState.campaignStartedAt + 180000
+        );
+
+        const reconquestProtected = Boolean(
+            currentProvince?.protectedAgainstCountryId === playerTeam?.zoneId &&
+            Number.isFinite(currentProvince?.protectionUntil) &&
+            now < currentProvince.protectionUntil
+        );
+
+        const canAttack = Boolean(
+            campaignState.phase === 'ACTIVE' &&
+            playerTeam &&
+            !playerTeam.isNeutral &&
+            !isOwn &&
+            isFrontier &&
+            !underAttack &&
+            !playerBusy &&
+            !initialCapitalProtected &&
+            !reconquestProtected
+        );
+
+        const canDefend = Boolean(
+            campaignState.phase === 'ACTIVE' &&
+            playerTeam &&
+            !playerTeam.isNeutral &&
+            isOwn &&
+            underAttack &&
+            activeBattle?.defenderNationId === playerTeam.nationId &&
+            !activeBattle?.defenderPlayerId &&
+            !playerBusy
+        );
+
+        return {
+            ownerZoneId,
+            ownerName: ownerCountry?.displayName ||
+                ownerTeam?.nationName ||
+                ownerZoneId,
+            ownerIsNeutral: Boolean(ownerTeam?.isNeutral),
+            hasPlayerTeam: Boolean(playerTeam),
+            isOwn,
+            isFrontier,
+            underAttack,
+            playerBusy,
+            canAttack,
+            canDefend
+        };
+    }
+
+
+
+    function applyCampaignPresentation() {
+        if (!mapData) return;
+
+        const polygons = Array.from(
+            document.querySelectorAll('#g7ProvinceLayer .g7-province')
+        );
+
+        const actionLayer = get('g7CampaignActionLayer');
+
+        if (actionLayer) {
+            actionLayer.replaceChildren();
+        }
+
+        for (const province of mapData.provinces) {
+            const polygon = polygons.find(
+                node => node.dataset.provinceId === province.id
+            );
+
+            if (!polygon) continue;
+
+            const currentProvince = campaignState?.provinces?.find(
+                item => item.id === province.id
+            );
+
+            const ownerZoneId =
+                currentProvince?.ownerCountryId || province.zoneId;
+
+            const displayZone = zoneFor({
+                ...province,
+                zoneId: ownerZoneId
+            });
+
+            const selection = getCampaignProvinceSelection(province);
+
+            polygon.setAttribute('fill', displayZone.color);
+            polygon.dataset.ownerZoneId = ownerZoneId;
+
+            polygon.classList.toggle(
+                'g7-campaign-owned',
+                Boolean(selection?.isOwn)
+            );
+
+            polygon.classList.toggle(
+                'g7-campaign-attackable',
+                Boolean(selection?.canAttack)
+            );
+
+            polygon.classList.toggle(
+                'g7-campaign-defendable',
+                Boolean(selection?.canDefend)
+            );
+
+            polygon.classList.toggle(
+                'g7-campaign-under-attack',
+                Boolean(selection?.underAttack)
+            );
+
+            polygon.setAttribute(
+                'aria-label',
+                province.name +
+                (province.capital ? ', capital' : '') +
+                ', control actual: ' +
+                displayZone.displayName +
+                (selection?.canAttack ? ', ataque disponible' : '') +
+                (selection?.canDefend ? ', defensa disponible' : '')
+            );
+
+            if (
+                !actionLayer ||
+                (!selection?.canAttack && !selection?.canDefend)
+            ) {
+                continue;
+            }
+
+            const point = province.labelPoint || province.centroid;
+
+            if (!point) continue;
+
+            const attack = Boolean(selection.canAttack);
+
+            const marker = createSvgElement('g', {
+                class: 'g7-campaign-action-marker ' +
+                    (attack
+                        ? 'g7-campaign-action-marker-attack'
+                        : 'g7-campaign-action-marker-defense'),
+                role: 'button',
+                tabindex: '0',
+                'aria-label': attack
+                    ? `Iniciar ataque contra ${province.name}`
+                    : `Asumir la defensa de ${province.name}`
+            });
+
+            const x = point[0] * MAP_WIDTH;
+            const y = point[1] * MAP_HEIGHT + 22;
+
+            marker.appendChild(createSvgElement('circle', {
+                cx: x,
+                cy: y,
+                r: 31,
+                class: 'g7-campaign-action-marker-disc'
+            }));
+
+            const symbol = createSvgElement('text', {
+                x,
+                y: y + 12,
+                class: 'g7-campaign-action-marker-symbol',
+                'text-anchor': 'middle'
+            });
+
+            symbol.textContent = attack ? '\u2694' : '\u{1F6E1}';
+            marker.appendChild(symbol);
+
+            const activate = event => {
+                event.preventDefault();
+                event.stopPropagation();
+
+                selectProvince(province.id);
+
+                if (campaignSelectionHandler) {
+                    campaignSelectionHandler({
+                        ...getCampaignProvinceSelection(province),
+                        provinceId: province.id,
+                        activateAction: true,
+                        actionType: attack ? 'attack' : 'defend'
+                    });
+                }
+            };
+
+            marker.addEventListener('click', activate);
+
+            marker.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    activate(event);
+                }
+            });
+
+            actionLayer.appendChild(marker);
+        }
+    }
+
+
+    function setCampaignState(next, battles, onProvinceSelected, refreshSelection = true) {
+        campaignState = next && typeof next === 'object' ? next : null;
+        campaignBattles = Array.isArray(battles) ? battles : [];
+
+        campaignSelectionHandler =
+            typeof onProvinceSelected === 'function'
+                ? onProvinceSelected
+                : null;
+
+        applyCampaignPresentation();
+
+        if (refreshSelection && selectedProvinceId) {
+            selectProvince(selectedProvinceId);
+        }
+    }
+
+    function clearCampaignState() {
+        setCampaignState(null, [], null);
+    }
+
     function createSvgElement(tag, attributes = {}) {
         const node = document.createElementNS(SVG_NS, tag);
         Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
@@ -241,16 +520,22 @@
             }
         }
 
+        applyCampaignPresentation();
+
         get('g7ProvinceCount').textContent = mapData.provinces.length;
         get('g7CountryCount').textContent = new Set(mapData.provinces.map(p => p.zoneId)).size;
         get('g7CapitalCount').textContent = mapData.provinces.filter(p => p.capital).length;
 
         const topology = mapData.topology?.status || 'NO DEFINIDA';
         const connections = mapData.topology?.connectionCount;
-        get('g7TopologyStatus').textContent =
-            `Topología: ${topology}.` +
-            (Number.isFinite(connections) ? ` Se han definido ${connections} conexiones entre provincias.` : '') +
-            ' Las relaciones territoriales siguen siendo preliminares.';
+        const topologyStatus = get('g7TopologyStatus');
+
+        if (topologyStatus) {
+            topologyStatus.textContent =
+                `Topología: ${topology}.` +
+                (Number.isFinite(connections) ? ` Se han definido ${connections} conexiones entre provincias.` : '') +
+                ' Las relaciones territoriales siguen siendo preliminares.';
+        }
 
         applyViewBox();
         renderCountryList();
@@ -285,7 +570,12 @@
             );
         });
 
-        const zone = zoneFor(province);
+        const campaignSelection = getCampaignProvinceSelection(province);
+        const zone = zoneFor({
+            ...province,
+            zoneId: campaignSelection?.ownerZoneId || province.zoneId
+        });
+
         const neighbors = (province.neighbors || [])
             .map(provinceById)
             .filter(Boolean);
@@ -327,6 +617,13 @@
         });
 
         renderCountryList();
+
+        if (campaignSelectionHandler) {
+            campaignSelectionHandler({
+                ...getCampaignProvinceSelection(province),
+                provinceId: province.id
+            });
+        }
     }
 
     function selectCountry(zoneId) {
@@ -720,6 +1017,8 @@
         init,
         selectProvince,
         setZoom,
-        resetView
+        resetView,
+        setCampaignState,
+        clearCampaignState
     };
 })();
