@@ -20,7 +20,7 @@ test('la misma configuración y semilla producen el mismo resultado', () => {
 test('cada batalla termina con un resultado completo', () => {
     for (const policyId of Object.keys(Lab.POLICIES)) {
         const result = Lab.runBattle({
-            attacker: { clanId: 'cazador', policyId },
+            attacker: { clanId: 'cazador', policyId, isCpu: policyId.startsWith('cpu_') },
             defender: { clanId: 'colosal', policyId: 'auto', isCpu: true },
             seed: 7
         });
@@ -75,4 +75,15 @@ test('runMatchup agrega victorias, empates y derrotas', () => {
     assert.equal(summary.battles, 2);
     assert.equal(summary.attackerWins + summary.defenderWins + summary.draws, 2);
     assert.equal(summary.results.length, 2);
+});
+
+test('las políticas de CPU solo gobiernan ejércitos de CPU', () => {
+    assert.throws(
+        () => Lab.runBattle({
+            attacker: { clanId: 'cazador', policyId: 'cpu_normal' },
+            defender: { clanId: 'cazador', policyId: 'auto' },
+            seed: 1
+        }),
+        /isCpu/
+    );
 });

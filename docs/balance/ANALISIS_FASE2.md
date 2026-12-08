@@ -102,3 +102,39 @@ Ahora es nula y por eso todo es una carrera. Opciones, de menor a mayor cambio:
 
 Cualquier cambio de reglas que se apruebe se validará volviendo a ejecutar la
 batería y comparando los informes.
+
+## Decisiones aplicadas (2026-12-08)
+
+### D1 · A — Simetría corregida
+`lib/guerra7/combatAttacks.js` separa el golpe cuerpo a cuerpo en planificar y
+aplicar, y `resolveMeleeAttacks` resuelve todos los golpes de un tick a la vez:
+una unidad derrotada en ese instante también golpea. `combatSimulator.js` lo usa
+en el bucle de ataques. Afecta también a la simulación individual (solo elimina
+la ventaja del orden). `performMeleeAttack` mantiene su contrato.
+Verificación: E6 da impactos idénticos en ambos lados para todas las unidades;
+`test/guerra7CombatSymmetry.test.js`.
+
+### D2 · A — IA de carriles de la CPU
+`lib/guerra7/battleAi.js`, enganchada en `campaignBattleManager.advanceRoom` para
+los lados con `isCpu: true` (deja de actuar cuando un jugador asume la defensa).
+Nivel en `RULES.bots.battleAiDifficulty` (`easy` | `normal`; por decisión
+del 2026-12-08, `easy` por defecto). Se descartó un nivel "difícil": reaccionar en 0,5 s o usar Espartaco
+no aumentaba la dificultad en el laboratorio.
+Resultado del atacante (V·E·D, %) en E2:
+
+| Política | CPU anterior | IA fácil | IA normal |
+| --- | --- | --- | --- |
+| auto | 76·0·24 | 76·24·0 | 0·0·100 |
+| free_lane | 43·33·24 | 76·24·0 | 43·0·57 |
+| blocking | 65·10·24 | 43·33·24 | 0·0·100 |
+| rotation | 100·0·0 | 100·0·0 | 31·4·65 |
+| tactical | 8·41·51 | 76·24·0 | 20·29·51 |
+
+Con la IA normal ya no existe una estrategia que gane siempre, pero un jugador
+que solo deja el automático pierde siempre. Si se prefiere una CPU más
+permisiva, basta con poner `battleAiDifficulty: 'easy'`.
+
+### D3–D5 (decididas el 2026-12-08)
+- D3: se mantiene `autoRotateLaunch: false` (solo la tropa seleccionada).
+- D4: las unidades solo tienen efecto sobre su propio carril (sin cambios).
+- D5: sin ajustes numéricos.

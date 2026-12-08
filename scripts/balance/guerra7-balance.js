@@ -28,7 +28,9 @@ const SEED_FACTOR = Math.max(1, Number(option('--seeds', 1)) || 1);
 const OUT_DIR = path.resolve(option('--out', path.join(__dirname, '../../docs/balance')));
 
 const CLAN_IDS = Object.keys(CLANS);
-const POLICY_IDS = Object.keys(Lab.POLICIES);
+const POLICY_IDS = Object.keys(Lab.POLICIES).filter(id => !id.startsWith('cpu_'));
+const CPU_POLICY_IDS = ['auto', 'cpu_easy', 'cpu_normal'];
+const CPU_LABELS = { auto: 'CPU anterior', cpu_easy: 'IA fácil', cpu_normal: 'IA normal' };
 const UNIT_IDS = Object.keys(UNITS);
 
 const pct = value => `${Math.round(value * 100)} %`;
@@ -81,31 +83,28 @@ for (const attackerClan of CLAN_IDS) {
 }
 
 // ---------------------------------------------------------------- E2
-progress('E2: estrategias contra la CPU actual');
+progress('E2: estrategias contra la CPU (anterior e IA)');
 
 const e2 = {};
 for (const policyId of POLICY_IDS) {
-    const all = [];
-    const byDefenderClan = {};
+    e2[policyId] = {};
 
-    for (const defenderClan of CLAN_IDS) {
-        const perClan = [];
+    for (const cpuPolicy of CPU_POLICY_IDS) {
+        const all = [];
 
-        for (const attackerClan of CLAN_IDS) {
-            const result = matchup(
-                { clanId: attackerClan, policyId },
-                { clanId: defenderClan, policyId: 'auto', isCpu: true },
-                2,
-                'E2'
-            );
-            all.push(...result.results);
-            perClan.push(...result.results);
+        for (const defenderClan of CLAN_IDS) {
+            for (const attackerClan of CLAN_IDS) {
+                all.push(...matchup(
+                    { clanId: attackerClan, policyId },
+                    { clanId: defenderClan, policyId: cpuPolicy, isCpu: true },
+                    1,
+                    'E2'
+                ).results);
+            }
         }
 
-        byDefenderClan[defenderClan] = Lab.summarize(perClan);
+        e2[policyId][cpuPolicy] = Lab.summarize(all);
     }
-
-    e2[policyId] = { total: Lab.summarize(all), byDefenderClan };
 }
 
 // ---------------------------------------------------------------- E3
@@ -235,7 +234,7 @@ push(
     '',
     '## Políticas simuladas',
     '',
-    ...POLICY_IDS.map(id => `- **${id}** — ${Lab.POLICIES[id].description}`),
+    ...[...POLICY_IDS, 'cpu_easy', 'cpu_normal'].map(id => `- **${id}** — ${Lab.POLICIES[id].description}`),
     '',
     '## Unidad que lanza el automático por defecto en cada clan',
     '',
@@ -249,15 +248,13 @@ push(
     '',
     matrixTable(CLAN_IDS, CLAN_IDS, 'Atacante', 'Defensor', (a, d) => ved(e1[`${a}|${d}`]), clanName),
     '',
-    '## E2 · Estrategias del atacante contra la CPU actual',
+    '## E2 · Estrategias del atacante contra la CPU',
     '',
-    '| Política | Victoria·empate·derrota | Duración media | Victoria por clan de la CPU |',
-    '| --- | --- | --- | --- |',
-    ...POLICY_IDS.map(id => {
-        const item = e2[id];
-        const perClan = CLAN_IDS.map(clanId => `${clanName(clanId)} ${pct(item.byDefenderClan[clanId].attackerWinRate)}`).join(' · ');
-        return `| ${id} | ${ved(item.total)} | ${secs(item.total.averageDurationMs)} | ${perClan} |`;
-    }),
+    'Resultado del atacante humano (victoria·empate·derrota, %) contra la CPU defensora: la anterior (tropa por defecto en el carril 0) y la IA de carriles (`lib/guerra7/battleAi.js`) en sus dos niveles. Todos los clanes contra todos.',
+    '',
+    `| Política | ${CPU_POLICY_IDS.map(id => CPU_LABELS[id]).join(' | ')} | Duración media (IA normal) |`,
+    `|${' --- |'.repeat(CPU_POLICY_IDS.length + 2)}`,
+    ...POLICY_IDS.map(id => `| ${id} | ${CPU_POLICY_IDS.map(cpu => ved(e2[id][cpu])).join(' | ')} | ${secs(e2[id].cpu_normal.averageDurationMs)} |`),
     '',
     '## E3 · Estrategia contra estrategia (dos humanos, todos los clanes)',
     '',
@@ -338,10 +335,9 @@ const json = {
     battles: battleCount,
     seedFactor: SEED_FACTOR,
     e1: Object.fromEntries(Object.entries(e1).map(([key, value]) => [key, stripResults(value)])),
-    e2: Object.fromEntries(Object.entries(e2).map(([key, value]) => [key, {
-        total: stripResults(value.total),
-        byDefenderClan: Object.fromEntries(Object.entries(value.byDefenderClan).map(([clan, item]) => [clan, stripResults(item)]))
-    }])),
+    e2: Object.fromEntries(Object.entries(e2).map(([policyId, byCpu]) => [policyId, Object.fromEntries(
+        Object.entries(byCpu).map(([cpu, value]) => [cpu, stripResults(value)])
+    )])),
     e3: Object.fromEntries(Object.entries(e3).map(([key, value]) => [key, stripResults(value)])),
     e4: { clanScore, mirrorBias, matchups: Object.fromEntries(Object.entries(e4).map(([key, value]) => [key, stripResults(value)])), unitStats },
     e5: { unitDuelScore, matchups: Object.fromEntries(Object.entries(e5).map(([key, value]) => [key, stripResults(value)])) },

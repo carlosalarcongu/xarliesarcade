@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-08T16:04:11.017Z",
-  "battles": 2687,
+  "generatedAt": "2026-12-08T16:26:45.390Z",
+  "battles": 2932,
   "seedFactor": 1,
   "e1": {
     "cazador|cazador": {
@@ -9,7 +9,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 76900,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -33,7 +33,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 80250,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -45,7 +45,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 76883.33333333333,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -57,7 +57,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 80250,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -177,7 +177,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 78583.33333333333,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -201,7 +201,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 78583.33333333333,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -213,7 +213,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 78583.33333333333,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -225,7 +225,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 80266.66666666667,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -261,7 +261,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 78583.33333333333,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -285,7 +285,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 78583.33333333333,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -297,7 +297,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 81950,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -309,7 +309,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 76866.66666666667,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -345,7 +345,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 81950,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -369,7 +369,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 80266.66666666667,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -381,7 +381,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 78583.33333333333,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -393,7 +393,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 73400,
+      "averageDurationMs": 80266.66666666667,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 3
@@ -594,545 +594,222 @@
   },
   "e2": {
     "auto": {
-      "total": {
-        "battles": 98,
-        "attackerWins": 74,
-        "defenderWins": 24,
+      "auto": {
+        "battles": 49,
+        "attackerWins": 37,
+        "defenderWins": 12,
         "draws": 0,
         "attackerWinRate": 0.7551020408163265,
-        "averageDurationMs": 81395.91836734694,
+        "averageDurationMs": 83464.28571428571,
         "averageProgressPercent": 72.20408163265306,
         "reasons": {
-          "attacker:front_impact": 56,
-          "defender:front_impact": 24,
-          "attacker:timeout": 18
+          "attacker:front_impact": 28,
+          "defender:front_impact": 12,
+          "attacker:timeout": 9
         }
       },
-      "byDefenderClan": {
-        "cazador": {
-          "battles": 14,
-          "attackerWins": 8,
-          "defenderWins": 6,
-          "draws": 0,
-          "attackerWinRate": 0.5714285714285714,
-          "averageDurationMs": 64035.71428571428,
-          "averageProgressPercent": 57.142857142857146,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "defender:front_impact": 6
-          }
-        },
-        "colosal": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 104542.85714285714,
-          "averageProgressPercent": 92.28571428571429,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "attacker:timeout": 6
-          }
-        },
-        "cavernicola": {
-          "battles": 14,
-          "attackerWins": 8,
-          "defenderWins": 6,
-          "draws": 0,
-          "attackerWinRate": 0.5714285714285714,
-          "averageDurationMs": 64035.71428571428,
-          "averageProgressPercent": 57.142857142857146,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "defender:front_impact": 6
-          }
-        },
-        "clero": {
-          "battles": 14,
-          "attackerWins": 8,
-          "defenderWins": 6,
-          "draws": 0,
-          "attackerWinRate": 0.5714285714285714,
-          "averageDurationMs": 64035.71428571428,
-          "averageProgressPercent": 57.142857142857146,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "defender:front_impact": 6
-          }
-        },
-        "bosque": {
-          "battles": 14,
-          "attackerWins": 8,
-          "defenderWins": 6,
-          "draws": 0,
-          "attackerWinRate": 0.5714285714285714,
-          "averageDurationMs": 64035.71428571428,
-          "averageProgressPercent": 57.142857142857146,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "defender:front_impact": 6
-          }
-        },
-        "cielo": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 104542.85714285714,
-          "averageProgressPercent": 92.28571428571429,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "attacker:timeout": 6
-          }
-        },
-        "ilusionista": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 104542.85714285714,
-          "averageProgressPercent": 92.28571428571429,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "attacker:timeout": 6
-          }
+      "cpu_easy": {
+        "battles": 49,
+        "attackerWins": 37,
+        "defenderWins": 0,
+        "draws": 12,
+        "attackerWinRate": 0.7551020408163265,
+        "averageDurationMs": 113979.59183673469,
+        "averageProgressPercent": 87.38775510204081,
+        "reasons": {
+          "attacker:front_impact": 28,
+          "draw:timeout": 12,
+          "attacker:timeout": 9
+        }
+      },
+      "cpu_normal": {
+        "battles": 49,
+        "attackerWins": 0,
+        "defenderWins": 49,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 92909.1836734694,
+        "averageProgressPercent": 1.2244897959183674,
+        "reasons": {
+          "defender:front_impact": 46,
+          "defender:timeout": 3
         }
       }
     },
     "free_lane": {
-      "total": {
-        "battles": 98,
-        "attackerWins": 42,
-        "defenderWins": 24,
-        "draws": 32,
+      "auto": {
+        "battles": 49,
+        "attackerWins": 21,
+        "defenderWins": 12,
+        "draws": 16,
         "attackerWinRate": 0.42857142857142855,
         "averageDurationMs": 131559.18367346938,
         "averageProgressPercent": 62.40816326530612,
         "reasons": {
-          "draw:timeout": 32,
-          "attacker:front_impact": 24,
-          "defender:front_impact": 24,
-          "attacker:timeout": 18
+          "draw:timeout": 16,
+          "attacker:front_impact": 12,
+          "defender:front_impact": 12,
+          "attacker:timeout": 9
         }
       },
-      "byDefenderClan": {
-        "cazador": {
-          "battles": 14,
-          "attackerWins": 6,
-          "defenderWins": 0,
-          "draws": 8,
-          "attackerWinRate": 0.42857142857142855,
-          "averageDurationMs": 126835.71428571429,
-          "averageProgressPercent": 82.85714285714286,
-          "reasons": {
-            "draw:timeout": 8,
-            "attacker:front_impact": 6
-          }
-        },
-        "colosal": {
-          "battles": 14,
-          "attackerWins": 6,
-          "defenderWins": 8,
-          "draws": 0,
-          "attackerWinRate": 0.42857142857142855,
-          "averageDurationMs": 137857.14285714287,
-          "averageProgressPercent": 35.142857142857146,
-          "reasons": {
-            "defender:front_impact": 8,
-            "attacker:timeout": 6
-          }
-        },
-        "cavernicola": {
-          "battles": 14,
-          "attackerWins": 6,
-          "defenderWins": 0,
-          "draws": 8,
-          "attackerWinRate": 0.42857142857142855,
-          "averageDurationMs": 126835.71428571429,
-          "averageProgressPercent": 82.85714285714286,
-          "reasons": {
-            "draw:timeout": 8,
-            "attacker:front_impact": 6
-          }
-        },
-        "clero": {
-          "battles": 14,
-          "attackerWins": 6,
-          "defenderWins": 0,
-          "draws": 8,
-          "attackerWinRate": 0.42857142857142855,
-          "averageDurationMs": 126835.71428571429,
-          "averageProgressPercent": 82.85714285714286,
-          "reasons": {
-            "draw:timeout": 8,
-            "attacker:front_impact": 6
-          }
-        },
-        "bosque": {
-          "battles": 14,
-          "attackerWins": 6,
-          "defenderWins": 0,
-          "draws": 8,
-          "attackerWinRate": 0.42857142857142855,
-          "averageDurationMs": 126835.71428571429,
-          "averageProgressPercent": 82.85714285714286,
-          "reasons": {
-            "draw:timeout": 8,
-            "attacker:front_impact": 6
-          }
-        },
-        "cielo": {
-          "battles": 14,
-          "attackerWins": 6,
-          "defenderWins": 8,
-          "draws": 0,
-          "attackerWinRate": 0.42857142857142855,
-          "averageDurationMs": 137857.14285714287,
-          "averageProgressPercent": 35.142857142857146,
-          "reasons": {
-            "defender:front_impact": 8,
-            "attacker:timeout": 6
-          }
-        },
-        "ilusionista": {
-          "battles": 14,
-          "attackerWins": 6,
-          "defenderWins": 8,
-          "draws": 0,
-          "attackerWinRate": 0.42857142857142855,
-          "averageDurationMs": 137857.14285714287,
-          "averageProgressPercent": 35.142857142857146,
-          "reasons": {
-            "defender:front_impact": 8,
-            "attacker:timeout": 6
-          }
+      "cpu_easy": {
+        "battles": 49,
+        "attackerWins": 37,
+        "defenderWins": 0,
+        "draws": 12,
+        "attackerWinRate": 0.7551020408163265,
+        "averageDurationMs": 118379.59183673469,
+        "averageProgressPercent": 89.83673469387755,
+        "reasons": {
+          "attacker:front_impact": 28,
+          "draw:timeout": 12,
+          "attacker:timeout": 9
+        }
+      },
+      "cpu_normal": {
+        "battles": 49,
+        "attackerWins": 21,
+        "defenderWins": 28,
+        "draws": 0,
+        "attackerWinRate": 0.42857142857142855,
+        "averageDurationMs": 116033.67346938775,
+        "averageProgressPercent": 38.08163265306123,
+        "reasons": {
+          "defender:front_impact": 28,
+          "attacker:timeout": 18,
+          "attacker:front_impact": 3
         }
       }
     },
     "blocking": {
-      "total": {
-        "battles": 98,
-        "attackerWins": 69,
-        "defenderWins": 24,
+      "auto": {
+        "battles": 49,
+        "attackerWins": 32,
+        "defenderWins": 12,
         "draws": 5,
-        "attackerWinRate": 0.7040816326530612,
-        "averageDurationMs": 117305.61224489796,
-        "averageProgressPercent": 67,
+        "attackerWinRate": 0.6530612244897959,
+        "averageDurationMs": 117641.83673469388,
+        "averageProgressPercent": 66.20408163265306,
         "reasons": {
-          "attacker:timeout": 44,
-          "defender:front_impact": 24,
+          "attacker:timeout": 19,
+          "defender:front_impact": 12,
           "draw:timeout": 5,
-          "attacker:front_impact": 25
+          "attacker:front_impact": 13
         }
       },
-      "byDefenderClan": {
-        "cazador": {
-          "battles": 14,
-          "attackerWins": 7,
-          "defenderWins": 6,
-          "draws": 1,
-          "attackerWinRate": 0.5,
-          "averageDurationMs": 124950,
-          "averageProgressPercent": 48.42857142857143,
-          "reasons": {
-            "attacker:timeout": 7,
-            "defender:front_impact": 6,
-            "draw:timeout": 1
-          }
-        },
-        "colosal": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 107971.42857142857,
-          "averageProgressPercent": 92.28571428571429,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "attacker:timeout": 6
-          }
-        },
-        "cavernicola": {
-          "battles": 14,
-          "attackerWins": 8,
-          "defenderWins": 6,
-          "draws": 0,
-          "attackerWinRate": 0.5714285714285714,
-          "averageDurationMs": 122375,
-          "averageProgressPercent": 49.42857142857143,
-          "reasons": {
-            "attacker:timeout": 7,
-            "defender:front_impact": 6,
-            "attacker:front_impact": 1
-          }
-        },
-        "clero": {
-          "battles": 14,
-          "attackerWins": 5,
-          "defenderWins": 6,
-          "draws": 3,
-          "attackerWinRate": 0.35714285714285715,
-          "averageDurationMs": 124950,
-          "averageProgressPercent": 46.42857142857143,
-          "reasons": {
-            "attacker:timeout": 5,
-            "draw:timeout": 3,
-            "defender:front_impact": 6
-          }
-        },
-        "bosque": {
-          "battles": 14,
-          "attackerWins": 7,
-          "defenderWins": 6,
-          "draws": 1,
-          "attackerWinRate": 0.5,
-          "averageDurationMs": 124950,
-          "averageProgressPercent": 47.857142857142854,
-          "reasons": {
-            "draw:timeout": 1,
-            "attacker:timeout": 7,
-            "defender:front_impact": 6
-          }
-        },
-        "cielo": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 107971.42857142857,
-          "averageProgressPercent": 92.28571428571429,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "attacker:timeout": 6
-          }
-        },
-        "ilusionista": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 107971.42857142857,
-          "averageProgressPercent": 92.28571428571429,
-          "reasons": {
-            "attacker:front_impact": 8,
-            "attacker:timeout": 6
-          }
+      "cpu_easy": {
+        "battles": 49,
+        "attackerWins": 21,
+        "defenderWins": 12,
+        "draws": 16,
+        "attackerWinRate": 0.42857142857142855,
+        "averageDurationMs": 124212.24489795919,
+        "averageProgressPercent": 61.10204081632653,
+        "reasons": {
+          "draw:timeout": 16,
+          "defender:front_impact": 12,
+          "attacker:front_impact": 12,
+          "attacker:timeout": 9
+        }
+      },
+      "cpu_normal": {
+        "battles": 49,
+        "attackerWins": 0,
+        "defenderWins": 49,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 83553.0612244898,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 49
         }
       }
     },
     "rotation": {
-      "total": {
-        "battles": 98,
-        "attackerWins": 98,
+      "auto": {
+        "battles": 49,
+        "attackerWins": 49,
         "defenderWins": 0,
         "draws": 0,
         "attackerWinRate": 1,
-        "averageDurationMs": 77909.1836734694,
+        "averageDurationMs": 78927.55102040817,
         "averageProgressPercent": 100,
         "reasons": {
-          "attacker:front_impact": 98
+          "attacker:front_impact": 49
         }
       },
-      "byDefenderClan": {
-        "cazador": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 88732.14285714286,
-          "averageProgressPercent": 100,
-          "reasons": {
-            "attacker:front_impact": 14
-          }
-        },
-        "colosal": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 62964.28571428572,
-          "averageProgressPercent": 100,
-          "reasons": {
-            "attacker:front_impact": 14
-          }
-        },
-        "cavernicola": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 89503.57142857143,
-          "averageProgressPercent": 100,
-          "reasons": {
-            "attacker:front_impact": 14
-          }
-        },
-        "clero": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 89503.57142857143,
-          "averageProgressPercent": 100,
-          "reasons": {
-            "attacker:front_impact": 14
-          }
-        },
-        "bosque": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 88732.14285714286,
-          "averageProgressPercent": 100,
-          "reasons": {
-            "attacker:front_impact": 14
-          }
-        },
-        "cielo": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 62964.28571428572,
-          "averageProgressPercent": 100,
-          "reasons": {
-            "attacker:front_impact": 14
-          }
-        },
-        "ilusionista": {
-          "battles": 14,
-          "attackerWins": 14,
-          "defenderWins": 0,
-          "draws": 0,
-          "attackerWinRate": 1,
-          "averageDurationMs": 62964.28571428572,
-          "averageProgressPercent": 100,
-          "reasons": {
-            "attacker:front_impact": 14
-          }
+      "cpu_easy": {
+        "battles": 49,
+        "attackerWins": 49,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 83426.5306122449,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 49
+        }
+      },
+      "cpu_normal": {
+        "battles": 49,
+        "attackerWins": 15,
+        "defenderWins": 32,
+        "draws": 2,
+        "attackerWinRate": 0.30612244897959184,
+        "averageDurationMs": 97514.28571428571,
+        "averageProgressPercent": 32.69387755102041,
+        "reasons": {
+          "attacker:front_impact": 13,
+          "defender:timeout": 1,
+          "defender:front_impact": 31,
+          "attacker:timeout": 2,
+          "draw:timeout": 2
         }
       }
     },
     "tactical": {
-      "total": {
-        "battles": 98,
-        "attackerWins": 8,
-        "defenderWins": 50,
-        "draws": 40,
+      "auto": {
+        "battles": 49,
+        "attackerWins": 4,
+        "defenderWins": 25,
+        "draws": 20,
         "attackerWinRate": 0.08163265306122448,
         "averageDurationMs": 118915.30612244898,
         "averageProgressPercent": 20.244897959183675,
         "reasons": {
-          "draw:timeout": 40,
-          "defender:front_impact": 50,
-          "attacker:timeout": 8
+          "draw:timeout": 20,
+          "defender:front_impact": 25,
+          "attacker:timeout": 4
         }
       },
-      "byDefenderClan": {
-        "cazador": {
-          "battles": 14,
-          "attackerWins": 2,
-          "defenderWins": 2,
-          "draws": 10,
-          "attackerWinRate": 0.14285714285714285,
-          "averageDurationMs": 168957.14285714287,
-          "averageProgressPercent": 35.42857142857143,
-          "reasons": {
-            "draw:timeout": 10,
-            "defender:front_impact": 2,
-            "attacker:timeout": 2
-          }
-        },
-        "colosal": {
-          "battles": 14,
-          "attackerWins": 0,
-          "defenderWins": 14,
-          "draws": 0,
-          "attackerWinRate": 0,
-          "averageDurationMs": 52192.857142857145,
-          "averageProgressPercent": 0,
-          "reasons": {
-            "defender:front_impact": 14
-          }
-        },
-        "cavernicola": {
-          "battles": 14,
-          "attackerWins": 2,
-          "defenderWins": 2,
-          "draws": 10,
-          "attackerWinRate": 0.14285714285714285,
-          "averageDurationMs": 168957.14285714287,
-          "averageProgressPercent": 35.42857142857143,
-          "reasons": {
-            "draw:timeout": 10,
-            "defender:front_impact": 2,
-            "attacker:timeout": 2
-          }
-        },
-        "clero": {
-          "battles": 14,
-          "attackerWins": 2,
-          "defenderWins": 2,
-          "draws": 10,
-          "attackerWinRate": 0.14285714285714285,
-          "averageDurationMs": 168957.14285714287,
-          "averageProgressPercent": 35.42857142857143,
-          "reasons": {
-            "draw:timeout": 10,
-            "defender:front_impact": 2,
-            "attacker:timeout": 2
-          }
-        },
-        "bosque": {
-          "battles": 14,
-          "attackerWins": 2,
-          "defenderWins": 2,
-          "draws": 10,
-          "attackerWinRate": 0.14285714285714285,
-          "averageDurationMs": 168957.14285714287,
-          "averageProgressPercent": 35.42857142857143,
-          "reasons": {
-            "draw:timeout": 10,
-            "defender:front_impact": 2,
-            "attacker:timeout": 2
-          }
-        },
-        "cielo": {
-          "battles": 14,
-          "attackerWins": 0,
-          "defenderWins": 14,
-          "draws": 0,
-          "attackerWinRate": 0,
-          "averageDurationMs": 52192.857142857145,
-          "averageProgressPercent": 0,
-          "reasons": {
-            "defender:front_impact": 14
-          }
-        },
-        "ilusionista": {
-          "battles": 14,
-          "attackerWins": 0,
-          "defenderWins": 14,
-          "draws": 0,
-          "attackerWinRate": 0,
-          "averageDurationMs": 52192.857142857145,
-          "averageProgressPercent": 0,
-          "reasons": {
-            "defender:front_impact": 14
-          }
+      "cpu_easy": {
+        "battles": 49,
+        "attackerWins": 37,
+        "defenderWins": 0,
+        "draws": 12,
+        "attackerWinRate": 0.7551020408163265,
+        "averageDurationMs": 119058.16326530612,
+        "averageProgressPercent": 89.14285714285714,
+        "reasons": {
+          "attacker:front_impact": 34,
+          "draw:timeout": 12,
+          "attacker:timeout": 3
+        }
+      },
+      "cpu_normal": {
+        "battles": 49,
+        "attackerWins": 10,
+        "defenderWins": 25,
+        "draws": 14,
+        "attackerWinRate": 0.20408163265306123,
+        "averageDurationMs": 151996.9387755102,
+        "averageProgressPercent": 35.38775510204081,
+        "reasons": {
+          "attacker:front_impact": 8,
+          "defender:front_impact": 17,
+          "draw:timeout": 14,
+          "defender:timeout": 8,
+          "attacker:timeout": 2
         }
       }
     }
@@ -1145,7 +822,7 @@
       "draws": 25,
       "attackerWinRate": 0.24489795918367346,
       "averageDurationMs": 115322.44897959183,
-      "averageProgressPercent": 47.265306122448976,
+      "averageProgressPercent": 50,
       "reasons": {
         "draw:timeout": 25,
         "attacker:front_impact": 12,
@@ -1169,16 +846,15 @@
     "auto|blocking": {
       "battles": 49,
       "attackerWins": 12,
-      "defenderWins": 25,
-      "draws": 12,
+      "defenderWins": 12,
+      "draws": 25,
       "attackerWinRate": 0.24489795918367346,
-      "averageDurationMs": 134545.91836734695,
-      "averageProgressPercent": 40,
+      "averageDurationMs": 135159.18367346938,
+      "averageProgressPercent": 50,
       "reasons": {
-        "defender:timeout": 12,
+        "draw:timeout": 25,
         "attacker:front_impact": 12,
-        "defender:front_impact": 13,
-        "draw:timeout": 12
+        "defender:front_impact": 12
       }
     },
     "auto|rotation": {
@@ -1187,7 +863,7 @@
       "defenderWins": 49,
       "draws": 0,
       "attackerWinRate": 0,
-      "averageDurationMs": 85092.85714285714,
+      "averageDurationMs": 87016.32653061225,
       "averageProgressPercent": 0,
       "reasons": {
         "defender:front_impact": 49
@@ -1228,7 +904,7 @@
       "draws": 25,
       "attackerWinRate": 0.24489795918367346,
       "averageDurationMs": 123159.1836734694,
-      "averageProgressPercent": 54.57142857142857,
+      "averageProgressPercent": 50,
       "reasons": {
         "draw:timeout": 25,
         "defender:front_impact": 12,
@@ -1237,15 +913,15 @@
     },
     "free_lane|blocking": {
       "battles": 49,
-      "attackerWins": 28,
+      "attackerWins": 12,
       "defenderWins": 0,
-      "draws": 21,
-      "attackerWinRate": 0.5714285714285714,
-      "averageDurationMs": 124608.16326530612,
-      "averageProgressPercent": 73.6734693877551,
+      "draws": 37,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 152069.38775510204,
+      "averageProgressPercent": 56.04081632653061,
       "reasons": {
-        "attacker:front_impact": 28,
-        "draw:timeout": 21
+        "draw:timeout": 37,
+        "attacker:front_impact": 12
       }
     },
     "free_lane|rotation": {
@@ -1254,7 +930,7 @@
       "defenderWins": 0,
       "draws": 4,
       "attackerWinRate": 0.9183673469387755,
-      "averageDurationMs": 109317.3469387755,
+      "averageDurationMs": 109072.44897959183,
       "averageProgressPercent": 90.20408163265306,
       "reasons": {
         "attacker:timeout": 16,
@@ -1268,7 +944,7 @@
       "defenderWins": 0,
       "draws": 4,
       "attackerWinRate": 0.9183673469387755,
-      "averageDurationMs": 108888.77551020408,
+      "averageDurationMs": 108643.87755102041,
       "averageProgressPercent": 90.85714285714286,
       "reasons": {
         "attacker:timeout": 16,
@@ -1278,44 +954,43 @@
     },
     "blocking|auto": {
       "battles": 49,
-      "attackerWins": 18,
+      "attackerWins": 12,
       "defenderWins": 12,
-      "draws": 19,
-      "attackerWinRate": 0.3673469387755102,
+      "draws": 25,
+      "attackerWinRate": 0.24489795918367346,
       "averageDurationMs": 135159.18367346938,
-      "averageProgressPercent": 56.244897959183675,
+      "averageProgressPercent": 50,
       "reasons": {
-        "attacker:timeout": 6,
+        "draw:timeout": 25,
         "attacker:front_impact": 12,
-        "draw:timeout": 19,
         "defender:front_impact": 12
       }
     },
     "blocking|free_lane": {
       "battles": 49,
       "attackerWins": 0,
-      "defenderWins": 28,
-      "draws": 21,
+      "defenderWins": 12,
+      "draws": 37,
       "attackerWinRate": 0,
-      "averageDurationMs": 124608.16326530612,
-      "averageProgressPercent": 26.3265306122449,
+      "averageDurationMs": 152069.38775510204,
+      "averageProgressPercent": 43.95918367346939,
       "reasons": {
-        "defender:front_impact": 28,
-        "draw:timeout": 21
+        "draw:timeout": 37,
+        "defender:front_impact": 12
       }
     },
     "blocking|blocking": {
       "battles": 49,
       "attackerWins": 12,
-      "defenderWins": 28,
-      "draws": 9,
+      "defenderWins": 12,
+      "draws": 25,
       "attackerWinRate": 0.24489795918367346,
-      "averageDurationMs": 134734.693877551,
-      "averageProgressPercent": 33.673469387755105,
+      "averageDurationMs": 156465.306122449,
+      "averageProgressPercent": 50,
       "reasons": {
-        "defender:front_impact": 28,
+        "draw:timeout": 25,
         "attacker:front_impact": 12,
-        "draw:timeout": 9
+        "defender:front_impact": 12
       }
     },
     "blocking|rotation": {
@@ -1324,7 +999,7 @@
       "defenderWins": 49,
       "draws": 0,
       "attackerWinRate": 0,
-      "averageDurationMs": 86929.59183673469,
+      "averageDurationMs": 89943.87755102041,
       "averageProgressPercent": 0,
       "reasons": {
         "defender:front_impact": 49
@@ -1333,17 +1008,17 @@
     "blocking|tactical": {
       "battles": 49,
       "attackerWins": 10,
-      "defenderWins": 35,
-      "draws": 4,
+      "defenderWins": 31,
+      "draws": 8,
       "attackerWinRate": 0.20408163265306123,
-      "averageDurationMs": 137342.85714285713,
-      "averageProgressPercent": 27.06122448979592,
+      "averageDurationMs": 148439.79591836734,
+      "averageProgressPercent": 30.775510204081634,
       "reasons": {
-        "defender:front_impact": 27,
-        "draw:timeout": 4,
+        "defender:front_impact": 23,
+        "draw:timeout": 8,
         "defender:timeout": 8,
-        "attacker:front_impact": 7,
-        "attacker:timeout": 3
+        "attacker:timeout": 7,
+        "attacker:front_impact": 3
       }
     },
     "rotation|auto": {
@@ -1352,7 +1027,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 85201.02040816327,
+      "averageDurationMs": 87016.32653061225,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 49
@@ -1364,7 +1039,7 @@
       "defenderWins": 45,
       "draws": 4,
       "attackerWinRate": 0,
-      "averageDurationMs": 109317.3469387755,
+      "averageDurationMs": 109072.44897959183,
       "averageProgressPercent": 9.795918367346939,
       "reasons": {
         "defender:timeout": 16,
@@ -1378,7 +1053,7 @@
       "defenderWins": 0,
       "draws": 0,
       "attackerWinRate": 1,
-      "averageDurationMs": 87046.9387755102,
+      "averageDurationMs": 89737.75510204081,
       "averageProgressPercent": 100,
       "reasons": {
         "attacker:front_impact": 49
@@ -1386,18 +1061,18 @@
     },
     "rotation|rotation": {
       "battles": 49,
-      "attackerWins": 23,
-      "defenderWins": 24,
-      "draws": 2,
-      "attackerWinRate": 0.46938775510204084,
-      "averageDurationMs": 117167.3469387755,
-      "averageProgressPercent": 49.142857142857146,
+      "attackerWins": 19,
+      "defenderWins": 19,
+      "draws": 11,
+      "attackerWinRate": 0.3877551020408163,
+      "averageDurationMs": 124012.24489795919,
+      "averageProgressPercent": 50.244897959183675,
       "reasons": {
-        "defender:front_impact": 21,
-        "attacker:front_impact": 21,
-        "draw:timeout": 2,
-        "defender:timeout": 3,
-        "attacker:timeout": 2
+        "draw:timeout": 11,
+        "attacker:front_impact": 18,
+        "defender:front_impact": 18,
+        "defender:timeout": 1,
+        "attacker:timeout": 1
       }
     },
     "rotation|tactical": {
@@ -1407,7 +1082,7 @@
       "draws": 25,
       "attackerWinRate": 0.24489795918367346,
       "averageDurationMs": 173052.04081632654,
-      "averageProgressPercent": 50.816326530612244,
+      "averageProgressPercent": 50.04081632653061,
       "reasons": {
         "draw:timeout": 25,
         "attacker:timeout": 9,
@@ -1436,7 +1111,7 @@
       "defenderWins": 45,
       "draws": 4,
       "attackerWinRate": 0,
-      "averageDurationMs": 108888.77551020408,
+      "averageDurationMs": 108643.87755102041,
       "averageProgressPercent": 9.142857142857142,
       "reasons": {
         "defender:timeout": 16,
@@ -1446,15 +1121,15 @@
     },
     "tactical|blocking": {
       "battles": 49,
-      "attackerWins": 35,
+      "attackerWins": 31,
       "defenderWins": 10,
-      "draws": 4,
-      "attackerWinRate": 0.7142857142857143,
-      "averageDurationMs": 131224.48979591837,
-      "averageProgressPercent": 74.16326530612245,
+      "draws": 8,
+      "attackerWinRate": 0.6326530612244898,
+      "averageDurationMs": 136611.22448979592,
+      "averageProgressPercent": 69.10204081632654,
       "reasons": {
-        "attacker:front_impact": 31,
-        "draw:timeout": 4,
+        "attacker:front_impact": 27,
+        "draw:timeout": 8,
         "defender:front_impact": 7,
         "defender:timeout": 3,
         "attacker:timeout": 4
@@ -1467,7 +1142,7 @@
       "draws": 25,
       "attackerWinRate": 0.24489795918367346,
       "averageDurationMs": 173062.24489795917,
-      "averageProgressPercent": 49.59183673469388,
+      "averageProgressPercent": 48.89795918367347,
       "reasons": {
         "draw:timeout": 25,
         "attacker:timeout": 8,
@@ -1483,7 +1158,7 @@
       "draws": 25,
       "attackerWinRate": 0.24489795918367346,
       "averageDurationMs": 172929.5918367347,
-      "averageProgressPercent": 50.857142857142854,
+      "averageProgressPercent": 50.12244897959184,
       "reasons": {
         "draw:timeout": 25,
         "attacker:timeout": 8,
@@ -1704,7 +1379,7 @@
         "draws": 4,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 74,
+        "averageProgressPercent": 50,
         "reasons": {
           "draw:timeout": 4
         }
@@ -1740,7 +1415,7 @@
         "draws": 4,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 56,
+        "averageProgressPercent": 58,
         "reasons": {
           "draw:timeout": 4
         }
@@ -1896,7 +1571,7 @@
         "draws": 4,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 62,
+        "averageProgressPercent": 50,
         "reasons": {
           "draw:timeout": 4
         }
@@ -1956,7 +1631,7 @@
         "draws": 4,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 44,
+        "averageProgressPercent": 42,
         "reasons": {
           "draw:timeout": 4
         }
@@ -2097,11 +1772,11 @@
     "unitStats": {
       "warrior": {
         "launched": 7160,
-        "damage": 59119.999999999985,
-        "frontImpacts": 6500,
+        "damage": 59911.999999999985,
+        "frontImpacts": 6476,
         "name": "Guerrero",
-        "damagePerLaunch": 8.256983240223462,
-        "frontImpactsPerLaunch": 0.9078212290502793
+        "damagePerLaunch": 8.367597765363126,
+        "frontImpactsPerLaunch": 0.9044692737430168
       },
       "archer": {
         "launched": 7036,
@@ -2153,19 +1828,19 @@
       },
       "unshielded_warrior": {
         "launched": 1400,
-        "damage": 13560,
-        "frontImpacts": 1120,
+        "damage": 13800,
+        "frontImpacts": 1096,
         "name": "Guerrero sin escudo",
-        "damagePerLaunch": 9.685714285714285,
-        "frontImpactsPerLaunch": 0.8
+        "damagePerLaunch": 9.857142857142858,
+        "frontImpactsPerLaunch": 0.7828571428571428
       },
       "mace_warrior": {
         "launched": 1400,
-        "damage": 38600,
-        "frontImpacts": 1056,
+        "damage": 39800,
+        "frontImpacts": 1016,
         "name": "Guerrero con maza",
-        "damagePerLaunch": 27.571428571428573,
-        "frontImpactsPerLaunch": 0.7542857142857143
+        "damagePerLaunch": 28.428571428571427,
+        "frontImpactsPerLaunch": 0.7257142857142858
       },
       "mage": {
         "launched": 912,
@@ -2235,22 +1910,22 @@
   },
   "e5": {
     "unitDuelScore": {
-      "warrior": 0.609375,
+      "warrior": 0.65625,
       "archer": 0.9375,
       "squire": 0.09375,
       "shield_archer": 1,
       "spiked_squire": 0.09375,
       "heavy_squire": 0.09375,
       "hare": 0.375,
-      "unshielded_warrior": 0.7109375,
+      "unshielded_warrior": 0.71875,
       "mace_warrior": 0.4375,
       "mage": 0.8125,
       "healer": 0.09375,
       "horse_warrior": 0.5625,
       "horse_archer": 0.6875,
       "dove": 0.375,
-      "judas": 0.6328125,
-      "illusionist_warrior": 0.609375,
+      "judas": 0.53125,
+      "illusionist_warrior": 0.65625,
       "illusionist_dove": 0.375
     },
     "matchups": {
@@ -2261,7 +1936,7 @@
         "draws": 2,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 46,
+        "averageProgressPercent": 50,
         "reasons": {
           "draw:timeout": 2
         }
@@ -2392,7 +2067,7 @@
         "defenderWins": 0,
         "draws": 0,
         "attackerWinRate": 1,
-        "averageDurationMs": 59950,
+        "averageDurationMs": 68925,
         "averageProgressPercent": 100,
         "reasons": {
           "attacker:front_impact": 2
@@ -2424,14 +2099,14 @@
       },
       "warrior|judas": {
         "battles": 2,
-        "attackerWins": 0,
-        "defenderWins": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
         "draws": 0,
-        "attackerWinRate": 0,
-        "averageDurationMs": 180000,
-        "averageProgressPercent": 20,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73450,
+        "averageProgressPercent": 100,
         "reasons": {
-          "defender:timeout": 2
+          "attacker:front_impact": 2
         }
       },
       "warrior|illusionist_warrior": {
@@ -2441,7 +2116,7 @@
         "draws": 2,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 43,
+        "averageProgressPercent": 50,
         "reasons": {
           "draw:timeout": 2
         }
@@ -2752,7 +2427,7 @@
         "defenderWins": 2,
         "draws": 0,
         "attackerWinRate": 0,
-        "averageDurationMs": 53400,
+        "averageDurationMs": 53500,
         "averageProgressPercent": 0,
         "reasons": {
           "defender:front_impact": 2
@@ -2800,7 +2475,7 @@
         "defenderWins": 2,
         "draws": 0,
         "attackerWinRate": 0,
-        "averageDurationMs": 57850,
+        "averageDurationMs": 57900,
         "averageProgressPercent": 0,
         "reasons": {
           "defender:front_impact": 2
@@ -3712,7 +3387,7 @@
         "defenderWins": 0,
         "draws": 0,
         "attackerWinRate": 1,
-        "averageDurationMs": 53400,
+        "averageDurationMs": 53500,
         "averageProgressPercent": 100,
         "reasons": {
           "attacker:front_impact": 2
@@ -3857,7 +3532,7 @@
         "draws": 2,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 44,
+        "averageProgressPercent": 30,
         "reasons": {
           "draw:timeout": 2
         }
@@ -3984,14 +3659,14 @@
       },
       "mace_warrior|mace_warrior": {
         "battles": 2,
-        "attackerWins": 2,
+        "attackerWins": 0,
         "defenderWins": 0,
-        "draws": 0,
-        "attackerWinRate": 1,
-        "averageDurationMs": 98950,
-        "averageProgressPercent": 100,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
         "reasons": {
-          "attacker:front_impact": 2
+          "draw:timeout": 2
         }
       },
       "mace_warrior|mage": {
@@ -4060,7 +3735,7 @@
         "defenderWins": 2,
         "draws": 0,
         "attackerWinRate": 0,
-        "averageDurationMs": 144750,
+        "averageDurationMs": 174750,
         "averageProgressPercent": 0,
         "reasons": {
           "defender:front_impact": 2
@@ -4504,7 +4179,7 @@
         "defenderWins": 2,
         "draws": 0,
         "attackerWinRate": 0,
-        "averageDurationMs": 59950,
+        "averageDurationMs": 65950,
         "averageProgressPercent": 0,
         "reasons": {
           "defender:front_impact": 2
@@ -4528,7 +4203,7 @@
         "defenderWins": 0,
         "draws": 0,
         "attackerWinRate": 1,
-        "averageDurationMs": 57850,
+        "averageDurationMs": 57900,
         "averageProgressPercent": 100,
         "reasons": {
           "attacker:front_impact": 2
@@ -4684,7 +4359,7 @@
         "defenderWins": 2,
         "draws": 0,
         "attackerWinRate": 0,
-        "averageDurationMs": 59950,
+        "averageDurationMs": 68925,
         "averageProgressPercent": 0,
         "reasons": {
           "defender:front_impact": 2
@@ -5113,13 +4788,13 @@
       "judas|warrior": {
         "battles": 2,
         "attackerWins": 0,
-        "defenderWins": 0,
-        "draws": 2,
+        "defenderWins": 2,
+        "draws": 0,
         "attackerWinRate": 0,
-        "averageDurationMs": 180000,
-        "averageProgressPercent": 57,
+        "averageDurationMs": 73450,
+        "averageProgressPercent": 0,
         "reasons": {
-          "draw:timeout": 2
+          "defender:front_impact": 2
         }
       },
       "judas|archer": {
@@ -5196,15 +4871,14 @@
       },
       "judas|unshielded_warrior": {
         "battles": 2,
-        "attackerWins": 1,
+        "attackerWins": 0,
         "defenderWins": 0,
-        "draws": 1,
-        "attackerWinRate": 0.5,
+        "draws": 2,
+        "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 72,
+        "averageProgressPercent": 70,
         "reasons": {
-          "attacker:timeout": 1,
-          "draw:timeout": 1
+          "draw:timeout": 2
         }
       },
       "judas|mace_warrior": {
@@ -5213,7 +4887,7 @@
         "defenderWins": 0,
         "draws": 0,
         "attackerWinRate": 1,
-        "averageDurationMs": 144750,
+        "averageDurationMs": 174750,
         "averageProgressPercent": 100,
         "reasons": {
           "attacker:front_impact": 2
@@ -5293,15 +4967,14 @@
       },
       "judas|illusionist_warrior": {
         "battles": 2,
-        "attackerWins": 1,
-        "defenderWins": 0,
-        "draws": 1,
-        "attackerWinRate": 0.5,
-        "averageDurationMs": 180000,
-        "averageProgressPercent": 65,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 73450,
+        "averageProgressPercent": 0,
         "reasons": {
-          "draw:timeout": 1,
-          "attacker:timeout": 1
+          "defender:front_impact": 2
         }
       },
       "judas|illusionist_dove": {
@@ -5323,7 +4996,7 @@
         "draws": 2,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 44,
+        "averageProgressPercent": 50,
         "reasons": {
           "draw:timeout": 2
         }
@@ -5454,7 +5127,7 @@
         "defenderWins": 0,
         "draws": 0,
         "attackerWinRate": 1,
-        "averageDurationMs": 59950,
+        "averageDurationMs": 71900,
         "averageProgressPercent": 100,
         "reasons": {
           "attacker:front_impact": 2
@@ -5486,15 +5159,14 @@
       },
       "illusionist_warrior|judas": {
         "battles": 2,
-        "attackerWins": 0,
-        "defenderWins": 1,
-        "draws": 1,
-        "attackerWinRate": 0,
-        "averageDurationMs": 180000,
-        "averageProgressPercent": 34,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73450,
+        "averageProgressPercent": 100,
         "reasons": {
-          "draw:timeout": 1,
-          "defender:timeout": 1
+          "attacker:front_impact": 2
         }
       },
       "illusionist_warrior|illusionist_warrior": {
@@ -5504,7 +5176,7 @@
         "draws": 2,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 43,
+        "averageProgressPercent": 50,
         "reasons": {
           "draw:timeout": 2
         }
@@ -5729,8 +5401,8 @@
   },
   "e6": {
     "warrior": {
-      "attackerImpacts": 8.333333333333334,
-      "defenderImpacts": 12.666666666666666,
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
       "summary": {
         "battles": 3,
         "attackerWins": 0,
@@ -5738,7 +5410,7 @@
         "draws": 3,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 41.333333333333336,
+        "averageProgressPercent": 50,
         "reasons": {
           "draw:timeout": 3
         }
@@ -5857,18 +5529,18 @@
       }
     },
     "mace_warrior": {
-      "attackerImpacts": 25,
+      "attackerImpacts": 0,
       "defenderImpacts": 0,
       "summary": {
         "battles": 3,
-        "attackerWins": 3,
+        "attackerWins": 0,
         "defenderWins": 0,
-        "draws": 0,
-        "attackerWinRate": 1,
-        "averageDurationMs": 98950,
-        "averageProgressPercent": 100,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
         "reasons": {
-          "attacker:front_impact": 3
+          "draw:timeout": 3
         }
       }
     },
@@ -5969,8 +5641,8 @@
       }
     },
     "illusionist_warrior": {
-      "attackerImpacts": 8.333333333333334,
-      "defenderImpacts": 11.333333333333334,
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
       "summary": {
         "battles": 3,
         "attackerWins": 0,
@@ -5978,7 +5650,7 @@
         "draws": 3,
         "attackerWinRate": 0,
         "averageDurationMs": 180000,
-        "averageProgressPercent": 44,
+        "averageProgressPercent": 50,
         "reasons": {
           "draw:timeout": 3
         }

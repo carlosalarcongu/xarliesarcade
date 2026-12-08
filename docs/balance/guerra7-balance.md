@@ -1,6 +1,6 @@
 # Guerra 7 — Informe de equilibrio (2026-12-08)
 
-Generado con `npm run balance:g7` (2687 batallas deterministas, 221 s). Cada batalla usa el simulador real de campaña (`autoRotateLaunch: false`, 8 carriles, 180 s máximo). Las políticas deciden cada 250 ms. "Atacante" es el equipo humano que inicia la batalla; la CPU usa la recarga ×1,1 de las reglas actuales.
+Generado con `npm run balance:g7` (2932 batallas deterministas, 239 s). Cada batalla usa el simulador real de campaña (`autoRotateLaunch: false`, 8 carriles, 180 s máximo). Las políticas deciden cada 250 ms. "Atacante" es el equipo humano que inicia la batalla; la CPU usa la recarga ×1,1 de las reglas actuales.
 
 ## Políticas simuladas
 
@@ -9,6 +9,8 @@ Generado con `npm run balance:g7` (2687 batallas deterministas, 221 s). Cada bat
 - **blocking** — Automático, pero cambia al carril donde el rival tiene más ventaja.
 - **rotation** — Lanza a mano todas sus tropas en orden, en un único carril, y usa Espartaco al estar disponible.
 - **tactical** — Rotación del ejército en el carril con menos enemigos y Espartaco al estar disponible.
+- **cpu_easy** — IA de carriles de la CPU en dificultad easy: defiende el carril amenazado con la mejor respuesta y ataca por carriles libres.
+- **cpu_normal** — IA de carriles de la CPU en dificultad normal: defiende el carril amenazado con la mejor respuesta y ataca por carriles libres.
 
 ## Unidad que lanza el automático por defecto en cada clan
 
@@ -36,15 +38,17 @@ Resultado del atacante humano (victoria·empate·derrota, %); los dos lanzan en 
 | **Cielo** | 0·0·100 | 100·0·0 | 0·0·100 | 0·0·100 | 0·0·100 | 100·0·0 | 100·0·0 |
 | **Ilusionista** | 0·0·100 | 100·0·0 | 0·0·100 | 0·0·100 | 0·0·100 | 100·0·0 | 100·0·0 |
 
-## E2 · Estrategias del atacante contra la CPU actual
+## E2 · Estrategias del atacante contra la CPU
 
-| Política | Victoria·empate·derrota | Duración media | Victoria por clan de la CPU |
-| --- | --- | --- | --- |
-| auto | 76·0·24 | 81 s | Cazador 57 % · Colosal 100 % · Cavernícola 57 % · Clero 57 % · Bosque 57 % · Cielo 100 % · Ilusionista 100 % |
-| free_lane | 43·33·24 | 132 s | Cazador 43 % · Colosal 43 % · Cavernícola 43 % · Clero 43 % · Bosque 43 % · Cielo 43 % · Ilusionista 43 % |
-| blocking | 70·5·24 | 117 s | Cazador 50 % · Colosal 100 % · Cavernícola 57 % · Clero 36 % · Bosque 50 % · Cielo 100 % · Ilusionista 100 % |
-| rotation | 100·0·0 | 78 s | Cazador 100 % · Colosal 100 % · Cavernícola 100 % · Clero 100 % · Bosque 100 % · Cielo 100 % · Ilusionista 100 % |
-| tactical | 8·41·51 | 119 s | Cazador 14 % · Colosal 0 % · Cavernícola 14 % · Clero 14 % · Bosque 14 % · Cielo 0 % · Ilusionista 0 % |
+Resultado del atacante humano (victoria·empate·derrota, %) contra la CPU defensora: la anterior (tropa por defecto en el carril 0) y la IA de carriles (`lib/guerra7/battleAi.js`) en sus dos niveles. Todos los clanes contra todos.
+
+| Política | CPU anterior | IA fácil | IA normal | Duración media (IA normal) |
+| --- | --- | --- | --- | --- |
+| auto | 76·0·24 | 76·24·0 | 0·0·100 | 93 s |
+| free_lane | 43·33·24 | 76·24·0 | 43·0·57 | 116 s |
+| blocking | 65·10·24 | 43·33·24 | 0·0·100 | 84 s |
+| rotation | 100·0·0 | 100·0·0 | 31·4·65 | 98 s |
+| tactical | 8·41·51 | 76·24·0 | 20·29·51 | 152 s |
 
 ## E3 · Estrategia contra estrategia (dos humanos, todos los clanes)
 
@@ -52,11 +56,11 @@ Resultado de la política de la fila (atacante) contra la de la columna (defenso
 
 | Atacante \ Rival | auto | free_lane | blocking | rotation | tactical |
 | --- | --- | --- | --- | --- | --- |
-| **auto** | 24·51·24 | 24·51·24 | 24·24·51 | 0·0·100 | 92·8·0 |
-| **free_lane** | 24·51·24 | 24·51·24 | 57·43·0 | 92·8·0 | 92·8·0 |
-| **blocking** | 37·39·24 | 0·43·57 | 24·18·57 | 0·0·100 | 20·8·71 |
-| **rotation** | 100·0·0 | 0·8·92 | 100·0·0 | 47·4·49 | 24·51·24 |
-| **tactical** | 0·8·92 | 0·8·92 | 71·8·20 | 24·51·24 | 24·51·24 |
+| **auto** | 24·51·24 | 24·51·24 | 24·51·24 | 0·0·100 | 92·8·0 |
+| **free_lane** | 24·51·24 | 24·51·24 | 24·76·0 | 92·8·0 | 92·8·0 |
+| **blocking** | 24·51·24 | 0·76·24 | 24·51·24 | 0·0·100 | 20·16·63 |
+| **rotation** | 100·0·0 | 0·8·92 | 100·0·0 | 39·22·39 | 24·51·24 |
+| **tactical** | 0·8·92 | 0·8·92 | 63·16·20 | 24·51·24 | 24·51·24 |
 
 ## E4 · Equilibrio entre clanes con juego táctico
 
@@ -92,16 +96,16 @@ Resultado del clan de la fila como atacante (victoria·empate·derrota, %):
 | Guerrero con caballo | 952 | 2.6 | 0.99 |
 | Paloma | 800 | 0.0 | 0.99 |
 | Arquero | 7036 | 0.0 | 0.91 |
-| Guerrero | 7160 | 8.3 | 0.91 |
+| Guerrero | 7160 | 8.4 | 0.90 |
 | Guerrero con aspecto de arquero | 1056 | 3.7 | 0.90 |
 | Paloma con aspecto de guerrero con caballo | 1488 | 0.0 | 0.87 |
 | Mago | 912 | 0.0 | 0.86 |
 | Escudero | 7420 | 0.0 | 0.84 |
 | Arquero con escudo | 1400 | 0.0 | 0.82 |
 | Arquero con caballo | 1400 | 0.0 | 0.82 |
-| Guerrero sin escudo | 1400 | 9.7 | 0.80 |
+| Guerrero sin escudo | 1400 | 9.9 | 0.78 |
 | Escudero con clavos | 1400 | 0.0 | 0.77 |
-| Guerrero con maza | 1400 | 27.6 | 0.75 |
+| Guerrero con maza | 1400 | 28.4 | 0.73 |
 | Curandero | 1312 | 0.0 | 0.63 |
 | Escudero pesado | 1304 | 0.0 | 0.52 |
 | Judas | 1624 | 0.0 | 0.16 |
@@ -115,12 +119,12 @@ Cada ejército tiene un único tipo de unidad; ambos en automático en el carril
 | Arquero con escudo | 100 % | 2250 ms | 1 m/s | 45 | 17 |
 | Arquero | 94 % | 2000 ms | 1 m/s | 35 | 17 |
 | Mago | 81 % | 2500 ms | 1 m/s | 30 | 12 |
-| Guerrero sin escudo | 71 % | 1750 ms | 1.25 m/s | 35 | 25 |
+| Guerrero sin escudo | 72 % | 1750 ms | 1.25 m/s | 35 | 25 |
 | Arquero con caballo | 69 % | 2500 ms | 1.5 m/s | 35 | 17 |
-| Judas | 63 % | 5000 ms | 0.1 m/s | 1 | 0 |
-| Guerrero | 61 % | 1500 ms | 1 m/s | 50 | 17 |
-| Guerrero con aspecto de arquero | 61 % | 1500 ms | 1 m/s | 50 | 17 |
+| Guerrero | 66 % | 1500 ms | 1 m/s | 50 | 17 |
+| Guerrero con aspecto de arquero | 66 % | 1500 ms | 1 m/s | 50 | 17 |
 | Guerrero con caballo | 56 % | 2000 ms | 1.75 m/s | 50 | 17 |
+| Judas | 53 % | 5000 ms | 0.1 m/s | 1 | 0 |
 | Guerrero con maza | 44 % | 3000 ms | 0.5 m/s | 30 | 34 |
 | Liebre | 38 % | 1000 ms | 3 m/s | 10 | 0 |
 | Paloma | 38 % | 1000 ms | 3 m/s | 10 | 0 |
@@ -136,7 +140,7 @@ Mismo ejército de una unidad en los dos lados, en automático en el carril 0. E
 
 | Unidad | Impactos del atacante (avanza →) | Impactos del defensor (avanza ←) | Victoria·empate·derrota |
 | --- | --- | --- | --- |
-| Guerrero | 8.3 | 12.7 | 0·100·0 |
+| Guerrero | 0.0 | 0.0 | 0·100·0 |
 | Arquero | 0.0 | 0.0 | 0·100·0 |
 | Escudero | 0.0 | 0.0 | 0·100·0 |
 | Arquero con escudo | 0.0 | 0.0 | 0·100·0 |
@@ -144,14 +148,14 @@ Mismo ejército de una unidad en los dos lados, en automático en el carril 0. E
 | Escudero pesado | 0.0 | 0.0 | 0·100·0 |
 | Liebre | 177.0 | 177.0 | 0·100·0 |
 | Guerrero sin escudo | 0.0 | 0.0 | 0·100·0 |
-| Guerrero con maza | 25.0 | 0.0 | 100·0·0 |
+| Guerrero con maza | 0.0 | 0.0 | 0·100·0 |
 | Mago | 0.0 | 0.0 | 0·100·0 |
 | Curandero | 0.0 | 0.0 | 0·100·0 |
 | Guerrero con caballo | 0.0 | 0.0 | 0·100·0 |
 | Arquero con caballo | 0.0 | 0.0 | 0·100·0 |
 | Paloma | 177.0 | 177.0 | 0·100·0 |
 | Judas | 0.0 | 0.0 | 0·100·0 |
-| Guerrero con aspecto de arquero | 8.3 | 11.3 | 0·100·0 |
+| Guerrero con aspecto de arquero | 0.0 | 0.0 | 0·100·0 |
 | Paloma con aspecto de guerrero con caballo | 177.0 | 177.0 | 0·100·0 |
 
 ### Carrera teórica en un carril vacío
