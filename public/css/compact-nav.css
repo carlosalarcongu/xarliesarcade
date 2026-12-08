@@ -1,0 +1,101 @@
+/* Barras de navegación compactas (app.compactBackNavs en main.js).
+   Los botones de volver/salir/reglas pasan a ser iconos pequeños
+   incrustados en la esquina superior izquierda de cada sala, sin ocupar
+   una fila propia. El widget flotante sigue en la esquina derecha. */
+
+.has-compact-nav {
+    position: relative;
+}
+
+html body .back-nav.nav-compact {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    display: flex !important;
+    justify-content: flex-start !important;
+    gap: 6px;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+html body .back-nav button.nav-btn-icon {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px !important;
+    font-size: 1.05rem !important;
+    line-height: 1 !important;
+    letter-spacing: 0 !important;
+    transform: none;
+}
+
+/* Botones sin icono (p. ej. un texto suelto): compactos pero legibles. */
+html body .back-nav.nav-compact button.nav-btn-text {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 36px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    font-size: 0.8rem !important;
+}
+
+/* Barras con más contenido (Tier List, Trivial): siguen en su sitio, pero
+   el botón ya es un icono y la barra no deja margen extra. */
+html body .back-nav.nav-inline-compact {
+    margin-bottom: 8px !important;
+    align-items: center;
+}
+
+/* Lo primero visible tras la barra. Un título comparte la línea con los
+   iconos (izquierda) y el widget del usuario (derecha). */
+html body .nav-follow-heading {
+    min-height: 36px;
+    margin-top: 0 !important;
+    padding-left: var(--nav-space, 48px) !important;
+    padding-right: max(var(--nav-space, 48px), 118px) !important;
+    padding-top: 4px !important;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+/* Un bloque a lo ancho (marcadores, barras de herramientas) baja lo justo. */
+html body .nav-follow-block {
+    margin-top: 44px !important;
+}
+
+/* En pantallas anchas el widget queda fuera de la columna de la sala. */
+@media (min-width: 820px) {
+    html body .nav-follow-heading {
+        padding-right: var(--nav-space, 48px) !important;
+    }
+}
+
+/* Guerra 7: los botones de volver de su cabecera también son iconos. */
+html body #guerra7Screen .g7-back-icon {
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem !important;
+    line-height: 1 !important;
+    flex: 0 0 36px;
+}

@@ -428,6 +428,61 @@ window.app = {
 
     canCreateRoomsClient: () => true,
 
+    // --- Barras de navegación compactas -------------------------------------
+    // Los botones de volver/salir/reglas de cada sala se convierten en iconos
+    // pequeños incrustados en la esquina superior izquierda de la sala (como
+    // la flecha de Mus o la ✕ de Dark Stories). El nombre completo queda en
+    // aria-label y title. Las barras que además llevan título o indicadores
+    // (Tier List, Trivial) se quedan en su sitio con el botón ya encogido.
+    navIconOf: (label) => {
+        let first = label;
+        try {
+            const segmenter = new Intl.Segmenter('es', { granularity: 'grapheme' });
+            first = segmenter.segment(label)[Symbol.iterator]().next().value?.segment || label;
+        } catch (_) {
+            first = Array.from(label)[0] || label;
+        }
+        return /\p{Extended_Pictographic}|[⬅←◀]/u.test(first) ? first : '';
+    },
+
+    compactBackNavs: (root = document) => {
+        root.querySelectorAll('.back-nav').forEach(nav => {
+            if (nav.dataset.compact) return;
+            const children = Array.from(nav.children);
+            const buttons = children.filter(child => child.tagName === 'BUTTON');
+
+            buttons.forEach(button => {
+                const label = button.textContent.replace(/\s+/g, ' ').trim();
+                const icon = label ? app.navIconOf(label) : '';
+                if (!icon) {
+                    button.classList.add('nav-btn-text');
+                    return;
+                }
+                const name = label.slice(icon.length).trim() || label;
+                if (!button.getAttribute('aria-label')) button.setAttribute('aria-label', name);
+                if (!button.title) button.title = name;
+                if (label !== icon) button.textContent = icon;
+                button.classList.add('nav-btn-icon');
+            });
+
+            const floating = children.length > 0 && buttons.length === children.length;
+            nav.dataset.compact = floating ? 'floating' : 'inline';
+            nav.classList.add(floating ? 'nav-compact' : 'nav-inline-compact');
+            if (!floating || !nav.parentElement) return;
+
+            // Deja hueco a los iconos: si lo siguiente es un título, comparte
+            // la línea con ellos; si es un bloque, baja lo justo.
+            nav.parentElement.classList.add('has-compact-nav');
+            nav.parentElement.style.setProperty('--nav-space', `${buttons.length * 42 + 6}px`);
+            let next = nav.nextElementSibling;
+            while (next && (['STYLE', 'SCRIPT', 'TEMPLATE'].includes(next.tagName) ||
+                next.classList.contains('modal-overlay'))) {
+                next = next.nextElementSibling;
+            }
+            if (next) next.classList.add(/^H[1-4]$/.test(next.tagName) ? 'nav-follow-heading' : 'nav-follow-block');
+        });
+    },
+
     // Solo decide qué se muestra; el servidor (games/fifa.js) lo vuelve a comprobar.
     canViewFifaStats: () => {
         const code = app.getUserRank().code;
@@ -4258,6 +4313,7 @@ window.onload = function() {
     history.replaceState({ screen: 'hubScreen' }, '', window.location.href);
 
     app.initFloatingWidget();
+    app.compactBackNavs();
     if(app.feedback && app.feedback.init) app.feedback.init();
     
     const savedGlobalName = localStorage.getItem('global_username');
