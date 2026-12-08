@@ -1,51 +1,101 @@
-# Xarlie's Arcade — Guía de Arquitectura, Rangos y Límites para Agentes Integrados
+# Guía del repositorio
 
-> **AVISO CRÍTICO PARA AGENTES DE IA / DESARROLLADORES:**
-> Este documento define las reglas invariantes de seguridad, jerarquía de rangos y límites de creación de salas de **Xarlie's Arcade**. **NUNCA** elimines ni relajes estos límites al realizar refactorizaciones o añadir nuevos juegos.
+Resumen técnico de Xarlie's Arcade para quien trabaje en el código. Las reglas detalladas de rangos y límites de salas están en `AGENTS.md`; el mapa de Guerra 7, en `ARCHITECTURE.md`.
 
----
+## Resumen
 
-## 1. Jerarquía de Rangos de Usuario (`lib/socketAuthorization.js`)
+**Xarlie's Arcade** (xarliesarcade.com) es una plataforma web de party games multijugador en tiempo real, pensada para jugar desde el móvil. Incluye cuentas con rangos, economía de puntos, avatares ("monigotes"), torneos y un gestor estadístico de Mus. Es una SPA servida por un único proceso Node con Socket.IO.
 
-La autorización en el servidor se deriva exclusivamente de la verificación de contraseña en `server.js` (`verifyPassword` / `initSession`), **nunca** del nombre enviado en un payload de cliente.
+## Stack
 
-| Nivel | Código (`RANKS`) | Identidad | Límite de Salas Activas | Monigote (`UserAvatar`) | Torneos | FIFA (Escritura) | Mus y Tier List | Panel Admin / BD / Analytics |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **0** | `ANONYMOUS` | Usuario base / invitado (sin contraseña) | **Máximo 1 sala activa simultánea** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`) | ❌ Bloqueado | ❌ Solo ver | ❌ Solo consulta | ❌ Bloqueado | ❌ Bloqueado |
-| **1** | `REGISTERED` | Usuario registrado con cuenta verificada | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos | ❌ Bloqueado | ❌ Bloqueado |
-| **2** | `WHITELIST` | Registrado + incluido en `mus_whitelist` | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos | ✅ Acceso completo | ❌ Bloqueado |
-| **3** | `ADMIN` | Super Admin (`xarlie`, `musero`, `japa`, `administrador m`, `administrador g`, `administrador de mus`) | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Control total | ✅ Control total | ✅ Acceso completo | ✅ Acceso total |
+- **Backend:** Node.js (CommonJS, Node 26 en producción, 20+ como mínimo), Express 4, Socket.IO 4.7, EJS. Gestor de paquetes: npm.
+- **Frontend:** JS plano en `public/js/` (sin bundler) + Chart.js por CDN. El cliente de Mus está hecho en Vue 3 + Vite (`mus-frontend/`, compila a `public/vue-mus/`).
+- **BD:** SQLite `arcade.db` mediante `better-sqlite3` (síncrono). Hay además datos en JSON sueltos en la raíz (`guerra7_*.json`, `ranking_contexto.json`, `announcements.json`, `pending_requests.json`...).
+- **Servicios:** `argon2` (hash de contraseñas), `nodemailer` (cola outbox SMTP), `pdfkit` (actas de torneos), `rcon-client` (Minecraft RCON), `axios`/`cheerio` (Contexto).
+- **Despliegue:** PM2 en fork mode (`xarliesarcade` → `server.js`, que arranca al iniciar la máquina vía `pm2-ubuntu.service`) detrás de nginx (`/etc/nginx/sites-available/xarliesarcade`). nginx hace de proxy a `localhost:3000` con upgrade de WebSocket y SSL de Certbot; los dominios `.net` y `.es` redirigen a `.com`. En PM2 también corre `tunel-cf` (túnel de Cloudflare). La configuración va en `.env` (PORT, SMTP, RCON).
 
----
+## Estructura de directorios
 
-## 2. Reglas Invariantes de Creación de Salas
+| Ruta | Para qué sirve |
+| :--- | :--- |
+| `server.js` | Entrada única: Express, Socket.IO, sesiones/login, admin, avatares, puntos y registro de juegos (`gamesModules`) |
+| `games/` | Backend de cada juego (un módulo por juego); `utils.js` contiene helpers compartidos |
+| `lib/` | Autorización y rangos (`socketAuthorization.js`), guardia de sockets, contraseñas, puntos, recompensas, avatares, emails, versión |
+| `lib/guerra7/` | Motor de Guerra 7: combate, habilidades, simulador, campaña, clasificación, API REST |
+| `views/` | `index.ejs` (SPA), `partials/` (hub, login, admin, modales, scripts) y `games/` (una vista por juego) |
+| `public/` | Estáticos: `js/` (clientes de cada juego), `css/`, `img/games/`, `fonts/`, `tier_media/`, `vue-mus/` (build), `map-editor/` (editores de mapas de Guerra 7) |
+| `mus-frontend/` | Código fuente Vue/Vite del cliente de Mus |
+| `test/` | Tests `node:test`; `helpers/loadGameIsolated.js` aísla la BD |
+| `scripts/` | Runners de tests (`run-game-tests.js`, `run-all-tests.js`) y e2e (`e2e/livehub-socket-e2e.js`) |
+| `docs/`, `*.md` raíz | Documentación: `ARCHITECTURE.md`, `SOCKETS.md`, `TESTING.md`, `UI_GUIDELINES.md`, `AGENTS.md`... |
+| `backups/`, `.backups_g7/` | Copias manuales de los cambios de Guerra 7 (~20 MB). No son código vivo |
 
-1. **Límite de Usuarios Base (`ANONYMOUS`):**
-   - Un usuario base **puede crear como máximo 1 sala activa simultánea** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`).
-   - La identidad del propietario base se rastrea en servidor por `clientUuid` (`arcadeUUID`), IP de conexión y `socket.id` mediante `registerCreatedRoom(socket, game, roomId)`.
-   - Mientras esa sala siga activa, cualquier intento de crear una segunda sala (en el mismo juego o en otro, incluso desde otra pestaña) debe ser rechazado por `canSocketCreateRoom(socket)` / `getRoomCreationStatus(socket)`.
-   - Un usuario base **sí puede unirse** como participante a salas activas ya creadas por otros jugadores aunque tenga su cupo de creación ocupado.
-   - Al vaciarse o cerrarse su sala (`unregisterCreatedRoom(game, roomId)` / `syncActiveRoomsSnapshot`), el usuario base recupera su cupo de 1 sala.
-2. **Usuarios Verificados (`REGISTERED`, `WHITELIST`, `ADMIN`):**
-   - Pueden crear salas sin límite (`Infinity`).
-   - La sesión autenticada persiste mediante `arcade_session_token` en la tabla SQLite `sessions` (`initSession` / `updateSession`).
-3. **Integración de Nuevos Juegos Multijugador:**
-   - Todo juego con salas propias debe validar `canSocketCreateRoom(socket)` antes de instanciar una sala nueva y registrar/liberar la sala con `registerCreatedRoom` y `unregisterCreatedRoom`.
+## Comandos útiles
 
----
+```bash
+npm start                                         # node server.js (PORT, por defecto 3000)
+npm test                                          # suite completa: node --test test/*.test.js
+node --test test/ranksAndPermissions.test.js      # un único archivo
+node --test --test-name-pattern="<texto>" test/<f>.test.js   # un único caso
+npm run test:game -- <juego>                      # tests de un juego (claves en scripts/run-game-tests.js)
+npm run test:contracts                            # smoke test de registro de módulos
+cd mus-frontend && npm run build                  # compila el cliente Vue de Mus
+pm2 restart xarliesarcade                         # despliegue (solo tras pasar npm test + ranksAndPermissions)
+pm2 logs xarliesarcade
+```
 
-## 3. Personalización de Monigotes (`public/js/avatar.js`)
+No hay linter ni build para el servidor ni para `public/js/`.
 
-- Implementado en `public/js/avatar.js` (`window.UserAvatar`) y persistido en SQLite (`user_avatars`) + `localStorage`.
-- **Control de acceso:** Solo los usuarios con rango `REGISTERED` o superior (`app.isAuthenticatedUser === true`) pueden abrir el editor (`UserAvatar.openEditor`) y guardar personalizaciones (`saveUserAvatar` en `server.js`).
-- **Categorías disponibles:** `hat` (12 opciones), `face` (10 expresiones), `body` (8 prendas/capas), `item` (10 objetos), `pose` (5 poses), `color` (10 colores) y `bg` (6 fondos).
+## Funcionalidades
 
----
+- **Autenticación:** nicks protegidos con Argon2id, alta con aprobación manual de un admin, sesión persistente con `arcade_session_token` (tabla `sessions`) y recuperación de contraseña por email.
+- **Rangos** (`lib/socketAuthorization.js`): `ANONYMOUS`(0), `REGISTERED`(1), `WHITELIST`(2, incluido en `mus_whitelist`) y `ADMIN`(3, lista fija de super admins). Se derivan solo de la verificación de contraseña en el servidor.
+- **Puntos y rankings:** economía de puntos/recompensas (`lib/playerPoints.js`, `accountPoints.js`, `activityRewards.js`), tienda de cosméticos, estadísticas por sala, ranking de Contexto, ELO/WR de Mus y clasificación de campaña de Guerra 7.
+- **Salas y websockets:** casi toda la lógica va por Socket.IO, con salas en memoria. `lib/socketEventGuard.js` limita los paquetes a 256 KiB y aplica un token bucket por conexión. El hub en vivo permite monitorizar y cerrar salas.
+- **API HTTP (mínima):** `/` (SPA), `/api/guerra7/{scenario,world,battles}` y `/api/maps/volcanic`.
+- **Panel de administración** (`views/partials/admin.ejs` + handlers en `server.js`): aprobación de cuentas, BD, analytics, whitelist de Mus, desbloqueo de artículos y anuncios.
+- **Avatares** (`public/js/avatar.js`, `lib/userAvatars.js`): solo para `REGISTERED` o superior.
+- **Versión:** `version.json` (`temporada.juegos.misc.fixes`), igual que en `package.json`. Los commits de release siguen el formato `Release vX.Y.Z.W`.
 
-## 4. Estructura del Proyecto y Verificación
+## Juegos y salas
 
-- **Servidor y Socket.IO:** `server.js`
-- **Autorización y Límites:** `lib/socketAuthorization.js`
-- **Módulos de Juegos (Backend):** `games/*.js` y `games/utils.js`
-- **Vistas y Clientes:** `views/index.ejs`, `views/partials/*.ejs`, `public/js/*.js`
-- **Suite de Tests:** Ejecutar siempre `npm test` y `node --test test/ranksAndPermissions.test.js` antes de reiniciar PM2 (`pm2 restart xarliesarcade`).
+Todos los juegos tienen tres piezas: backend `games/<clave>.js`, vista `views/games/<vista>.ejs` y cliente `public/js/<clave>.js`. Las imágenes están en `public/img/games/`.
+
+| Juego | Clave / archivo | Descripción | Multi |
+| :--- | :--- | :--- | :---: |
+| El Impostor | `impostor` | Palabra secreta; el impostor no la conoce (con pista opcional) | ✅ |
+| El Lobo | `lobo` | Hombres lobo con roles nocturnos (Vidente, Niña, Cupido, Cazador) | ✅ |
+| El Falso Artista | `pinturilloImp` (vista `pinturillo`) | Lienzo compartido en tiempo real; el impostor dibuja a ciegas | ✅ |
+| Dark Stories | `darkstories` | Misterios macabros con progreso por jugador en SQLite | ✅ |
+| Tabú | `tabu` | Adivinar sin decir las palabras prohibidas; por equipos y con catálogo en BD | ✅ |
+| Cifras y Letras | `cifrasyletras` (vista `cyl`) | Cálculo con 6 números y palabra más larga con 12 letras | ✅ |
+| Contexto | `contexto` | Adivinar una palabra por proximidad semántica (API externa); ranking persistente | ✅ |
+| Trivial | `trivial` (+ `trivial_data.js`) | Tablero tipo rueda de 42 casillas y 6 categorías | ✅ |
+| Orden | `orden` | Cooperativo: ordenar cartas ocultas a base de sugerencias (máx. 12) | ✅ |
+| Anécdotas | `anecdotas` | Historias anónimas; se vota quién es el autor | ✅ |
+| El MÁS... | `elmas` | Votación social sobre los participantes, con gráficas | ✅ |
+| Torres | `torres` | Cada jugador ve las palabras de los demás pero no la suya | ✅ |
+| Consejo de Sabios | `consejo` | Debates por temática con portavoz aleatorio | ✅ |
+| Fiesta | `fiesta` (+ `fiesta_data.js`) | Retos grupales de fiesta | ✅ |
+| Beber | `beber` | Registro de consumiciones con su propia whitelist (`beber_whitelist`) | Registro |
+| Sudoku | `sudoku` | Sudoku diario; bonus de +20 pts para el primero | ❌ |
+| Guerra 7 | `guerra7` + `lib/guerra7/` + `guerra7*.js` cliente | Estrategia por clanes: lobby, campaña de 10 min sobre mapa (volcánico/hielo) y batallas en tiempo real; usa `guerra7_*.json` y `volcanic_provinces.*` | ✅ |
+| Mus | `mus` + `mus-frontend/` | Gestor de estadísticas (WR/ELO), simulador de lances, oráculo y torneos con PDF; requiere `WHITELIST` | Gestión |
+| Torneos | `torneos` | Eliminatorias y liguillas multijuego con permisos de edición | Gestión |
+| FIFA | `fifa` | Registro de salas, jugadores y marcadores | Gestión |
+| Tier List | `tierlist` | Clasificación colaborativa S–D con multimedia (`public/tier_media/`); requiere `WHITELIST` | ✅ |
+| Give | `give` | Canje de XP de Minecraft por objetos y teletransportes vía RCON | Utilidad |
+| Feedback | `feedback` | Buzón de sugerencias y palabras nuevas, con moderación | Utilidad |
+| Analytics | `analytics` | Telemetría de uso (solo admin) | Utilidad |
+| Puntos / Stats | vistas `points`, `stats` (`public/js/points.js`) | Perfil, tienda y estadísticas del jugador | — |
+
+## Notas / precauciones
+
+- **Invariantes que no se pueden relajar:** un `ANONYMOUS` puede tener como máximo **1 sala activa creada** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`), controlado por clientUuid, IP y socket.id; sí puede unirse a salas de otros. El resto de rangos no tiene límite. Todo juego con salas debe llamar a `canSocketCreateRoom(socket)` antes de crear la sala y a `registerCreatedRoom`/`unregisterCreatedRoom`. Los permisos (admin de sala, Mus, Tier List, FIFA, Torneos, panel admin) se derivan del principal verificado del socket, **nunca** del nombre que envíe el cliente.
+- **Añadir un juego:** módulo en `games/` + entrada en `gamesModules` (`server.js`) + vista incluida en `views/index.ejs` + script en `views/partials/scripts.ejs` + clave en `scripts/run-game-tests.js`. Los módulos se enganchan con `handleSocket(io, socket, emailNotifications)`, con una función legacy `(io, socket)` o con `init(io)`.
+- **Caché del cliente:** al cambiar un `public/js/*.js`, sube su `?v=` en `views/partials/scripts.ejs`. Renderiza el texto de los usuarios con `public/js/htmlSafety.js` (hay tests `*ClientSafety` que lo comprueban).
+- **Estado en memoria:** reiniciar PM2 cierra todas las salas activas. No se puede escalar a varios workers.
+- **Tests sin tocar `arcade.db`:** usa `test/helpers/loadGameIsolated.js` o `XARLIESARCADE_TEST=1`. Varios módulos crean o migran tablas al hacer `require`.
+- Antes de `pm2 restart xarliesarcade` hay que pasar `npm test` y `node --test test/ranksAndPermissions.test.js`.
+- No leas ni modifiques `.env` ni `arcade.db` de producción (`arcade bak_*.db` son copias).
+- **Documentación desactualizada:** README/TESTING mencionan `isoItilChallenge` y `load:iso-smoke`, que no existen en el código. `public/index_obsoleto.html` y `*.bak` son restos.
