@@ -1,6 +1,40 @@
 app.tabu = {
     team: null,
     iAmAdmin: false, 
+
+    // Tarjeta de juego: palabra objetivo protagonista y una tarjeta por cada
+    // palabra prohibida. Se construye con nodos de texto (sin HTML).
+    buildCard: (card) => {
+        const stage = document.createElement('div');
+        stage.className = 'tabu-card-stage';
+
+        const target = document.createElement('div');
+        target.className = 'tabu-target-card';
+        const label = document.createElement('span');
+        label.className = 'tabu-target-label';
+        label.textContent = 'Palabra a describir';
+        const word = document.createElement('div');
+        word.className = 'tabu-target-word';
+        word.textContent = String(card && card.word || '');
+        target.append(label, word);
+
+        const forbiddenLabel = document.createElement('div');
+        forbiddenLabel.className = 'tabu-forbidden-label';
+        forbiddenLabel.textContent = '🚫 No puedes decir';
+
+        const grid = document.createElement('div');
+        grid.className = 'tabu-forbidden-grid';
+        const forbidden = Array.isArray(card && card.forbidden) ? card.forbidden : [];
+        forbidden.forEach(item => {
+            const tile = document.createElement('div');
+            tile.className = 'tabu-forbidden-card';
+            tile.textContent = String(item);
+            grid.appendChild(tile);
+        });
+
+        stage.append(target, forbiddenLabel, grid);
+        return stage;
+    },
     
     send: (type, payload) => socket.emit('tabu_action', { type, ...payload }),
     
@@ -146,6 +180,7 @@ socket.on('updateTabuState', (data) => {
             const describerName = describerObj ? describerObj.name : '...';
             const guessers = players.filter(p => p.team === turnData.currentTeam && p.id !== turnData.describerId);
             const guessersNames = guessers.length > 0 ? guessers.map(g => g.name).join(', ') : 'Nadie';
+            const esc = window.escapeHtml;
             
             cardArea.innerHTML = `
                 <div style="margin-top:40px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
@@ -154,12 +189,12 @@ socket.on('updateTabuState', (data) => {
                     
                     <div style="margin-bottom: 20px;">
                         <span style="display:block; font-size:0.9em; color:#aaa; margin-bottom:5px;">🗣️ EL QUE DEFINE</span>
-                        <span style="font-size:1.6em; font-weight:bold; color:#fff;">${describerName}</span>
+                        <span style="font-size:1.6em; font-weight:bold; color:#fff;">${esc(describerName)}</span>
                     </div>
                     
                     <div>
                         <span style="display:block; font-size:0.9em; color:#aaa; margin-bottom:5px;">🤔 EL QUE ADIVINA</span>
-                        <span style="font-size:1.3em; color:#ddd;">${guessersNames}</span>
+                        <span style="font-size:1.3em; color:#ddd;">${esc(guessersNames)}</span>
                     </div>
 
                     <div style="margin-top: 30px; color: ${teamColor}; font-style: italic; font-size: 0.9em;">
@@ -179,8 +214,8 @@ socket.on('updateTabuState', (data) => {
             
             const playerInfoHtml = `
                 <div style="margin-bottom: 20px; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">
-                    <div style="font-size: 1.2em;">🗣️ Describe: <strong>${describerName}</strong></div>
-                    <div style="font-size: 1em; color: #ddd;">🤔 Adivina(n): ${guessersNames}</div>
+                    <div style="font-size: 1.2em;">🗣️ Describe: <strong>${window.escapeHtml(describerName)}</strong></div>
+                    <div style="font-size: 1em; color: #ddd;">🤔 Adivina(n): ${window.escapeHtml(guessersNames)}</div>
                 </div>`;
 
             if (isDescriber || !isMyTurnTeam) { 
@@ -198,22 +233,15 @@ socket.on('updateTabuState', (data) => {
                         actionButtons.classList.add('hidden');
                     }
 
-                    cardArea.innerHTML = playerInfoHtml + `
-                        <div class="tabu-card">
-                            <div class="tabu-word">${turnData.currentCard.word}</div>
-                            <hr style="border-color:#555">
-                            <div class="forbidden-list">
-                                ${turnData.currentCard.forbidden.map(w => `<div>🚫 ${w}</div>`).join('')}
-                            </div>
-                        </div>
-                    `;
+                    cardArea.innerHTML = playerInfoHtml;
+                    cardArea.appendChild(app.tabu.buildCard(turnData.currentCard));
                 }
             } else {
                 cardArea.innerHTML = playerInfoHtml + `
                     <div style="margin-top:30px; animation: pulse 1s infinite;">
                         <div style="font-size:4em;">❓</div>
                         <h1>¡ADIVINA!</h1>
-                        <p style="font-size:1.2em">Escucha a <strong>${describerName}</strong></p>
+                        <p style="font-size:1.2em">Escucha a <strong>${window.escapeHtml(describerName)}</strong></p>
                     </div>
                 `;
                 actionButtons.classList.add('hidden');

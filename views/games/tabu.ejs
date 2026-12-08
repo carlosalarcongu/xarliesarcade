@@ -72,3 +72,97 @@
         </div>
     </div>
 
+
+<style>
+    /* Tarjeta de juego: palabra objetivo protagonista y prohibidas en
+       tarjetas independientes, todo centrado. Deja hueco para los botones
+       fijos de la parte inferior. */
+    #tabuCardArea { padding-bottom: 120px; }
+
+    #tabuGame .tabu-card-stage {
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+    }
+
+    #tabuGame .tabu-target-card {
+        width: 100%;
+        padding: 22px 16px 26px;
+        border-radius: 22px;
+        background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+        border: 4px solid #facc15;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 6px rgba(250, 204, 21, 0.18);
+        text-align: center;
+    }
+
+    #tabuGame .tabu-target-label {
+        display: block;
+        margin-bottom: 6px;
+        color: #64748b;
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    #tabuGame .tabu-target-word {
+        color: #0f172a;
+        font-size: clamp(2.4rem, 11vw, 4rem);
+        font-weight: 900;
+        line-height: 1.05;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+    }
+
+    #tabuGame .tabu-forbidden-label {
+        color: #fecaca;
+        font-size: 0.95rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    #tabuGame .tabu-forbidden-grid {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    #tabuGame .tabu-forbidden-card {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 76px;
+        padding: 12px 10px;
+        border-radius: 16px;
+        background: #fff1f2;
+        border: 3px solid #f43f5e;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+        color: #881337;
+        font-size: clamp(1.2rem, 5.4vw, 1.6rem);
+        font-weight: 800;
+        line-height: 1.15;
+        text-align: center;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+    }
+
+    /* Número impar de prohibidas: la última queda centrada. */
+    #tabuGame .tabu-forbidden-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        justify-self: center;
+        width: calc(50% - 6px);
+    }
+
+    @media (min-width: 720px) {
+        #tabuGame .tabu-card-stage { gap: 18px; }
+        #tabuGame .tabu-target-card { padding: 30px 20px 34px; }
+        #tabuGame .tabu-forbidden-card { min-height: 92px; }
+    }
+</style>
