@@ -4,6 +4,7 @@
 
 - `npm test` runs the complete Node test discovery suite.
 - `npm run test:game -- trivial` runs Trivial's focused tests. Use any registered game key, for example `npm run test:game -- orden`, `npm run test:game -- lobo`, or `npm run test:game -- isoItilChallenge`.
+- `node --test test/guerra7Reconnection.integration.test.js` (o `npm run test:g7-reconnect`) levanta un servidor Socket.IO real en un puerto efímero con `games/guerra7.js` sobre una SQLite temporal y conecta clientes WebSocket reales (`test/helpers/socketIoWsClient.js`, sin `socket.io-client`). Cubre: rejoin con el socket vivo (volver a la pestaña), reconexión con un socket nuevo antes de que el servidor detecte la caída, corte abrupto, rotación e invalidación del token, periodo de gracia del lobby (`GUERRA7_LOBBY_GRACE_MS`), inicio de guerra con plazas desconectadas, control del ejército tras reconectar en guerra y recuperación por cuenta verificada. No cubre el navegador: `visibilitychange` y el almacenamiento local se validan a mano.
 - `npm run test:contracts` runs the module registration smoke checks for the 22 legacy game modules.
 - `npm run build` from `mus-frontend/` builds the Vue/Vite Mus client.
 - `npm audit` checks the dependency tree; the lockfile currently uses an override for a patched transitive `qs` release.

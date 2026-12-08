@@ -23,6 +23,9 @@ const MAX_HUMAN_PLAYERS = 4;
 const CAMPAIGN_DURATION_MS = 10 * 60 * 1000;
 const ALLOCATION_DURATION_MS = 5000;
 const EMPTY_ROOM_GRACE_MS = 120 * 1000;
+const LOBBY_DISCONNECT_GRACE_MS = Number(process.env.GUERRA7_LOBBY_GRACE_MS) > 0
+    ? Number(process.env.GUERRA7_LOBBY_GRACE_MS)
+    : 60 * 1000;
 const CAMPAIGN_BATTLE_TICK_MS = 50;
 const CAMPAIGN_BATTLE_BROADCAST_MS = 100;
 
@@ -337,6 +340,90 @@ function scheduleEmptyRoomClose(room) {
 
 function cancelEmptyRoomClose(room) {
     clearRoomTimer(room, 'empty');
+}
+
+function lobbyReleaseTimerKey(player) {
+    return `lobbyRelease:${player.id}`;
+}
+
+function cancelLobbyRelease(room, player) {
+    if (!room || !player) return;
+
+    const key = lobbyReleaseTimerKey(player);
+    clearRoomTimer(room, key);
+    delete room.timers[key];
+}
+
+function reassignHostIfNeeded(room) {
+    const host = room.players.find(item => item.id === room.hostPlayerId);
+
+    if (host && !host.abandoned && host.connected) return;
+
+    room.hostPlayerId =
+        getConnectedPlayers(room)[0]?.id ||
+        room.players.find(item => !item.abandoned)?.id ||
+        null;
+}
+
+// Elimina del lobby una plaza desconectada. Solo tiene efecto en LOBBY:
+// en cualquier otra fase la plaza se conserva para poder reconectar.
+function removeLobbyPlayer(room, player) {
+    if (!room || !player || room.phase !== 'LOBBY' || player.connected) {
+        return false;
+    }
+
+    cancelLobbyRelease(room, player);
+
+    const index = room.players.indexOf(player);
+    if (index === -1) return false;
+
+    room.players.splice(index, 1);
+    reassignHostIfNeeded(room);
+    return true;
+}
+
+// Una plaza desconectada en el lobby se reserva durante
+// LOBBY_DISCONNECT_GRACE_MS; después se libera para que no bloquee
+// el inicio de la guerra ni ocupe sitio indefinidamente.
+function scheduleLobbyRelease(io, room, player) {
+    if (!room || !player || room.phase !== 'LOBBY') return;
+
+    cancelLobbyRelease(room, player);
+
+    const key = lobbyReleaseTimerKey(player);
+
+    room.timers[key] = setTimeout(() => {
+        const current = rooms[room.id];
+        if (!current) return;
+
+        delete current.timers[key];
+
+        if (!removeLobbyPlayer(current, player)) return;
+
+        if (current.players.length === 0) {
+            destroyRoom(current.id);
+            return;
+        }
+
+        notifyRoomChanged(io, current);
+    }, LOBBY_DISCONNECT_GRACE_MS);
+
+    room.timers[key].unref?.();
+}
+
+// Marca una plaza como desconectada sin eliminarla.
+function markPlayerDisconnected(io, room, player) {
+    player.connected = false;
+
+    reassignHostIfNeeded(room);
+
+    if (room.phase === 'LOBBY') {
+        scheduleLobbyRelease(io, room, player);
+    }
+
+    if (getConnectedPlayers(room).length === 0) {
+        scheduleEmptyRoomClose(room);
+    }
 }
 
 
@@ -717,6 +804,24 @@ function handleJoin(socket, nameRaw, targetRoomId, data = {}) {
         return socket.emit('joinError', 'Esta guerra ya ha finalizado.');
     }
 
+    const duplicate = room.players.find(player =>
+        !player.abandoned &&
+        player.name.toLowerCase() === name.toLowerCase()
+    );
+
+    // Una cuenta verificada recupera su propia plaza aunque haya perdido
+    // el token (otro dispositivo, almacenamiento borrado...). Los nombres
+    // sin cuenta solo se recuperan con el token de reanudación.
+    if (
+        duplicate &&
+        !newRoom &&
+        account?.account_id &&
+        duplicate.accountId === account.account_id
+    ) {
+        attachPlayerToSocket(socket, room, duplicate);
+        return { success: true, roomId: room.id, roomName: room.roomName, created: false, recovered: true };
+    }
+
     if (
         room.players.filter(player => !player.abandoned).length
         >= MAX_HUMAN_PLAYERS
@@ -724,11 +829,6 @@ function handleJoin(socket, nameRaw, targetRoomId, data = {}) {
         if (newRoom) destroyRoom(room.id);
         return socket.emit('joinError', 'La sala ya tiene cuatro participantes.');
     }
-
-    const duplicate = room.players.find(player =>
-        !player.abandoned &&
-        player.name.toLowerCase() === name.toLowerCase()
-    );
 
     if (duplicate) {
         if (newRoom) destroyRoom(room.id);
@@ -790,30 +890,119 @@ function handleJoin(socket, nameRaw, targetRoomId, data = {}) {
     return { success: true, roomId: room.id, roomName: room.roomName, created: newRoom };
 }
 
+// Motivos de sessionExpired. El cliente solo descarta sus credenciales
+// guardadas cuando el motivo indica que la plaza es irrecuperable.
+const SESSION_EXPIRED_REASONS = Object.freeze({
+    ROOM_NOT_FOUND: 'ROOM_NOT_FOUND',
+    INVALID_SESSION: 'INVALID_SESSION',
+    ACCOUNT_MISMATCH: 'ACCOUNT_MISMATCH'
+});
+
+function emitSessionExpired(socket, reason) {
+    return socket?.emit('sessionExpired', {
+        game: GAME_KEY,
+        reason,
+        recoverable: reason === SESSION_EXPIRED_REASONS.ACCOUNT_MISMATCH
+    });
+}
+
+function getSocketById(io, socketId) {
+    if (!socketId) return null;
+    return io?.sockets?.sockets?.get(socketId) || null;
+}
+
+// Desvincula de la sala un socket que ha sido sustituido por otro
+// (reconexión antes de que el servidor detecte la caída del anterior).
+function releaseReplacedSocket(io, room, player, previousSocketId) {
+    const previous = getSocketById(io, previousSocketId);
+    if (!previous) return;
+
+    previous.leave?.(ROOM_PREFIX + room.id);
+
+    if (Utils.getSocketGameRoom(previous, GAME_KEY) === room.id) {
+        Utils.setSocketGameRoom(previous, GAME_KEY, null);
+    }
+
+    if (previous.data?.guerra7PlayerId === player.id) {
+        previous.data.guerra7PlayerId = null;
+    }
+
+    previous.emit?.('guerra7SessionReplaced', {
+        roomId: room.id,
+        message: 'Tu partida se ha abierto en otra conexión.'
+    });
+}
+
+// Vincula una plaza existente al socket indicado. Si el socket ya era
+// el titular, la operación es idempotente y no rota el token.
+function attachPlayerToSocket(socket, room, player) {
+    const io = socket.server;
+    const sameSocket = player.connected && player.socketId === socket.id;
+
+    if (!sameSocket && player.socketId && player.socketId !== socket.id) {
+        releaseReplacedSocket(io, room, player, player.socketId);
+    }
+
+    player.socketId = socket.id;
+    player.connected = true;
+    cancelLobbyRelease(room, player);
+
+    const resumeToken = sameSocket ? null : issueResumeToken(player);
+
+    socket.join(ROOM_PREFIX + room.id);
+    Utils.setSocketGameRoom(socket, GAME_KEY, room.id);
+
+    socket.data.uuid = player.uuid;
+    socket.data.guerra7PlayerId = player.id;
+
+    const payload = {
+        playerId: player.id,
+        name: player.name,
+        room: GAME_KEY,
+        roomId: room.id,
+        roomName: room.roomName,
+        isRejoin: true
+    };
+
+    // Sin token nuevo, el cliente conserva el que ya tiene guardado.
+    if (resumeToken) payload.resumeToken = resumeToken;
+
+    socket.emit('joinedSuccess', payload);
+
+    cancelEmptyRoomClose(room);
+    notifyRoomChanged(io, room);
+}
+
 function handleRejoin(socket, savedId, savedRoomId, data = {}) {
     if (
         !socket ||
         !socket.data ||
         typeof savedId !== 'string' ||
         typeof savedRoomId !== 'string' ||
-        !Object.hasOwn(rooms, savedRoomId) ||
         !data ||
         typeof data !== 'object' ||
         Array.isArray(data)
     ) {
-        return socket?.emit('sessionExpired');
+        return emitSessionExpired(socket, SESSION_EXPIRED_REASONS.INVALID_SESSION);
+    }
+
+    if (!Object.hasOwn(rooms, savedRoomId)) {
+        return emitSessionExpired(socket, SESSION_EXPIRED_REASONS.ROOM_NOT_FOUND);
     }
 
     const room = rooms[savedRoomId];
 
+    // El token es la prueba de posesión de la plaza: se acepta aunque el
+    // servidor todavía considere conectado el socket anterior.
     const player = room.players.find(item =>
         item.id === savedId &&
-        !item.connected &&
         !item.abandoned &&
         hasValidResumeToken(item, data.resumeToken)
     );
 
-    if (!player) return socket.emit('sessionExpired');
+    if (!player) {
+        return emitSessionExpired(socket, SESSION_EXPIRED_REASONS.INVALID_SESSION);
+    }
 
     if (player.accountId) {
         const username =
@@ -826,37 +1015,15 @@ function handleRejoin(socket, savedId, savedRoomId, data = {}) {
         try {
             account = getAuthenticatedAccount(socket, username);
         } catch (_) {
-            return socket.emit('sessionExpired');
+            return emitSessionExpired(socket, SESSION_EXPIRED_REASONS.ACCOUNT_MISMATCH);
         }
 
         if (!account || account.account_id !== player.accountId) {
-            return socket.emit('sessionExpired');
+            return emitSessionExpired(socket, SESSION_EXPIRED_REASONS.ACCOUNT_MISMATCH);
         }
     }
 
-    player.socketId = socket.id;
-    player.connected = true;
-
-    const resumeToken = issueResumeToken(player);
-
-    socket.join(ROOM_PREFIX + room.id);
-    Utils.setSocketGameRoom(socket, GAME_KEY, room.id);
-
-    socket.data.uuid = player.uuid;
-    socket.data.guerra7PlayerId = player.id;
-
-    socket.emit('joinedSuccess', {
-        playerId: player.id,
-        name: player.name,
-        room: GAME_KEY,
-        roomId: room.id,
-        roomName: room.roomName,
-        isRejoin: true,
-        resumeToken
-    });
-
-    cancelEmptyRoomClose(room);
-    notifyRoomChanged(socket.server, room);
+    attachPlayerToSocket(socket, room, player);
 }
 
 function shuffle(items) {
@@ -965,6 +1132,17 @@ function startWar(io, room) {
 
     if (getConnectedPlayers(room).length === 0) {
         throw new Error('No hay jugadores conectados.');
+    }
+
+    // Validar antes de liberar plazas, para no perderlas si el inicio falla.
+    if (getConnectedPlayers(room).some(player => !player.clanId)) {
+        throw new Error('Todos los jugadores deben elegir un clan.');
+    }
+
+    // Las plazas desconectadas no bloquean el inicio: se liberan
+    // y su jugador puede volver a entrar y reclamar una nación libre.
+    for (const player of room.players.filter(item => !item.abandoned && !item.connected)) {
+        removeLobbyPlayer(room, player);
     }
 
     room.teams = assignTeams(room);
@@ -1409,15 +1587,9 @@ function handleSocket(io, socket) {
         }
 
         // El participante conserva su plaza, nación y credenciales.
-        // Solo queda desconectado temporalmente de la interfaz.
-        player.connected = false;
-
-        if (player.id === room.hostPlayerId) {
-            room.hostPlayerId =
-                getConnectedPlayers(room)[0]?.id ||
-                room.players.find(item => !item.abandoned)?.id ||
-                null;
-        }
+        // Solo queda desconectado temporalmente de la interfaz
+        // (en el lobby, durante LOBBY_DISCONNECT_GRACE_MS).
+        markPlayerDisconnected(io, room, player);
 
         socket.leave(ROOM_PREFIX + room.id);
         Utils.setSocketGameRoom(socket, GAME_KEY, null);
@@ -1426,11 +1598,7 @@ function handleSocket(io, socket) {
             socket.data.guerra7PlayerId = null;
         }
 
-        if (getConnectedPlayers(room).length === 0) {
-            scheduleEmptyRoomClose(room);
-        }
-
-        notifyRoomChanged(socket.server, room);
+        notifyRoomChanged(io, room);
 
         socket.emit('guerra7CampaignDetached', {
             success: true,
@@ -1449,19 +1617,7 @@ function handleSocket(io, socket) {
 
         if (!player) return;
 
-        player.connected = false;
-
-        if (player.id === room.hostPlayerId) {
-            room.hostPlayerId =
-                getConnectedPlayers(room)[0]?.id ||
-                room.players.find(item => !item.abandoned)?.id ||
-                null;
-        }
-
-        if (getConnectedPlayers(room).length === 0) {
-            scheduleEmptyRoomClose(room);
-        }
-
+        markPlayerDisconnected(io, room, player);
         notifyRoomChanged(io, room);
     });
 }
@@ -1474,6 +1630,8 @@ function handleLeave(playerId, roomId, io) {
     if (index === -1) return;
 
     const player = room.players[index];
+
+    cancelLobbyRelease(room, player);
 
     if (room.phase === 'LOBBY') {
         room.players.splice(index, 1);

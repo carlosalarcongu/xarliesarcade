@@ -104,3 +104,25 @@ test('leaveGame comprueba la propiedad del jugador antes de llamar a handleLeave
         'la autorización debe ejecutarse antes de eliminar al jugador'
     );
 });
+
+test('joining someone else\'s room does not transfer room authorship', () => {
+    const auth = require('../lib/socketAuthorization');
+    auth.clearCreatedRoomsForTests();
+
+    const creator = { id: 'creator', data: { clientUuid: 'uuid-creator', enforceRegisteredRoomCreation: true } };
+    const joiner = { id: 'joiner', data: { clientUuid: 'uuid-joiner', enforceRegisteredRoomCreation: true } };
+
+    // server.js registra la sala en cada joinedSuccess que no es una reconexión,
+    // incluido el del jugador que entra en una sala ya existente.
+    auth.registerCreatedRoom(creator, 'guerra7', 'G7-ROOM-0001');
+    auth.registerCreatedRoom(joiner, 'guerra7', 'G7-ROOM-0001');
+
+    assert.equal(auth.getActiveRoomsCountForSocket(creator), 1);
+    assert.equal(auth.getActiveRoomsCountForSocket(joiner), 0);
+    assert.equal(auth.canSocketCreateRoom(joiner), true, 'an anonymous joiner can still create one room');
+    assert.equal(auth.canSocketCreateRoom(creator), false, 'the anonymous creator keeps the one-room limit');
+
+    auth.unregisterCreatedRoom('guerra7', 'G7-ROOM-0001');
+    assert.equal(auth.getActiveRoomsCountForSocket(creator), 0);
+    auth.clearCreatedRoomsForTests();
+});

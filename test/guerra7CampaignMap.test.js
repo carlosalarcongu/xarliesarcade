@@ -64,7 +64,7 @@ test('Guerra 7: los objetivos y órdenes tienen estilos diferenciados', () => {
 test('Guerra 7: sincroniza la sala sin esperar a la cartografía', () => {
     const initStart = campaign.indexOf('    function init() {');
     const initEnd = campaign.indexOf(
-        '    window.guerra7Campaign = { init, leave };',
+        '    window.guerra7Campaign = {',
         initStart
     );
 
@@ -94,7 +94,7 @@ test('Guerra 7: sincroniza la sala sin esperar a la cartografía', () => {
 
 test('Guerra 7: invalida la caché de los recursos modificados', () => {
     const mapVersion = '20261207-ui';
-    const campaignVersion = '20261207-ui';
+    const campaignVersion = '20261208-rejoin';
 
     assert.ok(scripts.includes('/js/guerra7.js?v=' + mapVersion));
     assert.ok(scripts.includes('/js/guerra7-campaign.js?v=' + campaignVersion));

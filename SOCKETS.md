@@ -41,3 +41,15 @@ Impostor's public `updateState` contains only the current turn identifier; role 
 Tabú sends `updateTabuState` individually: the describer and opposing team receive the card, while active-team guessers receive a null card. Timer ticks remain room-wide.
 
 The `npm run load:iso-smoke` tool exercises the ISO engine with in-memory fake sockets. It intentionally excludes transport and network behavior; use a separate isolated Socket.IO server/client load test before making platform capacity claims.
+
+## Guerra 7: plazas, reconexión y sesiones
+
+- `joinedSuccess` entrega `playerId`, `roomId` y un `resumeToken` de 64 hex. El servidor guarda solo su hash SHA-256 y lo rota en cada recuperación desde un socket distinto.
+- `rejoin` se acepta con un token válido **aunque la plaza siga marcada como conectada** (el servidor puede tardar hasta `pingInterval + pingTimeout` ≈ 85 s en detectar un móvil caído). El socket anterior sale de la sala, pierde el vínculo y recibe `guerra7SessionReplaced`.
+- Un `rejoin` desde el mismo socket que ya es titular es idempotente: responde `joinedSuccess` con `isRejoin: true` y **sin** `resumeToken` (el cliente conserva el suyo).
+- Una cuenta verificada (`socket.data.authenticatedUsername`) que entra con `joinRoom` en una sala donde ya tiene plaza la recupera sin token. Los nombres sin cuenta solo se recuperan con el token.
+- `sessionExpired` lleva `{ game: 'guerra7', reason, recoverable }`. `reason` ∈ `ROOM_NOT_FOUND`, `INVALID_SESSION` (irrecuperables: el cliente borra sus credenciales) o `ACCOUNT_MISMATCH` (recuperable: el cliente las conserva). Los demás juegos siguen emitiendo `sessionExpired` sin carga.
+- Desconexión en `LOBBY`: la plaza se reserva `GUERRA7_LOBBY_GRACE_MS` (60 s por defecto) y después se libera. Al iniciar la guerra se liberan las plazas desconectadas, que no bloquean al anfitrión. El anfitrión pasa al primer jugador conectado.
+- Desconexión en `ALLOCATING`/`ACTIVE`: la plaza, nación, clan y ejército se conservan; las batallas siguen con lanzamiento automático. `leaveGame` sí abandona y cede la nación a la IA.
+- Cliente: `visibilitychange` con el socket vivo solo pide `guerra7_campaign_sync` (no `rejoin`); con el socket caído reconecta y el evento `connect` restaura sesión y plaza. Guerra 7 se reanuda también al recargar la página.
+- `registerCreatedRoom` conserva el primer registro: entrar en una sala ajena no transfiere su autoría (límite de 1 sala para `ANONYMOUS`).

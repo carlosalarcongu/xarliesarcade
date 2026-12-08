@@ -7,7 +7,8 @@
     "test": "node --test test/*.test.js",
     "test:contracts": "node test/gameModule.contract.test.js",
     "test:game": "node scripts/run-game-tests.js",
-    "test:rewards": "node --test test/activityRewards.test.js"
+    "test:rewards": "node --test test/activityRewards.test.js",
+    "test:g7-reconnect": "node --test test/guerra7Reconnection.integration.test.js"
   },
   "dependencies": {
     "argon2": "0.45.2",

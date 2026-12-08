@@ -1861,6 +1861,9 @@ io.on('connection', (socket) => {
     });
 
     socket.on('rejoin', (data) => {
+        // Sin esta comprobación, emit('rejoin', null) lanzaba una excepción
+        // no capturada en el listener y podía derribar el proceso.
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
         if (!data.savedId || !data.savedRoom) return;
         const module = gamesModules[data.savedRoom];
         if (module && typeof module.handleRejoin === 'function') {

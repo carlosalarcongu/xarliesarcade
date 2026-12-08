@@ -1231,8 +1231,6 @@
         const playerId = window.app?.myPlayerId;
         const roomId = window.app?.currentRoomId;
 
-        restoreCampaignMapLayout();
-
         if (
             playerId &&
             roomId &&
@@ -1246,6 +1244,13 @@
 
         // Conservamos localStorage: permite recuperar la misma plaza
         // y el mismo país al volver a entrar.
+        resetLocalCampaign();
+    }
+
+    // Limpia el estado local y vuelve al hub sin tocar las credenciales
+    // guardadas ni avisar al servidor.
+    function resetLocalCampaign() {
+        restoreCampaignMapLayout();
         clearCampaignSyncTimeout();
 
         battles = [];
@@ -1521,6 +1526,15 @@
                 syncCampaignMap(true);
             });
 
+            // Otra conexión (otra pestaña o un socket nuevo tras una caída)
+            // ha recuperado esta plaza. No se borran las credenciales:
+            // localStorage es compartido y ya contiene el token nuevo.
+            socket.on('guerra7SessionReplaced', info => {
+                if (window.app?.currentRoom !== 'guerra7') return;
+                resetLocalCampaign();
+                alert(info?.message || 'Tu partida se ha abierto en otra conexión.');
+            });
+
             socket.on('guerra7CampaignError', message => {
                 armySavePending = false;
 
@@ -1572,7 +1586,13 @@
         }
     }
 
-    window.guerra7Campaign = { init, leave };
+    // Refresca el estado sin volver a unirse (p. ej. al volver a la pestaña).
+    function resync() {
+        if (!initialized || window.app?.currentRoom !== 'guerra7') return;
+        requestCampaignSync();
+    }
+
+    window.guerra7Campaign = { init, leave, resync };
 
     if (window.app) {
         window.app.guerra7Campaign = window.guerra7Campaign;

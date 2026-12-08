@@ -1391,7 +1391,7 @@ window.app = {
     },
 
     findActiveSession: () => {
-        const rooms = ['impostor', 'lobo', 'anecdotas', 'elmas', 'tabu', 'pinturilloImp', 'cifrasyletras', 'orden', 'torres'];
+        const rooms = ['impostor', 'lobo', 'anecdotas', 'elmas', 'tabu', 'pinturilloImp', 'cifrasyletras', 'orden', 'torres', 'guerra7'];
         for (let r of rooms) {
             if (localStorage.getItem(r + '_playerId') && localStorage.getItem(r + '_roomId')) return r;
         }
@@ -3734,7 +3734,18 @@ socket.on('joinedSuccess', (data) => {
 
 socket.on('joinError', (msg) => { alert("⛔ " + msg); });
 
-socket.on('sessionExpired', () => {
+socket.on('sessionExpired', (info) => {
+    // Guerra 7 indica si la plaza sigue siendo recuperable (p. ej. la
+    // cuenta aún no se ha verificado en esta conexión). En ese caso se
+    // conservan las credenciales para reintentar más tarde.
+    if (info && typeof info === 'object' && info.recoverable === true) {
+        app.myPlayerId = null;
+        app.currentRoom = null;
+        app.currentRoomId = null;
+        alert("No se pudo recuperar tu partida todavía. Inicia sesión con tu cuenta y vuelve a entrar.");
+        app.showScreen('hubScreen');
+        return;
+    }
     if (app.currentRoom) {
         localStorage.removeItem(app.currentRoom + '_playerId');
         localStorage.removeItem(app.currentRoom + '_roomId');
@@ -4296,7 +4307,12 @@ socket.on('connect', () => {
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
         if (!socket.connected) {
+            // La reconexión dispara 'connect', que ya restaura la sesión.
             socket.connect();
+        } else if (app && app.currentRoom === 'guerra7') {
+            // El socket sigue vivo: basta con refrescar el estado.
+            // Un rejoin aquí es innecesario.
+            app.guerra7Campaign?.resync?.();
         } else if (app && typeof app.resumeActiveRoom === 'function') {
             app.resumeActiveRoom();
         }
