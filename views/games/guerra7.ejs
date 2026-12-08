@@ -1,4 +1,5 @@
 <section id="guerra7Screen" class="hidden g7-screen" aria-labelledby="g7Title">
+    <div id="g7Toasts" class="g7-toasts" aria-live="polite"></div>
 
 
     <header class="g7-header" aria-label="Guerra 7">
@@ -52,6 +53,18 @@
             <div id="g7CampaignFeedback" class="g7-campaign-feedback" role="status" aria-live="polite">
 
             </div>
+
+            <div class="g7-experience-controls" aria-label="Preferencias de la partida">
+                <button type="button" id="g7ToggleSound" class="g7-experience-toggle" aria-pressed="true">🔊 Sonido</button>
+                <button type="button" id="g7ToggleVibration" class="g7-experience-toggle" aria-pressed="true" hidden>📳 Vibración</button>
+                <button type="button" id="g7TutorialReset" class="g7-experience-toggle">❔ Ver tutorial</button>
+            </div>
+
+            <aside id="g7Tip" class="g7-tip hidden" hidden aria-live="polite">
+                <span class="g7-tip-kicker">CONSEJO</span>
+                <p id="g7TipText"></p>
+                <button type="button" id="g7TipClose" class="g7-tip-close">Entendido</button>
+            </aside>
 
             <div id="g7CampaignLobby" class="g7-campaign-lobby">
                 <section class="g7-campaign-card">
@@ -259,7 +272,49 @@
             class="g7-encyclopedia-grid"
             hidden
         ></div>
-        <div class="g7-encyclopedia-archive">\n    <aside class="g7-sidebar">\n                <section class="g7-info-card">\n                    <div class="g7-panel-heading">\n                        <div>\n                            <span class="g7-section-kicker">ARCHIVO CARTOGRÁFICO</span>\n                            <h2>Información territorial</h2>\n                        </div>\n                        <span class="g7-file-icon">⌑</span>\n                    </div>\n    \n                    <div id="g7ProvinceInfo" class="g7-province-info" aria-live="polite">\n                        <div class="g7-empty-state">\n                            <div class="g7-empty-icon">⌖</div>\n                            <strong>Selecciona una provincia</strong>\n                            <p>Haz clic sobre cualquier territorio del mapa para consultar su información.</p>\n                        </div>\n                    </div>\n                </section>\n    \n                <section class="g7-countries-card">\n                    <div class="g7-panel-heading">\n                        <div>\n                            <span class="g7-section-kicker">ORDEN POLÍTICO</span>\n                            <h2>Países del continente</h2>\n                        </div>\n                        <span class="g7-file-icon">♜</span>\n                    </div>\n                    <div id="g7CountryList" class="g7-country-list" aria-label="Seleccionar país"></div>\n                </section>\n    \n                <section class="g7-stats-card">\n                    <span class="g7-section-kicker">DATOS DEL CONTINENTE</span>\n                    <div class="g7-stats-grid">\n                        <div><strong id="g7ProvinceCount">16</strong><span>Provincias</span></div>\n                        <div><strong id="g7CountryCount">6</strong><span>Países</span></div>\n                        <div><strong id="g7CapitalCount">6</strong><span>Capitales</span></div>\n                    </div>\n                </section>\n            </aside>\n        </div>\n\n    </section>
+        <div class="g7-encyclopedia-archive">
+    <aside class="g7-sidebar">
+                <section class="g7-info-card">
+                    <div class="g7-panel-heading">
+                        <div>
+                            <span class="g7-section-kicker">ARCHIVO CARTOGRÁFICO</span>
+                            <h2>Información territorial</h2>
+                        </div>
+                        <span class="g7-file-icon">⌑</span>
+                    </div>
+    
+                    <div id="g7ProvinceInfo" class="g7-province-info" aria-live="polite">
+                        <div class="g7-empty-state">
+                            <div class="g7-empty-icon">⌖</div>
+                            <strong>Selecciona una provincia</strong>
+                            <p>Haz clic sobre cualquier territorio del mapa para consultar su información.</p>
+                        </div>
+                    </div>
+                </section>
+    
+                <section class="g7-countries-card">
+                    <div class="g7-panel-heading">
+                        <div>
+                            <span class="g7-section-kicker">ORDEN POLÍTICO</span>
+                            <h2>Países del continente</h2>
+                        </div>
+                        <span class="g7-file-icon">♜</span>
+                    </div>
+                    <div id="g7CountryList" class="g7-country-list" aria-label="Seleccionar país"></div>
+                </section>
+    
+                <section class="g7-stats-card">
+                    <span class="g7-section-kicker">DATOS DEL CONTINENTE</span>
+                    <div class="g7-stats-grid">
+                        <div><strong id="g7ProvinceCount">16</strong><span>Provincias</span></div>
+                        <div><strong id="g7CountryCount">6</strong><span>Países</span></div>
+                        <div><strong id="g7CapitalCount">6</strong><span>Capitales</span></div>
+                    </div>
+                </section>
+            </aside>
+        </div>
+
+    </section>
 
     <main id="g7CampaignMapLayout" class="g7-layout">
 

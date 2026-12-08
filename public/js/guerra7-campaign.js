@@ -17,6 +17,12 @@
     let syncTimeout = null;
     let syncWaitingForConnect = false;
     let armySavePending = false;
+
+    // Fase 4: avisos, sonido, vibración y tutorial.
+    const Events = window.guerra7Events || null;
+    const experience = window.guerra7Feedback?.createFeedback?.() || null;
+    let observedCampaign = null;
+    let lowTimeWarned = false;
     let campaignMapPlaceholder = null;
     let currentOpenCampaignBattleId = null;
     let pendingCampaignBattleId = null;
@@ -1063,6 +1069,12 @@
             state.campaignEndsAt - estimatedServerNow
         );
 
+        if (Events?.shouldWarnLowTime(state, estimatedServerNow, lowTimeWarned)) {
+            lowTimeWarned = true;
+            experience?.notify([{ type: 'low_time', priority: 'alert', message: 'Queda menos de un minuto de campaña.' }]);
+        }
+        clock.classList.toggle('is-low-time', state.phase === 'ACTIVE' && remaining <= (Events?.LOW_TIME_MS || 60000));
+
         clock.textContent = formatTime(remaining);
     }
 
@@ -1181,6 +1193,7 @@
         }
 
         currentOpenCampaignBattleId = battle.battleId;
+        experience?.showTip('battle');
 
         try {
             await window.guerra7Combat.openCampaignBattle(
@@ -1236,6 +1249,33 @@
         }
     }
 
+    // Compara con lo último observado y avisa de lo que ha cambiado.
+    function observeCampaign() {
+        if (!Events || !experience) return;
+
+        const current = Events.observe(state, battles);
+
+        if (observedCampaign && current) {
+            const events = Events.diffCampaign(observedCampaign, current);
+            if (events.length) {
+                experience.notify(events);
+                if (events.some(item => item.type === 'under_attack')) experience.showTip('under_attack');
+            }
+        }
+
+        observedCampaign = current;
+
+        if (!state) return;
+        if (state.phase === 'LOBBY') {
+            lowTimeWarned = false;
+            experience.showTip('lobby');
+        } else if (state.phase === 'ACTIVE') {
+            experience.showTip('war');
+        } else if (state.phase === 'FINISHED' && state.finalResult) {
+            experience.showTip('finished');
+        }
+    }
+
     function render() {
         if (!state || !catalog || !world) return;
 
@@ -1275,6 +1315,8 @@
                 );
             }
         }
+
+        observeCampaign();
     }
 
     async function copyRoom() {
@@ -1317,6 +1359,8 @@
 
         battles = [];
         state = null;
+        observedCampaign = null;
+        lowTimeWarned = false;
         selectedMapProvinceId = null;
         currentOpenCampaignBattleId = null;
         pendingCampaignBattleId = null;
@@ -1336,6 +1380,8 @@
     function init() {
         if (!initialized) {
             initialized = true;
+
+            experience?.bindControls();
 
             get('g7CampaignEntry')?.addEventListener('click', event => {
                 const button = event.target.closest('[data-g7-action]');
@@ -1580,6 +1626,7 @@
                 }
 
                 syncCampaignMap(battlesChanged || ownershipChanged);
+                observeCampaign();
             });
 
             socket.on('guerra7CampaignAttackCreated', next => {

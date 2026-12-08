@@ -27,6 +27,12 @@
     let campaignBattles = [];
     let campaignSelectionHandler = null;
 
+    // Fase 4: propietario anterior de cada provincia, para destacar los
+    // cambios de dueño durante unos segundos.
+    const OWNER_CHANGE_HIGHLIGHT_MS = 2600;
+    let previousOwnerByProvince = new Map();
+    let observedCampaignRoomId = null;
+
     const get = id => document.getElementById(id);
 
     function escapeHtml(value) {
@@ -312,6 +318,43 @@
             polygon.setAttribute('fill', displayZone.color);
             polygon.dataset.ownerZoneId = ownerZoneId;
 
+            const ownerTeam = campaignState?.teams?.find(team => team.zoneId === ownerZoneId);
+            const inWar = ['ACTIVE', 'FINISHED'].includes(campaignState?.phase);
+
+            polygon.classList.toggle(
+                'g7-campaign-neutral',
+                Boolean(inWar && ownerTeam?.isNeutral)
+            );
+
+            polygon.classList.toggle(
+                'g7-campaign-enemy',
+                Boolean(inWar && selection?.hasPlayerTeam && !selection.isOwn && !ownerTeam?.isNeutral)
+            );
+
+            polygon.classList.toggle(
+                'g7-campaign-frontier',
+                Boolean(inWar && selection?.isFrontier && !selection.canAttack)
+            );
+
+            polygon.classList.toggle(
+                'g7-campaign-own-under-attack',
+                Boolean(selection?.isOwn && selection.underAttack)
+            );
+
+            const previousOwner = previousOwnerByProvince.get(province.id);
+            previousOwnerByProvince.set(province.id, ownerZoneId);
+
+            if (inWar && previousOwner && previousOwner !== ownerZoneId) {
+                polygon.classList.remove('g7-campaign-owner-changed');
+                // Reinicia la animación si vuelve a cambiar enseguida.
+                void polygon.getBBox?.();
+                polygon.classList.add('g7-campaign-owner-changed');
+                setTimeout(
+                    () => polygon.classList.remove('g7-campaign-owner-changed'),
+                    OWNER_CHANGE_HIGHLIGHT_MS
+                );
+            }
+
             polygon.classList.toggle(
                 'g7-campaign-owned',
                 Boolean(selection?.isOwn)
@@ -419,6 +462,13 @@
     function setCampaignState(next, battles, onProvinceSelected, refreshSelection = true) {
         campaignState = next && typeof next === 'object' ? next : null;
         campaignBattles = Array.isArray(battles) ? battles : [];
+
+        // Nueva sala o revancha: no hay cambios que destacar.
+        const roomId = campaignState?.roomId || null;
+        if (roomId !== observedCampaignRoomId || !['ACTIVE', 'FINISHED'].includes(campaignState?.phase)) {
+            previousOwnerByProvince = new Map();
+            observedCampaignRoomId = roomId;
+        }
 
         campaignSelectionHandler =
             typeof onProvinceSelected === 'function'
