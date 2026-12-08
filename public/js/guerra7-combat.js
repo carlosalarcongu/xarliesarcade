@@ -2755,44 +2755,57 @@
             snapshot.result?.winnerTeamId === campaignAdapter.viewerSide;
 
         const team = campaignAdapter.team || {};
-        const balance = Number(team.crowns) || 0;
-        const cost = campaignAdapter.unitUnlockCost || 20;
+        const reward = campaignAdapter.result?.unitUnlock || null;
 
-        if (!won || !campaignAdapter.sendPurchase) {
+        if (!won || !campaignAdapter.sendPurchase || !reward) {
             setHidden(shop, true);
             return;
         }
 
         setHidden(shop, false);
 
-        const unlocked = new Set(team.unlockedUnitIds || []);
-        const lockedUnits = (catalog?.units || []).filter(
-            unit => !unlocked.has(unit.id)
-        );
+        const defeatedClanLabel = reward.clanName || 'el clan derrotado';
 
-        if (!lockedUnits.length) {
+        if (reward.claimedUnitId) {
+            const claimedUnit = findUnit(reward.claimedUnitId);
             shop.innerHTML = `
-                <strong>TODAS LAS UNIDADES DESBLOQUEADAS</strong>
-                <span>Saldo: ${balance} coronas</span>
+                <div class="g7-campaign-shop-heading">
+                    <strong>RECOMPENSA DE VICTORIA RECLAMADA</strong>
+                    <span>${escapeHtml(claimedUnit?.name || reward.claimedUnitId)} incorporada a tu nación (${escapeHtml(defeatedClanLabel)}).</span>
+                </div>
+            `;
+            return;
+        }
+
+        const unlocked = new Set(team.unlockedUnitIds || []);
+        const rewardUnits = (Array.isArray(reward.unitIds) ? reward.unitIds : [])
+            .filter(unitId => !unlocked.has(unitId))
+            .map(unitId => findUnit(unitId))
+            .filter(Boolean);
+
+        if (!rewardUnits.length) {
+            shop.innerHTML = `
+                <div class="g7-campaign-shop-heading">
+                    <strong>RECOMPENSA DE VICTORIA</strong>
+                    <span>Ya dispones de todas las tropas exclusivas de ${escapeHtml(defeatedClanLabel)}.</span>
+                </div>
             `;
             return;
         }
 
         shop.innerHTML = `
             <div class="g7-campaign-shop-heading">
-                <strong>DESBLOQUEAR TROPAS</strong>
-                <span>SALDO: ${balance} ♛</span>
-                <small>Cada unidad cuesta ${cost} coronas</small>
+                <strong>RECOMPENSA DE VICTORIA · ${escapeHtml(defeatedClanLabel.toLocaleUpperCase('es-ES'))}</strong>
+                <span>Elige una tropa exclusiva del clan derrotado para incorporarla gratis a tu ejército.</span>
             </div>
             <div class="g7-campaign-shop-units">
-                ${lockedUnits.map(unit => `
+                ${rewardUnits.map(unit => `
                     <button
                         type="button"
                         data-g7-buy-unit="${escapeHtml(unit.id)}"
-                        ${balance < cost ? 'disabled' : ''}
                     >
                         <strong>${escapeHtml(unit.name)}</strong>
-                        <span>DESBLOQUEAR · ${cost} ♛</span>
+                        <span>RECLAMAR GRATIS</span>
                     </button>
                 `).join('')}
             </div>
@@ -3532,7 +3545,7 @@
             onBack,
             team: publicBattle.campaignTeam || null,
             result: publicBattle.result || null,
-            unitUnlockCost: Number(publicBattle.result?.unitUnlockCost) || 20,
+            unitUnlockCost: Number.isFinite(Number(publicBattle.result?.unitUnlockCost)) ? Number(publicBattle.result.unitUnlockCost) : 0,
             provinceName: publicBattle.provinceName || 'Provincia',
             attackerName: publicBattle.attackerName || 'Atacante',
             defenderName: publicBattle.defenderName || 'Defensor'
@@ -3611,9 +3624,9 @@
         campaignAdapter.result =
             publicBattle.result || campaignAdapter.result;
 
-        campaignAdapter.unitUnlockCost =
-            Number(publicBattle.result?.unitUnlockCost) ||
-            campaignAdapter.unitUnlockCost;
+        if (Number.isFinite(Number(publicBattle.result?.unitUnlockCost))) {
+            campaignAdapter.unitUnlockCost = Number(publicBattle.result.unitUnlockCost);
+        }
 
         campaignAdapter.provinceName =
             publicBattle.provinceName || campaignAdapter.provinceName;
@@ -3887,7 +3900,12 @@
 
             if (!unitId || !activeBattleId || button.disabled) return;
 
-            button.disabled = true;
+            const shopButtons = Array.from(
+                get('g7CampaignUnitShop')?.querySelectorAll('[data-g7-buy-unit]') || []
+            );
+            shopButtons.forEach(item => {
+                item.disabled = true;
+            });
 
             try {
                 const response = await campaignAdapter.sendPurchase({
@@ -3897,44 +3915,35 @@
 
                 if (!response?.ok || !response.purchase) {
                     throw new Error(
-                        response?.error || 'El servidor no ha confirmado la compra.'
+                        response?.error || 'El servidor no ha confirmado el desbloqueo.'
                     );
                 }
 
                 const purchase = response.purchase;
                 const currentTeam = campaignAdapter.team || {};
-                const cost =
-                    Number(purchase.cost) ||
-                    Number(campaignAdapter.unitUnlockCost) ||
-                    20;
 
-                // Aprovechar el equipo actualizado si el servidor lo devuelve.
                 if (purchase.team && typeof purchase.team === 'object') {
                     campaignAdapter.team = purchase.team;
                 } else {
-                    // Actualización optimista. El broadcast de campaña
-                    // posterior sustituirá estos datos por el estado autoritativo.
-                    const unlocked = new Set(
-                        currentTeam.unlockedUnitIds || []
-                    );
-
+                    const unlocked = new Set(currentTeam.unlockedUnitIds || []);
                     unlocked.add(unitId);
-
-                    const returnedBalance = Number(
-                        purchase.crowns ?? purchase.balance
-                    );
 
                     campaignAdapter.team = {
                         ...currentTeam,
-                        crowns: Number.isFinite(returnedBalance)
-                            ? returnedBalance
-                            : Math.max(
-                                0,
-                                (Number(currentTeam.crowns) || 0) - cost
-                            ),
                         unlockedUnitIds: [...unlocked]
                     };
                 }
+
+                const currentUnlock = campaignAdapter.result?.unitUnlock || {};
+                campaignAdapter.result = {
+                    ...(campaignAdapter.result || {}),
+                    unitUnlock: purchase.unitUnlock && typeof purchase.unitUnlock === 'object'
+                        ? purchase.unitUnlock
+                        : {
+                            ...currentUnlock,
+                            claimedUnitId: unitId
+                        }
+                };
 
                 const unitName =
                     purchase.unitName ||
@@ -3943,7 +3952,7 @@
 
                 setFeedback(
                     'g7BattleFeedback',
-                    `${unitName} desbloqueada para tu nación.`
+                    `${unitName} incorporada gratis a tu nación.`
                 );
 
                 renderCampaignBattleDetails();
@@ -3955,7 +3964,9 @@
                     true
                 );
 
-                button.disabled = false;
+                shopButtons.forEach(item => {
+                    item.disabled = false;
+                });
             }
         });
 
