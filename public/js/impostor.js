@@ -15,11 +15,35 @@ app.impostor = {
     },
     
     kick: (e, id) => { if(e) e.stopPropagation(); if(confirm("¿Echar de la sala?")) socket.emit('impostor_action', { type: 'kick', targetId: id }); },
-    kill: (e, id) => { if(e) e.stopPropagation(); if(confirm("¿Matar/Revivir?")) socket.emit('impostor_action', { type: 'kill', targetId: id }); },
     banChat: (e, id) => { if(e) e.stopPropagation(); socket.emit('impostor_action', { type: 'banChat', targetId: id }); },
     resetGame: () => socket.emit('impostor_action', { type: 'reset' }),
     changeImpostors: (v) => socket.emit('impostor_action', { type: 'changeImpostors', value: v }),
-    revealResults: () => socket.emit('impostor_action', { type: 'revealResults' }),
+    // El servidor comprueba que quien decide es el administrador de la sala
+    // (o un administrador real de la plataforma); el payload solo lleva el bando.
+    verdict: (winner) => {
+        if (winner !== 'CIVILS' && winner !== 'IMPOSTORS') return;
+        const label = winner === 'CIVILS' ? 'CIVILES GANAN' : 'IMPOSTORES GANAN';
+        if (!confirm(`¿Confirmas el resultado: ${label}? No se puede cambiar.`)) return;
+        socket.emit('impostor_action', { type: 'verdict', winner });
+    },
+
+    renderVerdict: (verdict) => {
+        const banner = document.getElementById('impostorVerdictBanner');
+        const panel = document.getElementById('impostorVerdictPanel');
+        if (banner) {
+            if (verdict && verdict.winner) {
+                const civils = verdict.winner === 'CIVILS';
+                banner.className = `impostor-verdict-banner ${civils ? 'civils' : 'impostors'}`;
+                banner.textContent = civils ? '🏆 ¡GANAN LOS CIVILES!' : '🏆 ¡GANAN LOS IMPOSTORES!';
+            } else {
+                banner.className = 'hidden impostor-verdict-banner';
+                banner.textContent = '';
+            }
+        }
+        if (panel) {
+            panel.classList.toggle('hidden', !app.impostor.iAmAdmin || Boolean(verdict));
+        }
+    },
     
     backToLobby: () => { 
         if(confirm("¿Salir de la sala?")) app.goBackToHub(true); 
@@ -124,7 +148,7 @@ socket.on('updateState', (data) => {
         if(waitMsg) waitMsg.classList.add('hidden');
         document.querySelector('#impostorAdminPanel .start-btn')?.classList.remove('hidden');
         
-        ['btnEndVoting','btnClearVotes','btnShowResults'].forEach(id => {
+        ['btnEndVoting','btnClearVotes'].forEach(id => {
             const btn = document.getElementById(id);
             if(btn) btn.classList.remove('hidden');
         });
@@ -134,7 +158,7 @@ socket.on('updateState', (data) => {
         document.querySelector('#impostorAdminPanel .start-btn')?.classList.add('hidden');
         if(waitMsg) waitMsg.classList.remove('hidden');
         
-        ['btnEndVoting','btnClearVotes','btnShowResults'].forEach(id => {
+        ['btnEndVoting','btnClearVotes'].forEach(id => {
             const btn = document.getElementById(id);
             if(btn) btn.classList.add('hidden');
         });
@@ -154,6 +178,8 @@ socket.on('updateState', (data) => {
         
         const voteSection = document.getElementById('voteSection');
         if(voteSection) voteSection.classList.remove('hidden');
+        app.impostor.renderVerdict(data.verdict || null);
+        const decided = Boolean(data.verdict);
 
         let spokenWordsHTML = "";
 
@@ -193,7 +219,6 @@ socket.on('updateState', (data) => {
 
                 if(app.impostor.iAmAdmin && !p.isObserver) {
                     html += `<div style="margin-top:5px; display:flex; justify-content:center; gap:5px; z-index:5;">
-                        <button style="padding:2px 5px; background:#444; font-size:0.7em;" onclick="app.impostor.kill(event, '${p.id}')">💀</button>
                         <button style="padding:2px 5px; background:#444; font-size:0.7em;" onclick="app.impostor.kick(event, '${p.id}')">❌</button>`;
                     
                     if(settings.silentMode && !p.isDead) {
@@ -204,7 +229,7 @@ socket.on('updateState', (data) => {
 
                 btn.innerHTML = html;
                 btn.onclick = (e) => { 
-                    if(e.target.tagName !== 'BUTTON' && !p.isDead && !me.isDead && !me.isObserver && !p.isObserver) {
+                    if(!decided && e.target.tagName !== 'BUTTON' && !p.isDead && me && !me.isDead && !me.isObserver && !p.isObserver) {
                         app.impostor.vote(p.id); 
                     }
                 };
@@ -365,33 +390,35 @@ socket.on('privateRole', (data) => {
 
 socket.on('gameSummary', (data) => {
     if(!data) return;
+    if (app.currentRoom !== 'impostor') return;
     document.getElementById('summaryModal').classList.remove('hidden');
+    const winnerEl = document.getElementById('sumWinner');
+    if (winnerEl) {
+        winnerEl.textContent = data.winner === 'CIVILS' ? '🏆 ¡GANAN LOS CIVILES!'
+            : data.winner === 'IMPOSTORS' ? '🏆 ¡GANAN LOS IMPOSTORES!' : '';
+    }
     document.getElementById('sumWord').innerText = data.word;
     document.getElementById('sumHint').innerText = data.hintsWasEnabled ? `Pista: ${data.hint}` : "Sin pistas";
     const list = document.getElementById('sumImpostors');
-    list.innerHTML = "";
-    const sorted = data.impostorsData.sort((a, b) => (a.isDead === b.isDead) ? 0 : a.isDead ? 1 : -1);
-    sorted.forEach(imp => {
+    list.replaceChildren();
+    (Array.isArray(data.impostorsData) ? data.impostorsData : []).forEach(imp => {
         const div = document.createElement('div');
         div.style.fontSize = "1.2em";
         div.style.margin = "5px 0";
-        if (imp.isDead) {
-            div.innerHTML = `<span style="text-decoration:line-through; color:#7f8fa6;">😈 ${window.escapeHtml(imp.name)}</span> <span style="font-size:0.8em; color:#ff4757;">(ELIMINADO)</span>`;
-        } else {
-            div.innerHTML = `<span style="color:#ffeaa7; font-weight:bold;">😈 ${window.escapeHtml(imp.name)}</span>`;
-        }
+        div.style.color = "#ffeaa7";
+        div.style.fontWeight = "bold";
+        div.textContent = `😈 ${imp.name}`;
         list.appendChild(div);
     });
+    app.impostor.renderVerdict({ winner: data.winner });
+});
+
+socket.on('impostorVerdictError', (msg) => {
+    if (app.currentRoom === 'impostor' && typeof msg === 'string') alert(msg);
 });
 
 socket.on('resetGame', () => {
     document.getElementById('summaryModal').classList.add('hidden');
     document.getElementById('roleCard').classList.remove('hidden'); 
     app.showScreen('impostorLobby');
-});
-
-socket.on('youDied', () => {
-    const sound = document.getElementById('youDiedSound');
-    if(sound) sound.play().catch(()=>{});
-    if(navigator.vibrate) navigator.vibrate(500);
 });

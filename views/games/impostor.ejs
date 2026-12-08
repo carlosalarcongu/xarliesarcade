@@ -68,8 +68,17 @@
         <div id="voteSection" class="hidden" style="width:100%">
             <h3 style="color:#ff4757">🗳️ ¡VOTAR AL IMPOSTOR!</h3>
             
+            <div id="impostorVerdictBanner" class="hidden impostor-verdict-banner" role="status"></div>
+
+            <div id="impostorVerdictPanel" class="hidden impostor-verdict-panel">
+                <div class="impostor-verdict-label">Resultado de la partida (solo el administrador):</div>
+                <div class="impostor-verdict-buttons">
+                    <button type="button" id="btnVerdictCivils" class="impostor-verdict-btn civils" onclick="app.impostor.verdict('CIVILS')">🧑‍🤝‍🧑 CIVILES GANAN</button>
+                    <button type="button" id="btnVerdictImpostors" class="impostor-verdict-btn impostors" onclick="app.impostor.verdict('IMPOSTORS')">😈 IMPOSTORES GANAN</button>
+                </div>
+            </div>
+
             <div style="display:flex; justify-content:flex-end; margin-bottom:10px; gap: 5px;">
-                 <button id="btnShowResults" class="kick-btn hidden" style="width:auto; font-size:0.8em; padding:5px 10px; background:#ffa502;" onclick="app.impostor.revealResults()">👁️ Resultados</button>
                  <button id="btnEndVoting" class="kick-btn hidden" style="width:auto; font-size:0.8em; padding:5px 10px;" onclick="app.impostor.resetGame()">⏹️ Finalizar</button>
                  <button id="btnClearVotes" class="kick-btn hidden" style="width:auto; font-size:0.8em; padding:5px 10px; background:#555;" onclick="app.impostor.clearVotes()">Limpiar Votos</button>
             </div>
@@ -109,6 +118,7 @@
 
         <div id="summaryModal" class="hidden modal-overlay">
             <h1 style="color:#e17055; font-size:3em;">RESUMEN</h1>
+            <div id="sumWinner" class="impostor-summary-winner"></div>
             <h2 id="sumWord" style="color:#ffeaa7; font-size:2.5em; margin:10px 0;"></h2>
             <p id="sumHint" style="color:#ccc"></p>
             <div style="background:#ff4757; color:white; padding:10px; width:100%; border-radius:10px; margin:20px 0;">
@@ -119,3 +129,30 @@
         </div>
     </div>
 
+
+<style>
+    #impostorGame .impostor-verdict-panel {
+        width: 100%;
+        margin: 0 0 12px;
+        padding: 12px;
+        border-radius: 14px;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    #impostorGame .impostor-verdict-label { font-size: 0.85em; color: #cbd5e1; margin-bottom: 8px; }
+    #impostorGame .impostor-verdict-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #impostorGame .impostor-verdict-btn {
+        width: 100%; margin: 0; padding: 14px 8px; border-radius: 12px;
+        font-size: clamp(0.85rem, 3.6vw, 1.05rem); font-weight: 900; color: #fff; letter-spacing: 0.02em;
+    }
+    #impostorGame .impostor-verdict-btn.civils { background: linear-gradient(180deg, #22c55e, #15803d); }
+    #impostorGame .impostor-verdict-btn.impostors { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+    #impostorGame .impostor-verdict-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #impostorGame .impostor-verdict-banner {
+        width: 100%; margin: 0 0 12px; padding: 14px; border-radius: 14px;
+        font-size: 1.25em; font-weight: 900; text-align: center; color: #fff;
+    }
+    #impostorGame .impostor-verdict-banner.civils { background: linear-gradient(135deg, #16a34a, #15803d); }
+    #impostorGame .impostor-verdict-banner.impostors { background: linear-gradient(135deg, #dc2626, #991b1b); }
+    #summaryModal .impostor-summary-winner { font-size: 1.6em; font-weight: 900; margin: 6px 0 4px; color: #fff; }
+</style>

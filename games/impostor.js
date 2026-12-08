@@ -23,7 +23,8 @@ function createRoom(roomId) {
         chatHistory: [], 
         turn: { order: [], currentIndex: 0 },
         createdAt: Date.now(),
-        inactivityTimer: null
+        inactivityTimer: null,
+        verdict: null
     };
     return rooms[roomId];
 }
@@ -84,8 +85,35 @@ function broadcastRoom(io, roomId) {
         // Los datos de roles/palabra secreta se envían solo por privateRole al jugador.
         turnData: { currentTurn: currentTurnId },
         chatHistory: room.chatHistory, 
-        roomId: roomId
+        roomId: roomId,
+        verdict: room.verdict ? { winner: room.verdict.winner, decidedBy: room.verdict.decidedBy } : null
     });
+}
+
+// Veredicto de la partida: CIVILES GANAN o IMPOSTORES GANAN.
+const VERDICTS = Object.freeze({ CIVILS: 'CIVILS', IMPOSTORS: 'IMPOSTORS' });
+
+// Solo el administrador de la sala (flag del servidor: creador o heredero al
+// irse este) o un administrador real de la plataforma presente en la sala.
+// Nada del payload interviene: ni nombres ni isAdmin enviados por el cliente.
+function canDecideVerdict(socket, me) {
+    if (!me || me.socketId !== socket.id || me.connected === false) return false;
+    return me.isAdmin === true || isSocketAdmin(socket);
+}
+
+function buildSummary(room) {
+    const summary = room.turnData['SUMMARY'];
+    if (!summary) return null;
+    return {
+        word: summary.word,
+        hint: summary.hint,
+        hintsWasEnabled: summary.hintsWasEnabled,
+        impostorsData: room.players
+            .filter(p => summary.originalImpostorIds.includes(p.id))
+            .map(p => ({ name: p.name })),
+        winner: room.verdict?.winner || null,
+        decidedBy: room.verdict?.decidedBy || null
+    };
 }
 
 // --- NUEVA FUNCIÓN PARA LEER CATEGORÍAS DESDE LA BBDD ---
@@ -98,32 +126,6 @@ function getPublicCategories() {
     });
     
     return categories;
-}
-
-function notifyElimination(room, eliminatedPlayer) {
-    if (!room.settings.silentMode) return;
-    
-    const validVoters = room.players.filter(p => !p.isDead && !p.isObserver);
-    const totalVotesMade = validVoters.filter(p => p.votedFor !== null).length;
-    
-    if (totalVotesMade > 0) {
-        const votesForHim = room.players.filter(p => p.votedFor === eliminatedPlayer.id).length;
-        const percentage = Math.round((votesForHim / validVoters.length) * 100);
-        
-        room.chatHistory.push({
-            name: "SISTEMA",
-            text: `💀 <b>${eliminatedPlayer.name}</b> ha sido ELIMINADO (${percentage}% de los votos posibles). Era: ${room.turnData[eliminatedPlayer.id]?.role || '?'}`,
-            type: 'system_elimination'
-        });
-    } else {
-        room.chatHistory.push({
-            name: "SISTEMA",
-            text: `💀 <b>${eliminatedPlayer.name}</b> ha sido ELIMINADO por el Administrador. Era: ${room.turnData[eliminatedPlayer.id]?.role || '?'}`,
-            type: 'system_elimination'
-        });
-    }
-    
-    if(room.chatHistory.length > 60) room.chatHistory.shift();
 }
 
 
@@ -231,6 +233,7 @@ const handleSocket = (io, socket) => {
             });
             
             room.gameInProgress = true; Utils.notifyHubRoomsChanged();
+            room.verdict = null;
             room.chatHistory = []; 
             
             room.turn.order = room.players.map(p => p.id).sort(() => Math.random() - 0.5);
@@ -275,7 +278,31 @@ const handleSocket = (io, socket) => {
             }, 3500);
         }
 
-        if (action.type === 'vote' && room.gameInProgress && !me.isDead && !me.isObserver) {
+        if (action.type === 'verdict') {
+            if (!room.gameInProgress || room.verdict) return;
+            if (!canDecideVerdict(socket, me)) {
+                return socket.emit('impostorVerdictError', 'Solo el administrador de la sala puede decidir el resultado.');
+            }
+            const winner = action.winner === VERDICTS.CIVILS || action.winner === VERDICTS.IMPOSTORS
+                ? action.winner
+                : null;
+            if (!winner) return;
+
+            room.verdict = { winner, decidedBy: me.name, decidedAt: Date.now() };
+            room.chatHistory.push({
+                name: 'SISTEMA',
+                text: winner === VERDICTS.CIVILS ? '🏆 Veredicto: ¡GANAN LOS CIVILES!' : '🏆 Veredicto: ¡GANAN LOS IMPOSTORES!',
+                type: 'system_verdict'
+            });
+            if (room.chatHistory.length > 60) room.chatHistory.shift();
+
+            const summary = buildSummary(room);
+            if (summary) io.to('impostor_' + roomId).emit('gameSummary', summary);
+            broadcastRoom(io, roomId);
+            return;
+        }
+
+        if (action.type === 'vote' && room.gameInProgress && !room.verdict && !me.isDead && !me.isObserver) {
             me.votedFor = (me.votedFor === action.targetId) ? null : action.targetId;
             
             if (room.settings.silentMode && me.votedFor) {
@@ -310,42 +337,14 @@ const handleSocket = (io, socket) => {
                 }
              }
 
-             if (action.type === 'kill') {
-                const p = room.players.find(pl => pl.id === action.targetId);
-                if (p) { 
-                    p.isDead = !p.isDead; 
-                    if (!p.isDead) p.votedFor = null;
-                    else {
-                        io.to(p.socketId).emit('youDied'); 
-                        notifyElimination(room, p); 
-                        
-                        if(room.gameInProgress && room.settings.silentMode) {
-                            if(room.turn.currentIndex < room.turn.order.length) {
-                                const currentTurnId = room.turn.order[room.turn.currentIndex];
-                                if(currentTurnId === p.id) advanceTurn(room);
-                            }
-                        }
-                    }
-                    broadcastRoom(io, roomId); 
-                }
-             }
-
              if (action.type === 'clearVotes') { 
                  room.players.forEach(p => p.votedFor = null); 
                  broadcastRoom(io, roomId); 
              }
              
-             if (action.type === 'revealResults') {
-                if (room.turnData['SUMMARY']) {
-                    room.turnData['SUMMARY'].impostorsData = room.players
-                        .filter(p => room.turnData['SUMMARY'].originalImpostorIds.includes(p.id))
-                        .map(p => ({ name: p.name, isDead: p.isDead }));
-                    io.to('impostor_' + roomId).emit('gameSummary', room.turnData['SUMMARY']);
-                }
-             }
-             
              if (action.type === 'reset') {
                 room.gameInProgress = false; Utils.notifyHubRoomsChanged();
+                room.verdict = null;
                 room.chatHistory = [];
                 room.players.forEach(p => { 
                     p.isDead=false; p.votedFor=null; p.isObserver=false; 
@@ -442,6 +441,10 @@ const handleRejoin = (socket, savedId, savedRoomId, data = {}) => {
         socket.emit('impostorCategories', getPublicCategories());
         socket.emit('joinedSuccess', { playerId: p.id, name: p.name, room: 'impostor', roomId: room.id, isRejoin: true });
         if (room.gameInProgress && room.turnData[p.id]) socket.emit('privateRole', room.turnData[p.id]);
+        if (room.gameInProgress && room.verdict) {
+            const summary = buildSummary(room);
+            if (summary) socket.emit('gameSummary', summary);
+        }
         checkRoomInactivity(room.id);
         broadcastRoom(socket.server, room.id);
     } else {
@@ -490,5 +493,5 @@ function forceCloseRoom(io, roomId, reason = 'Un administrador ha cerrado la sal
     return true;
 }
 
-module.exports = { init: (io)=>{}, handleSocket, handleJoin, handleRejoin, handleLeave, forceCloseRoom, getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.filter(p => p && p.connected !== false).length,
+module.exports = { VERDICTS, init: (io)=>{}, handleSocket, handleJoin, handleRejoin, handleLeave, forceCloseRoom, getRooms: () => Object.values(rooms).map(r => ({ id: r.id, players: r.players.filter(p => p && p.connected !== false).length,
         playerNames: r.players.filter(p => p && p.connected !== false).map(p => p.name), state: r.gameInProgress ? 'JUGANDO' : 'LOBBY', createdAt: r.createdAt || (r.createdAt = Date.now()) })) };
