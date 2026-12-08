@@ -1,17 +1,48 @@
+'use strict';
+
+// Contexto: adivinar la palabra del día por proximidad semántica.
+//
+// La distancia de cada palabra la da la API de contexto.me (como hasta
+// ahora). Sobre eso, el servidor añade (docs/contexto/PISTAS_Y_RECOMPENSAS.md):
+//
+// - Pistas de pago (HINT_COST = 2 puntos del saldo del Arcade): devuelven una
+//   palabra real, más cercana que la mejor del jugador y nunca la solución.
+// - Recompensas por acertar el reto del día: +20 a todos, +20 al primero y
+//   +10 al segundo. El orden es global y se asigna en una transacción.
+//
+// Todo lo económico exige una cuenta verificada (la identidad sale del
+// socket, nunca del nombre que envía el cliente) y usa el libro de puntos
+// común (player_points).
+
 const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('crypto');
+const Database = require('better-sqlite3');
 const { isSocketAdmin } = require('../lib/socketAuthorization');
+const { ensurePlayerPointsTable } = require('../lib/playerPoints');
+const {
+    ensureAccountPointsSchema,
+    getAccountPointsTotal,
+    getLegacyPlayerPointsTotal
+} = require('../lib/accountPoints');
+const {
+    getDefaultNotificationCenter,
+    formatPoints
+} = require('../lib/arcadeNotifications');
 
 const RANKING_FILE = path.join(__dirname, '../ranking_contexto.json');
-let wordCache = {};
-const userSessions = {};
 
-function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]);
-}
+const HINT_COST = 2;
+const SOLVE_REWARD = 20;
+const POSITION_BONUS = Object.freeze({ 1: 20, 2: 10 });
+const FIRST_HINT_TARGET = 300;
+const TIME_ZONE = 'Europe/Madrid';
+
+// Referencia del número de reto: el 11-02-2026 (hora de Madrid) fue el #992.
+// Es la misma que usaba el cliente; ahora la calcula el servidor.
+const REFERENCE_DATE = '2026-02-11';
+const REFERENCE_GAME_ID = 992;
 
 // Configuración de Headers (User-Agent genérico)
 const AXIOS_CONFIG = {
@@ -23,36 +54,18 @@ const AXIOS_CONFIG = {
     timeout: 5000 // 5 segundos máximo de espera
 };
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+}
+
 function loadRanking() {
-    try { if (fs.existsSync(RANKING_FILE)) return JSON.parse(fs.readFileSync(RANKING_FILE, 'utf8')); } catch (e) {}; return {};
+    try { if (fs.existsSync(RANKING_FILE)) return JSON.parse(fs.readFileSync(RANKING_FILE, 'utf8')); } catch (e) {} return {};
 }
 
 function saveRanking(data) {
-    try { fs.writeFileSync(RANKING_FILE, JSON.stringify(data, null, 2)); } catch (e) {};
-}
-
-const FIRST_SOLVERS_FILE = path.join(__dirname, '../contexto_first_solvers.json');
-const FIRST_SOLVER_BONUS_POINTS = 20;
-
-function loadFirstSolvers() {
-    try { if (fs.existsSync(FIRST_SOLVERS_FILE)) return JSON.parse(fs.readFileSync(FIRST_SOLVERS_FILE, 'utf8')); } catch (e) {}
-    return {};
-}
-
-function saveFirstSolvers(data) {
-    try { fs.writeFileSync(FIRST_SOLVERS_FILE, JSON.stringify(data, null, 2)); } catch (e) {}
-}
-
-function claimFirstDailySolver(gameId, playerName) {
-    const key = String(gameId);
-    const solvers = loadFirstSolvers();
-    if (solvers[key]) return false;
-    solvers[key] = {
-        winner: playerName,
-        claimedAt: new Date().toISOString()
-    };
-    saveFirstSolvers(solvers);
-    return true;
+    try { fs.writeFileSync(RANKING_FILE, JSON.stringify(data, null, 2)); } catch (e) {}
 }
 
 function addPoints(playerName, amount) {
@@ -62,12 +75,35 @@ function addPoints(playerName, amount) {
     saveRanking(ranking);
 }
 
+// --- Día y número de reto ---------------------------------------------------
+
+function madridDateString(date = new Date()) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(date);
+    const get = type => parts.find(part => part.type === type)?.value;
+    return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+function utcMidnight(dateString) {
+    const [year, month, day] = dateString.split('-').map(Number);
+    return Date.UTC(year, month - 1, day);
+}
+
+function getTodayGameId(now = new Date()) {
+    const days = Math.round((utcMidnight(madridDateString(now)) - utcMidnight(REFERENCE_DATE)) / 86400000);
+    return REFERENCE_GAME_ID + days;
+}
+
+// --- API de contexto.me -----------------------------------------------------
+
+const wordCache = new Map();
+
 async function fetchWordDistance(gameId, word) {
     const cleanWord = word.toLowerCase().trim();
     const cacheKey = `${gameId}_${cleanWord}`;
 
-    // Si ya lo sabemos, devolvemos memoria
-    if (wordCache[cacheKey]) return wordCache[cacheKey];
+    if (wordCache.has(cacheKey)) return wordCache.get(cacheKey);
 
     const url = `https://api.contexto.me/machado/es/game/${gameId}/${encodeURIComponent(cleanWord)}`;
     console.log(`[Contexto] API Request: ${url}`);
@@ -79,96 +115,569 @@ async function fetchWordDistance(gameId, word) {
             distance: response.data.distance,
             word: cleanWord
         };
-        wordCache[cacheKey] = data;
+        wordCache.set(cacheKey, data);
         return data;
     } catch (error) {
-        // Manejo de errores específicos
         if (error.response) {
             console.error(`[Contexto API Fail] Status: ${error.response.status}`);
-            
-            if (error.response.status === 404) {
-                return { unknown: true }; // Palabra no existe
-            }
+            if (error.response.status === 404) return { unknown: true };
             if (error.response.status === 500) {
-                // Error interno de ellos: Probablemente ID de juego inválido
                 return { error: true, message: `El juego #${gameId} no está disponible o no existe.` };
             }
         }
-        return { error: true, message: "Error de conexión con Contexto." };
+        return { error: true, message: 'Error de conexión con Contexto.' };
     }
 }
 
-const handleSocket = (io, socket) => {
-    if (!userSessions[socket.id]) userSessions[socket.id] = {};
+// Mecanismo de pistas del propio Contexto: la palabra que ocupa una posición
+// dada. Solo se usa si no hay ninguna palabra conocida que sirva de pista; si
+// falla, no hay pista y no se cobra.
+async function fetchTipAtDistance(gameId, distance) {
+    const url = `https://api.contexto.me/machado/es/tip/${gameId}/${distance}`;
+    try {
+        const response = await axios.get(url, AXIOS_CONFIG);
+        const lemma = typeof response.data?.lemma === 'string' ? response.data.lemma
+            : typeof response.data?.word === 'string' ? response.data.word : '';
+        const value = Number(response.data?.distance ?? distance);
+        if (!lemma || !Number.isInteger(value) || value <= 0) return null;
+        return { lemma: lemma.toLowerCase().trim(), distance: value };
+    } catch (error) {
+        console.error(`[Contexto] Pista no disponible (#${gameId}, ${distance}): ${error.response?.status || error.message}`);
+        return null;
+    }
+}
 
-    socket.on('contexto_action', async (action) => {
-        if (!action || typeof action !== 'object' || Array.isArray(action)) return;
-        if (action.type === 'guess') {
-            const { word, gameId, playerName } = action;
-            const cleanPlayerName = typeof playerName === 'string' && playerName.trim()
-                ? playerName.trim().slice(0, 32)
-                : 'Anónimo';
-            const normalizedGameId = Number(gameId);
-            if (typeof word !== 'string' || !word.trim() || word.length > 80 ||
-                !Number.isSafeInteger(normalizedGameId) || normalizedGameId < 1) {
-                return socket.emit('errorMsg', 'Palabra o número de partida no válido.');
+// --- Persistencia -----------------------------------------------------------
+
+function ensureContextoSchema(db) {
+    ensurePlayerPointsTable(db);
+    ensureAccountPointsSchema(db);
+    db.exec(`
+        -- Palabras ya resueltas por la API para cada reto (de cualquier jugador).
+        CREATE TABLE IF NOT EXISTS contexto_words (
+            game_id INTEGER NOT NULL,
+            lemma TEXT NOT NULL,
+            distance INTEGER NOT NULL,
+            PRIMARY KEY (game_id, lemma)
+        );
+        CREATE INDEX IF NOT EXISTS idx_contexto_words_distance
+        ON contexto_words(game_id, distance);
+
+        -- Palabras que conoce cada jugador verificado (intentos y pistas).
+        CREATE TABLE IF NOT EXISTS contexto_player_words (
+            player_key TEXT NOT NULL,
+            game_id INTEGER NOT NULL,
+            lemma TEXT NOT NULL,
+            distance INTEGER NOT NULL,
+            source TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (player_key, game_id, lemma)
+        );
+
+        -- Pistas compradas: una fila por cargo.
+        CREATE TABLE IF NOT EXISTS contexto_hints (
+            id TEXT PRIMARY KEY,
+            player_key TEXT NOT NULL,
+            account_id TEXT,
+            game_id INTEGER NOT NULL,
+            lemma TEXT NOT NULL,
+            distance INTEGER NOT NULL,
+            cost INTEGER NOT NULL,
+            request_id TEXT NOT NULL,
+            points_entry_id TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (player_key, request_id),
+            UNIQUE (player_key, game_id, lemma)
+        );
+
+        -- Aciertos del reto diario: posición global única por reto.
+        CREATE TABLE IF NOT EXISTS contexto_daily_solves (
+            game_id INTEGER NOT NULL,
+            player_key TEXT NOT NULL,
+            account_id TEXT,
+            position INTEGER NOT NULL,
+            base_points INTEGER NOT NULL,
+            bonus_points INTEGER NOT NULL,
+            day_key TEXT NOT NULL,
+            solved_at TEXT NOT NULL,
+            PRIMARY KEY (game_id, player_key),
+            UNIQUE (game_id, position)
+        );
+    `);
+}
+
+function hasUsersAccountColumn(db) {
+    return Boolean(db.prepare(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'"
+    ).get()) && db.pragma('table_info("users")').some(column => column.name === 'account_id');
+}
+
+// Identidad económica: solo sesiones verificadas. Con cuenta vinculada la
+// clave es la cuenta (sobrevive a cambios de nombre); si no, el usuario.
+function resolveIdentity(db, socket) {
+    const username = typeof socket?.data?.authenticatedUsername === 'string'
+        ? socket.data.authenticatedUsername.trim().toLowerCase()
+        : '';
+    if (!username) return null;
+
+    let accountId = null;
+    if (hasUsersAccountColumn(db)) {
+        accountId = db.prepare(
+            'SELECT account_id FROM users WHERE LOWER(TRIM(username)) = ?'
+        ).get(username)?.account_id || null;
+    }
+
+    return {
+        key: accountId ? 'account:' + accountId : 'user:' + username,
+        accountId,
+        player: username
+    };
+}
+
+function balanceOf(db, identity) {
+    return identity.accountId
+        ? getAccountPointsTotal(db, identity.accountId)
+        : getLegacyPlayerPointsTotal(db, identity.player);
+}
+
+function insertLedgerEntry(db, identity, points, source, reason) {
+    const entry = {
+        id: 'pts_' + Date.now() + '_' + randomUUID().slice(0, 12),
+        player: identity.player,
+        points,
+        source,
+        room: 'contexto',
+        reason,
+        createdAt: new Date().toISOString()
+    };
+    db.prepare(`
+        INSERT INTO player_points (id, player, points, source, room, reason, createdAt, account_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(entry.id, entry.player, entry.points, entry.source, entry.room,
+        entry.reason, entry.createdAt, identity.accountId);
+    return entry;
+}
+
+// --- Pistas -----------------------------------------------------------------
+
+// Posición objetivo, como en Contexto: la mitad de la mejor distancia
+// conocida; sin intentos, la 300; si ya está en la 1, la primera libre.
+function hintTargetDistance(knownDistances) {
+    const positive = knownDistances.filter(distance => distance > 0);
+    if (!positive.length) return FIRST_HINT_TARGET;
+    const best = Math.min(...positive);
+    if (best > 1) return Math.max(1, Math.floor(best / 2));
+
+    const known = new Set(positive);
+    let candidate = 2;
+    while (known.has(candidate)) candidate++;
+    return candidate;
+}
+
+function pickPoolHint(db, gameId, known, target) {
+    const positive = [...known.values()].filter(distance => distance > 0);
+    const best = positive.length ? Math.min(...positive) : Infinity;
+    const rows = db.prepare(`
+        SELECT lemma, distance FROM contexto_words
+        WHERE game_id = ? AND distance > 0
+        ORDER BY ABS(distance - ?) ASC, distance ASC
+        LIMIT 200
+    `).all(gameId, target);
+
+    return rows.find(row => !known.has(row.lemma) && (best === 1 || row.distance < best)) || null;
+}
+
+function createContexto(options = {}) {
+    const fetchDistance = options.fetchDistance || fetchWordDistance;
+    const fetchTip = options.fetchTip || fetchTipAtDistance;
+    const now = options.now || (() => new Date());
+    const addRankingPoints = options.addRankingPoints || addPoints;
+    const notificationCenter = options.notificationCenter || null;
+    let db = options.db || null;
+
+    function getDb() {
+        if (!db) {
+            db = new Database(path.join(__dirname, '../arcade.db'));
+            db.pragma('busy_timeout = 5000');
+        }
+        if (!db.__contextoSchemaReady) {
+            ensureContextoSchema(db);
+            db.__contextoSchemaReady = true;
+        }
+        return db;
+    }
+
+    const userSessions = {};
+    const hintsInFlight = new Set();
+
+    function center() {
+        return notificationCenter || getDefaultNotificationCenter();
+    }
+
+    function knownWords(database, identity, gameId) {
+        const rows = database.prepare(`
+            SELECT lemma, distance FROM contexto_player_words
+            WHERE player_key = ? AND game_id = ?
+        `).all(identity.key, gameId);
+        return new Map(rows.map(row => [row.lemma, row.distance]));
+    }
+
+    function rememberWord(database, gameId, lemma, distance) {
+        database.prepare(`
+            INSERT OR IGNORE INTO contexto_words (game_id, lemma, distance) VALUES (?, ?, ?)
+        `).run(gameId, lemma, distance);
+    }
+
+    function rememberPlayerWord(database, identity, gameId, lemma, distance, source) {
+        database.prepare(`
+            INSERT OR IGNORE INTO contexto_player_words
+                (player_key, game_id, lemma, distance, source, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+        `).run(identity.key, gameId, lemma, distance, source, new Date().toISOString());
+    }
+
+    function emitBalance(io, identity, entry, total) {
+        try {
+            io?.emit?.('points:updated', { player: identity.player, totalPoints: total, entry });
+        } catch (_) {}
+    }
+
+    // Asigna el acierto del reto del día en una sola transacción: posición
+    // global, recompensa y registro. Devuelve null si ya estaba premiado.
+    function claimDailySolve(database, identity, gameId) {
+        const tx = database.transaction(() => {
+            const already = database.prepare(`
+                SELECT 1 FROM contexto_daily_solves WHERE game_id = ? AND player_key = ?
+            `).get(gameId, identity.key);
+            if (already) return null;
+
+            const { count } = database.prepare(`
+                SELECT COUNT(*) AS count FROM contexto_daily_solves WHERE game_id = ?
+            `).get(gameId);
+            const position = count + 1;
+            const bonus = POSITION_BONUS[position] || 0;
+            const solvedAt = new Date().toISOString();
+
+            database.prepare(`
+                INSERT INTO contexto_daily_solves
+                    (game_id, player_key, account_id, position, base_points, bonus_points, day_key, solved_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            `).run(gameId, identity.key, identity.accountId, position, SOLVE_REWARD, bonus,
+                madridDateString(now()), solvedAt);
+
+            const entries = [insertLedgerEntry(database, identity, SOLVE_REWARD, 'juego',
+                `Contexto #${gameId} acertado`)];
+            if (bonus) {
+                entries.push(insertLedgerEntry(database, identity, bonus, 'bonus',
+                    `Contexto #${gameId}: ${position === 1 ? 'primer' : 'segundo'} acertante del día`));
             }
 
-            console.log(`[Contexto] ${cleanPlayerName} -> ${word} (Juego ${normalizedGameId})`);
+            return { position, base: SOLVE_REWARD, bonus, total: SOLVE_REWARD + bonus, entries };
+        });
+        return tx.immediate();
+    }
 
-            if (!userSessions[socket.id][normalizedGameId]) userSessions[socket.id][normalizedGameId] = [];
+    function notifySolve(identity, gameId, reward) {
+        const notifier = center();
+        if (!notifier) return;
+        const breakdown = reward.bonus
+            ? `${SOLVE_REWARD} por acertar + ${reward.bonus} por ser el ${reward.position === 1 ? 'primero' : 'segundo'} del día = ${reward.total} puntos.`
+            : `${SOLVE_REWARD} puntos por acertar.`;
 
-            const result = await fetchWordDistance(normalizedGameId, word.trim());
+        notifier.publishGeneral({
+            id: `contexto:solve:${gameId}:${identity.key}`,
+            accountId: identity.accountId,
+            player: identity.player,
+            type: 'points',
+            game: 'contexto',
+            summary: `Has ganado ${formatPoints(SOLVE_REWARD)}`,
+            description: `Has adivinado la palabra del Contexto #${gameId}. Recompensa: ${breakdown}`
+        });
 
-            // GESTIÓN DE ERRORES AL CLIENTE
-            if (result.error) {
-                return socket.emit('errorMsg', result.message || 'Error desconocido.');
+        if (reward.bonus) {
+            notifier.publishGeneral({
+                id: `contexto:bonus:${gameId}:${identity.key}`,
+                accountId: identity.accountId,
+                player: identity.player,
+                type: 'reward',
+                game: 'contexto',
+                summary: reward.position === 1 ? 'Primer acertante del día' : 'Segundo acertante del día',
+                description: `Eres el ${reward.position === 1 ? 'primer' : 'segundo'} jugador en adivinar el Contexto #${gameId}: ` +
+                    `+${reward.bonus} puntos extra. Desglose: ${breakdown}`
+            });
+        }
+    }
+
+    async function handleGuess(io, socket, action) {
+        const { word, gameId } = action;
+        const normalizedGameId = Number(gameId);
+        if (typeof word !== 'string' || !word.trim() || word.length > 80 ||
+            !Number.isSafeInteger(normalizedGameId) || normalizedGameId < 1) {
+            return socket.emit('errorMsg', 'Palabra o número de partida no válido.');
+        }
+
+        // El nombre del ranking semanal es el de la sesión verificada si la hay.
+        const verifiedName = typeof socket.data?.authenticatedUsername === 'string'
+            ? socket.data.authenticatedUsername.trim()
+            : '';
+        const cleanPlayerName = verifiedName ||
+            (typeof action.playerName === 'string' && action.playerName.trim()
+                ? action.playerName.trim().slice(0, 32)
+                : 'Anónimo');
+
+        console.log(`[Contexto] ${cleanPlayerName} -> ${word} (Juego ${normalizedGameId})`);
+
+        if (!userSessions[socket.id]) userSessions[socket.id] = {};
+        if (!userSessions[socket.id][normalizedGameId]) userSessions[socket.id][normalizedGameId] = [];
+
+        const result = await fetchDistance(normalizedGameId, word.trim());
+
+        if (result.error) return socket.emit('errorMsg', result.message || 'Error desconocido.');
+        if (result.unknown) return socket.emit('errorMsg', `La palabra "${word}" no está en el diccionario.`);
+
+        const lemma = String(result.lemma || '').toLowerCase().trim();
+        const distance = Number(result.distance);
+        if (!lemma || !Number.isInteger(distance) || distance < 0) {
+            return socket.emit('errorMsg', 'Respuesta de Contexto no válida.');
+        }
+
+        // Ranking semanal de Contexto (reglas sin cambios).
+        const alreadyGuessed = userSessions[socket.id][normalizedGameId].includes(lemma);
+        let points = 0;
+        if (!alreadyGuessed) {
+            userSessions[socket.id][normalizedGameId].push(lemma);
+            if (distance === 0) points = 500;
+            else if (distance <= 300) points = 20;
+            else if (distance <= 3000) points = 5;
+            else points = 1;
+            if (points > 0) addRankingPoints(cleanPlayerName, points);
+        }
+
+        let reward = null;
+        let rewardNote = '';
+        try {
+            const database = getDb();
+            rememberWord(database, normalizedGameId, lemma, distance);
+
+            const identity = resolveIdentity(database, socket);
+            if (identity) {
+                rememberPlayerWord(database, identity, normalizedGameId, lemma, distance, 'guess');
+
+                if (distance === 0) {
+                    if (normalizedGameId !== getTodayGameId(now())) {
+                        rewardNote = 'Solo el reto del día da puntos del Arcade.';
+                    } else {
+                        const claimed = claimDailySolve(database, identity, normalizedGameId);
+                        if (claimed) {
+                            const balance = balanceOf(database, identity);
+                            for (const entry of claimed.entries) emitBalance(io, identity, entry, balance);
+                            notifySolve(identity, normalizedGameId, claimed);
+                            reward = {
+                                position: claimed.position,
+                                base: claimed.base,
+                                bonus: claimed.bonus,
+                                total: claimed.total,
+                                balance
+                            };
+                        } else {
+                            rewardNote = 'Ya recibiste la recompensa de este reto.';
+                        }
+                    }
+                }
+            } else if (distance === 0) {
+                rewardNote = 'Inicia sesión con tu cuenta para ganar puntos del Arcade.';
             }
-            if (result.unknown) {
-                return socket.emit('errorMsg', `La palabra "${word}" no está en el diccionario.`);
-            }
+        } catch (error) {
+            console.error('[Contexto] Error registrando el intento:', error);
+            if (distance === 0) rewardNote = 'No se pudo registrar la recompensa. Inténtalo de nuevo.';
+        }
 
-            const alreadyGuessed = userSessions[socket.id][normalizedGameId].includes(result.lemma);
-            let points = 0;
+        socket.emit('contexto_result', {
+            word: lemma,
+            distance,
+            points,
+            win: distance === 0,
+            reward,
+            rewardNote
+        });
+    }
 
-            if (!alreadyGuessed) {
-                userSessions[socket.id][normalizedGameId].push(result.lemma);
-                
-                if (result.distance === 0) points = 500;
-                else if (result.distance <= 300) points = 20;
-                else if (result.distance <= 3000) points = 5;
-                else points = 1;
+    async function handleHint(io, socket, action, reply) {
+        const gameId = Number(action.gameId);
+        const requestId = typeof action.requestId === 'string' ? action.requestId.trim() : '';
 
-            if (points > 0) addPoints(cleanPlayerName, points);
-            }
+        if (!Number.isSafeInteger(gameId) || gameId < 1 || gameId > getTodayGameId(now())) {
+            return reply({ success: false, error: 'Número de reto no válido.' });
+        }
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) {
+            return reply({ success: false, error: 'Solicitud no válida.' });
+        }
 
-            socket.emit('contexto_result', {
-                word: result.lemma,
-                distance: result.distance,
-                points: points,
-                win: result.distance === 0
+        let database;
+        try {
+            database = getDb();
+        } catch (error) {
+            return reply({ success: false, error: 'Base de datos no disponible.' });
+        }
+
+        const identity = resolveIdentity(database, socket);
+        if (!identity) {
+            return reply({ success: false, error: 'Inicia sesión con tu cuenta para pedir pistas.' });
+        }
+
+        // Reintento de una solicitud ya cobrada: se devuelve la misma pista.
+        const previous = database.prepare(`
+            SELECT lemma, distance FROM contexto_hints WHERE player_key = ? AND request_id = ?
+        `).get(identity.key, requestId);
+        if (previous) {
+            return reply({
+                success: true, charged: false, cost: 0, gameId,
+                hint: { word: previous.lemma, distance: previous.distance },
+                balance: balanceOf(database, identity)
             });
         }
 
-        if (action.type === 'getRanking') {
-            const data = loadRanking();
-            const sorted = Object.entries(data)
-                .map(([name, pts]) => ({ name, pts }))
-                .sort((a, b) => b.pts - a.pts)
-                .slice(0, 20);
-            socket.emit('contextoRankingData', sorted);
+        // Una sola pista en curso por jugador: evita dobles cargos al pulsar
+        // varias veces o desde dos pestañas.
+        if (hintsInFlight.has(identity.key)) {
+            return reply({ success: false, busy: true, error: 'Ya se está preparando tu pista.' });
         }
+        hintsInFlight.add(identity.key);
 
-        if (action.type === 'resetRanking') {
-            if (!isSocketAdmin(socket)) return socket.emit('errorMsg', 'No tienes permisos para reiniciar el ranking.');
-            saveRanking({});
-            socket.emit('errorMsg', 'Ranking reiniciado.');
+        try {
+            const known = knownWords(database, identity, gameId);
+            if ([...known.values()].includes(0)) {
+                return reply({ success: false, error: 'Ya has adivinado esta palabra.' });
+            }
+
+            const balance = balanceOf(database, identity);
+            if (balance < HINT_COST) {
+                return reply({
+                    success: false, insufficient: true, balance,
+                    error: `Necesitas ${HINT_COST} puntos para una pista (tienes ${balance}).`
+                });
+            }
+
+            const target = hintTargetDistance([...known.values()]);
+            let hint = pickPoolHint(database, gameId, known, target);
+            if (!hint) {
+                const tip = await fetchTip(gameId, target);
+                if (tip && tip.distance > 0 && !known.has(tip.lemma)) hint = tip;
+            }
+            if (!hint || !(hint.distance > 0)) {
+                return reply({ success: false, error: 'Ahora mismo no hay ninguna pista disponible. No se te ha cobrado nada.' });
+            }
+
+            // Cargo y registro en una sola transacción; el saldo se vuelve a
+            // comprobar dentro para que nada se cuele entre medias.
+            const charge = database.transaction(() => {
+                const current = balanceOf(database, identity);
+                if (current < HINT_COST) {
+                    const error = new Error(`Necesitas ${HINT_COST} puntos para una pista (tienes ${current}).`);
+                    error.insufficient = true;
+                    throw error;
+                }
+                const entry = insertLedgerEntry(database, identity, -HINT_COST, 'tienda',
+                    `Pista de Contexto #${gameId}`);
+                database.prepare(`
+                    INSERT INTO contexto_hints
+                        (id, player_key, account_id, game_id, lemma, distance, cost, request_id, points_entry_id, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `).run('hint_' + randomUUID(), identity.key, identity.accountId, gameId, hint.lemma,
+                    hint.distance, HINT_COST, requestId, entry.id, entry.createdAt);
+                rememberPlayerWord(database, identity, gameId, hint.lemma, hint.distance, 'hint');
+                rememberWord(database, gameId, hint.lemma, hint.distance);
+                return { entry, balance: balanceOf(database, identity) };
+            });
+
+            let charged;
+            try {
+                charged = charge.immediate();
+            } catch (error) {
+                if (error.insufficient) {
+                    return reply({ success: false, insufficient: true, error: error.message });
+                }
+                console.error('[Contexto] Error cobrando la pista:', error);
+                return reply({ success: false, error: 'No se pudo completar la pista. No se te ha cobrado nada.' });
+            }
+
+            emitBalance(io, identity, charged.entry, charged.balance);
+            return reply({
+                success: true, charged: true, cost: HINT_COST, gameId,
+                hint: { word: hint.lemma, distance: hint.distance },
+                balance: charged.balance
+            });
+        } finally {
+            hintsInFlight.delete(identity.key);
         }
-    });
+    }
 
-    socket.on('disconnect', () => {
-        delete userSessions[socket.id];
-    });
+    function handleState(socket, reply) {
+        const todayGameId = getTodayGameId(now());
+        let balance = null;
+        let solved = null;
+        try {
+            const database = getDb();
+            const identity = resolveIdentity(database, socket);
+            if (identity) {
+                balance = balanceOf(database, identity);
+                solved = database.prepare(`
+                    SELECT position, base_points + bonus_points AS total
+                    FROM contexto_daily_solves WHERE game_id = ? AND player_key = ?
+                `).get(todayGameId, identity.key) || null;
+            }
+        } catch (error) {
+            console.error('[Contexto] Error leyendo el estado:', error);
+        }
+        reply({ success: true, todayGameId, hintCost: HINT_COST, balance, solvedToday: solved });
+    }
+
+    function handleSocket(io, socket) {
+        if (!userSessions[socket.id]) userSessions[socket.id] = {};
+
+        socket.on('contexto_action', async (action, callback) => {
+            if (!action || typeof action !== 'object' || Array.isArray(action)) return;
+            const reply = typeof callback === 'function' ? callback : () => {};
+
+            if (action.type === 'guess') return handleGuess(io, socket, action);
+            if (action.type === 'hint') return handleHint(io, socket, action, reply);
+            if (action.type === 'getState') return handleState(socket, reply);
+
+            if (action.type === 'getRanking') {
+                const data = loadRanking();
+                const sorted = Object.entries(data)
+                    .map(([name, pts]) => ({ name, pts }))
+                    .sort((a, b) => b.pts - a.pts)
+                    .slice(0, 20);
+                socket.emit('contextoRankingData', sorted);
+            }
+
+            if (action.type === 'resetRanking') {
+                if (!isSocketAdmin(socket)) return socket.emit('errorMsg', 'No tienes permisos para reiniciar el ranking.');
+                saveRanking({});
+                socket.emit('errorMsg', 'Ranking reiniciado.');
+            }
+        });
+
+        socket.on('disconnect', () => {
+            delete userSessions[socket.id];
+        });
+    }
+
+    return { handleSocket, getDb };
+}
+
+const defaultContexto = createContexto();
+
+module.exports = {
+    init: () => {},
+    handleSocket: defaultContexto.handleSocket,
+    createContexto,
+    escapeHtml,
+    getTodayGameId,
+    hintTargetDistance,
+    ensureContextoSchema,
+    HINT_COST,
+    SOLVE_REWARD,
+    POSITION_BONUS
 };
-
-module.exports = { init: (io) => {}, handleSocket, escapeHtml };

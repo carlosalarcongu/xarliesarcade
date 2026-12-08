@@ -23,7 +23,7 @@ test('name and chat templates escape untrusted text in games using HTML template
         ['anecdotas.js', 'window.escapeHtml(p.name)'],
         ['impostor.js', 'window.escapeHtml(msg.text)'],
         ['pinturilloImp.js', 'window.escapeHtml(p.name)'],
-        ['contexto.js', 'window.escapeHtml(g.word)'],
+        ['contexto.js', 'word.textContent = String(g.word'],
         ['lobo.js', 'window.escapeHtml(p.name)'],
         ['tabu.js', 'window.escapeHtml(p.name)'],
         ['torneos.js', 'window.escapeHtml(t.name)'],

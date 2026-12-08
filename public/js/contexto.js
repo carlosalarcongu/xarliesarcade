@@ -1,67 +1,131 @@
+// public/js/contexto.js
+// Cliente de Contexto. Solo presenta: el número del reto del día, el saldo,
+// las pistas y las recompensas los decide el servidor.
+
 app.contexto = {
     currentGameId: null,
+    todayGameId: null,
     guesses: [],
+    hintCost: 2,
+    balance: null,
+    pendingHint: null,
 
-    generateContextoHTML: (g) => {
-        let colorClass = 'ctx-red';
-        if (g.distance === 0) colorClass = 'ctx-win';
-        else if (g.distance <= 300) colorClass = 'ctx-green';
-        else if (g.distance <= 3000) colorClass = 'ctx-orange';
+    // Número de reto calculado en local solo hasta que responde el servidor.
+    localTodayId: () => {
+        const refDate = new Date('2026-02-11T00:00:00');
+        const diffDays = Math.floor((new Date() - refDate) / (1000 * 60 * 60 * 24));
+        return 992 + diffDays;
+    },
 
-        const firstBonusBadge = g.firstDailyBonus
-            ? `<span style="font-size:0.68em; background:#facc15; color:#0f172a; padding:2px 6px; border-radius:999px; margin-left:6px; font-weight:900;">1.º +20</span>`
-            : '';
-        const ptsDisplay = (g.points > 0) ? `<span style="font-size:0.7em; color:#fff; margin-left:5px;">+${g.points}pts</span>` : '';
+    colorClass: (distance) => {
+        if (distance === 0) return 'ctx-win';
+        if (distance <= 300) return 'ctx-green';
+        if (distance <= 3000) return 'ctx-orange';
+        return 'ctx-red';
+    },
 
-        return `
-            <div class="contexto-item ${colorClass}" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.3); min-width: 0;">
-                <div style="text-align:left; min-width:0; overflow:hidden; text-overflow:ellipsis;">
-                    <span class="ctx-word">${window.escapeHtml(g.word)}</span>
-                    ${ptsDisplay}
-                    ${firstBonusBadge}
-                </div>
-                <span class="ctx-dist" style="flex-shrink:0; margin-left:8px;">#${g.distance}</span>
-            </div>
-        `;
+    buildCard: (g) => {
+        const card = document.createElement('div');
+        card.className = `ctx-card ${app.contexto.colorClass(g.distance)}`;
+
+        const main = document.createElement('div');
+        main.className = 'ctx-card-main';
+
+        const word = document.createElement('span');
+        word.className = 'ctx-card-word';
+        word.textContent = String(g.word || '');
+        main.appendChild(word);
+
+        if (g.points > 0) {
+            const pts = document.createElement('span');
+            pts.className = 'ctx-card-points';
+            pts.textContent = `+${Number(g.points)}pts`;
+            main.appendChild(pts);
+        }
+
+        if (g.hint) {
+            const badge = document.createElement('span');
+            badge.className = 'ctx-card-badge';
+            badge.textContent = '💡 pista';
+            main.appendChild(badge);
+        }
+
+        const rank = document.createElement('span');
+        rank.className = 'ctx-card-rank';
+        rank.textContent = `#${Number(g.distance)}`;
+
+        card.append(main, rank);
+        return card;
+    },
+
+    render: (latest) => {
+        const latestContainer = document.getElementById('contextoLatestGuess');
+        if (latestContainer) {
+            latestContainer.replaceChildren(...(latest ? [app.contexto.buildCard(latest)] : []));
+        }
+
+        const list = document.getElementById('contextoList');
+        if (!list) return;
+        const others = app.contexto.guesses
+            .filter(g => !latest || g.word !== latest.word)
+            .sort((a, b) => a.distance - b.distance);
+        list.replaceChildren(...others.map(app.contexto.buildCard));
+    },
+
+    setWallet: (message) => {
+        const wallet = document.getElementById('contextoWallet');
+        if (!wallet) return;
+        if (message) {
+            wallet.textContent = message;
+        } else if (Number.isFinite(app.contexto.balance)) {
+            wallet.textContent = `Saldo: ${app.contexto.balance} pts · 💡 Pista: ${app.contexto.hintCost} pts`;
+        } else {
+            wallet.textContent = '';
+        }
+    },
+
+    resetBoard: () => {
+        app.contexto.guesses = [];
+        app.contexto.pendingHint = null;
+        app.contexto.render(null);
+        document.getElementById('contextoWinner')?.classList.add('hidden');
+        app.contexto.setWallet();
     },
 
     init: () => {
-        const now = new Date();
-        const refDate = new Date('2026-02-11T00:00:00');
-        const refId = 992;
-
-        const diffTime = now - refDate;
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-        const todayId = refId + diffDays;
-
+        const todayId = app.contexto.localTodayId();
         app.contexto.currentGameId = todayId;
-
         document.getElementById('ctxGameId').value = todayId;
-        app.contexto.guesses = [];
-        document.getElementById('contextoList').innerHTML = "";
-        const latestDiv = document.getElementById('contextoLatestGuess');
-        if (latestDiv) latestDiv.innerHTML = "";
-        document.getElementById('contextoWinner').classList.add('hidden');
+        app.contexto.resetBoard();
+
+        socket.emit('contexto_action', { type: 'getState' }, (res) => {
+            if (!res || !res.success) return;
+            app.contexto.hintCost = Number(res.hintCost) || 2;
+            app.contexto.balance = Number.isFinite(res.balance) ? res.balance : null;
+            if (Number.isSafeInteger(res.todayGameId)) {
+                app.contexto.todayGameId = res.todayGameId;
+                if (!app.contexto.guesses.length) {
+                    app.contexto.currentGameId = res.todayGameId;
+                    document.getElementById('ctxGameId').value = res.todayGameId;
+                }
+            }
+            app.contexto.setWallet();
+        });
     },
 
     stepGameId: (delta) => {
         const inp = document.getElementById('ctxGameId');
         if (!inp) return;
         const current = parseInt(inp.value, 10) || app.contexto.currentGameId || 1;
-        const nextVal = Math.max(1, current + Number(delta || 0));
-        inp.value = nextVal;
+        inp.value = Math.max(1, current + Number(delta || 0));
         app.contexto.changeGameId();
     },
 
     changeGameId: () => {
-        const val = document.getElementById('ctxGameId').value;
-        if (val && parseInt(val, 10) > 0) {
-            app.contexto.currentGameId = parseInt(val, 10);
-            app.contexto.guesses = [];
-            document.getElementById('contextoList').innerHTML = "";
-            const latestDiv = document.getElementById('contextoLatestGuess');
-            if (latestDiv) latestDiv.innerHTML = "";
-            document.getElementById('contextoWinner').classList.add('hidden');
+        const val = parseInt(document.getElementById('ctxGameId').value, 10);
+        if (val > 0 && val !== app.contexto.currentGameId) {
+            app.contexto.currentGameId = val;
+            app.contexto.resetBoard();
         }
     },
 
@@ -69,8 +133,8 @@ app.contexto = {
         const inp = document.getElementById('contextoInput');
         const word = inp.value.trim();
 
-        if(!word) return;
-        if(!app.contexto.currentGameId) return alert("Error: No hay ID de juego definido.");
+        if (!word) return;
+        if (!app.contexto.currentGameId) return alert("Error: No hay ID de juego definido.");
 
         inp.value = "Pensando...";
         inp.disabled = true;
@@ -82,6 +146,66 @@ app.contexto = {
             playerName: app.myPlayerName || "Anónimo"
         });
     },
+
+    newRequestId: () => {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID().replace(/-/g, '');
+        }
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    },
+
+    // Una sola petición a la vez. Si no llega respuesta, el siguiente intento
+    // reutiliza el mismo identificador: el servidor nunca cobra dos veces.
+    requestHint: () => {
+        const btn = document.getElementById('contextoHintBtn');
+        const gameId = app.contexto.currentGameId;
+        if (!gameId) return;
+
+        let pending = app.contexto.pendingHint;
+        if (pending && pending.inFlight) return;
+        if (!pending || pending.gameId !== gameId) {
+            pending = { id: app.contexto.newRequestId(), gameId };
+        }
+        pending.inFlight = true;
+        app.contexto.pendingHint = pending;
+        if (btn) btn.disabled = true;
+        app.contexto.setWallet('Buscando una pista...');
+
+        const release = () => {
+            pending.inFlight = false;
+            if (btn) btn.disabled = false;
+        };
+        const timeout = setTimeout(() => {
+            release();
+            app.contexto.setWallet('Sin respuesta del servidor. Vuelve a pulsar: no se cobrará dos veces.');
+        }, 12000);
+
+        socket.emit('contexto_action', { type: 'hint', gameId, requestId: pending.id }, (res) => {
+            clearTimeout(timeout);
+            release();
+            if (res && res.busy) return;
+            app.contexto.pendingHint = null;
+
+            if (!res || !res.success) {
+                if (res && Number.isFinite(res.balance)) app.contexto.balance = res.balance;
+                app.contexto.setWallet((res && res.error) || 'No se pudo obtener la pista.');
+                return;
+            }
+
+            if (Number.isFinite(res.balance)) app.contexto.balance = res.balance;
+            if (res.gameId !== app.contexto.currentGameId) return app.contexto.setWallet();
+
+            const hint = { word: res.hint.word, distance: res.hint.distance, points: 0, hint: true };
+            if (!app.contexto.guesses.find(g => g.word === hint.word)) app.contexto.guesses.push(hint);
+            app.contexto.render(hint);
+            app.contexto.setWallet(res.charged
+                ? `💡 Pista: «${hint.word}» (#${hint.distance}) · −${res.cost} pts · Saldo: ${app.contexto.balance} pts`
+                : `💡 Pista: «${hint.word}» (#${hint.distance}) · ya estaba pagada`);
+        });
+    },
+
+    showHelp: () => document.getElementById('contextoHelpModal')?.classList.remove('hidden'),
+    closeHelp: () => document.getElementById('contextoHelpModal')?.classList.add('hidden'),
 
     showRanking: () => {
         socket.emit('contexto_action', { type: 'getRanking' });
@@ -103,25 +227,28 @@ socket.on('contexto_result', (data) => {
     inp.disabled = false;
     inp.focus();
 
-    if (app.contexto.guesses.find(g => g.word === data.word)) return;
+    const existing = app.contexto.guesses.find(g => g.word === data.word);
+    if (!existing) app.contexto.guesses.push(data);
+    app.contexto.render(existing || data);
 
-    app.contexto.guesses.push(data);
-
-    const latestContainer = document.getElementById('contextoLatestGuess');
-    if (latestContainer) {
-        latestContainer.innerHTML = app.contexto.generateContextoHTML(data);
+    if (data.reward && Number.isFinite(data.reward.balance)) {
+        app.contexto.balance = data.reward.balance;
+        app.contexto.setWallet();
     }
-
-    const list = document.getElementById('contextoList');
-    const previousGuesses = app.contexto.guesses.filter(g => g.word !== data.word);
-    previousGuesses.sort((a, b) => a.distance - b.distance);
-    list.innerHTML = previousGuesses.map(g => app.contexto.generateContextoHTML(g)).join('');
 
     if (data.win) {
         const winDiv = document.getElementById('contextoWinner');
         winDiv.classList.remove('hidden');
-        const bonusTxt = data.firstDailyBonus ? ' · ¡1.º del día (+20 pts extra)!' : '';
-        winDiv.innerText = `¡ENCONTRADO! (+${data.points} pts${bonusTxt})`;
+        let text = `¡ENCONTRADO! Ranking semanal: +${Number(data.points) || 0} pts.`;
+        if (data.reward) {
+            const r = data.reward;
+            text += ` Arcade: +${r.total} pts`;
+            if (r.bonus) text += ` (${r.base} + ${r.bonus} por ser el ${r.position === 1 ? '1.º' : '2.º'} del día)`;
+            text += '.';
+        } else if (data.rewardNote) {
+            text += ` ${data.rewardNote}`;
+        }
+        winDiv.textContent = text;
         document.getElementById('revealSound').play().catch(()=>{});
     }
 });
@@ -140,7 +267,7 @@ socket.on('contextoRankingData', (list) => {
     container.replaceChildren();
     list.forEach((player, index) => {
         const row = document.createElement('div');
-        row.style.cssText = `display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #444;${index === 0 ? 'color:#f1c40f;font-weight:bold;' : ''}`;
+        row.style.cssText = `display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #444;${index === 0 ? 'color:#b45309;font-weight:bold;' : ''}`;
         const name = document.createElement('span');
         name.textContent = `${index + 1}. ${player.name}`;
         const points = document.createElement('span');
@@ -156,7 +283,10 @@ socket.on('contextoRankingData', (list) => {
 });
 
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !document.getElementById('contextoScreen').classList.contains('hidden')) {
-        app.contexto.submit();
+    if (e.key !== 'Enter' || document.getElementById('contextoScreen').classList.contains('hidden')) return;
+    if (e.target && e.target.id === 'ctxGameId') {
+        app.contexto.changeGameId();
+        return;
     }
+    app.contexto.submit();
 });

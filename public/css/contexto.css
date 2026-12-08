@@ -1,0 +1,380 @@
+/* Contexto · interfaz según docs/references/contexto-mobile-reference.webp.
+   Mobile-first; todo va acotado a #contextoScreen y a sus modales. */
+
+body:has(#contextoScreen:not(.hidden)) {
+    background-color: #e9f3f8;
+    background-image:
+        linear-gradient(rgba(100, 116, 139, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(100, 116, 139, 0.07) 1px, transparent 1px),
+        linear-gradient(160deg, #dfe7fb 0%, #d7f1f2 42%, #fbf3e6 100%);
+    background-size: 28px 28px, 28px 28px, 100% 100%;
+    background-attachment: fixed;
+}
+
+#contextoScreen.ctx-screen {
+    --ctx-ink: #1e293b;
+    --ctx-ink-strong: #0f172a;
+    --ctx-red: #e11d48;
+    --ctx-orange: #f59e0b;
+    --ctx-green: #16a34a;
+    --ctx-violet: #9333ea;
+    --ctx-card-shadow: 0 6px 16px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.08);
+    color: var(--ctx-ink);
+    font-family: 'Poppins', sans-serif;
+    gap: 0;
+}
+
+#contextoScreen .ctx-back-nav { justify-content: flex-start; }
+
+#contextoScreen .ctx-back-btn {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding: 7px 14px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.75) !important;
+    color: var(--ctx-ink) !important;
+    border: 1px solid rgba(15, 23, 42, 0.10) !important;
+    box-shadow: var(--ctx-card-shadow) !important;
+    font-size: 0.85rem !important;
+}
+
+/* --- Fila superior ------------------------------------------------------- */
+
+#contextoScreen .ctx-topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 4px 0 14px;
+}
+
+#contextoScreen .ctx-help-btn,
+#contextoScreen .ctx-ranking-btn {
+    min-height: 44px;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 8px 10px !important;
+    border-radius: 14px !important;
+    font-size: clamp(0.66rem, 2.9vw, 0.9rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: var(--ctx-card-shadow) !important;
+}
+
+#contextoScreen .ctx-help-btn {
+    background: linear-gradient(180deg, #ef4444, #dc2626) !important;
+    color: #ffffff !important;
+    border: 0 !important;
+}
+
+#contextoScreen .ctx-ranking-btn {
+    background: #ffffff !important;
+    color: var(--ctx-ink-strong) !important;
+    border: 1px solid rgba(15, 23, 42, 0.10) !important;
+}
+
+#contextoScreen .ctx-day-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 14px;
+    background: #1f2937;
+    box-shadow: var(--ctx-card-shadow);
+}
+
+#contextoScreen .ctx-step-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    background: #475569 !important;
+    color: #f8fafc !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    font-size: 0.75rem !important;
+}
+
+#contextoScreen .ctx-day-input {
+    width: 64px;
+    height: 32px;
+    margin: 0;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 9px;
+    background: #ffffff;
+    color: var(--ctx-ink-strong);
+    font: 700 0.95rem/1 'Poppins', sans-serif;
+    text-align: center;
+    -moz-appearance: textfield;
+}
+
+#contextoScreen .ctx-day-input::-webkit-outer-spin-button,
+#contextoScreen .ctx-day-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* --- Panel principal ----------------------------------------------------- */
+
+#contextoScreen .ctx-panel {
+    width: 100%;
+    padding: 14px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.55), 0 14px 32px rgba(15, 23, 42, 0.12);
+    margin-bottom: 26px;
+}
+
+#contextoScreen .ctx-input-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+}
+
+#contextoScreen .ctx-hint-btn,
+#contextoScreen .ctx-send-btn {
+    flex: 0 0 auto;
+    width: 58px !important;
+    min-height: 58px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 16px !important;
+    border: 0 !important;
+    font-size: 1.5rem !important;
+    box-shadow: var(--ctx-card-shadow) !important;
+}
+
+#contextoScreen .ctx-hint-btn { background: linear-gradient(180deg, #fbbf24, #f59e0b) !important; }
+#contextoScreen .ctx-send-btn {
+    width: 72px !important;
+    background: linear-gradient(180deg, #a855f7, #9333ea) !important;
+    color: #ffffff !important;
+    border: 2px solid #c4b5fd !important;
+}
+
+#contextoScreen .ctx-hint-btn:disabled,
+#contextoScreen .ctx-send-btn:disabled { opacity: 0.55; cursor: wait; }
+
+#contextoScreen .ctx-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: auto;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border-radius: 16px !important;
+    border: 2px solid #d1d5db !important;
+    background: #ffffff !important;
+    color: var(--ctx-ink-strong) !important;
+    font-size: clamp(1rem, 4.2vw, 1.2rem) !important;
+    font-weight: 500 !important;
+    text-align: left !important;
+    box-shadow: none !important;
+}
+
+#contextoScreen .ctx-input::placeholder { color: #6b7280; opacity: 1; }
+#contextoScreen .ctx-input:focus { border-color: var(--ctx-violet) !important; outline: none; }
+
+#contextoScreen .ctx-latest:not(:empty) { margin-top: 14px; }
+
+#contextoScreen .ctx-wallet {
+    margin-top: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+    text-align: center;
+}
+
+#contextoScreen .ctx-wallet:empty { display: none; }
+
+#contextoScreen .ctx-winner {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+    border: 2px solid #22c55e;
+    color: #14532d;
+    font-weight: 800;
+    text-align: center;
+}
+
+/* --- Tarjetas de palabras ------------------------------------------------ */
+
+#contextoScreen .ctx-section-title {
+    width: 100%;
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #334155;
+    color: #1e293b !important;
+    text-align: left;
+    font-size: clamp(1.25rem, 5.6vw, 1.6rem);
+    font-weight: 800;
+}
+
+#contextoScreen .ctx-list {
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-bottom: 40px;
+}
+
+#contextoScreen .ctx-card {
+    --ctx-accent: var(--ctx-red);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 64px;
+    padding: 12px 20px 12px 26px;
+    border-radius: 14px;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-left: 7px solid var(--ctx-accent);
+    background: linear-gradient(100deg, #fff1f2 0%, #ffe4e6 100%);
+    box-shadow: var(--ctx-card-shadow);
+    animation: ctx-card-in 0.25s ease-out;
+}
+
+#contextoScreen .ctx-card.ctx-orange {
+    --ctx-accent: var(--ctx-orange);
+    background: linear-gradient(100deg, #fff7ed 0%, #fdecd3 100%);
+}
+
+#contextoScreen .ctx-card.ctx-green {
+    --ctx-accent: var(--ctx-green);
+    background: linear-gradient(100deg, #f0fdf4 0%, #dcfce7 100%);
+}
+
+#contextoScreen .ctx-card.ctx-win {
+    --ctx-accent: #2563eb;
+    background: linear-gradient(100deg, #eff6ff 0%, #dbeafe 100%);
+    border-color: #93c5fd;
+}
+
+#contextoScreen .ctx-card-main {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+}
+
+#contextoScreen .ctx-card-word {
+    color: var(--ctx-ink-strong);
+    font-size: clamp(1.2rem, 5.4vw, 1.55rem);
+    font-weight: 700;
+    text-transform: capitalize;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#contextoScreen .ctx-card-points {
+    flex: 0 0 auto;
+    color: var(--ctx-ink-strong);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+#contextoScreen .ctx-card-badge {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fde68a;
+    color: #78350f;
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+#contextoScreen .ctx-card-rank {
+    flex: 0 0 auto;
+    color: var(--ctx-accent);
+    font-size: clamp(1.35rem, 6.2vw, 1.8rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+#contextoScreen .ctx-card.ctx-win .ctx-card-rank { color: #1d4ed8; }
+
+@keyframes ctx-card-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* --- Modales ------------------------------------------------------------- */
+
+.ctx-modal {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 16px;
+}
+
+.ctx-modal .ctx-modal-card {
+    width: 100%;
+    max-width: 420px;
+    max-height: 84vh;
+    overflow-y: auto;
+    padding: 20px;
+    border-radius: 22px;
+    background: #ffffff;
+    color: #1e293b;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+    text-align: left;
+}
+
+.ctx-modal .ctx-modal-card h2 { color: #0f172a !important; margin-top: 0; }
+
+.ctx-modal .ctx-help-list {
+    margin: 0 0 16px;
+    padding-left: 18px;
+    display: grid;
+    gap: 9px;
+    font-size: 0.92rem;
+    line-height: 1.45;
+    color: #1e293b;
+}
+
+.ctx-modal .ctx-ranking-legend {
+    margin-bottom: 14px;
+    font-size: 0.8rem;
+    color: #475569;
+}
+
+.ctx-modal .ctx-ranking-list { color: #0f172a; }
+.ctx-modal .ctx-ranking-list > div { border-bottom: 1px solid #e2e8f0 !important; }
+
+.ctx-modal .ctx-modal-close {
+    width: 100%;
+    margin-top: 12px;
+    padding: 13px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #a855f7, #9333ea);
+    color: #ffffff;
+}
+
+/* --- Pantallas más anchas ------------------------------------------------ */
+
+@media (min-width: 640px) {
+    #contextoScreen .ctx-topbar { gap: 14px; }
+    #contextoScreen .ctx-panel { padding: 18px; }
+    #contextoScreen .ctx-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 920px) {
+    #contextoScreen.ctx-screen { max-width: 900px !important; }
+    #contextoScreen .ctx-panel { max-width: 720px; margin-inline: auto; }
+}
+
+@media (max-width: 360px) {
+    #contextoScreen .ctx-topbar { grid-template-columns: 1fr 1fr; }
+    #contextoScreen .ctx-day-picker { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+    #contextoScreen .ctx-hint-btn { width: 50px !important; }
+    #contextoScreen .ctx-send-btn { width: 58px !important; }
+    #contextoScreen .ctx-card { padding: 10px 14px 10px 18px; }
+}
