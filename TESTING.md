@@ -8,6 +8,7 @@
 - `test/guerra7CampaignNetwork.test.js` y `test/guerra7CampaignNetwork.integration.test.js` comprueban qué recibe cada jugador en la campaña: snapshot compacto solo para participantes, resumen para el resto, snapshot final una vez por socket, provincias solo cuando cambian, órdenes respondidas por ACK y sincronización dirigida. Los tests de integración comparten `test/helpers/guerra7TestServer.js` (instancia propia del módulo, `GUERRA7_ALLOCATION_MS=50`).
 - `npm run bench:g7-network [segundos]` mide los bytes JSON por jugador y evento y la CPU con 4 jugadores y varias batallas simultáneas (sin red ni BD).
 - `node scripts/run-all-tests.js` carga todos los tests en un único proceso. Hay 5 fallos previos a Guerra 7 (4 de `activityRewards` por `XARLIESARCADE_TEST=1` compartido y 1 de `getRooms`) que con `npm test` no aparecen.
+- `npm run balance:g7 [-- --seeds N]` ejecuta la batería de equilibrio de Guerra 7 (miles de batallas deterministas con `lib/guerra7/balanceLab.js`) y escribe `docs/balance/guerra7-balance.md` y `.json`. `test/guerra7BalanceLab.test.js` cubre el determinismo y la coherencia de sus estadísticas. El análisis y las decisiones pendientes están en `docs/balance/ANALISIS_FASE2.md`.
 - `npm run test:contracts` runs the module registration smoke checks for the 22 legacy game modules.
 - `npm run build` from `mus-frontend/` builds the Vue/Vite Mus client.
 - `npm audit` checks the dependency tree; the lockfile currently uses an override for a patched transitive `qs` release.

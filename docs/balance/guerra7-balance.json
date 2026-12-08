@@ -1,0 +1,6004 @@
+{
+  "generatedAt": "2026-12-08T16:04:11.017Z",
+  "battles": 2687,
+  "seedFactor": 1,
+  "e1": {
+    "cazador|cazador": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cazador|colosal": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cazador|cavernicola": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cazador|clero": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cazador|bosque": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cazador|cielo": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cazador|ilusionista": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "colosal|cazador": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "colosal|colosal": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 180000,
+      "averageProgressPercent": 82,
+      "reasons": {
+        "attacker:timeout": 3
+      }
+    },
+    "colosal|cavernicola": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "colosal|clero": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "colosal|bosque": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "colosal|cielo": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 180000,
+      "averageProgressPercent": 82,
+      "reasons": {
+        "attacker:timeout": 3
+      }
+    },
+    "colosal|ilusionista": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 180000,
+      "averageProgressPercent": 82,
+      "reasons": {
+        "attacker:timeout": 3
+      }
+    },
+    "cavernicola|cazador": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cavernicola|colosal": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cavernicola|cavernicola": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cavernicola|clero": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cavernicola|bosque": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cavernicola|cielo": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cavernicola|ilusionista": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "clero|cazador": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "clero|colosal": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "clero|cavernicola": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "clero|clero": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "clero|bosque": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "clero|cielo": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "clero|ilusionista": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "bosque|cazador": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "bosque|colosal": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "bosque|cavernicola": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "bosque|clero": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "bosque|bosque": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 73400,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "bosque|cielo": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "bosque|ilusionista": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 47950,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 3
+      }
+    },
+    "cielo|cazador": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "cielo|colosal": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 180000,
+      "averageProgressPercent": 82,
+      "reasons": {
+        "attacker:timeout": 3
+      }
+    },
+    "cielo|cavernicola": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "cielo|clero": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "cielo|bosque": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "cielo|cielo": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 180000,
+      "averageProgressPercent": 82,
+      "reasons": {
+        "attacker:timeout": 3
+      }
+    },
+    "cielo|ilusionista": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 180000,
+      "averageProgressPercent": 82,
+      "reasons": {
+        "attacker:timeout": 3
+      }
+    },
+    "ilusionista|cazador": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "ilusionista|colosal": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 180000,
+      "averageProgressPercent": 82,
+      "reasons": {
+        "attacker:timeout": 3
+      }
+    },
+    "ilusionista|cavernicola": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "ilusionista|clero": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "ilusionista|bosque": {
+      "battles": 3,
+      "attackerWins": 0,
+      "defenderWins": 3,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 51550,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 3
+      }
+    },
+    "ilusionista|cielo": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 180000,
+      "averageProgressPercent": 82,
+      "reasons": {
+        "attacker:timeout": 3
+      }
+    },
+    "ilusionista|ilusionista": {
+      "battles": 3,
+      "attackerWins": 3,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 180000,
+      "averageProgressPercent": 82,
+      "reasons": {
+        "attacker:timeout": 3
+      }
+    }
+  },
+  "e2": {
+    "auto": {
+      "total": {
+        "battles": 98,
+        "attackerWins": 74,
+        "defenderWins": 24,
+        "draws": 0,
+        "attackerWinRate": 0.7551020408163265,
+        "averageDurationMs": 81395.91836734694,
+        "averageProgressPercent": 72.20408163265306,
+        "reasons": {
+          "attacker:front_impact": 56,
+          "defender:front_impact": 24,
+          "attacker:timeout": 18
+        }
+      },
+      "byDefenderClan": {
+        "cazador": {
+          "battles": 14,
+          "attackerWins": 8,
+          "defenderWins": 6,
+          "draws": 0,
+          "attackerWinRate": 0.5714285714285714,
+          "averageDurationMs": 64035.71428571428,
+          "averageProgressPercent": 57.142857142857146,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "defender:front_impact": 6
+          }
+        },
+        "colosal": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 104542.85714285714,
+          "averageProgressPercent": 92.28571428571429,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "attacker:timeout": 6
+          }
+        },
+        "cavernicola": {
+          "battles": 14,
+          "attackerWins": 8,
+          "defenderWins": 6,
+          "draws": 0,
+          "attackerWinRate": 0.5714285714285714,
+          "averageDurationMs": 64035.71428571428,
+          "averageProgressPercent": 57.142857142857146,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "defender:front_impact": 6
+          }
+        },
+        "clero": {
+          "battles": 14,
+          "attackerWins": 8,
+          "defenderWins": 6,
+          "draws": 0,
+          "attackerWinRate": 0.5714285714285714,
+          "averageDurationMs": 64035.71428571428,
+          "averageProgressPercent": 57.142857142857146,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "defender:front_impact": 6
+          }
+        },
+        "bosque": {
+          "battles": 14,
+          "attackerWins": 8,
+          "defenderWins": 6,
+          "draws": 0,
+          "attackerWinRate": 0.5714285714285714,
+          "averageDurationMs": 64035.71428571428,
+          "averageProgressPercent": 57.142857142857146,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "defender:front_impact": 6
+          }
+        },
+        "cielo": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 104542.85714285714,
+          "averageProgressPercent": 92.28571428571429,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "attacker:timeout": 6
+          }
+        },
+        "ilusionista": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 104542.85714285714,
+          "averageProgressPercent": 92.28571428571429,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "attacker:timeout": 6
+          }
+        }
+      }
+    },
+    "free_lane": {
+      "total": {
+        "battles": 98,
+        "attackerWins": 42,
+        "defenderWins": 24,
+        "draws": 32,
+        "attackerWinRate": 0.42857142857142855,
+        "averageDurationMs": 131559.18367346938,
+        "averageProgressPercent": 62.40816326530612,
+        "reasons": {
+          "draw:timeout": 32,
+          "attacker:front_impact": 24,
+          "defender:front_impact": 24,
+          "attacker:timeout": 18
+        }
+      },
+      "byDefenderClan": {
+        "cazador": {
+          "battles": 14,
+          "attackerWins": 6,
+          "defenderWins": 0,
+          "draws": 8,
+          "attackerWinRate": 0.42857142857142855,
+          "averageDurationMs": 126835.71428571429,
+          "averageProgressPercent": 82.85714285714286,
+          "reasons": {
+            "draw:timeout": 8,
+            "attacker:front_impact": 6
+          }
+        },
+        "colosal": {
+          "battles": 14,
+          "attackerWins": 6,
+          "defenderWins": 8,
+          "draws": 0,
+          "attackerWinRate": 0.42857142857142855,
+          "averageDurationMs": 137857.14285714287,
+          "averageProgressPercent": 35.142857142857146,
+          "reasons": {
+            "defender:front_impact": 8,
+            "attacker:timeout": 6
+          }
+        },
+        "cavernicola": {
+          "battles": 14,
+          "attackerWins": 6,
+          "defenderWins": 0,
+          "draws": 8,
+          "attackerWinRate": 0.42857142857142855,
+          "averageDurationMs": 126835.71428571429,
+          "averageProgressPercent": 82.85714285714286,
+          "reasons": {
+            "draw:timeout": 8,
+            "attacker:front_impact": 6
+          }
+        },
+        "clero": {
+          "battles": 14,
+          "attackerWins": 6,
+          "defenderWins": 0,
+          "draws": 8,
+          "attackerWinRate": 0.42857142857142855,
+          "averageDurationMs": 126835.71428571429,
+          "averageProgressPercent": 82.85714285714286,
+          "reasons": {
+            "draw:timeout": 8,
+            "attacker:front_impact": 6
+          }
+        },
+        "bosque": {
+          "battles": 14,
+          "attackerWins": 6,
+          "defenderWins": 0,
+          "draws": 8,
+          "attackerWinRate": 0.42857142857142855,
+          "averageDurationMs": 126835.71428571429,
+          "averageProgressPercent": 82.85714285714286,
+          "reasons": {
+            "draw:timeout": 8,
+            "attacker:front_impact": 6
+          }
+        },
+        "cielo": {
+          "battles": 14,
+          "attackerWins": 6,
+          "defenderWins": 8,
+          "draws": 0,
+          "attackerWinRate": 0.42857142857142855,
+          "averageDurationMs": 137857.14285714287,
+          "averageProgressPercent": 35.142857142857146,
+          "reasons": {
+            "defender:front_impact": 8,
+            "attacker:timeout": 6
+          }
+        },
+        "ilusionista": {
+          "battles": 14,
+          "attackerWins": 6,
+          "defenderWins": 8,
+          "draws": 0,
+          "attackerWinRate": 0.42857142857142855,
+          "averageDurationMs": 137857.14285714287,
+          "averageProgressPercent": 35.142857142857146,
+          "reasons": {
+            "defender:front_impact": 8,
+            "attacker:timeout": 6
+          }
+        }
+      }
+    },
+    "blocking": {
+      "total": {
+        "battles": 98,
+        "attackerWins": 69,
+        "defenderWins": 24,
+        "draws": 5,
+        "attackerWinRate": 0.7040816326530612,
+        "averageDurationMs": 117305.61224489796,
+        "averageProgressPercent": 67,
+        "reasons": {
+          "attacker:timeout": 44,
+          "defender:front_impact": 24,
+          "draw:timeout": 5,
+          "attacker:front_impact": 25
+        }
+      },
+      "byDefenderClan": {
+        "cazador": {
+          "battles": 14,
+          "attackerWins": 7,
+          "defenderWins": 6,
+          "draws": 1,
+          "attackerWinRate": 0.5,
+          "averageDurationMs": 124950,
+          "averageProgressPercent": 48.42857142857143,
+          "reasons": {
+            "attacker:timeout": 7,
+            "defender:front_impact": 6,
+            "draw:timeout": 1
+          }
+        },
+        "colosal": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 107971.42857142857,
+          "averageProgressPercent": 92.28571428571429,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "attacker:timeout": 6
+          }
+        },
+        "cavernicola": {
+          "battles": 14,
+          "attackerWins": 8,
+          "defenderWins": 6,
+          "draws": 0,
+          "attackerWinRate": 0.5714285714285714,
+          "averageDurationMs": 122375,
+          "averageProgressPercent": 49.42857142857143,
+          "reasons": {
+            "attacker:timeout": 7,
+            "defender:front_impact": 6,
+            "attacker:front_impact": 1
+          }
+        },
+        "clero": {
+          "battles": 14,
+          "attackerWins": 5,
+          "defenderWins": 6,
+          "draws": 3,
+          "attackerWinRate": 0.35714285714285715,
+          "averageDurationMs": 124950,
+          "averageProgressPercent": 46.42857142857143,
+          "reasons": {
+            "attacker:timeout": 5,
+            "draw:timeout": 3,
+            "defender:front_impact": 6
+          }
+        },
+        "bosque": {
+          "battles": 14,
+          "attackerWins": 7,
+          "defenderWins": 6,
+          "draws": 1,
+          "attackerWinRate": 0.5,
+          "averageDurationMs": 124950,
+          "averageProgressPercent": 47.857142857142854,
+          "reasons": {
+            "draw:timeout": 1,
+            "attacker:timeout": 7,
+            "defender:front_impact": 6
+          }
+        },
+        "cielo": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 107971.42857142857,
+          "averageProgressPercent": 92.28571428571429,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "attacker:timeout": 6
+          }
+        },
+        "ilusionista": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 107971.42857142857,
+          "averageProgressPercent": 92.28571428571429,
+          "reasons": {
+            "attacker:front_impact": 8,
+            "attacker:timeout": 6
+          }
+        }
+      }
+    },
+    "rotation": {
+      "total": {
+        "battles": 98,
+        "attackerWins": 98,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 77909.1836734694,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 98
+        }
+      },
+      "byDefenderClan": {
+        "cazador": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 88732.14285714286,
+          "averageProgressPercent": 100,
+          "reasons": {
+            "attacker:front_impact": 14
+          }
+        },
+        "colosal": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 62964.28571428572,
+          "averageProgressPercent": 100,
+          "reasons": {
+            "attacker:front_impact": 14
+          }
+        },
+        "cavernicola": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 89503.57142857143,
+          "averageProgressPercent": 100,
+          "reasons": {
+            "attacker:front_impact": 14
+          }
+        },
+        "clero": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 89503.57142857143,
+          "averageProgressPercent": 100,
+          "reasons": {
+            "attacker:front_impact": 14
+          }
+        },
+        "bosque": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 88732.14285714286,
+          "averageProgressPercent": 100,
+          "reasons": {
+            "attacker:front_impact": 14
+          }
+        },
+        "cielo": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 62964.28571428572,
+          "averageProgressPercent": 100,
+          "reasons": {
+            "attacker:front_impact": 14
+          }
+        },
+        "ilusionista": {
+          "battles": 14,
+          "attackerWins": 14,
+          "defenderWins": 0,
+          "draws": 0,
+          "attackerWinRate": 1,
+          "averageDurationMs": 62964.28571428572,
+          "averageProgressPercent": 100,
+          "reasons": {
+            "attacker:front_impact": 14
+          }
+        }
+      }
+    },
+    "tactical": {
+      "total": {
+        "battles": 98,
+        "attackerWins": 8,
+        "defenderWins": 50,
+        "draws": 40,
+        "attackerWinRate": 0.08163265306122448,
+        "averageDurationMs": 118915.30612244898,
+        "averageProgressPercent": 20.244897959183675,
+        "reasons": {
+          "draw:timeout": 40,
+          "defender:front_impact": 50,
+          "attacker:timeout": 8
+        }
+      },
+      "byDefenderClan": {
+        "cazador": {
+          "battles": 14,
+          "attackerWins": 2,
+          "defenderWins": 2,
+          "draws": 10,
+          "attackerWinRate": 0.14285714285714285,
+          "averageDurationMs": 168957.14285714287,
+          "averageProgressPercent": 35.42857142857143,
+          "reasons": {
+            "draw:timeout": 10,
+            "defender:front_impact": 2,
+            "attacker:timeout": 2
+          }
+        },
+        "colosal": {
+          "battles": 14,
+          "attackerWins": 0,
+          "defenderWins": 14,
+          "draws": 0,
+          "attackerWinRate": 0,
+          "averageDurationMs": 52192.857142857145,
+          "averageProgressPercent": 0,
+          "reasons": {
+            "defender:front_impact": 14
+          }
+        },
+        "cavernicola": {
+          "battles": 14,
+          "attackerWins": 2,
+          "defenderWins": 2,
+          "draws": 10,
+          "attackerWinRate": 0.14285714285714285,
+          "averageDurationMs": 168957.14285714287,
+          "averageProgressPercent": 35.42857142857143,
+          "reasons": {
+            "draw:timeout": 10,
+            "defender:front_impact": 2,
+            "attacker:timeout": 2
+          }
+        },
+        "clero": {
+          "battles": 14,
+          "attackerWins": 2,
+          "defenderWins": 2,
+          "draws": 10,
+          "attackerWinRate": 0.14285714285714285,
+          "averageDurationMs": 168957.14285714287,
+          "averageProgressPercent": 35.42857142857143,
+          "reasons": {
+            "draw:timeout": 10,
+            "defender:front_impact": 2,
+            "attacker:timeout": 2
+          }
+        },
+        "bosque": {
+          "battles": 14,
+          "attackerWins": 2,
+          "defenderWins": 2,
+          "draws": 10,
+          "attackerWinRate": 0.14285714285714285,
+          "averageDurationMs": 168957.14285714287,
+          "averageProgressPercent": 35.42857142857143,
+          "reasons": {
+            "draw:timeout": 10,
+            "defender:front_impact": 2,
+            "attacker:timeout": 2
+          }
+        },
+        "cielo": {
+          "battles": 14,
+          "attackerWins": 0,
+          "defenderWins": 14,
+          "draws": 0,
+          "attackerWinRate": 0,
+          "averageDurationMs": 52192.857142857145,
+          "averageProgressPercent": 0,
+          "reasons": {
+            "defender:front_impact": 14
+          }
+        },
+        "ilusionista": {
+          "battles": 14,
+          "attackerWins": 0,
+          "defenderWins": 14,
+          "draws": 0,
+          "attackerWinRate": 0,
+          "averageDurationMs": 52192.857142857145,
+          "averageProgressPercent": 0,
+          "reasons": {
+            "defender:front_impact": 14
+          }
+        }
+      }
+    }
+  },
+  "e3": {
+    "auto|auto": {
+      "battles": 49,
+      "attackerWins": 12,
+      "defenderWins": 12,
+      "draws": 25,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 115322.44897959183,
+      "averageProgressPercent": 47.265306122448976,
+      "reasons": {
+        "draw:timeout": 25,
+        "attacker:front_impact": 12,
+        "defender:front_impact": 12
+      }
+    },
+    "auto|free_lane": {
+      "battles": 49,
+      "attackerWins": 12,
+      "defenderWins": 12,
+      "draws": 25,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 126832.6530612245,
+      "averageProgressPercent": 50.6530612244898,
+      "reasons": {
+        "draw:timeout": 25,
+        "defender:front_impact": 12,
+        "attacker:front_impact": 12
+      }
+    },
+    "auto|blocking": {
+      "battles": 49,
+      "attackerWins": 12,
+      "defenderWins": 25,
+      "draws": 12,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 134545.91836734695,
+      "averageProgressPercent": 40,
+      "reasons": {
+        "defender:timeout": 12,
+        "attacker:front_impact": 12,
+        "defender:front_impact": 13,
+        "draw:timeout": 12
+      }
+    },
+    "auto|rotation": {
+      "battles": 49,
+      "attackerWins": 0,
+      "defenderWins": 49,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 85092.85714285714,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 49
+      }
+    },
+    "auto|tactical": {
+      "battles": 49,
+      "attackerWins": 45,
+      "defenderWins": 0,
+      "draws": 4,
+      "attackerWinRate": 0.9183673469387755,
+      "averageDurationMs": 108276.5306122449,
+      "averageProgressPercent": 90.85714285714286,
+      "reasons": {
+        "attacker:timeout": 16,
+        "attacker:front_impact": 29,
+        "draw:timeout": 4
+      }
+    },
+    "free_lane|auto": {
+      "battles": 49,
+      "attackerWins": 12,
+      "defenderWins": 12,
+      "draws": 25,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 126832.6530612245,
+      "averageProgressPercent": 49.3469387755102,
+      "reasons": {
+        "draw:timeout": 25,
+        "defender:front_impact": 12,
+        "attacker:front_impact": 12
+      }
+    },
+    "free_lane|free_lane": {
+      "battles": 49,
+      "attackerWins": 12,
+      "defenderWins": 12,
+      "draws": 25,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 123159.1836734694,
+      "averageProgressPercent": 54.57142857142857,
+      "reasons": {
+        "draw:timeout": 25,
+        "defender:front_impact": 12,
+        "attacker:front_impact": 12
+      }
+    },
+    "free_lane|blocking": {
+      "battles": 49,
+      "attackerWins": 28,
+      "defenderWins": 0,
+      "draws": 21,
+      "attackerWinRate": 0.5714285714285714,
+      "averageDurationMs": 124608.16326530612,
+      "averageProgressPercent": 73.6734693877551,
+      "reasons": {
+        "attacker:front_impact": 28,
+        "draw:timeout": 21
+      }
+    },
+    "free_lane|rotation": {
+      "battles": 49,
+      "attackerWins": 45,
+      "defenderWins": 0,
+      "draws": 4,
+      "attackerWinRate": 0.9183673469387755,
+      "averageDurationMs": 109317.3469387755,
+      "averageProgressPercent": 90.20408163265306,
+      "reasons": {
+        "attacker:timeout": 16,
+        "attacker:front_impact": 29,
+        "draw:timeout": 4
+      }
+    },
+    "free_lane|tactical": {
+      "battles": 49,
+      "attackerWins": 45,
+      "defenderWins": 0,
+      "draws": 4,
+      "attackerWinRate": 0.9183673469387755,
+      "averageDurationMs": 108888.77551020408,
+      "averageProgressPercent": 90.85714285714286,
+      "reasons": {
+        "attacker:timeout": 16,
+        "attacker:front_impact": 29,
+        "draw:timeout": 4
+      }
+    },
+    "blocking|auto": {
+      "battles": 49,
+      "attackerWins": 18,
+      "defenderWins": 12,
+      "draws": 19,
+      "attackerWinRate": 0.3673469387755102,
+      "averageDurationMs": 135159.18367346938,
+      "averageProgressPercent": 56.244897959183675,
+      "reasons": {
+        "attacker:timeout": 6,
+        "attacker:front_impact": 12,
+        "draw:timeout": 19,
+        "defender:front_impact": 12
+      }
+    },
+    "blocking|free_lane": {
+      "battles": 49,
+      "attackerWins": 0,
+      "defenderWins": 28,
+      "draws": 21,
+      "attackerWinRate": 0,
+      "averageDurationMs": 124608.16326530612,
+      "averageProgressPercent": 26.3265306122449,
+      "reasons": {
+        "defender:front_impact": 28,
+        "draw:timeout": 21
+      }
+    },
+    "blocking|blocking": {
+      "battles": 49,
+      "attackerWins": 12,
+      "defenderWins": 28,
+      "draws": 9,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 134734.693877551,
+      "averageProgressPercent": 33.673469387755105,
+      "reasons": {
+        "defender:front_impact": 28,
+        "attacker:front_impact": 12,
+        "draw:timeout": 9
+      }
+    },
+    "blocking|rotation": {
+      "battles": 49,
+      "attackerWins": 0,
+      "defenderWins": 49,
+      "draws": 0,
+      "attackerWinRate": 0,
+      "averageDurationMs": 86929.59183673469,
+      "averageProgressPercent": 0,
+      "reasons": {
+        "defender:front_impact": 49
+      }
+    },
+    "blocking|tactical": {
+      "battles": 49,
+      "attackerWins": 10,
+      "defenderWins": 35,
+      "draws": 4,
+      "attackerWinRate": 0.20408163265306123,
+      "averageDurationMs": 137342.85714285713,
+      "averageProgressPercent": 27.06122448979592,
+      "reasons": {
+        "defender:front_impact": 27,
+        "draw:timeout": 4,
+        "defender:timeout": 8,
+        "attacker:front_impact": 7,
+        "attacker:timeout": 3
+      }
+    },
+    "rotation|auto": {
+      "battles": 49,
+      "attackerWins": 49,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 85201.02040816327,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 49
+      }
+    },
+    "rotation|free_lane": {
+      "battles": 49,
+      "attackerWins": 0,
+      "defenderWins": 45,
+      "draws": 4,
+      "attackerWinRate": 0,
+      "averageDurationMs": 109317.3469387755,
+      "averageProgressPercent": 9.795918367346939,
+      "reasons": {
+        "defender:timeout": 16,
+        "defender:front_impact": 29,
+        "draw:timeout": 4
+      }
+    },
+    "rotation|blocking": {
+      "battles": 49,
+      "attackerWins": 49,
+      "defenderWins": 0,
+      "draws": 0,
+      "attackerWinRate": 1,
+      "averageDurationMs": 87046.9387755102,
+      "averageProgressPercent": 100,
+      "reasons": {
+        "attacker:front_impact": 49
+      }
+    },
+    "rotation|rotation": {
+      "battles": 49,
+      "attackerWins": 23,
+      "defenderWins": 24,
+      "draws": 2,
+      "attackerWinRate": 0.46938775510204084,
+      "averageDurationMs": 117167.3469387755,
+      "averageProgressPercent": 49.142857142857146,
+      "reasons": {
+        "defender:front_impact": 21,
+        "attacker:front_impact": 21,
+        "draw:timeout": 2,
+        "defender:timeout": 3,
+        "attacker:timeout": 2
+      }
+    },
+    "rotation|tactical": {
+      "battles": 49,
+      "attackerWins": 12,
+      "defenderWins": 12,
+      "draws": 25,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 173052.04081632654,
+      "averageProgressPercent": 50.816326530612244,
+      "reasons": {
+        "draw:timeout": 25,
+        "attacker:timeout": 9,
+        "defender:timeout": 9,
+        "defender:front_impact": 3,
+        "attacker:front_impact": 3
+      }
+    },
+    "tactical|auto": {
+      "battles": 49,
+      "attackerWins": 0,
+      "defenderWins": 45,
+      "draws": 4,
+      "attackerWinRate": 0,
+      "averageDurationMs": 108276.5306122449,
+      "averageProgressPercent": 9.142857142857142,
+      "reasons": {
+        "defender:timeout": 16,
+        "defender:front_impact": 29,
+        "draw:timeout": 4
+      }
+    },
+    "tactical|free_lane": {
+      "battles": 49,
+      "attackerWins": 0,
+      "defenderWins": 45,
+      "draws": 4,
+      "attackerWinRate": 0,
+      "averageDurationMs": 108888.77551020408,
+      "averageProgressPercent": 9.142857142857142,
+      "reasons": {
+        "defender:timeout": 16,
+        "defender:front_impact": 29,
+        "draw:timeout": 4
+      }
+    },
+    "tactical|blocking": {
+      "battles": 49,
+      "attackerWins": 35,
+      "defenderWins": 10,
+      "draws": 4,
+      "attackerWinRate": 0.7142857142857143,
+      "averageDurationMs": 131224.48979591837,
+      "averageProgressPercent": 74.16326530612245,
+      "reasons": {
+        "attacker:front_impact": 31,
+        "draw:timeout": 4,
+        "defender:front_impact": 7,
+        "defender:timeout": 3,
+        "attacker:timeout": 4
+      }
+    },
+    "tactical|rotation": {
+      "battles": 49,
+      "attackerWins": 12,
+      "defenderWins": 12,
+      "draws": 25,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 173062.24489795917,
+      "averageProgressPercent": 49.59183673469388,
+      "reasons": {
+        "draw:timeout": 25,
+        "attacker:timeout": 8,
+        "defender:timeout": 9,
+        "defender:front_impact": 3,
+        "attacker:front_impact": 4
+      }
+    },
+    "tactical|tactical": {
+      "battles": 49,
+      "attackerWins": 12,
+      "defenderWins": 12,
+      "draws": 25,
+      "attackerWinRate": 0.24489795918367346,
+      "averageDurationMs": 172929.5918367347,
+      "averageProgressPercent": 50.857142857142854,
+      "reasons": {
+        "draw:timeout": 25,
+        "attacker:timeout": 8,
+        "defender:timeout": 9,
+        "defender:front_impact": 3,
+        "attacker:front_impact": 4
+      }
+    }
+  },
+  "e4": {
+    "clanScore": {
+      "cazador": 0.6428571428571429,
+      "colosal": 0.42857142857142855,
+      "cavernicola": 0.42857142857142855,
+      "clero": 0.21428571428571427,
+      "bosque": 0.7857142857142857,
+      "cielo": 0.21428571428571427,
+      "ilusionista": 0.7857142857142857
+    },
+    "mirrorBias": 0,
+    "matchups": {
+      "cazador|cazador": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cazador|colosal": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 48,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cazador|cavernicola": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 60,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cazador|clero": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 80,
+        "reasons": {
+          "attacker:timeout": 4
+        }
+      },
+      "cazador|bosque": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 32,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cazador|cielo": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 90,
+        "reasons": {
+          "attacker:timeout": 4
+        }
+      },
+      "cazador|ilusionista": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 26,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "colosal|cazador": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 52,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "colosal|colosal": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "colosal|cavernicola": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 48,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "colosal|clero": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 70,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "colosal|bosque": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 20,
+        "reasons": {
+          "defender:timeout": 4
+        }
+      },
+      "colosal|cielo": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 80,
+        "reasons": {
+          "attacker:timeout": 4
+        }
+      },
+      "colosal|ilusionista": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 126000,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 4
+        }
+      },
+      "cavernicola|cazador": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 40,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cavernicola|colosal": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 52,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cavernicola|cavernicola": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 74,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cavernicola|clero": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 80,
+        "reasons": {
+          "attacker:timeout": 4
+        }
+      },
+      "cavernicola|bosque": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 16,
+        "reasons": {
+          "defender:timeout": 4
+        }
+      },
+      "cavernicola|cielo": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 56,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cavernicola|ilusionista": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 10,
+        "reasons": {
+          "defender:timeout": 4
+        }
+      },
+      "clero|cazador": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 20,
+        "reasons": {
+          "defender:timeout": 4
+        }
+      },
+      "clero|colosal": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 30,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "clero|cavernicola": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 20,
+        "reasons": {
+          "defender:timeout": 4
+        }
+      },
+      "clero|clero": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "clero|bosque": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 8,
+        "reasons": {
+          "defender:timeout": 4
+        }
+      },
+      "clero|cielo": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "clero|ilusionista": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 130500,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 4
+        }
+      },
+      "bosque|cazador": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 68,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "bosque|colosal": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 80,
+        "reasons": {
+          "attacker:timeout": 4
+        }
+      },
+      "bosque|cavernicola": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 84,
+        "reasons": {
+          "attacker:timeout": 4
+        }
+      },
+      "bosque|clero": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 92,
+        "reasons": {
+          "attacker:timeout": 4
+        }
+      },
+      "bosque|bosque": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 62,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "bosque|cielo": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 178000,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 4
+        }
+      },
+      "bosque|ilusionista": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 34,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cielo|cazador": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 10,
+        "reasons": {
+          "defender:timeout": 4
+        }
+      },
+      "cielo|colosal": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 20,
+        "reasons": {
+          "defender:timeout": 4
+        }
+      },
+      "cielo|cavernicola": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 44,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cielo|clero": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cielo|bosque": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 2,
+        "reasons": {
+          "defender:timeout": 4
+        }
+      },
+      "cielo|cielo": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 54,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "cielo|ilusionista": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 4,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 111500,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 4
+        }
+      },
+      "ilusionista|cazador": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 74,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "ilusionista|colosal": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 126000,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 4
+        }
+      },
+      "ilusionista|cavernicola": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 90,
+        "reasons": {
+          "attacker:timeout": 4
+        }
+      },
+      "ilusionista|clero": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 130050,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 4
+        }
+      },
+      "ilusionista|bosque": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 66,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      },
+      "ilusionista|cielo": {
+        "battles": 4,
+        "attackerWins": 4,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 111500,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 4
+        }
+      },
+      "ilusionista|ilusionista": {
+        "battles": 4,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 4,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 4
+        }
+      }
+    },
+    "unitStats": {
+      "warrior": {
+        "launched": 7160,
+        "damage": 59119.999999999985,
+        "frontImpacts": 6500,
+        "name": "Guerrero",
+        "damagePerLaunch": 8.256983240223462,
+        "frontImpactsPerLaunch": 0.9078212290502793
+      },
+      "archer": {
+        "launched": 7036,
+        "damage": 0,
+        "frontImpacts": 6404,
+        "name": "Arquero",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.9101762364980103
+      },
+      "squire": {
+        "launched": 7420,
+        "damage": 0,
+        "frontImpacts": 6228,
+        "name": "Escudero",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.8393530997304582
+      },
+      "shield_archer": {
+        "launched": 1400,
+        "damage": 0,
+        "frontImpacts": 1152,
+        "name": "Arquero con escudo",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.8228571428571428
+      },
+      "spiked_squire": {
+        "launched": 1400,
+        "damage": 0,
+        "frontImpacts": 1080,
+        "name": "Escudero con clavos",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.7714285714285715
+      },
+      "hare": {
+        "launched": 912,
+        "damage": 0,
+        "frontImpacts": 912,
+        "name": "Liebre",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 1
+      },
+      "heavy_squire": {
+        "launched": 1304,
+        "damage": 0,
+        "frontImpacts": 672,
+        "name": "Escudero pesado",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.5153374233128835
+      },
+      "unshielded_warrior": {
+        "launched": 1400,
+        "damage": 13560,
+        "frontImpacts": 1120,
+        "name": "Guerrero sin escudo",
+        "damagePerLaunch": 9.685714285714285,
+        "frontImpactsPerLaunch": 0.8
+      },
+      "mace_warrior": {
+        "launched": 1400,
+        "damage": 38600,
+        "frontImpacts": 1056,
+        "name": "Guerrero con maza",
+        "damagePerLaunch": 27.571428571428573,
+        "frontImpactsPerLaunch": 0.7542857142857143
+      },
+      "mage": {
+        "launched": 912,
+        "damage": 0,
+        "frontImpacts": 784,
+        "name": "Mago",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.8596491228070176
+      },
+      "healer": {
+        "launched": 1312,
+        "damage": 0,
+        "frontImpacts": 824,
+        "name": "Curandero",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.6280487804878049
+      },
+      "horse_warrior": {
+        "launched": 952,
+        "damage": 2436.8,
+        "frontImpacts": 944,
+        "name": "Guerrero con caballo",
+        "damagePerLaunch": 2.5596638655462187,
+        "frontImpactsPerLaunch": 0.9915966386554622
+      },
+      "horse_archer": {
+        "launched": 1400,
+        "damage": 0,
+        "frontImpacts": 1152,
+        "name": "Arquero con caballo",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.8228571428571428
+      },
+      "dove": {
+        "launched": 800,
+        "damage": 0,
+        "frontImpacts": 792,
+        "name": "Paloma",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.99
+      },
+      "judas": {
+        "launched": 1624,
+        "damage": 0,
+        "frontImpacts": 264,
+        "name": "Judas",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.1625615763546798
+      },
+      "illusionist_dove": {
+        "launched": 1488,
+        "damage": 0,
+        "frontImpacts": 1288,
+        "name": "Paloma con aspecto de guerrero con caballo",
+        "damagePerLaunch": 0,
+        "frontImpactsPerLaunch": 0.8655913978494624
+      },
+      "illusionist_warrior": {
+        "launched": 1056,
+        "damage": 3918.3999999999996,
+        "frontImpacts": 952,
+        "name": "Guerrero con aspecto de arquero",
+        "damagePerLaunch": 3.7106060606060605,
+        "frontImpactsPerLaunch": 0.9015151515151515
+      }
+    }
+  },
+  "e5": {
+    "unitDuelScore": {
+      "warrior": 0.609375,
+      "archer": 0.9375,
+      "squire": 0.09375,
+      "shield_archer": 1,
+      "spiked_squire": 0.09375,
+      "heavy_squire": 0.09375,
+      "hare": 0.375,
+      "unshielded_warrior": 0.7109375,
+      "mace_warrior": 0.4375,
+      "mage": 0.8125,
+      "healer": 0.09375,
+      "horse_warrior": 0.5625,
+      "horse_archer": 0.6875,
+      "dove": 0.375,
+      "judas": 0.6328125,
+      "illusionist_warrior": 0.609375,
+      "illusionist_dove": 0.375
+    },
+    "matchups": {
+      "warrior|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 46,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "warrior|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 62700,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "warrior|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 51950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "warrior|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 69900,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "warrior|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 54750,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "warrior|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "warrior|hare": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "warrior|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 58850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "warrior|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 53450,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "warrior|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 112700,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "warrior|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "warrior|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 59950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "warrior|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 80500,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "warrior|dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "warrior|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 20,
+        "reasons": {
+          "defender:timeout": 2
+        }
+      },
+      "warrior|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 43,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "warrior|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 62700,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "archer|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 66950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 91500,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "archer|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 66900,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 71600,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|hare": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 60650,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 78550,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 62050,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|mage": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 60700,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 64250,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|horse_archer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 79100,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 60650,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|judas": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 89950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 62700,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "archer|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 60650,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "squire|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 51950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 66950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "squire|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 71450,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "squire|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "squire|hare": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 44950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 53400,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 112550,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 95400,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|healer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "squire|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 57850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 75800,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 44950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 130250,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 51950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "squire|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 44950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "shield_archer|warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 69900,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|archer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 91500,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 71450,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "shield_archer|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 78800,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|hare": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 67150,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 71700,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 68150,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|mage": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 69100,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 66850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 67400,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|horse_archer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 81850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 67150,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|judas": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 112850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 69900,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "shield_archer|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 67150,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "spiked_squire|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 54750,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 66900,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "spiked_squire|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 73850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "spiked_squire|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "spiked_squire|hare": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 73500,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 52450,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 104000,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 84250,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|healer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "spiked_squire|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 64850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 74700,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 73500,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 136650,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 54750,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "spiked_squire|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 73500,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 71600,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "heavy_squire|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 78800,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "heavy_squire|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "heavy_squire|hare": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 27950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 55250,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 95950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 78750,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|healer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "heavy_squire|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 59850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 87650,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 27950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 115950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "heavy_squire|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 27950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 60650,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 44950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "hare|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 67150,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73500,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "hare|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 27950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "hare|hare": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "hare|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 55050,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 98950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 73950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 30950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "hare|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 58850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|horse_archer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 54950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "hare|dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "hare|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 70650,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "hare|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "unshielded_warrior|warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 58850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 78550,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "unshielded_warrior|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 53400,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 71700,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "unshielded_warrior|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 52450,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 55250,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|hare": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 55050,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "unshielded_warrior|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 56000,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 22,
+        "reasons": {
+          "defender:timeout": 2
+        }
+      },
+      "unshielded_warrior|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 51550,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 53350,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 94000,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "unshielded_warrior|dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 55050,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 44,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "unshielded_warrior|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 56800,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "unshielded_warrior|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 55050,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mace_warrior|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 53450,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mace_warrior|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 62050,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mace_warrior|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 112550,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mace_warrior|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 68150,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mace_warrior|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 104000,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mace_warrior|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 95950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mace_warrior|hare": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 98950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mace_warrior|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 56000,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mace_warrior|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 98950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mace_warrior|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 83750,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mace_warrior|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 95950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mace_warrior|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 65850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mace_warrior|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 70150,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mace_warrior|dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 98950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mace_warrior|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 144750,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mace_warrior|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 53450,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mace_warrior|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 98950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 112700,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 73850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mage|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 95400,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 69100,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mage|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 84250,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 78750,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|hare": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 78,
+        "reasons": {
+          "attacker:timeout": 2
+        }
+      },
+      "mage|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 83750,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "mage|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 74100,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 90,
+        "reasons": {
+          "attacker:timeout": 2
+        }
+      },
+      "mage|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 99500,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "mage|dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|judas": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 139900,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 112700,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "mage|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "healer|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 60700,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "healer|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 66850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "healer|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "healer|hare": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 30950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 51550,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 95950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 74100,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|healer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "healer|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 54850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 68300,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 30950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 121150,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "healer|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 30950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_warrior|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 59950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_warrior|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 64250,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_warrior|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 57850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_warrior|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 67400,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_warrior|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 64850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_warrior|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 59850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_warrior|hare": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 58850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_warrior|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 53350,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_warrior|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 65850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_warrior|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 10,
+        "reasons": {
+          "defender:timeout": 2
+        }
+      },
+      "horse_warrior|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 54850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_warrior|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "horse_warrior|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 87700,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_warrior|dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 58850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_warrior|judas": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 102550,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_warrior|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 59950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_warrior|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 58850,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 80500,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 79100,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_archer|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 75800,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 81850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_archer|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 74700,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 87650,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|hare": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 54950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_archer|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 94000,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 70150,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|mage": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 99500,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 68300,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 87700,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "horse_archer|dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 54950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "horse_archer|judas": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 131900,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 80500,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "horse_archer|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 54950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 60650,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 44950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "dove|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 67150,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73500,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "dove|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 27950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "dove|hare": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "dove|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 55050,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 98950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 73950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 30950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "dove|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 58850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|horse_archer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 54950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "dove|dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "dove|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 70650,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "dove|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "judas|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 57,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "judas|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 89950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "judas|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 130250,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "judas|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 112850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "judas|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 136650,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "judas|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 115950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "judas|hare": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 70650,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "judas|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 1,
+        "defenderWins": 0,
+        "draws": 1,
+        "attackerWinRate": 0.5,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 72,
+        "reasons": {
+          "attacker:timeout": 1,
+          "draw:timeout": 1
+        }
+      },
+      "judas|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 144750,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "judas|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 139900,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "judas|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 121150,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "judas|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 102550,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "judas|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 131900,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "judas|dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 70650,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "judas|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "judas|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 1,
+        "defenderWins": 0,
+        "draws": 1,
+        "attackerWinRate": 0.5,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 65,
+        "reasons": {
+          "draw:timeout": 1,
+          "attacker:timeout": 1
+        }
+      },
+      "judas|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 70650,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_warrior|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 44,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "illusionist_warrior|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 62700,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_warrior|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 51950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_warrior|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 69900,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_warrior|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 54750,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_warrior|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_warrior|hare": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_warrior|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 58850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_warrior|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 53450,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_warrior|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 112700,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_warrior|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_warrior|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 59950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_warrior|horse_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 80500,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_warrior|dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_warrior|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 1,
+        "draws": 1,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 34,
+        "reasons": {
+          "draw:timeout": 1,
+          "defender:timeout": 1
+        }
+      },
+      "illusionist_warrior|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 43,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "illusionist_warrior|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_dove|warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_dove|archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 60650,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_dove|squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 44950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_dove|shield_archer": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 67150,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_dove|spiked_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 73500,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_dove|heavy_squire": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 27950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_dove|hare": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "illusionist_dove|unshielded_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 55050,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_dove|mace_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 98950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_dove|mage": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 73950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_dove|healer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 30950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_dove|horse_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 58850,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_dove|horse_archer": {
+        "battles": 2,
+        "attackerWins": 2,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 54950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 2
+        }
+      },
+      "illusionist_dove|dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      },
+      "illusionist_dove|judas": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 70650,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_dove|illusionist_warrior": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 2,
+        "draws": 0,
+        "attackerWinRate": 0,
+        "averageDurationMs": 47950,
+        "averageProgressPercent": 0,
+        "reasons": {
+          "defender:front_impact": 2
+        }
+      },
+      "illusionist_dove|illusionist_dove": {
+        "battles": 2,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 2,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 2
+        }
+      }
+    }
+  },
+  "e6": {
+    "warrior": {
+      "attackerImpacts": 8.333333333333334,
+      "defenderImpacts": 12.666666666666666,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 41.333333333333336,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "archer": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "squire": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "shield_archer": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "spiked_squire": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "heavy_squire": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "hare": {
+      "attackerImpacts": 177,
+      "defenderImpacts": 177,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "unshielded_warrior": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "mace_warrior": {
+      "attackerImpacts": 25,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 3,
+        "defenderWins": 0,
+        "draws": 0,
+        "attackerWinRate": 1,
+        "averageDurationMs": 98950,
+        "averageProgressPercent": 100,
+        "reasons": {
+          "attacker:front_impact": 3
+        }
+      }
+    },
+    "mage": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "healer": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "horse_warrior": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "horse_archer": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "dove": {
+      "attackerImpacts": 177,
+      "defenderImpacts": 177,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "judas": {
+      "attackerImpacts": 0,
+      "defenderImpacts": 0,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "illusionist_warrior": {
+      "attackerImpacts": 8.333333333333334,
+      "defenderImpacts": 11.333333333333334,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 44,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    },
+    "illusionist_dove": {
+      "attackerImpacts": 177,
+      "defenderImpacts": 177,
+      "summary": {
+        "battles": 3,
+        "attackerWins": 0,
+        "defenderWins": 0,
+        "draws": 3,
+        "attackerWinRate": 0,
+        "averageDurationMs": 180000,
+        "averageProgressPercent": 50,
+        "reasons": {
+          "draw:timeout": 3
+        }
+      }
+    }
+  }
+}

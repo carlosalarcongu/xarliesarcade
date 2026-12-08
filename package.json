@@ -9,7 +9,8 @@
     "test:game": "node scripts/run-game-tests.js",
     "test:rewards": "node --test test/activityRewards.test.js",
     "test:g7-reconnect": "node --test test/guerra7Reconnection.integration.test.js",
-    "bench:g7-network": "node scripts/load/guerra7-network-bench.js"
+    "bench:g7-network": "node scripts/load/guerra7-network-bench.js",
+    "balance:g7": "node scripts/balance/guerra7-balance.js"
   },
   "dependencies": {
     "argon2": "0.45.2",
