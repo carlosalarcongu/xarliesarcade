@@ -28,7 +28,7 @@ Resumen técnico de Xarlie's Arcade para quien trabaje en el código. Las reglas
 | `test/` | Tests `node:test`; `helpers/loadGameIsolated.js` aísla la BD |
 | `scripts/` | Runners de tests (`run-game-tests.js`, `run-all-tests.js`) y e2e (`e2e/livehub-socket-e2e.js`) |
 | `docs/`, `*.md` raíz | Documentación: `ARCHITECTURE.md`, `SOCKETS.md`, `TESTING.md`, `UI_GUIDELINES.md`, `AGENTS.md`... |
-| `backups/`, `.backups_g7/` | Copias manuales de los cambios de Guerra 7 (~20 MB). No son código vivo |
+| `backups/` | Ignorada por git: `archivo-guerra7-backups-*.tar.xz` (copias manuales de Guerra 7 del 4 al 7 de diciembre de 2026, verificadas) y una copia de la BD. No es código vivo |
 
 ## Comandos útiles
 
@@ -95,7 +95,7 @@ Todos los juegos tienen tres piezas: backend `games/<clave>.js`, vista `views/ga
 - **Añadir un juego:** módulo en `games/` + entrada en `gamesModules` (`server.js`) + vista incluida en `views/index.ejs` + script en `views/partials/scripts.ejs` + clave en `scripts/run-game-tests.js`. Los módulos se enganchan con `handleSocket(io, socket, emailNotifications)`, con una función legacy `(io, socket)` o con `init(io)`.
 - **Caché del cliente:** al cambiar un `public/js/*.js`, sube su `?v=` en `views/partials/scripts.ejs`. Renderiza el texto de los usuarios con `public/js/htmlSafety.js` (hay tests `*ClientSafety` que lo comprueban).
 - **Estado en memoria:** reiniciar PM2 cierra todas las salas activas. No se puede escalar a varios workers.
-- **Tests sin tocar `arcade.db`:** usa `test/helpers/loadGameIsolated.js` o `XARLIESARCADE_TEST=1`. Varios módulos crean o migran tablas al hacer `require`.
+- **Tests sin tocar `arcade.db`:** usa `test/helpers/loadGameIsolated.js` (o `test/helpers/guerra7TestServer.js`). `XARLIESARCADE_TEST=1` hace que `lib/activityRewards.js` rechace cualquier BD: no lo actives con `npm test`. Varios módulos crean o migran tablas al hacer `require`.
 - Antes de `pm2 restart xarliesarcade` hay que pasar `npm test` y `node --test test/ranksAndPermissions.test.js`.
 - No leas ni modifiques `.env` ni `arcade.db` de producción (`arcade bak_*.db` son copias).
 - **Documentación desactualizada:** README/TESTING mencionan `isoItilChallenge` y `load:iso-smoke`, que no existen en el código. `public/index_obsoleto.html` y `*.bak` son restos.

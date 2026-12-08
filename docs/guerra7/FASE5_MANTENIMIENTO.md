@@ -87,3 +87,30 @@ animaciones, ajustes pendientes). El siguiente paso sería un objeto de estado
 explícito y separar: cliente REST y sondeo, interpolación y animación,
 controles de batalla y adaptador de campaña. Conviene hacerlo con pruebas en
 navegador (no disponible en el servidor).
+
+## Decisiones aplicadas (2026-12-08)
+
+- **P1** — `CLAUDE.md` se sube como «Guía del repositorio», sin mencionar la
+  herramienta con la que se generó; remite a `AGENTS.md` y `ARCHITECTURE.md`.
+- **P2** — Borradas las 100 carpetas `backups/guerra7-*` y `.backups_g7/`
+  tras volver a verificar el archivo comprimido. `backups/` pasa de 20 MB a
+  1 MB y conserva el archivo (`archivo-guerra7-backups-20261204-20261207.tar.xz`)
+  y la copia de la BD. Recuperación:
+  `tar -xJf backups/archivo-guerra7-backups-20261204-20261207.tar.xz`.
+- **P3** — `RULE_STATUS` en `lib/guerra7/combatConfig.js`: 49 reglas
+  documentales y 23 no implementadas, sin borrar ninguna;
+  `test/guerra7RuleStatus.test.js` obliga a registrar cualquier regla nueva
+  sin consumidores. La protección inicial de capitales llega al cliente desde
+  las reglas (`initialCapitalProtectionMs` en el estado público).
+- **P4** — Aplazada según lo recomendado: la siguiente división de
+  `guerra7-combat.js` (estado explícito; cliente REST y sondeo; interpolación
+  y animación; controles; adaptador de campaña) necesita pruebas en navegador.
+
+## Cierre de la fase
+
+| Criterio | Estado |
+| --- | --- |
+| Código modular | Servidor ya separado por responsabilidades; cliente de combate dividido en tres archivos con contratos explícitos. Queda P4. |
+| Pruebas fiables | 506 tests con `npm test`; referencia de dibujo; tests de comportamiento en lugar de texto donde no hace falta un DOM. |
+| Documentación | `ARCHITECTURE.md`, `AGENTS.md`, `CLAUDE.md`, `SOCKETS.md`, `TESTING.md` y `docs/guerra7/`. |
+| Repositorio limpio | Sin archivos sin seguimiento salvo `docs/ROADMAP.md` y `docs/references/`, que no son de este trabajo. |
