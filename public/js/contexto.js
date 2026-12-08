@@ -265,11 +265,21 @@ socket.on('contextoRankingData', (list) => {
     const container = document.getElementById('contextoRankingList');
     if (!container || !Array.isArray(list)) return;
     container.replaceChildren();
+    if (list.length === 0) {
+        container.textContent = 'Aún no hay puntos esta semana.';
+    }
     list.forEach((player, index) => {
+        const rank = Number(player.rank) || index + 1;
+        if (index > 0 && rank > (Number(list[index - 1].rank) || index) + 1) {
+            const gap = document.createElement('div');
+            gap.className = 'ctx-ranking-gap';
+            gap.textContent = '⋯';
+            container.appendChild(gap);
+        }
         const row = document.createElement('div');
-        row.style.cssText = `display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #444;${index === 0 ? 'color:#b45309;font-weight:bold;' : ''}`;
+        row.className = 'ctx-ranking-row' + (rank === 1 ? ' is-first' : '') + (player.isMe ? ' is-me' : '');
         const name = document.createElement('span');
-        name.textContent = `${index + 1}. ${player.name}`;
+        name.textContent = `${rank}. ${player.name}${player.isMe ? ' (tú)' : ''}`;
         const points = document.createElement('span');
         points.textContent = `${player.pts} pts`;
         row.append(name, points);

@@ -43,6 +43,6 @@ test('Contexto guess handler rejects malformed words and IDs before network acce
 
 test('Contexto ranking UI creates text nodes instead of interpolating stored names', () => {
     const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'contexto.js'), 'utf8');
-    assert.match(source, /name\.textContent\s*=\s*`\$\{index \+ 1\}\. \$\{player\.name\}`/);
+    assert.match(source, /name\.textContent\s*=\s*`\$\{rank\}\. \$\{player\.name\}/);
     assert.doesNotMatch(source, /contextoRankingList[\s\S]{0,250}\.innerHTML\s*=/);
 });

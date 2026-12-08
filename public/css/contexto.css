@@ -24,19 +24,11 @@ body:has(#contextoScreen:not(.hidden)) {
     gap: 0;
 }
 
-#contextoScreen .ctx-back-nav { justify-content: flex-start; }
-
 #contextoScreen .ctx-back-btn {
-    width: auto !important;
-    flex: 0 0 auto !important;
-    margin: 0 !important;
-    padding: 7px 14px !important;
-    border-radius: 12px !important;
-    background: rgba(255, 255, 255, 0.75) !important;
+    background: rgba(255, 255, 255, 0.85) !important;
     color: var(--ctx-ink) !important;
     border: 1px solid rgba(15, 23, 42, 0.10) !important;
     box-shadow: var(--ctx-card-shadow) !important;
-    font-size: 0.85rem !important;
 }
 
 /* --- Fila superior ------------------------------------------------------- */
@@ -377,4 +369,118 @@ body:has(#contextoScreen:not(.hidden)) {
     #contextoScreen .ctx-hint-btn { width: 50px !important; }
     #contextoScreen .ctx-send-btn { width: 58px !important; }
     #contextoScreen .ctx-card { padding: 10px 14px 10px 18px; }
+}
+
+/* --- Ranking: top 5 + fila propia ---------------------------------------- */
+
+.ctx-modal .ctx-ranking-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+}
+
+.ctx-modal .ctx-ranking-row.is-first { color: #b45309; font-weight: 800; }
+
+.ctx-modal .ctx-ranking-row.is-me {
+    background: #f3e8ff;
+    border: 1px solid #c084fc !important;
+    font-weight: 700;
+}
+
+.ctx-modal .ctx-ranking-gap {
+    padding: 2px 0;
+    text-align: center;
+    color: #94a3b8;
+    letter-spacing: 0.2em;
+}
+
+/* --- Tema oscuro (sigue el sistema, como el resto del Arcade) ------------- */
+
+@media (prefers-color-scheme: dark) {
+    body:has(#contextoScreen:not(.hidden)) {
+        background-color: #111827;
+        background-image:
+            linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+            linear-gradient(160deg, #1e1b4b 0%, #0f2a33 45%, #1f1a14 100%);
+    }
+
+    #contextoScreen.ctx-screen {
+        --ctx-ink: #e2e8f0;
+        --ctx-ink-strong: #f8fafc;
+        --ctx-red: #fb7185;
+        --ctx-orange: #fbbf24;
+        --ctx-green: #4ade80;
+        --ctx-violet: #c084fc;
+        --ctx-card-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    #contextoScreen .ctx-back-btn,
+    #contextoScreen .ctx-ranking-btn {
+        background: #1f2937 !important;
+        color: var(--ctx-ink-strong) !important;
+        border: 1px solid #334155 !important;
+    }
+
+    #contextoScreen .ctx-day-picker { background: #020617; }
+    #contextoScreen .ctx-step-btn { background: #334155 !important; }
+    #contextoScreen .ctx-day-input { background: #1e293b; color: var(--ctx-ink-strong); }
+
+    #contextoScreen .ctx-panel {
+        background: rgba(17, 24, 39, 0.92);
+        border-color: #334155;
+        box-shadow: 0 0 0 6px rgba(30, 41, 59, 0.55), 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    #contextoScreen .ctx-input {
+        background: #0f172a !important;
+        border-color: #475569 !important;
+        color: var(--ctx-ink-strong) !important;
+    }
+
+    #contextoScreen .ctx-input::placeholder { color: #94a3b8; }
+    #contextoScreen .ctx-wallet { color: #94a3b8; }
+
+    #contextoScreen .ctx-winner {
+        background: linear-gradient(135deg, #14532d, #166534);
+        border-color: #22c55e;
+        color: #dcfce7;
+    }
+
+    #contextoScreen .ctx-section-title {
+        color: var(--ctx-ink-strong) !important;
+        border-bottom-color: #64748b;
+    }
+
+    #contextoScreen .ctx-card {
+        border-color: rgba(148, 163, 184, 0.18);
+        background: linear-gradient(100deg, #3b1620 0%, #2a1219 100%);
+    }
+
+    #contextoScreen .ctx-card.ctx-orange { background: linear-gradient(100deg, #3a2a12 0%, #2b1f0e 100%); }
+    #contextoScreen .ctx-card.ctx-green { background: linear-gradient(100deg, #123222 0%, #0d2619 100%); }
+
+    #contextoScreen .ctx-card.ctx-win {
+        background: linear-gradient(100deg, #172554 0%, #1e3a8a 100%);
+        border-color: #3b82f6;
+    }
+
+    #contextoScreen .ctx-card.ctx-win .ctx-card-rank { color: #93c5fd; }
+    #contextoScreen .ctx-card-badge { background: #78350f; color: #fde68a; }
+
+    .ctx-modal .ctx-modal-card {
+        background: #1f2937;
+        color: #e2e8f0;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .ctx-modal .ctx-modal-card h2 { color: #f8fafc !important; }
+    .ctx-modal .ctx-help-list { color: #e2e8f0; }
+    .ctx-modal .ctx-ranking-legend { color: #94a3b8; }
+    .ctx-modal .ctx-ranking-list { color: #f1f5f9; }
+    .ctx-modal .ctx-ranking-list > div { border-bottom-color: #334155 !important; }
+    .ctx-modal .ctx-ranking-row.is-first { color: #fbbf24; }
+    .ctx-modal .ctx-ranking-row.is-me { background: #3b0764; border-color: #a855f7 !important; }
 }

@@ -68,6 +68,25 @@ function saveRanking(data) {
     try { fs.writeFileSync(RANKING_FILE, JSON.stringify(data, null, 2)); } catch (e) {}
 }
 
+const RANKING_TOP = 5;
+
+// Top 5 del ranking semanal y, si quien lo mira (sesión verificada) está
+// fuera, su propia fila con su puesto real. Nunca se usa un nombre del cliente.
+function buildRankingView(data, viewerName = '') {
+    const sorted = Object.entries(data || {})
+        .map(([name, pts]) => ({ name, pts: Number(pts) || 0 }))
+        .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name, 'es'))
+        .map((entry, index) => ({ ...entry, rank: index + 1 }));
+    const viewer = String(viewerName || '').trim().toLowerCase();
+    const isViewer = entry => viewer !== '' && entry.name.trim().toLowerCase() === viewer;
+    const view = sorted.slice(0, RANKING_TOP).map(entry => ({ ...entry, isMe: isViewer(entry) }));
+    if (viewer && !view.some(entry => entry.isMe)) {
+        const mine = sorted.find(isViewer);
+        if (mine) view.push({ ...mine, isMe: true });
+    }
+    return view;
+}
+
 function addPoints(playerName, amount) {
     const ranking = loadRanking();
     if (!ranking[playerName]) ranking[playerName] = 0;
@@ -644,12 +663,10 @@ function createContexto(options = {}) {
             if (action.type === 'getState') return handleState(socket, reply);
 
             if (action.type === 'getRanking') {
-                const data = loadRanking();
-                const sorted = Object.entries(data)
-                    .map(([name, pts]) => ({ name, pts }))
-                    .sort((a, b) => b.pts - a.pts)
-                    .slice(0, 20);
-                socket.emit('contextoRankingData', sorted);
+                const viewer = typeof socket.data?.authenticatedUsername === 'string'
+                    ? socket.data.authenticatedUsername.trim()
+                    : '';
+                socket.emit('contextoRankingData', buildRankingView(loadRanking(), viewer));
             }
 
             if (action.type === 'resetRanking') {
@@ -676,6 +693,7 @@ module.exports = {
     escapeHtml,
     getTodayGameId,
     hintTargetDistance,
+    buildRankingView,
     ensureContextoSchema,
     HINT_COST,
     SOLVE_REWARD,
