@@ -103,3 +103,5 @@ Al iniciar sesión (`initSession`, `verifyPassword` correcto) el servidor reenv�
 
 - `fifa_action` `getData` exige `WHITELIST`, `ADMIN` o admin de FIFA; si no, `fifa_access_denied` (texto).
 - Tras escribir, `fifa_data` solo se envía a los sockets que pueden consultar.
+
+`contextoRankingData` envía como máximo 6 filas `{ name, pts, rank, isMe }`: el top 5 y, si el usuario verificado está fuera, su fila.
