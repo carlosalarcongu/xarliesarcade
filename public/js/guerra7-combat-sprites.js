@@ -1,0 +1,701 @@
+'use strict';
+
+// Guerra 7 · dibujo SVG de unidades y retratos de tropa (Fase 5).
+//
+// Extraído de guerra7-combat.js sin cambios de comportamiento. Funciones
+// puras: reciben la unidad y devuelven el marcado; no leen estado global.
+// - renderUnitSprite(unit, x, y, { type, attackMotion }): figura en el
+//   campo de batalla. `type` es la definición del catálogo y
+//   `attackMotion` el desplazamiento de la animación de ataque.
+// - renderUnitPortrait(unit): retrato del botón de tropa.
+// - getUnitShortName(unit): nombre corto para controles.
+
+(function (root, factory) {
+    const api = factory();
+    if (typeof module === 'object' && module.exports) module.exports = api;
+    else root.guerra7CombatSprites = api;
+})(typeof window !== 'undefined' ? window : globalThis, function () {
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[char]);
+    }
+
+    function renderUnitSprite(unit, x, y, { type = null, attackMotion = null } = {}) {
+        const player = unit.teamId === 'player' || unit.teamId === 'attacker';
+
+        const profile = String(
+            type?.appearance?.profileId || unit.unitTypeId
+        ).toLowerCase();
+
+        const fill = player ? '#bd4035' : '#327db7';
+        const light = player ? '#ffd0a5' : '#c1e6ff';
+        const dark = player ? '#581d1b' : '#173e62';
+        const armor = player ? '#8b2926' : '#205783';
+        const facing = player ? 1 : -1;
+
+        const isArcher = profile.includes('archer');
+        const isMage = profile.includes('mage');
+        const isHealer = profile.includes('healer');
+        const isJudas = profile.includes('judas');
+        const isMace = profile.includes('mace');
+        const isMounted = profile.includes('horse');
+        const isDove = profile.includes('dove');
+        const isHare = profile.includes('hare');
+
+        const hasShield =
+            profile.includes('shield') ||
+            profile.includes('squire');
+
+        const hasSpikes = profile.includes('spiked');
+        const isHeavy = profile.includes('heavy');
+
+        const healthMax = Math.max(1, Number(unit.maxHealth) || 1);
+        const health = Math.max(0, Number(unit.currentHealth) || 0);
+        const healthRatio = Math.max(0, Math.min(1, health / healthMax));
+
+        const healthColor = healthRatio > .6
+            ? '#7dd18b'
+            : healthRatio > .3
+                ? '#e5c15d'
+                : '#e35b4f';
+
+        let figure = '';
+
+        if (isDove) {
+            figure = `
+                <path d="M -5 1 Q -24 -20 -23 -5 Q -18 10 -4 9 Z"
+                    fill="#eee7d8" stroke="${dark}" stroke-width="1.5"/>
+                <path d="M 1 1 Q 18 -17 21 -5 Q 18 10 3 9 Z"
+                    fill="#fff5df" stroke="${dark}" stroke-width="1.5"/>
+                <ellipse cx="0" cy="5" rx="12" ry="7"
+                    fill="#e8e3d8" stroke="${dark}" stroke-width="1.5"/>
+                <path d="M 7 0 Q 10 -12 17 -10 L 20 -4 L 14 1"
+                    fill="#e8e3d8" stroke="${dark}" stroke-width="1.3"/>
+                <path d="M 18 -5 L 26 -2 L 18 1 Z" fill="#e0a348"/>
+                <circle cx="17" cy="-7" r="1.5" fill="#151515"/>
+                <path d="M -5 11 L -8 16 M 3 11 L 5 16"
+                    stroke="#c58f55" stroke-width="2"/>
+            `;
+        } else if (isHare) {
+            figure = `
+                <ellipse cx="-1" cy="5" rx="12" ry="8"
+                    fill="#a88d6d" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M 3 1 Q 2 -16 8 -22 Q 13 -25 12 -5 L 10 2 Z"
+                    fill="#c6a889" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M 12 0 Q 14 -16 20 -17 Q 24 -14 17 2 Z"
+                    fill="#d2b292" stroke="${dark}" stroke-width="1.4"/>
+                <circle cx="12" cy="0" r="1.5" fill="#171414"/>
+                <path d="M -10 8 L -15 15 M -1 11 L -3 17 M 7 8 L 12 14"
+                    stroke="${dark}" stroke-width="3" stroke-linecap="round"/>
+            `;
+        } else if (isMounted) {
+            const mountedWeapon = isArcher
+                ? `<path d="M 12 -17 Q 27 -3 12 13 M 12 -17 L 16 -2 L 12 13"
+                       fill="none" stroke="#f4d6a5" stroke-width="2.4"/>`
+                : `<path d="M 10 -11 L 21 -25 M 17 -24 L 24 -19"
+                       fill="none" stroke="#e9ddc9" stroke-width="3"
+                       stroke-linecap="round"/>`;
+
+            figure = `
+                <path d="M -17 1 Q -19 -9 -8 -9 L 6 -5
+                    Q 16 -8 20 -3 L 19 5 L 9 10
+                    L -13 9 Z"
+                    fill="#77563e" stroke="${dark}" stroke-width="1.7"/>
+                <path d="M 9 -5 Q 16 -13 22 -17 L 28 -13
+                    L 21 -5 L 14 0"
+                    fill="#987252" stroke="${dark}" stroke-width="1.5"/>
+                <path d="M 20 -16 L 24 -25 L 28 -19
+                    M 22 -14 L 30 -22"
+                    fill="none" stroke="${dark}" stroke-width="2"/>
+                <path d="M -12 7 L -15 19 M -4 8 L -5 19
+                    M 8 7 L 11 19 M 16 4 L 20 17"
+                    fill="none" stroke="${dark}" stroke-width="3.2"
+                    stroke-linecap="round"/>
+                <path d="M -8 -6 Q 0 -12 9 -5 L 8 5 L -7 5 Z"
+                    fill="${armor}" stroke="${light}" stroke-width="1.4"/>
+                <path d="M -2 -16 Q 0 -26 9 -20 L 13 -13 L 4 -9 Z"
+                    fill="#d8ae87" stroke="${dark}" stroke-width="1.3"/>
+                <path d="M -4 -19 Q 3 -29 13 -20 L 12 -15 L -3 -14 Z"
+                    fill="${dark}" stroke="${light}" stroke-width="1.1"/>
+                <path d="M 5 -5 L 11 4 L 15 0"
+                    stroke="${light}" stroke-width="2.2" fill="none"/>
+                ${mountedWeapon}
+            `;
+        } else {
+            const headgear = isMage
+                ? `
+                    <path d="M -10 -16 L 1 -37 L 13 -15 Z"
+                        fill="#292443" stroke="${light}" stroke-width="1.5"/>
+                    <path d="M -12 -15 Q 1 -20 15 -14 L 14 -10 L -12 -10 Z"
+                        fill="#51426e" stroke="${light}" stroke-width="1.2"/>
+                  `
+                : isJudas
+                    ? `
+                        <path d="M -11 -13 Q -9 -29 3 -29
+                            Q 16 -25 12 -10 L 8 -7 L -11 -8 Z"
+                            fill="#25252b" stroke="${light}" stroke-width="1.4"/>
+                        <path d="M -8 -16 Q 0 -21 9 -15"
+                            fill="none" stroke="#997a58" stroke-width="1.2"/>
+                      `
+                    : `
+                        <path d="M -10 -16 Q -9 -26 1 -27
+                            Q 12 -26 12 -15 L 10 -11 L -10 -11 Z"
+                            fill="${dark}" stroke="${light}" stroke-width="1.4"/>
+                        <path d="M -9 -16 L 11 -16"
+                            stroke="${light}" stroke-width="1.5"/>
+                        <path d="M -3 -21 L 3 -21"
+                            stroke="#e6d5bd" stroke-width="1.3"/>
+                      `;
+
+            const shield = hasShield
+                ? `
+                    <path d="M -12 -2 L -23 1 L -22 14
+                        Q -17 22 -8 16 L -7 2 Z"
+                        fill="${isHeavy ? '#a4a8aa' : dark}"
+                        stroke="${light}" stroke-width="1.8"/>
+                    <path d="M -19 3 L -12 7 L -17 15"
+                        fill="none" stroke="${isHeavy ? '#e1c48b' : light}"
+                        stroke-width="1.4"/>
+                    ${hasSpikes
+                        ? `<path d="M -21 2 L -25 -3 L -18 0
+                                  M -9 3 L -6 -3 L -7 5"
+                               fill="${light}" stroke="${dark}" stroke-width="1"/>`
+                        : ''}
+                  `
+                : '';
+
+            const weapon = isMage || isHealer || isJudas
+                ? `
+                    <path d="M 13 -22 L 14 19"
+                        stroke="#9e7042" stroke-width="3.3"
+                        stroke-linecap="round"/>
+                    <path d="M 10 -21 Q 14 -29 18 -21 Q 14 -14 10 -21 Z"
+                        fill="${isHealer ? '#85d8a1' : '#e8b967'}"
+                        stroke="#fff0bd" stroke-width="1.3"/>
+                    ${isHealer
+                        ? `<path d="M 14 -23 L 14 -17 M 11 -20 L 17 -20"
+                               stroke="#fff7df" stroke-width="1.8"/>`
+                        : ''}
+                  `
+                : isArcher
+                    ? `
+                        <path d="M 14 -16 Q 29 -2 14 17"
+                            fill="none" stroke="#d7ae75" stroke-width="2.7"/>
+                        <path d="M 14 -16 L 14 17"
+                            stroke="#fff0ca" stroke-width="1"/>
+                        <path d="M 8 -5 L 23 0 L 8 5"
+                            fill="none" stroke="${light}" stroke-width="1.5"/>
+                      `
+                    : isMace
+                        ? `
+                            <path d="M 12 -5 L 22 -25"
+                                stroke="#bc9868" stroke-width="3.2"
+                                stroke-linecap="round"/>
+                            <path d="M 19 -29 L 29 -26 L 25 -17
+                                L 17 -19 Z"
+                                fill="#999da1" stroke="#e0d7c7"
+                                stroke-width="1.5"/>
+                            <path d="M 21 -27 L 26 -20"
+                                stroke="#5d6064" stroke-width="1.5"/>
+                          `
+                        : `
+                            <path d="M 11 -6 L 24 -27"
+                                stroke="#dcc9a4" stroke-width="2.8"
+                                stroke-linecap="round"/>
+                            <path d="M 21 -27 L 27 -31"
+                                stroke="#f5e6bf" stroke-width="1.7"/>
+                            <path d="M 8 -8 L 14 -3"
+                                stroke="#80552e" stroke-width="3"/>
+                          `;
+
+            const torso = isHeavy
+                ? `<path d="M -10 -9 Q 0 -15 10 -9
+                         L 13 10 Q 0 17 -13 10 Z"`
+                : `<path d="M -8 -9 Q 0 -14 8 -9
+                         L 10 10 Q 0 14 -10 10 Z"`;
+
+            figure = `
+                <path d="M -5 10 L -8 22 L -3 23
+                    L 0 14 L 4 23 L 9 22 L 6 10"
+                    fill="${dark}" stroke="${light}" stroke-width="1.1"/>
+                <path d="M -9 -9 L -14 -3 L -10 5 L -6 2
+                    M 8 -8 L 14 -1 L 11 5 L 7 2"
+                    fill="${fill}" stroke="${light}" stroke-width="1.7"
+                    stroke-linecap="round"/>
+                ${torso}
+                    fill="${fill}" stroke="${light}" stroke-width="1.7"/>
+                <path d="M -7 -3 L 7 -3 M -6 3 L 6 3"
+                    stroke="${armor}" stroke-width="2"/>
+                <path d="M -6 10 L 6 10"
+                    stroke="#e2bb83" stroke-width="1.5"/>
+                <path d="M -2 -12 Q 0 -16 2 -12"
+                    fill="none" stroke="#e7d4be" stroke-width="1.1"/>
+                <circle cx="0" cy="-17" r="7"
+                    fill="#d9ad88" stroke="${dark}" stroke-width="1.3"/>
+                <path d="M -5 -18 L -2 -18 M 3 -18 L 5 -18"
+                    stroke="#38251f" stroke-width="1.2"/>
+                ${headgear}
+                ${shield}
+                ${weapon}
+            `;
+        }
+
+        const label = type?.name || unit.unitTypeId;
+        const title = `${label} · ${player ? 'Atacante' : 'Defensor'} · ${health}/${healthMax} PV`;
+
+        return `
+            <g
+                class="g7-unit-sprite ${
+                    player ? 'is-player' : 'is-opponent'
+                }"
+                transform="translate(${x + facing * attackMotion.lunge} ${y})"
+            >
+                <title>${escapeHtml(title)}</title>
+
+                <ellipse cx="0" cy="19" rx="17" ry="3.5"
+                    fill="#000" fill-opacity=".52"/>
+
+                <g transform="scale(${facing} 1.08)">
+                    ${figure}
+
+                    ${
+                        attackMotion.swing > 0
+                            ? `
+                                <path
+                                    class="g7-melee-swing"
+                                    d="M 8 -25 Q 33 -13 23 7"
+                                    fill="none"
+                                    stroke="#fff0b5"
+                                    stroke-width="3"
+                                    stroke-linecap="round"
+                                    opacity="${attackMotion.swing}"
+                                    filter="url(#g7ProjectileGlow)"/>
+                              `
+                            : ''
+                    }
+                </g>
+
+                <rect x="-19" y="25" width="38" height="4"
+                    rx="2" fill="#100d0b"
+                    stroke="#d3a77d" stroke-width=".6"/>
+
+                <rect x="-18" y="26" width="${36 * healthRatio}" height="2"
+                    rx="1" fill="${healthColor}"/>
+            </g>
+        `;
+    }
+
+    const G7_UNIT_SHORT_NAMES = Object.freeze({
+        warrior: 'Guerrero',
+        archer: 'Arquero',
+        squire: 'Escudero',
+        shield_archer: 'ACE',
+        spiked_squire: 'ECC',
+        heavy_squire: 'EP',
+        hare: 'Liebre',
+        unshielded_warrior: 'GSE',
+        mace_warrior: 'GCM',
+        mage: 'Mago',
+        healer: 'Curandero',
+        horse_warrior: 'GCC',
+        horse_archer: 'ACC',
+        dove: 'Paloma',
+        judas: 'Judas',
+        illusionist_warrior: 'GAA',
+        illusionist_dove: 'PAGC'
+    });
+
+    function getUnitShortName(unit) {
+        if (!unit) return '';
+        return G7_UNIT_SHORT_NAMES[unit.id] || unit.name || '';
+    }
+
+    /*
+     * Cada perfil tiene una silueta y equipamiento propios.
+     * Se utiliza appearance.profileId, no el identificador de
+     * combate, para representar correctamente los disfraces.
+     */
+
+    function renderUnitPortrait(unit) {
+        const profileId =
+            unit?.appearance?.profileId ||
+            unit?.id ||
+            'warrior';
+
+        const figures = {
+
+            warrior: `
+                <ellipse cx="24" cy="45" rx="12" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M18 22 L14 34 L17 43
+                         M30 22 L34 34 L31 43"
+                    fill="none" stroke="#48382c"
+                    stroke-width="4" stroke-linecap="round"/>
+                <path d="M16 19 Q24 14 32 19
+                         L33 33 Q24 38 15 33 Z"
+                    fill="#9c754c" stroke="#38251a" stroke-width="1.5"/>
+                <circle cx="24" cy="11.5" r="5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.4"/>
+                <path d="M17 11 Q18 2 24 3 Q31 2 32 11
+                         L29 16 L19 16 Z"
+                    fill="#91999d" stroke="#38251a" stroke-width="1.5"/>
+                <path d="M21 5 L24 1 L27 5"
+                    fill="none" stroke="#b65c42" stroke-width="2"/>
+                <path d="M8 22 L16 24 L16 37
+                         L10 40 L6 35 Z"
+                    fill="#527e96" stroke="#38251a" stroke-width="1.5"/>
+                <path d="M36 22 L42 5"
+                    stroke="#ddd3bd" stroke-width="2.5"
+                    stroke-linecap="round"/>
+                <path d="M39 7 L44 2"
+                    stroke="#765536" stroke-width="2"/>
+            `,
+
+            archer: `
+                <ellipse cx="24" cy="45" rx="11" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M19 24 L18 37 L15 44
+                         M29 24 L31 37 L33 44"
+                    fill="none" stroke="#49352a"
+                    stroke-width="2.8" stroke-linecap="round"/>
+                <path d="M17 20 Q24 16 31 20
+                         L31 34 L17 34 Z"
+                    fill="#527d5b" stroke="#38251a" stroke-width="1.5"/>
+                <circle cx="24" cy="12" r="5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.3"/>
+                <path d="M17 12 Q18 3 24 4 Q31 3 32 12
+                         L30 17 L18 17 Z"
+                    fill="#46684d" stroke="#38251a" stroke-width="1.3"/>
+                <path d="M8 6 Q0 23 10 39
+                         Q17 23 8 6"
+                    fill="none" stroke="#cda568" stroke-width="2"/>
+                <path d="M8 7 L8 39"
+                    stroke="#ead5a9" stroke-width=".8"/>
+                <path d="M34 14 L41 5 L39 30"
+                    fill="none" stroke="#765536" stroke-width="1.6"/>
+                <path d="M36 19 L43 19"
+                    stroke="#d3bd8f" stroke-width="1.5"/>
+            `,
+
+            squire: `
+                <ellipse cx="24" cy="45" rx="13" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M18 24 L16 36 L14 44
+                         M29 24 L32 36 L34 44"
+                    fill="none" stroke="#49352a"
+                    stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M16 18 Q24 14 32 18
+                         L33 34 Q24 37 15 34 Z"
+                    fill="#8d9698" stroke="#38251a" stroke-width="1.5"/>
+                <circle cx="24" cy="11" r="5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.4"/>
+                <path d="M17 9 Q24 1 31 9 L30 15
+                         L18 15 Z"
+                    fill="#a4aaad" stroke="#38251a" stroke-width="1.4"/>
+                <path d="M6 17 Q13 18 17 22
+                         L16 39 Q10 42 5 36 Z"
+                    fill="#447d9b" stroke="#38251a" stroke-width="1.8"/>
+                <path d="M10 21 L10 36 M6 29 L16 29"
+                    stroke="#e4ca91" stroke-width="1.4"/>
+            `,
+
+            shield_archer: `
+                <ellipse cx="24" cy="45" rx="12" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M17 23 L16 36 L14 44
+                         M29 23 L31 36 L34 44"
+                    fill="none" stroke="#49352a"
+                    stroke-width="3" stroke-linecap="round"/>
+                <path d="M17 19 Q24 15 31 19
+                         L32 34 L16 34 Z"
+                    fill="#4d8060" stroke="#38251a" stroke-width="1.5"/>
+                <circle cx="24" cy="11" r="5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.3"/>
+                <path d="M17 11 Q19 3 24 4 Q30 3 31 11
+                         L30 15 L18 15 Z"
+                    fill="#416f54" stroke="#38251a" stroke-width="1.3"/>
+                <path d="M7 6 Q0 22 9 36
+                         Q16 22 7 6"
+                    fill="none" stroke="#d2ad71" stroke-width="1.9"/>
+                <path d="M34 20 L41 9"
+                    stroke="#ad8c5a" stroke-width="1.5"/>
+                <path d="M31 22 L38 16 L43 28
+                         L36 37 L31 34 Z"
+                    fill="#57879d" stroke="#38251a" stroke-width="1.6"/>
+                <path d="M36 21 L38 32"
+                    stroke="#e3c88e" stroke-width="1.2"/>
+            `,
+
+            spiked_squire: `
+                <ellipse cx="24" cy="45" rx="13" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M17 25 L15 37 L13 44
+                         M30 25 L32 37 L35 44"
+                    fill="none" stroke="#49352a"
+                    stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M14 18 Q24 13 34 18
+                         L34 35 Q24 39 14 35 Z"
+                    fill="#727f89" stroke="#38251a" stroke-width="1.7"/>
+                <circle cx="24" cy="11" r="5.3"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.4"/>
+                <path d="M17 9 L21 3 L24 7 L28 2 L32 10
+                         L29 15 L19 15 Z"
+                    fill="#969fa2" stroke="#38251a" stroke-width="1.2"/>
+                <path d="M7 20 L15 22 L16 35
+                         L10 39 L5 34 Z"
+                    fill="#5b7688" stroke="#38251a" stroke-width="1.5"/>
+                <path d="M5 22 L2 17 L8 19
+                         M12 22 L16 17 L17 24
+                         M6 34 L2 39 L9 38
+                         M14 33 L18 37 L14 41"
+                    fill="#d8ae6d" stroke="#654a2e" stroke-width="1.2"/>
+            `,
+
+            heavy_squire: `
+                <ellipse cx="24" cy="45" rx="15" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M15 27 L14 40 L11 44
+                         M33 27 L34 40 L37 44"
+                    fill="none" stroke="#49352a"
+                    stroke-width="5" stroke-linecap="round"/>
+                <path d="M11 17 Q24 10 37 17
+                         L38 35 Q24 41 10 35 Z"
+                    fill="#92999c" stroke="#38251a" stroke-width="2"/>
+                <circle cx="24" cy="11" r="6"
+                    fill="#c6c7bd" stroke="#38251a" stroke-width="1.7"/>
+                <path d="M15 9 L19 3 L24 6 L29 2 L34 10
+                         L31 16 L17 16 Z"
+                    fill="#737e87" stroke="#38251a" stroke-width="1.6"/>
+                <path d="M5 18 L17 18 L18 39
+                         L10 41 L5 34 Z"
+                    fill="#54768e" stroke="#38251a" stroke-width="1.8"/>
+                <path d="M9 22 L14 36 M6 29 L16 29"
+                    stroke="#dfc18d" stroke-width="1.5"/>
+                <path d="M19 21 L29 21 L24 31 Z"
+                    fill="#d0b57e" stroke="#49352a" stroke-width="1"/>
+            `,
+
+            hare: `
+                <ellipse cx="24" cy="44" rx="12" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M11 26 Q8 18 17 17
+                         Q22 17 27 23 Q36 20 38 29
+                         Q36 38 23 37 Q12 36 11 26 Z"
+                    fill="#cba174" stroke="#49352a" stroke-width="1.5"/>
+                <path d="M15 19 Q4 1 11 2
+                         Q18 4 19 21
+                         M21 18 Q17 0 24 3
+                         Q29 6 25 22"
+                    fill="#d5aa7d" stroke="#49352a" stroke-width="1.6"/>
+                <path d="M11 29 Q3 30 5 36"
+                    fill="none" stroke="#49352a" stroke-width="2.2"/>
+                <circle cx="31" cy="26" r="1.6" fill="#38251a"/>
+                <path d="M15 34 L10 42 M25 36 L28 43
+                         M34 32 L41 36"
+                    fill="none" stroke="#49352a" stroke-width="2.4"
+                    stroke-linecap="round"/>
+            `,
+
+            unshielded_warrior: `
+                <ellipse cx="24" cy="45" rx="10" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M20 24 L18 37 L15 44
+                         M28 24 L30 37 L33 44"
+                    fill="none" stroke="#49352a"
+                    stroke-width="2.8" stroke-linecap="round"/>
+                <path d="M18 18 Q24 15 30 18
+                         L31 34 L17 34 Z"
+                    fill="#a77c51" stroke="#38251a" stroke-width="1.4"/>
+                <circle cx="24" cy="11" r="5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.3"/>
+                <path d="M17 10 L20 4 L24 7 L29 3 L32 11
+                         L29 15 L19 15 Z"
+                    fill="#8b969d" stroke="#38251a" stroke-width="1.3"/>
+                <path d="M33 25 L41 5"
+                    stroke="#d3d4cf" stroke-width="2.5"
+                    stroke-linecap="round"/>
+                <path d="M39 8 L44 2"
+                    stroke="#9e794e" stroke-width="1.8"/>
+                <path d="M18 23 L12 28"
+                    stroke="#e0bd88" stroke-width="2"/>
+            `,
+
+            mace_warrior: `
+                <ellipse cx="24" cy="45" rx="11" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M18 24 L17 38 L14 44
+                         M30 24 L31 38 L34 44"
+                    fill="none" stroke="#49352a"
+                    stroke-width="3" stroke-linecap="round"/>
+                <path d="M16 18 Q24 13 32 18
+                         L33 34 Q24 38 15 34 Z"
+                    fill="#876d55" stroke="#38251a" stroke-width="1.5"/>
+                <circle cx="24" cy="11" r="5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.3"/>
+                <path d="M17 9 L21 3 L24 6 L29 3 L32 10
+                         L29 15 L19 15 Z"
+                    fill="#92999c" stroke="#38251a" stroke-width="1.4"/>
+                <path d="M35 24 L41 9"
+                    stroke="#805d39" stroke-width="2.8"
+                    stroke-linecap="round"/>
+                <circle cx="42" cy="6" r="4.3"
+                    fill="#929a9e" stroke="#38251a" stroke-width="1.5"/>
+                <path d="M40 2 L44 10 M38 6 L46 6"
+                    stroke="#d5d5d0" stroke-width="1"/>
+            `,
+
+            mage: `
+                <path d="M16 21 Q24 16 32 21
+                         L35 44 L13 44 Z"
+                    fill="#62568b" stroke="#38251a" stroke-width="1.5"/>
+                <circle cx="24" cy="14" r="5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.3"/>
+                <path d="M13 13 L24 0 L35 13 Z"
+                    fill="#51456f" stroke="#38251a" stroke-width="1.6"/>
+                <path d="M17 12 L31 12"
+                    stroke="#d9b875" stroke-width="1.4"/>
+                <path d="M37 13 L37 43"
+                    stroke="#89633f" stroke-width="2.4"/>
+                <path d="M32 13 L42 13"
+                    stroke="#e6c77e" stroke-width="2"/>
+                <path d="M37 5 L40 10 L45 12 L40 15
+                         L37 20 L34 15 L29 12 L34 10 Z"
+                    fill="#f3d16f" stroke="#80552e" stroke-width=".9"/>
+                <path d="M21 27 L27 27 L24 34 Z"
+                    fill="#e1c47f"/>
+            `,
+
+            healer: `
+                <path d="M16 21 Q24 17 32 21
+                         L35 44 L13 44 Z"
+                    fill="#e7e1d2" stroke="#49352a" stroke-width="1.5"/>
+                <circle cx="24" cy="13" r="5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.3"/>
+                <path d="M17 10 Q24 2 31 10
+                         L30 15 L18 15 Z"
+                    fill="#e5e4d9" stroke="#49352a" stroke-width="1.2"/>
+                <path d="M37 11 L37 43"
+                    stroke="#8d6840" stroke-width="2.4"/>
+                <path d="M32 17 L42 17 M37 11 L37 23"
+                    stroke="#d9bc7e" stroke-width="2.5"/>
+                <path d="M20 25 L28 25 L28 34 L20 34 Z"
+                    fill="#a34e43"/>
+                <path d="M24 24 L24 35"
+                    stroke="#fff4e6" stroke-width="1.8"/>
+            `,
+
+            horse_warrior: `
+                <ellipse cx="24" cy="45" rx="20" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M4 28 Q9 18 26 23
+                         Q36 24 39 33 L35 39
+                         L12 39 L6 35 Z"
+                    fill="#9a6844" stroke="#49352a" stroke-width="1.5"/>
+                <path d="M33 26 L37 14 L44 17
+                         L41 31 L36 32 Z"
+                    fill="#9a6844" stroke="#49352a" stroke-width="1.5"/>
+                <path d="M12 37 L10 44 M22 38 L23 44
+                         M32 37 L35 44"
+                    stroke="#49352a" stroke-width="2.6"
+                    stroke-linecap="round"/>
+                <path d="M19 18 Q24 14 30 18
+                         L32 29 L17 29 Z"
+                    fill="#b77e4b" stroke="#49352a" stroke-width="1.4"/>
+                <circle cx="24" cy="11" r="4.5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.2"/>
+                <path d="M19 10 L22 4 L25 7 L30 5 L30 14
+                         L20 14 Z"
+                    fill="#a3a9a9" stroke="#38251a" stroke-width="1.1"/>
+                <path d="M30 19 L42 4"
+                    stroke="#ddd0ae" stroke-width="2"/>
+                <path d="M39 7 L44 2"
+                    stroke="#8b633d" stroke-width="1.6"/>
+            `,
+
+            horse_archer: `
+                <ellipse cx="24" cy="45" rx="20" ry="2"
+                    fill="#38251a" opacity=".2"/>
+                <path d="M4 28 Q9 18 26 23
+                         Q36 24 39 33 L35 39
+                         L12 39 L6 35 Z"
+                    fill="#a07a4d" stroke="#49352a" stroke-width="1.5"/>
+                <path d="M33 26 L37 14 L44 17
+                         L41 31 L36 32 Z"
+                    fill="#a07a4d" stroke="#49352a" stroke-width="1.5"/>
+                <path d="M12 37 L10 44 M22 38 L23 44
+                         M32 37 L35 44"
+                    stroke="#49352a" stroke-width="2.6"
+                    stroke-linecap="round"/>
+                <path d="M19 18 Q24 14 30 18
+                         L32 29 L17 29 Z"
+                    fill="#638268" stroke="#49352a" stroke-width="1.4"/>
+                <circle cx="24" cy="11" r="4.5"
+                    fill="#edc49a" stroke="#49352a" stroke-width="1.2"/>
+                <path d="M18 10 Q24 3 31 10
+                         L29 14 L20 14 Z"
+                    fill="#547d63" stroke="#38251a" stroke-width="1.1"/>
+                <path d="M41 6 Q32 17 41 30"
+                    fill="none" stroke="#e2bf7f" stroke-width="2"/>
+                <path d="M36 19 L45 19"
+                    stroke="#e2bf7f" stroke-width="1.5"/>
+            `,
+
+            dove: `
+                <ellipse cx="24" cy="44" rx="12" ry="2"
+                    fill="#38251a" opacity=".18"/>
+                <path d="M8 25 Q2 9 18 18
+                         Q23 8 29 17 Q40 12 43 23
+                         Q37 31 26 33 Q17 34 8 25 Z"
+                    fill="#e8e8df" stroke="#606b70" stroke-width="1.4"/>
+                <path d="M19 23 Q7 9 5 17
+                         Q9 27 21 29"
+                    fill="#cbd6db" stroke="#606b70" stroke-width="1.3"/>
+                <path d="M28 20 L43 18 L35 25"
+                    fill="#d5a35b" stroke="#735034" stroke-width="1"/>
+                <circle cx="34" cy="19" r="1.2" fill="#26353b"/>
+                <path d="M19 32 L16 39 M26 32 L28 39"
+                    stroke="#9a7043" stroke-width="1.5"/>
+            `,
+
+            judas: `
+                <path d="M13 17 Q15 2 25 4 Q36 3 36 17
+                         L34 25 L38 43 L11 43 L15 25 Z"
+                    fill="#62505f" stroke="#38251a" stroke-width="1.6"/>
+                <path d="M16 17 Q18 6 25 7 Q33 7 34 17
+                         L31 22 L18 22 Z"
+                    fill="#302b37" stroke="#38251a" stroke-width="1.3"/>
+                <ellipse cx="25" cy="17" rx="5" ry="4"
+                    fill="#d0aa83"/>
+                <path d="M18 19 L22 20 M28 20 L32 19"
+                    stroke="#302b37" stroke-width="1.5"/>
+                <path d="M36 17 L42 40"
+                    stroke="#896541" stroke-width="2.3"/>
+                <path d="M38 9 L42 4"
+                    stroke="#d4c3a2" stroke-width="1.8"/>
+                <path d="M22 27 L28 27 L25 34 Z"
+                    fill="#a84a40"/>
+            `
+        };
+
+        const figure = figures[profileId] || figures.warrior;
+
+        return `
+            <svg
+                class="g7-unit-portrait"
+                viewBox="0 0 48 48"
+                role="presentation"
+                aria-hidden="true"
+                focusable="false"
+            >
+                ${figure}
+            </svg>
+        `;
+    }
+
+    return { renderUnitSprite, renderUnitPortrait, getUnitShortName, escapeHtml };
+});

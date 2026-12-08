@@ -49,3 +49,16 @@ La autorización en el servidor se deriva exclusivamente de la verificación de 
 - **Módulos de Juegos (Backend):** `games/*.js` y `games/utils.js`
 - **Vistas y Clientes:** `views/index.ejs`, `views/partials/*.ejs`, `public/js/*.js`
 - **Suite de Tests:** Ejecutar siempre `npm test` y `node --test test/ranksAndPermissions.test.js` antes de reiniciar PM2 (`pm2 restart xarliesarcade`).
+
+---
+
+## 5. Guerra 7: invariantes
+
+- El servidor es autoritativo: nombres, identificadores, equipos y permisos enviados por el cliente nunca se dan por buenos.
+- Sin multiplicadores de velocidad en batallas multijugador; la simulación individual conserva su comportamiento.
+- Las recompensas del arcade se conceden con `lib/activityRewards.js` una sola vez por campaña (clave con `campaignId`).
+- Los tests nunca usan `arcade.db`: `test/helpers/loadGameIsolated.js` y `test/helpers/guerra7TestServer.js` trabajan sobre una SQLite temporal.
+- Al cambiar un `public/js/*.js` o `public/css/guerra7.css`, sube su `?v=` en `views/partials/scripts.ejs` o `views/partials/head.ejs`.
+- El dibujo de unidades está fijado por `test/fixtures/guerra7-sprites-golden.json`; si se cambia a propósito, regenera la referencia.
+- Mapa del código y contratos: `ARCHITECTURE.md` (sección Guerra 7) y `SOCKETS.md`.
+

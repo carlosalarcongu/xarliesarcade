@@ -15,3 +15,27 @@ Incoming Socket.IO packets pass through `lib/socketEventGuard.js` before game ha
 ## Current implementation note
 
 Trivial's missing `handleJoin` export was repaired; it now validates player/room names, creates the room participant, identifies the first participant as admin, broadcasts initial state, and exposes room summaries. Its actions now reject malformed/out-of-order requests and clear delayed dice work at transitions. Orden now validates room keys, names, settings, suggestion directions, and limits rooms to 12 participants. Consejo bounds name inputs and renders them as text nodes. Lobo and Tabú now grant room admin by creator or verified socket principal, not a chosen display name. Analytics, Beber, Feedback, FIFA, Mus, Tierlist, Contexto, Torneos, and global administrative handlers use authenticated socket principals for administrative operations, with specific coverage noted in `TESTING.md`. Mus additionally checks the authenticated user against its SQLite whitelist and binds match ownership to the creating principal. Anécdotas uses a server-generated, hash-stored reconnect token that rotates after successful resume. Feedback's moderation view renders persisted content as text nodes; Torneos filters private data and enforces edit/delete permissions server-side. Null-action guards were added to Mus, Tierlist, Contexto, Fiesta, and FIFA; Contexto also validates input before external requests. Axios is declared directly and transitive packages were updated to npm's 0-vulnerability result. Shared identity/authentication and persistence abstractions remain future work; other game lifecycle behaviors need review.
+
+## Guerra 7
+
+Server (authoritative, one in-memory room per campaign):
+
+- `games/guerra7.js` — rooms, lobby, seats and reconnection (hash-stored resume token), campaign timers, broadcasting, campaign finish, arcade rewards and rematch.
+- `lib/guerra7/campaignBattleManager.js` — campaign battles: attack/defence validation (`getAttackBlockReason`), CPU offensives (`startBotOffensives`), battle results, crowns and unit unlocks, per-viewer battle payloads.
+- `lib/guerra7/campaignOutcome.js` — eliminations, domination/time/all-eliminated finish and final standings.
+- `lib/guerra7/battleAi.js` — lane AI for CPU armies (`RULES.bots.battleAiDifficulty`).
+- `lib/guerra7/combatSimulator.js` (+ `combatEngine`, `combatAttacks`, `combatAbilities`) — deterministic 50 ms simulation shared by the single-player REST simulation and campaign battles. Simultaneous melee resolution keeps both sides symmetric.
+- `lib/guerra7/battleWire.js` — compact battle snapshots sent over Socket.IO.
+- `lib/guerra7/balanceLab.js` + `scripts/balance/guerra7-balance.js` — offline balance batteries (`npm run balance:g7`).
+
+Client (`public/js`, loaded in this order from `views/partials/scripts.ejs`):
+
+- `guerra7-events.js` — pure diff of campaign states into player-facing events.
+- `guerra7-feedback.js` — toasts, synthesized sounds, vibration, preferences and tutorial tips.
+- `guerra7.js` — territorial SVG map.
+- `guerra7-combat-sprites.js` — pure SVG markup for units and portraits.
+- `guerra7-combat-view.js` — pure presentation helpers (time, names, geometry, melee contact position).
+- `guerra7-combat.js` — battle screen orchestration: state, polling, interpolation, controls, campaign adapter.
+- `guerra7-campaign.js` — lobby, campaign UI and socket handlers.
+
+Socket contracts are documented in `SOCKETS.md`; design decisions in `docs/balance/ANALISIS_FASE2.md` and `docs/guerra7/`.
