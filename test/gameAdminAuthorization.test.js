@@ -68,6 +68,9 @@ test('Feedback admin renderer treats stored text as text, not executable HTML', 
 test('FIFA match deletion requires a verified admin principal, not action.user', () => {
     const fifa = loadGameIsolated('fifa');
     const guest = attach(fifa);
+    // Usuario WHITELIST verificado (puede consultar), pero no admin de FIFA.
+    guest.data.authenticatedUsername = 'guest';
+    guest.data.isMusWhitelisted = true;
     guest.trigger('fifa_action', { type: 'addMatch', value: {
         roomId: 'Amistosos', p1: 'Equipo A', p2: '-', p3: 'Equipo B', p4: '-',
         s1: 1, s2: 0, addedBy: 'guest'

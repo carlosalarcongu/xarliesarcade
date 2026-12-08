@@ -164,27 +164,130 @@ test('Usuarios registrados, whitelist y admin pueden crear múltiples salas simu
     for (let i = 1; i <= 3; i++) unregisterCreatedRoom('impostor', 'ROOM-' + i);
 });
 
-test('FIFA permite consultar datos a invitados pero bloquea crear salas o partidos sin cuenta verificada', () => {
+function loadFreshFifa() {
     const db = new Database(loadGameIsolated.databasePath);
     db.exec('DROP TABLE IF EXISTS fifa_rooms; DROP TABLE IF EXISTS fifa_players; DROP TABLE IF EXISTS fifa_matches;');
     db.close();
-
     delete require.cache[require.resolve('../games/fifa')];
-    const fifa = loadGameIsolated('fifa');
-    const io = { emit() {} };
+    return loadGameIsolated('fifa');
+}
 
-    const anon = createMockSocket('fifa-anon', { uuid: 'uuid-fifa-anon' });
-    fifa(io, anon);
+function fifaSocket(id, rank) {
+    const socket = createMockSocket(id, { uuid: 'uuid-' + id });
+    if (rank === 'REGISTERED') markSocketAuthenticated(socket, 'jugadora', true);
+    if (rank === 'WHITELIST') {
+        markSocketAuthenticated(socket, 'vip', true);
+        socket.data.isMusWhitelisted = true;
+    }
+    if (rank === 'ADMIN') markSocketAuthenticated(socket, 'xarlie', true);
+    return socket;
+}
+
+test('FIFA: la consulta de estadísticas es solo para WHITELIST y ADMIN', () => {
+    const fifa = loadFreshFifa();
+    const sockets = {};
+    for (const rank of ['ANONYMOUS', 'REGISTERED', 'WHITELIST', 'ADMIN']) {
+        sockets[rank] = fifaSocket('fifa-view-' + rank, rank);
+        fifa({ emit() {} }, sockets[rank]);
+        sockets[rank].trigger('fifa_action', { type: 'getData' });
+    }
+
+    for (const rank of ['ANONYMOUS', 'REGISTERED']) {
+        assert.equal(sockets[rank].emitted.some(e => e.event === 'fifa_data'), false, rank);
+        assert.ok(sockets[rank].emitted.some(e => e.event === 'fifa_access_denied'), rank);
+    }
+    for (const rank of ['WHITELIST', 'ADMIN']) {
+        const data = sockets[rank].emitted.find(e => e.event === 'fifa_data')?.payload;
+        assert.ok(Array.isArray(data?.matches) && Array.isArray(data?.rooms), rank);
+    }
+
+    // Un nombre de la whitelist sin sesión verificada no da acceso.
+    const spoof = createMockSocket('fifa-spoof', { uuid: 'uuid-fifa-spoof' });
+    spoof.data.liveUsername = 'vip';
+    spoof.data.isMusWhitelisted = true; // sin authenticatedUsername no cuenta
+    fifa({ emit() {} }, spoof);
+    spoof.trigger('fifa_action', { type: 'getData', rank: 'ADMIN', isAdmin: true });
+    assert.equal(spoof.emitted.some(e => e.event === 'fifa_data'), false);
+});
+
+test('FIFA: las escrituras conservan sus permisos y solo difunden datos a quien puede verlos', () => {
+    const fifa = loadFreshFifa();
+    const anon = fifaSocket('fifa-w-anon', 'ANONYMOUS');
+    const reg = fifaSocket('fifa-w-reg', 'REGISTERED');
+    const vip = fifaSocket('fifa-w-vip', 'WHITELIST');
+    const admin = fifaSocket('fifa-w-admin', 'ADMIN');
+    const io = { emit() { throw new Error('no debe difundir a todos'); }, sockets: { sockets: new Map([
+        [anon.id, anon], [reg.id, reg], [vip.id, vip], [admin.id, admin]
+    ]) } };
+    for (const socket of [anon, reg, vip, admin]) fifa(io, socket);
+
     anon.trigger('fifa_action', { type: 'addRoom', value: 'Liga Pirata' });
     assert.ok(anon.emitted.some(e => e.event === 'fifa_msg' && /registrados/i.test(e.payload)));
 
-    const reg = createMockSocket('fifa-reg', { uuid: 'uuid-fifa-reg' });
-    markSocketAuthenticated(reg, 'jugadora', true);
-    fifa(io, reg);
+    // REGISTERED sigue pudiendo anotar, pero no recibe las estadísticas.
     reg.trigger('fifa_action', { type: 'addRoom', value: 'Liga Oficial' });
-    reg.trigger('fifa_action', { type: 'getData' });
-    const data = reg.emitted.find(e => e.event === 'fifa_data')?.payload;
-    assert.ok(data?.rooms?.includes('Liga Oficial'));
+    assert.equal(reg.emitted.some(e => e.event === 'fifa_data'), false);
+    assert.equal(anon.emitted.some(e => e.event === 'fifa_data'), false);
+    assert.ok(vip.emitted.find(e => e.event === 'fifa_data')?.payload.rooms.includes('Liga Oficial'));
+    assert.ok(admin.emitted.find(e => e.event === 'fifa_data')?.payload.rooms.includes('Liga Oficial'));
+});
+
+test('FIFA: WHITELIST consulta pero no obtiene privilegios administrativos', () => {
+    const fifa = loadFreshFifa();
+    const vip = fifaSocket('fifa-a-vip', 'WHITELIST');
+    const admin = fifaSocket('fifa-a-admin', 'ADMIN');
+    const io = { emit() {}, sockets: { sockets: new Map([[vip.id, vip], [admin.id, admin]]) } };
+    fifa(io, vip);
+    fifa(io, admin);
+
+    admin.trigger('fifa_action', { type: 'addMatch', value: {
+        roomId: 'Amistosos', p1: 'A', p2: '', p3: 'B', p4: '', s1: 2, s2: 1, addedBy: 'xarlie'
+    } });
+    const match = admin.emitted.filter(e => e.event === 'fifa_data').at(-1).payload.matches[0];
+    assert.ok(match);
+
+    vip.trigger('fifa_action', { type: 'deleteMatch', id: match.id });
+    assert.ok(vip.emitted.some(e => e.event === 'fifa_msg' && /permisos/.test(e.payload)));
+    vip.trigger('fifa_action', { type: 'getData' });
+    assert.equal(vip.emitted.filter(e => e.event === 'fifa_data').at(-1).payload.matches.length, 1);
+
+    const before = vip.emitted.length;
+    vip.trigger('fifa_action', { type: 'backup' });
+    assert.equal(vip.emitted.length, before, 'la copia de seguridad sigue siendo de admins de FIFA');
+
+    assert.equal(RANK_POLICIES.WHITELIST.canViewFifaStats, true);
+    assert.equal(RANK_POLICIES.WHITELIST.canAccessAdmin, false);
+    assert.equal(RANK_POLICIES.REGISTERED.canViewFifaStats, false);
+    assert.equal(RANK_POLICIES.ANONYMOUS.canViewFifaStats, false);
+    assert.equal(RANK_POLICIES.ADMIN.canViewFifaStats, true);
+
+    // ADMIN mantiene el borrado.
+    admin.trigger('fifa_action', { type: 'deleteMatch', id: match.id });
+    assert.equal(admin.emitted.filter(e => e.event === 'fifa_data').at(-1).payload.matches.length, 0);
+});
+
+test('FIFA: los admins propios de FIFA verificados conservan la consulta', () => {
+    const fifa = loadFreshFifa();
+    const fifero = createMockSocket('fifa-fifero', { uuid: 'uuid-fifero' });
+    markSocketAuthenticated(fifero, 'fifero', true);
+    fifa({ emit() {} }, fifero);
+    fifero.trigger('fifa_action', { type: 'getData' });
+    assert.ok(fifero.emitted.some(e => e.event === 'fifa_data'));
+
+    // El nombre sin contraseña verificada no sirve.
+    const spoof = createMockSocket('fifa-fifero-spoof', { uuid: 'uuid-fifero-spoof' });
+    spoof.data.liveUsername = 'fifero';
+    fifa({ emit() {} }, spoof);
+    spoof.trigger('fifa_action', { type: 'getData' });
+    assert.equal(spoof.emitted.some(e => e.event === 'fifa_data'), false);
+});
+
+test('FIFA: la interfaz bloquea la consulta por debajo de WHITELIST', () => {
+    const main = fs.readFileSync(path.join(__dirname, '../public/js/main.js'), 'utf8');
+    assert.match(main, /if \(!app\.canViewFifaStats\(\)\) \{/);
+    assert.match(main, /return code === 'WHITELIST' \|\| code === 'ADMIN' \|\|/);
+    assert.match(main, /fifaCard\.onclick = \(\) => app\.selectRoom\('fifa'\)/);
+    assert.match(main, /title: 'Liga FIFA',[\s\S]{0,200}unlocked: app\.canViewFifaStats\(\)/);
 });
 
 test('Personalización de Monigotes (UserAvatar) expone catálogo completo y solo permite editar a registrados', () => {

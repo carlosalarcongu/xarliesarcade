@@ -428,6 +428,14 @@ window.app = {
 
     canCreateRoomsClient: () => true,
 
+    // Solo decide qué se muestra; el servidor (games/fifa.js) lo vuelve a comprobar.
+    canViewFifaStats: () => {
+        const code = app.getUserRank().code;
+        const name = (app.myPlayerName || '').trim().toLowerCase();
+        return code === 'WHITELIST' || code === 'ADMIN' ||
+            (app.isAuthenticatedUser === true && ['fifero', 'xarlie', 'administrador m'].includes(name));
+    },
+
     updateRestrictedButtons: () => {
         const rank = app.getUserRank();
         const hasWhitelistAccess = rank.code === 'ADMIN' || rank.code === 'WHITELIST';
@@ -445,6 +453,24 @@ window.app = {
                 musCard.classList.remove('disabled');
                 if (musIcon) musIcon.textContent = '➜';
                 musCard.onclick = () => app.selectRoom('mus');
+            }
+        }
+
+        // FIFA: consulta de estadísticas para WHITELIST y ADMIN. El servidor
+        // lo vuelve a comprobar; esto solo muestra u oculta el acceso.
+        const fifaCard = document.getElementById('cardFifaStats');
+        const fifaIcon = document.getElementById('fifaLockIcon');
+        if (fifaCard) {
+            if (!app.canViewFifaStats()) {
+                fifaCard.classList.add('disabled');
+                if (fifaIcon) fifaIcon.textContent = '🔒';
+                fifaCard.onclick = () => {
+                    alert("🔒 Acceso Restringido.\nSolo usuarios de la Whitelist pueden consultar las estadísticas de FIFA.");
+                };
+            } else {
+                fifaCard.classList.remove('disabled');
+                if (fifaIcon) fifaIcon.textContent = '➜';
+                fifaCard.onclick = () => app.selectRoom('fifa');
             }
         }
 
@@ -1423,7 +1449,13 @@ window.app = {
 
         if (globalRooms.includes(room)) {
             if(room === 'mus') { app.showScreen('musScreen'); if(app.mus.init) app.mus.init(); return; }
-            if(room === 'fifa') { app.showScreen('fifaScreen'); if(app.fifa.init) app.fifa.init(); return; }
+            if(room === 'fifa') {
+                if (!app.canViewFifaStats()) {
+                    alert('🔒 Acceso restringido: las estadísticas de FIFA son solo para usuarios de la Whitelist.');
+                    return;
+                }
+                app.showScreen('fifaScreen'); if(app.fifa.init) app.fifa.init(); return;
+            }
             if(room === 'give') { app.showScreen('giveScreen'); return; }
             if(room === 'trivial') { if(app.trivial.init) app.trivial.init(); return; }
             if(room === 'contexto') { if (!app.isAuthenticatedUser) { alert('🔒 Acceso restringido: registra tu cuenta para jugar a Contexto.'); return; } app.showScreen('contextoScreen'); if(app.contexto.init) app.contexto.init(); return; }
@@ -1750,11 +1782,13 @@ window.app = {
             },
             {
                 title: 'Liga FIFA',
-                sub: isVerified ? 'Jugar y registrar' : 'Solo consulta',
-                theme: 'sky',
-                unlocked: true,
+                sub: app.canViewFifaStats() ? 'Estadísticas (Whitelist)' : 'Requiere Whitelist',
+                theme: app.canViewFifaStats() ? 'sky' : 'red',
+                unlocked: app.canViewFifaStats(),
                 icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="12,8 15.5,10.5 14,14.8 10,14.8 8.5,10.5"/></svg>`,
-                onclick: "app.selectRoom('fifa')"
+                onclick: app.canViewFifaStats()
+                    ? "app.selectRoom('fifa')"
+                    : "app.handleLockedVisa('Liga FIFA', 'Las estadísticas de FIFA son solo para usuarios de la Whitelist del Arcade.')"
             },
             {
                 title: 'Mus & Tier List',

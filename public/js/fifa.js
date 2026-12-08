@@ -391,3 +391,7 @@ socket.on('fifa_data', (d) => {
     app.fifa.changeView();
 });
 socket.on('fifa_msg', (msg) => alert(msg));
+socket.on('fifa_access_denied', (msg) => {
+    alert(typeof msg === 'string' ? msg : 'Acceso restringido.');
+    if (app.currentScreenId === 'fifaScreen') app.goBackToHub();
+});

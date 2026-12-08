@@ -1,7 +1,12 @@
 const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
-const { isSocketAdmin, isSocketRegistered } = require('../lib/socketAuthorization');
+const {
+    isSocketAdmin,
+    isSocketRegistered,
+    getSocketRank,
+    RANK_POLICIES
+} = require('../lib/socketAuthorization');
 const FIFA_ADMINS = new Set(['fifero', 'xarlie', 'administrador m']);
 
 const db = new Database(path.join(__dirname, '../arcade.db'));
@@ -39,11 +44,40 @@ const getFullFifaData = () => {
     };
 };
 
+// Consulta de estadísticas: solo WHITELIST y ADMIN (permiso de lectura; no
+// concede borrar, copias ni administración). El rango sale del principal
+// verificado del socket, nunca del payload.
+function canViewFifaStats(socket) {
+    // Los administradores de FIFA verificados (p. ej. fifero) conservan la consulta.
+    if (isSocketAdmin(socket, FIFA_ADMINS)) return true;
+    const policy = RANK_POLICIES[getSocketRank(socket)];
+    return Boolean(policy && policy.canViewFifaStats);
+}
+
+const FIFA_ACCESS_DENIED = '🔒 Las estadísticas de FIFA son solo para usuarios de la Whitelist.';
+
+// Tras un cambio, los datos solo se envían a quien puede consultarlos.
+function broadcastFifaData(io, socket) {
+    const data = getFullFifaData();
+    const sockets = io?.sockets?.sockets;
+    if (sockets && typeof sockets.values === 'function') {
+        for (const target of sockets.values()) {
+            if (canViewFifaStats(target)) target.emit('fifa_data', data);
+        }
+    } else if (canViewFifaStats(socket)) {
+        socket.emit('fifa_data', data);
+    }
+}
+
 module.exports = (io, socket) => {
     socket.on('fifa_action', (action) => {
         if (!action || typeof action !== 'object' || Array.isArray(action)) return;
         
         if (action.type === 'getData') {
+            if (!canViewFifaStats(socket)) {
+                socket.emit('fifa_access_denied', FIFA_ACCESS_DENIED);
+                return;
+            }
             socket.emit('fifa_data', getFullFifaData());
         }
 
@@ -57,7 +91,7 @@ module.exports = (io, socket) => {
             const r = action.value.trim();
             if (r) {
                 db.prepare('INSERT OR IGNORE INTO fifa_rooms (name) VALUES (?)').run(r);
-                io.emit('fifa_data', getFullFifaData());
+                broadcastFifaData(io, socket);
             }
         }
 
@@ -66,7 +100,7 @@ module.exports = (io, socket) => {
             const name = action.value.trim();
             if (name) {
                 db.prepare('INSERT OR IGNORE INTO fifa_players (name) VALUES (?)').run(name);
-                io.emit('fifa_data', getFullFifaData());
+                broadcastFifaData(io, socket);
             }
         }
 
@@ -85,13 +119,13 @@ module.exports = (io, socket) => {
             db.prepare('INSERT INTO fifa_matches (id, roomId, p1, p2, p3, p4, s1, s2, date, addedBy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
               .run(id, m.roomId, m.p1, m.p2 || '', m.p3, m.p4 || '', parseInt(m.s1), parseInt(m.s2), new Date().toISOString(), verifiedAuthor);
             
-            io.emit('fifa_data', getFullFifaData());
+            broadcastFifaData(io, socket);
         }
 
         if (action.type === 'deleteMatch') {
              if (isSocketAdmin(socket, FIFA_ADMINS)) {
                  db.prepare('DELETE FROM fifa_matches WHERE id = ?').run(String(action.id));
-                 io.emit('fifa_data', getFullFifaData());
+                 broadcastFifaData(io, socket);
              } else {
                  socket.emit('fifa_msg', 'No tienes permisos para borrar partidas.');
              }
@@ -110,3 +144,5 @@ module.exports = (io, socket) => {
         }
     });
 };
+
+module.exports.canViewFifaStats = canViewFifaStats;
