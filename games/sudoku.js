@@ -9,6 +9,10 @@ const {
     getPlayerPointsSummary,
     getAccountPointsSummary
 } = require('../lib/playerPoints');
+const {
+    getDefaultNotificationCenter,
+    notifyPointsAwarded
+} = require('../lib/arcadeNotifications');
 
 const EPOCH_DATE_STR = '2026-11-25'; // Día #1 (permite consultar sudokus previos desde el primer día)
 const COMPLETE_REWARD_POINTS = 20;
@@ -676,6 +680,18 @@ function createSudokuController(options = {}) {
                         entry: pointsAwardRes.entry
                     });
                 }
+                try {
+                    notifyPointsAwarded(getDefaultNotificationCenter(), {
+                        entry: pointsAwardRes.entry,
+                        accountId,
+                        game: 'sudoku',
+                        type: firstDailyBonus ? 'reward' : 'points',
+                        summary: firstDailyBonus ? 'Primero en resolver el Sudoku' : '',
+                        description: firstDailyBonus
+                            ? `Has resuelto el Sudoku Diario #${dayNumber} antes que nadie: ${COMPLETE_REWARD_POINTS} puntos por completarlo + ${FIRST_SOLVER_BONUS_POINTS} de bonificación = ${totalAwarded} puntos.`
+                            : `Has recibido ${totalAwarded} puntos por completar el Sudoku Diario #${dayNumber}.`
+                    });
+                } catch (_) {}
                 const archive = buildArchiveList(db, playerKey, todayDay);
 
                 return socket.emit('sudoku_complete_result', {

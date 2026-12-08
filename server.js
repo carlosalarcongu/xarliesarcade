@@ -42,6 +42,11 @@ const {
 } = require('./lib/playerPoints');
 const { createEmailNotifications } = require('./lib/emailNotifications');
 const {
+    createNotificationCenter,
+    setDefaultNotificationCenter,
+    notifyPointsAwarded
+} = require('./lib/arcadeNotifications');
+const {
     verifyUserPassword,
     applyPasswordRequest,
     validStoredHash
@@ -196,6 +201,13 @@ db.prepare('CREATE TABLE IF NOT EXISTS user_avatars (username TEXT PRIMARY KEY, 
 db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT, is_authenticated INTEGER, last_seen DATETIME)').run();
 ensureAccountRenameSchema(db);
 ensureAccountGameIdentitiesSchema(db);
+
+// Notificaciones globales (lib/arcadeNotifications.js): las recompensas de
+// cualquier juego las publican a través de este centro.
+const arcadeNotifications = createNotificationCenter({ io, db });
+setDefaultNotificationCenter(arcadeNotifications);
+try { arcadeNotifications.purgeOld(); } catch (_) {}
+
 if (!db.pragma('table_info("users")').some(c => c.name === 'bio')) {
     db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''");
 }
@@ -446,6 +458,7 @@ io.on('connection', (socket) => {
     });
 
     socket.use(createIncomingEventGuard());
+    arcadeNotifications.attachSocket(socket);
     socket.on('error', (error) => {
         if (!error || !['invalid_payload', 'payload_too_large', 'event_rate_limited'].includes(error.message)) {
             console.error('[Socket.IO] Error de evento entrante:', error);
@@ -643,6 +656,16 @@ io.on('connection', (socket) => {
                 totalPoints: result.totalPoints,
                 entry: result.entry
             });
+            if (result.entry.points > 0) {
+                notifyPointsAwarded(arcadeNotifications, {
+                    entry: result.entry,
+                    accountId: data.accountId || targetAcc?.account_id || null,
+                    type: 'bonus',
+                    summary: 'Bonificación especial recibida',
+                    description: `Un administrador te ha concedido ${result.entry.points} puntos` +
+                        (result.entry.reason ? `. Motivo: ${result.entry.reason}.` : '.')
+                });
+            }
             reply({ success: true, ...result });
         } catch (err) {
             reply({ success: false, error: err.message || "Error al registrar los puntos." });
@@ -850,6 +873,7 @@ io.on('connection', (socket) => {
             if (typeof callback === 'function') {
                 callback({ success: true, session: { username: cleanUser, is_authenticated: 1 } });
             }
+            try { arcadeNotifications.replayPending(socket); } catch (_) {}
         } else {
             if (typeof callback === 'function') callback({ success: false });
         }
@@ -1099,6 +1123,9 @@ io.on('connection', (socket) => {
         });
 
         if (typeof callback === 'function') callback({ success: isValid });
+        if (isValid) {
+            try { arcadeNotifications.replayPending(socket); } catch (_) {}
+        }
     });
     socket.on('checkUsernameAvailability', (name, callback) => {
         if (typeof callback !== 'function') return;

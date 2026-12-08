@@ -147,6 +147,18 @@
                         { provinceId: battle.provinceId, battleId: battle.battleId }));
                 }
 
+                const attackingMine = battle.attackerNationId === team.nationId;
+                if (
+                    previous?.status === 'ACTIVE' &&
+                    battle.status === 'FINISHED' &&
+                    attackingMine &&
+                    battle.result?.outcome !== 'attacker_victory'
+                ) {
+                    events.push(event('attack_failed', 'alert',
+                        `Tu ataque contra ${battle.provinceName || 'la provincia'} no ha logrado conquistarla.`,
+                        { provinceId: battle.provinceId, battleId: battle.battleId }));
+                }
+
                 if (
                     previous?.status === 'ACTIVE' &&
                     battle.status === 'FINISHED' &&
@@ -155,7 +167,18 @@
                 ) {
                     events.push(event('defense_won', 'success',
                         `Has resistido el ataque contra ${battle.provinceName || 'tu provincia'}.`,
-                        { provinceId: battle.provinceId }));
+                        { provinceId: battle.provinceId, battleId: battle.battleId }));
+                }
+
+                if (
+                    previous?.status === 'ACTIVE' &&
+                    battle.status === 'FINISHED' &&
+                    defendingMine &&
+                    battle.result?.outcome === 'draw'
+                ) {
+                    events.push(event('battle_finished', 'info',
+                        `La batalla por ${battle.provinceName || 'tu provincia'} ha terminado en tablas: la conservas.`,
+                        { provinceId: battle.provinceId, battleId: battle.battleId }));
                 }
             }
         }
@@ -199,6 +222,7 @@
                 provinceId: battle.provinceId,
                 provinceName: battle.provinceName,
                 attackerName: battle.attackerName,
+                attackerNationId: battle.attackerNationId,
                 defenderNationId: battle.defenderNationId,
                 result: battle.result ? { outcome: battle.result.outcome } : null
             }))

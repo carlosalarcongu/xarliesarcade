@@ -55,6 +55,26 @@
         low_time: 'alert'
     });
 
+    // Avisos en el sistema global de notificaciones (arcadeNotify.js):
+    // resumen de cinco palabras como máximo y tipo visual de cada evento.
+    // La descripción es el mensaje completo de guerra7-events.js.
+    const NOTIFY_FOR_EVENT = Object.freeze({
+        under_attack: { summary: 'Te están atacando', type: 'attack' },
+        province_lost: { summary: 'Tu provincia ha sido conquistada', type: 'loss' },
+        province_conquered: { summary: 'Provincia conquistada', type: 'conquest' },
+        province_changed: { summary: 'Cambio en el mapa', type: 'info' },
+        defense_won: { summary: 'Defensa victoriosa', type: 'success' },
+        attack_failed: { summary: 'Tu ataque ha fracasado', type: 'battle' },
+        battle_finished: { summary: 'Una batalla ha terminado', type: 'battle' },
+        eliminated: { summary: 'Tu nación ha caído', type: 'loss' },
+        rival_eliminated: { summary: 'Nación eliminada', type: 'info' },
+        war_started: { summary: 'La guerra ha comenzado', type: 'info' },
+        campaign_finished: { summary: 'La campaña ha terminado', type: 'info' },
+        campaign_result: { summary: 'Campaña decidida', type: 'info' },
+        victory: { summary: 'Has ganado la campaña', type: 'success' },
+        low_time: { summary: 'Queda menos de un minuto', type: 'attack' }
+    });
+
     // Consejos del tutorial, en el orden en que suelen aparecer.
     const TIPS = Object.freeze({
         lobby: 'Elige un clan (define tus tropas) y, si la sala es manual, una nación. El anfitrión inicia la guerra cuando todos estén listos.',
@@ -97,6 +117,10 @@
     function createFeedback(options = {}) {
         const doc = options.document || root.document;
         const nav = options.navigator || root.navigator;
+        // Componente global de avisos; sin él (pruebas, página aislada) se
+        // usa la pila propia g7Toasts.
+        const notifier = Object.hasOwn(options, 'notifier') ? options.notifier : root.ArcadeNotify;
+        let notifySequence = 0;
 
         const settings = {
             sound: readFlag(STORAGE_KEYS.sound, true),
@@ -204,6 +228,29 @@
             return toast;
         }
 
+        function eventId(item) {
+            notifySequence += 1;
+            const anchor = item.battleId || item.provinceId || 'g';
+            return `g7:${item.type}:${anchor}:${Date.now().toString(36)}:${notifySequence}`
+                .replace(/[^A-Za-z0-9:._-]/g, '_')
+                .slice(0, 120);
+        }
+
+        function toGlobal(item, override = {}) {
+            const meta = NOTIFY_FOR_EVENT[item.type] ||
+                { summary: 'Novedad en la guerra', type: item.priority === 'alert' ? 'attack' : 'info' };
+            return notifier.show({
+                // Los avisos ligados a una batalla tienen identificador estable:
+                // una reconexión que repite el suceso no duplica el aviso.
+                id: item.battleId ? `g7:${item.type}:${item.battleId}`.replace(/[^A-Za-z0-9:._-]/g, '_').slice(0, 120) : eventId(item),
+                scope: 'current',
+                game: 'guerra7',
+                type: meta.type,
+                summary: override.summary || meta.summary,
+                description: override.description || item.message
+            });
+        }
+
         // Presenta una lista de eventos de guerra7-events.js. Para no
         // saturar, solo el evento más importante suena y vibra; los avisos
         // informativos se agrupan si hay muchos.
@@ -214,6 +261,23 @@
             const sound = SOUND_FOR_EVENT[lead.type];
             if (sound) playSound(sound);
             vibrate(lead.type);
+
+            if (notifier && typeof notifier.show === 'function') {
+                const importantItems = events.filter(item => item.priority !== 'info');
+                const infoItems = events.filter(item => item.priority === 'info');
+
+                for (const item of importantItems) toGlobal(item);
+
+                if (infoItems.length > 2) {
+                    toGlobal(infoItems[0], {
+                        summary: 'Varias novedades en Eldoria',
+                        description: infoItems.map(item => item.message).join(' ')
+                    });
+                } else {
+                    for (const item of infoItems) toGlobal(item);
+                }
+                return;
+            }
 
             const important = events.filter(item => item.priority !== 'info');
             const info = events.filter(item => item.priority === 'info');
@@ -331,5 +395,5 @@
         };
     }
 
-    return { createFeedback, STORAGE_KEYS, TIPS, SOUNDS, VIBRATION, SOUND_FOR_EVENT };
+    return { createFeedback, STORAGE_KEYS, TIPS, SOUNDS, VIBRATION, SOUND_FOR_EVENT, NOTIFY_FOR_EVENT };
 });
