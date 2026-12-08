@@ -179,10 +179,27 @@
                 >
                     <header>
                         <span class="g7-section-kicker">RESULTADO DE ELDORIA</span>
-                        <h3>Clasificación final</h3>
+                        <h3 id="g7CampaignWinner">Clasificación final</h3>
+                        <p id="g7CampaignFinishReason" class="g7-campaign-finish-reason"></p>
                     </header>
                     <ol id="g7CampaignStandingsList"></ol>
+                    <p id="g7CampaignRewardNote" class="g7-campaign-reward-note"></p>
+                    <div class="g7-campaign-final-actions">
+                        <button type="button" id="g7CampaignRematch" class="g7-primary-button" data-g7-action="rematch">
+                            REVANCHA <span aria-hidden="true">↻</span>
+                        </button>
+                        <button type="button" id="g7CampaignExit" class="g7-back-button" data-g7-action="exit-campaign">
+                            Salir
+                        </button>
+                    </div>
                 </section>
+
+                <p
+                    id="g7CampaignEliminated"
+                    class="g7-campaign-eliminated hidden"
+                    role="status"
+                    hidden
+                ></p>
 
                 <section
                     id="g7CampaignArmy"

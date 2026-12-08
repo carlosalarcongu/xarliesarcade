@@ -26,6 +26,12 @@ const fakeAuthorization = {
     unregisterCreatedRoom() {}
 };
 
+const fakeActivityRewards = {
+    awarded: [],
+    beginActivitySession() { return ''; },
+    awardActivity(io, options) { this.awarded.push(options); return []; }
+};
+
 class FakeDatabase {
     prepare() {
         return { get() { return null; } };
@@ -37,6 +43,8 @@ Module._load = function (request, parent, isMain) {
         if (request === 'better-sqlite3') return FakeDatabase;
         if (request === './utils') return fakeUtils;
         if (request === '../lib/socketAuthorization') return fakeAuthorization;
+        // Nunca escribir puntos en arcade.db desde estos tests.
+        if (request === '../lib/activityRewards') return fakeActivityRewards;
     }
     return originalLoad.call(this, request, parent, isMain);
 };

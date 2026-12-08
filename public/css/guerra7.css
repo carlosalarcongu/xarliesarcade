@@ -8311,6 +8311,53 @@ html.g7-arena-active #g7CombatArena .g7-battle-unit-button.is-selected {
     text-align: right;
 }
 
+#guerra7Screen .g7-campaign-finish-reason,
+#guerra7Screen .g7-campaign-reward-note {
+    margin: 0 0 12px;
+    color: #c9b89f;
+    font-size: 13px;
+}
+
+#guerra7Screen .g7-campaign-reward-note {
+    margin: 12px 0 0;
+}
+
+#guerra7Screen .g7-campaign-standing-row.is-winner {
+    border-color: rgba(223, 184, 121, .7);
+    background: rgba(223, 184, 121, .12);
+}
+
+#guerra7Screen .g7-campaign-standing-row.is-eliminated .g7-campaign-standing-identity strong {
+    color: #9c958c;
+}
+
+#guerra7Screen .g7-campaign-standing-points {
+    display: block;
+    margin-top: 3px;
+    color: #dfb879;
+    font-weight: 800;
+}
+
+#guerra7Screen .g7-campaign-final-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+#guerra7Screen .g7-campaign-eliminated {
+    margin: 12px 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(196, 92, 72, .55);
+    border-radius: 10px;
+    background: rgba(120, 40, 30, .25);
+    color: #f1d6cc;
+}
+
+#guerra7Screen .g7-campaign-eliminated[hidden] {
+    display: none !important;
+}
+
 /* Seis posiciones permanentes para las tropas. */
 #guerra7Screen #g7BattleUnitControls {
     display: grid !important;

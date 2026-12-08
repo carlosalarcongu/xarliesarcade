@@ -871,6 +871,12 @@
     }
 
 
+    const FINISH_REASON_TEXT = {
+        domination: 'Victoria por dominación: controla las capitales de todos sus rivales.',
+        time: 'Victoria al terminar el tiempo: primero de la clasificación.',
+        all_eliminated: 'Todos los jugadores han sido eliminados. No hay vencedor.'
+    };
+
     function renderStandings() {
         const panel = get('g7CampaignStandings');
         const list = get('g7CampaignStandingsList');
@@ -892,35 +898,90 @@
 
         if (!visible) return;
 
-        for (const result of standings) {
-            const row = document.createElement('li');
-            row.className = 'g7-campaign-standing-row';
+        const result = state.finalResult || null;
+        const winner = result?.winner || null;
+        const rewards = new Map(
+            (Array.isArray(result?.rewards) ? result.rewards : [])
+                .map(item => [item.playerId, item])
+        );
 
-            const position = document.createElement('span');
-            position.className = 'g7-campaign-standing-position';
-            position.textContent = String(result.position || '—');
-
-            const identity = document.createElement('div');
-            identity.className = 'g7-campaign-standing-identity';
-
-            const playerName = document.createElement('strong');
-            playerName.textContent = String(result.name || 'Jugador');
-
-            const nationName = document.createElement('small');
-            nationName.textContent = String(result.nationName || '');
-
-            identity.append(playerName, nationName);
-
-            const metrics = document.createElement('span');
-            metrics.className = 'g7-campaign-standing-metrics';
-            metrics.textContent =
-                `${Number(result.provinces) || 0} provincias · ` +
-                `${Number(result.capitals) || 0} capitales · ` +
-                `${Number(result.crowns) || 0} coronas`;
-
-            row.append(position, identity, metrics);
-            list.append(row);
+        const title = get('g7CampaignWinner');
+        if (title) {
+            title.textContent = winner
+                ? `Vence ${winner.name} · ${winner.nationName}`
+                : 'Clasificación final';
         }
+
+        const reason = get('g7CampaignFinishReason');
+        if (reason) reason.textContent = FINISH_REASON_TEXT[result?.reason] || '';
+
+        for (const row of standings) {
+            const item = element('li', 'g7-campaign-standing-row');
+            item.classList.toggle('is-winner', Boolean(winner) && row.playerId === winner.playerId);
+            item.classList.toggle('is-eliminated', Boolean(row.eliminated));
+
+            const identity = element('div', 'g7-campaign-standing-identity');
+            identity.append(
+                element('strong', '', row.name || 'Jugador'),
+                element('small', '', row.eliminated
+                    ? `${row.nationName || ''} · eliminado`
+                    : row.nationName || '')
+            );
+
+            const metrics = element(
+                'span',
+                'g7-campaign-standing-metrics',
+                `${Number(row.provinces) || 0} provincias · ` +
+                `${Number(row.capitals) || 0} capitales · ` +
+                `${Number(row.crowns) || 0} coronas · ` +
+                `${Number(row.conquests) || 0} conquistas · ` +
+                `${Number(row.defenses) || 0} defensas`
+            );
+
+            const reward = rewards.get(row.playerId);
+            if (reward) {
+                metrics.append(element('span', 'g7-campaign-standing-points', `+${Number(reward.points) || 0} puntos`));
+            }
+
+            item.append(
+                element('span', 'g7-campaign-standing-position', row.position || '—'),
+                identity,
+                metrics
+            );
+            list.append(item);
+        }
+
+        const note = get('g7CampaignRewardNote');
+        if (note) {
+            note.textContent = rewards.size
+                ? 'Los puntos del arcade se suman a tu cuenta una sola vez por campaña.'
+                : '';
+        }
+
+        const rematch = get('g7CampaignRematch');
+        if (rematch) {
+            const host = Boolean(myPlayer()?.isHost);
+            rematch.disabled = !host;
+            rematch.title = host ? '' : 'Solo el anfitrión puede iniciar la revancha.';
+        }
+    }
+
+    function renderElimination() {
+        const notice = get('g7CampaignEliminated');
+        if (!notice || !state) return;
+
+        const me = myPlayer();
+        const team = (state.teams || []).find(item =>
+            me && item.playerId === me.id
+        );
+
+        const eliminated = state.phase === 'ACTIVE' && Boolean(team?.eliminated);
+
+        notice.hidden = !eliminated;
+        notice.classList.toggle('hidden', !eliminated);
+        notice.textContent = eliminated
+            ? `${team.nationName} ha caído. Puedes seguir la guerra como espectador o salir sin perder tu puesto ni tus puntos.`
+            : '';
     }
 
 
@@ -1196,6 +1257,7 @@
         renderModes();
         renderNations();
         renderStandings();
+        renderElimination();
         renderClans();
         renderStartButton();
         renderWar();
@@ -1350,6 +1412,10 @@
                     feedback('Guardando la composición del ejército...');
                 } else if (action === 'start-war') {
                     send({ type: 'startWar' });
+                } else if (action === 'rematch') {
+                    send({ type: 'rematch' });
+                } else if (action === 'exit-campaign') {
+                    leave();
                 }
             });
 
@@ -1418,10 +1484,21 @@
                 feedback('La guerra ha comenzado. ¡Defiende tu nación y conquista Eldoria!');
             });
 
+            socket.on('guerra7CampaignRematch', next => {
+                state = next;
+                battles = [];
+                render();
+                feedback('Revancha preparada: elegid clan y nación y que empiece otra guerra.');
+            });
+
+            socket.on('guerra7CampaignEliminated', payload => {
+                feedback(`${payload?.nationName || 'Tu nación'} ha sido eliminada.`, true);
+            });
+
             socket.on('guerra7CampaignFinished', next => {
                 state = next;
                 render();
-                feedback('El tiempo inicial de campaña ha terminado.');
+                feedback('La campaña ha terminado. Resolviendo las últimas batallas...');
             });
 
 

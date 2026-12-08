@@ -11,6 +11,8 @@ const {
 } = require('../lib/guerra7/combatConfig');
 const CampaignBattles = require('../lib/guerra7/campaignBattleManager');
 const CampaignStandings = require('../lib/guerra7/campaignStandings');
+const CampaignOutcome = require('../lib/guerra7/campaignOutcome');
+const activityRewards = require('../lib/activityRewards');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const db = new Database(path.join(__dirname, '../arcade.db'));
@@ -20,7 +22,14 @@ const GAME_KEY = 'guerra7';
 const ROOM_PREFIX = 'guerra7_';
 
 const MAX_HUMAN_PLAYERS = 4;
-const CAMPAIGN_DURATION_MS = 10 * 60 * 1000;
+const DEFAULT_CAMPAIGN_DURATION_MS = 10 * 60 * 1000;
+
+// Se lee al iniciar cada guerra; configurable solo para los tests de
+// integración (GUERRA7_CAMPAIGN_MS).
+function getCampaignDurationMs() {
+    const configured = Number(process.env.GUERRA7_CAMPAIGN_MS);
+    return configured > 0 ? configured : DEFAULT_CAMPAIGN_DURATION_MS;
+}
 // Configurable solo para acelerar los tests de integración.
 const ALLOCATION_DURATION_MS = Number(process.env.GUERRA7_ALLOCATION_MS) > 0
     ? Number(process.env.GUERRA7_ALLOCATION_MS)
@@ -30,6 +39,13 @@ const LOBBY_DISCONNECT_GRACE_MS = Number(process.env.GUERRA7_LOBBY_GRACE_MS) > 0
     ? Number(process.env.GUERRA7_LOBBY_GRACE_MS)
     : 60 * 1000;
 const CAMPAIGN_BATTLE_TICK_MS = 50;
+
+// Puntos del arcade al terminar una campaña (una vez por jugador y campaña).
+const CAMPAIGN_ARCADE_POINTS = Object.freeze({
+    participation: 20,
+    winner: 15,
+    second: 8
+});
 const CAMPAIGN_BATTLE_BROADCAST_MS = 100;
 
 const SCENARIO_PATH = path.join(__dirname, '../guerra7_scenario.json');
@@ -263,6 +279,18 @@ function clearRoomTimer(room, key) {
     }
 }
 
+function createInitialProvinces() {
+    return SCENARIO_PROVINCES.map(province => ({
+        ...province,
+        ownerCountryId: province.initialControllerCountryId,
+        previousOwnerCountryId: null,
+        protectedAgainstCountryId: null,
+        protectionUntil: 0,
+        lastConqueredAt: null,
+        conquestCount: 0
+    }));
+}
+
 function createRoom(roomId) {
     const room = {
         id: roomId,
@@ -277,15 +305,7 @@ function createRoom(roomId) {
         teams: [],
         activeBattles: [],
         lastBattleTickAt: null,
-        provinces: SCENARIO_PROVINCES.map(province => ({
-            ...province,
-            ownerCountryId: province.initialControllerCountryId,
-            previousOwnerCountryId: null,
-            protectedAgainstCountryId: null,
-            protectionUntil: 0,
-            lastConqueredAt: null,
-            conquestCount: 0
-        })),
+        provinces: createInitialProvinces(),
         campaignStartedAt: null,
         campaignEndsAt: null,
         timers: {
@@ -485,6 +505,8 @@ function getPublicState(room, viewerId = null) {
             provinceCount,
             crowns: Number.isSafeInteger(team.crowns) ? team.crowns : 0,
             activity,
+            eliminated: Boolean(team.eliminatedAt),
+            eliminationOrder: team.eliminationOrder || null,
 
             // Composición del ejército disponible.
             selectedUnitIds: Array.isArray(team.selectedUnitIds)
@@ -508,12 +530,21 @@ function getPublicState(room, viewerId = null) {
         players,
         teams,
         standings,
+        finalResult: room.finalResult
+            ? {
+                reason: room.finalResult.reason,
+                finishedAt: room.finalResult.finishedAt,
+                winner: room.finalResult.winner,
+                rewards: room.finalResult.rewards
+            }
+            : null,
+        finishReason: room.finishReason || null,
         nations: NATIONS,
         provinces: room.provinces,
         countryConnections: SCENARIO.countryConnections,
         playableNationIds: Array.from(PLAYABLE_NATION_IDS),
         maxHumanPlayers: MAX_HUMAN_PLAYERS,
-        campaignDurationMs: CAMPAIGN_DURATION_MS,
+        campaignDurationMs: room.campaignDurationMs || getCampaignDurationMs(),
         allocationDurationMs: ALLOCATION_DURATION_MS,
         campaignStartedAt: room.campaignStartedAt,
         campaignEndsAt: room.campaignEndsAt,
@@ -634,6 +665,7 @@ function tickCampaignBattles(io, roomId) {
             }
 
             if (result.finished.length > 0) {
+                resolveCampaignProgress(io, room, now);
                 notifyRoomChanged(io, room);
             }
         }
@@ -657,7 +689,154 @@ function tickCampaignBattles(io, roomId) {
         clearRoomTimer(room, 'battles');
         room.timers.battles = null;
         room.lastBattleTickAt = null;
+        finalizeCampaign(io, room);
     }
+}
+
+// Tras cada batalla resuelta: eliminaciones y fin anticipado
+// (dominación o todos los jugadores eliminados).
+function resolveCampaignProgress(io, room, now = Date.now()) {
+    if (room.phase !== 'ACTIVE') return;
+
+    const eliminated = CampaignOutcome.updateEliminations(room, now);
+
+    for (const item of eliminated) {
+        if (!item.playerId) continue;
+
+        const player = room.players.find(other => other.id === item.playerId);
+        const socket = player?.socketId ? getSocketById(io, player.socketId) : null;
+
+        socket?.emit('guerra7CampaignEliminated', {
+            nationId: item.nationId,
+            nationName: item.nationName,
+            order: item.order
+        });
+    }
+
+    const early = CampaignOutcome.checkEarlyFinish(room);
+    if (early) finishCampaign(io, room, early);
+}
+
+// Cierra la fase activa. Las batallas en curso se resuelven antes de
+// publicar el resultado final (finalizeCampaign).
+function finishCampaign(io, room, { reason, winnerNationId = null }) {
+    if (!room || room.phase !== 'ACTIVE') return;
+
+    room.phase = 'FINISHED';
+    room.finishReason = reason;
+    room.finishWinnerNationId = winnerNationId;
+    room.campaignFinishedAt = Date.now();
+
+    clearRoomTimer(room, 'campaign');
+    room.timers.campaign = null;
+
+    // guerra7CampaignFinished ya lleva el estado completo.
+    broadcastRoom(io, room, 'guerra7CampaignFinished');
+    Utils.notifyHubRoomsChanged();
+
+    if (!room.activeBattles.some(battle => battle.status === 'ACTIVE')) {
+        clearRoomTimer(room, 'battles');
+        room.timers.battles = null;
+        room.lastBattleTickAt = null;
+        finalizeCampaign(io, room);
+    }
+}
+
+// Congela el resultado y concede los puntos del arcade una sola vez.
+function finalizeCampaign(io, room) {
+    if (!room || room.phase !== 'FINISHED' || room.finalResult) return;
+    if (room.activeBattles.some(battle => battle.status === 'ACTIVE')) return;
+
+    const result = CampaignOutcome.buildFinalResult(room, {
+        reason: room.finishReason || CampaignOutcome.REASONS.TIME,
+        winnerNationId: room.finishWinnerNationId,
+        finishedAt: room.campaignFinishedAt || Date.now()
+    });
+
+    result.rewards = computeCampaignRewards(result);
+    room.finalResult = result;
+
+    awardCampaignRewards(io, room, result.rewards);
+    notifyRoomChanged(io, room);
+}
+
+function computeCampaignRewards(result) {
+    const winnerPlayerId = result.winner?.playerId || null;
+    const second = winnerPlayerId
+        ? result.standings.find(row => row.playerId !== winnerPlayerId)
+        : null;
+
+    return result.standings.map(row => {
+        const isWinner = row.playerId === winnerPlayerId;
+        const isSecond = Boolean(second) && row.playerId === second.playerId;
+
+        return {
+            playerId: row.playerId,
+            name: row.name,
+            points:
+                CAMPAIGN_ARCADE_POINTS.participation +
+                (isWinner ? CAMPAIGN_ARCADE_POINTS.winner : 0) +
+                (isSecond ? CAMPAIGN_ARCADE_POINTS.second : 0),
+            reason: 'Participación' +
+                (isWinner ? ' y victoria' : '') +
+                (isSecond ? ' y segundo puesto' : '')
+        };
+    });
+}
+
+// La clave del evento (juego + sala + campaña + jugador) impide cobrar dos
+// veces la misma campaña aunque se llame de nuevo.
+function awardCampaignRewards(io, room, rewards) {
+    if (!room.campaignId || !rewards.length) return;
+
+    activityRewards.awardActivity(io, {
+        game: GAME_KEY,
+        roomId: room.id,
+        activityId: room.campaignId,
+        rewards: rewards.map(item => ({
+            player: item.name,
+            points: item.points,
+            reason: 'Guerra 7 · ' + item.reason
+        }))
+    });
+}
+
+// Revancha: la sala vuelve al lobby con los mismos jugadores, que
+// conservan clan y nación elegidos y pueden cambiarlos.
+function resetRoomForRematch(io, room) {
+    for (const key of Object.keys(room.timers)) {
+        if (key === 'empty' || key.startsWith('lobbyRelease:')) continue;
+        clearRoomTimer(room, key);
+        room.timers[key] = null;
+    }
+
+    room.players = room.players.filter(player => !player.abandoned);
+
+    room.phase = 'LOBBY';
+    room.teams = [];
+    room.activeBattles = [];
+    room.selectionOrder = [];
+    room.lastBattleTickAt = null;
+    room.lastBattleBroadcastAt = null;
+    room.campaignStartedAt = null;
+    room.campaignEndsAt = null;
+    room.campaignFinishedAt = null;
+    room.campaignId = null;
+    room.finalResult = null;
+    room.finishReason = null;
+    room.finishWinnerNationId = null;
+    room.eliminationSequence = 0;
+    room.provinces = createInitialProvinces();
+
+    if (room.selectionMode === 'random') {
+        room.players.forEach(player => { player.nationId = null; });
+    }
+
+    for (const player of room.players) {
+        if (!player.connected) scheduleLobbyRelease(io, room, player);
+    }
+
+    reassignHostIfNeeded(room);
 }
 
 function getPlayerForSocket(room, socket) {
@@ -1180,6 +1359,11 @@ function startWar(io, room) {
     }
 
     room.teams = assignTeams(room);
+    room.campaignId = crypto.randomUUID();
+    room.finalResult = null;
+    room.finishReason = null;
+    room.finishWinnerNationId = null;
+    room.eliminationSequence = 0;
     room.selectionOrder = shuffle(
         getConnectedPlayers(room).map(player => player.id)
     );
@@ -1194,8 +1378,9 @@ function startWar(io, room) {
 
         current.phase = 'ACTIVE';
         current.campaignStartedAt = Date.now();
+        current.campaignDurationMs = getCampaignDurationMs();
         current.campaignEndsAt =
-            current.campaignStartedAt + CAMPAIGN_DURATION_MS;
+            current.campaignStartedAt + current.campaignDurationMs;
 
         current.lastBattleTickAt = current.campaignStartedAt;
 
@@ -1215,17 +1400,10 @@ function startWar(io, room) {
             const active = rooms[current.id];
             if (!active || active.phase !== 'ACTIVE') return;
 
-            active.phase = 'FINISHED';
-            // guerra7CampaignFinished ya lleva el estado completo.
-            broadcastRoom(io, active, 'guerra7CampaignFinished');
-            Utils.notifyHubRoomsChanged();
-
-            if (!active.activeBattles.some(battle => battle.status === 'ACTIVE')) {
-                clearRoomTimer(active, 'battles');
-                active.timers.battles = null;
-                active.lastBattleTickAt = null;
-            }
-        }, CAMPAIGN_DURATION_MS);
+            finishCampaign(io, active, {
+                reason: CampaignOutcome.REASONS.TIME
+            });
+        }, current.campaignDurationMs);
 
         current.timers.campaign.unref?.();
     }, ALLOCATION_DURATION_MS);
@@ -1307,6 +1485,18 @@ function handleCampaignAction(io, socket, action) {
             }
 
             startWar(io, room);
+        } else if (action.type === 'rematch') {
+            if (player.id !== room.hostPlayerId) {
+                throw new Error('Solo el anfitrión puede iniciar la revancha.');
+            }
+
+            if (room.phase !== 'FINISHED' || !room.finalResult) {
+                throw new Error('La revancha estará disponible al publicarse el resultado.');
+            }
+
+            resetRoomForRematch(io, room);
+            broadcastRoom(io, room, 'guerra7CampaignRematch');
+            Utils.notifyHubRoomsChanged();
         } else if (action.type === 'claimNation') {
             if (!['ALLOCATING', 'ACTIVE'].includes(room.phase)) {
                 throw new Error('Esta opción solo está disponible durante la guerra.');
@@ -1332,7 +1522,8 @@ function handleCampaignAction(io, socket, action) {
                 !team ||
                 team.isNeutral ||
                 !team.isBot ||
-                team.playerId
+                team.playerId ||
+                team.eliminatedAt
             ) {
                 throw new Error('Esa nación ya no está disponible.');
             }
@@ -1394,6 +1585,9 @@ function handleCampaignAction(io, socket, action) {
                 provinceId: record.provinceId,
                 provinceName: record.provinceName
             });
+
+            // F1: las naciones de CPU pueden responder con sus ataques.
+            CampaignBattles.startBotOffensives(room);
 
             broadcastBattleState(io, room);
             notifyRoomChanged(io, room);

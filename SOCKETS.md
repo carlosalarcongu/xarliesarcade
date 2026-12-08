@@ -63,3 +63,12 @@ The `npm run load:iso-smoke` tool exercises the ISO engine with in-memory fake s
 - Las órdenes de combate (`guerra7_campaign_battle_action`) se responden **solo por ACK** (con snapshot compacto); el resto de participantes recibe el cambio en el siguiente tick (≤ 250 ms). Ya no se emite `guerra7CampaignBattleActionResult`.
 - `guerra7_campaign_sync` responde solo al socket que la pide.
 - Medición (`npm run bench:g7-network`, 4 jugadores y 3 batallas simultáneas): de ~717 KiB/s a ~35 KiB/s por jugador, de 12,5 a 5 mensajes/s, mensaje máximo de 101 KiB a 11 KiB y CPU de 8,2 % a 1,6 %.
+
+## Guerra 7: fin de campaña y revancha
+
+- Tras cada batalla resuelta, el servidor marca como **eliminadas** las naciones jugables sin provincias (`lib/guerra7/campaignOutcome.js`) y avisa a su jugador con `guerra7CampaignEliminated` (`{ nationId, nationName, order }`). El estado público incluye `teams[].eliminated` y `eliminationOrder`.
+- La campaña termina por **dominación** (una nación controla las capitales de todos los demás jugadores; si juega solo, las de las naciones de CPU), porque **todos los jugadores han caído** o por **tiempo**. Se emite `guerra7CampaignFinished`; cuando se resuelve la última batalla, `guerra7CampaignState` trae `finalResult` (`reason`, `winner`, `rewards`) y `standings` (con conquistas, defensas y eliminación).
+- Los puntos del arcade (20 por participar, +15 al vencedor y +8 al segundo) se conceden con `activityRewards.awardActivity` una sola vez: la clave es juego + sala + `campaignId` + jugador.
+- Acción `{ type: 'rematch' }` (solo anfitrión, con el resultado ya publicado): la sala vuelve a `LOBBY` con los mismos jugadores, clanes y naciones (en modo aleatorio se vacían las naciones), mismo código y provincias iniciales. Se emite `guerra7CampaignRematch` con el estado.
+- Cuando un jugador inicia un ataque, cada nación de CPU puede responder con un ataque propio (`CampaignBattles.startBotOffensives`).
+- `GUERRA7_CAMPAIGN_MS` acorta la duración de la campaña solo para los tests de integración (se lee al iniciar cada guerra).

@@ -41,6 +41,8 @@ seedDb.close();
 // Instancia propia del módulo: otros tests cargan games/guerra7.js con
 // dependencias simuladas y, en un único proceso, compartirían salas.
 delete require.cache[require.resolve('../../games/guerra7')];
+// activityRewards también: si otro test ya lo cargó, apuntaría a arcade.db.
+delete require.cache[require.resolve('../../lib/activityRewards')];
 const game = loadGameIsolated('guerra7');
 
 async function startGuerra7Server() {
