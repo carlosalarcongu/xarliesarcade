@@ -17,7 +17,7 @@ test('el estado general de campaña se sanea antes de emitirse', () => {
 test('el estado de batalla se sanea antes de emitirse', () => {
     assert.match(
         game,
-        /const payload = toSocketPayload\(\s*\{\s*battles:\s*CampaignBattles\.getPublicBattles/s
+        /const payload = toSocketPayload\(\s*\{\s*battles:\s*statesBySocket\.get\(socket\.id\)/s
     );
     assert.match(
         game,

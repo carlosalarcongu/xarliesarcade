@@ -21,7 +21,10 @@ const ROOM_PREFIX = 'guerra7_';
 
 const MAX_HUMAN_PLAYERS = 4;
 const CAMPAIGN_DURATION_MS = 10 * 60 * 1000;
-const ALLOCATION_DURATION_MS = 5000;
+// Configurable solo para acelerar los tests de integración.
+const ALLOCATION_DURATION_MS = Number(process.env.GUERRA7_ALLOCATION_MS) > 0
+    ? Number(process.env.GUERRA7_ALLOCATION_MS)
+    : 5000;
 const EMPTY_ROOM_GRACE_MS = 120 * 1000;
 const LOBBY_DISCONNECT_GRACE_MS = Number(process.env.GUERRA7_LOBBY_GRACE_MS) > 0
     ? Number(process.env.GUERRA7_LOBBY_GRACE_MS)
@@ -548,21 +551,50 @@ function notifyRoomChanged(io, room) {
     Utils.notifyHubRoomsChanged();
 }
 
-function broadcastBattleState(io, room) {
+// Envía el estado de las batallas de campaña.
+//
+// options.includeProvinces: añade las provincias (solo cuando cambian de
+//   propietario o en una sincronización; el cliente conserva las últimas).
+// options.onlySocketId: limita el envío a un destinatario.
+// options.forceSnapshots: reenvía los snapshots finales ya entregados.
+function broadcastBattleState(io, room, options = {}) {
     if (!room || !rooms[room.id] || !io?.sockets?.sockets) return;
 
+    const recipients = [];
+
     for (const player of getConnectedPlayers(room)) {
+        if (options.onlySocketId && player.socketId !== options.onlySocketId) continue;
+
         const socket = player.socketId
             ? io.sockets.sockets.get(player.socketId)
             : null;
 
-        if (!socket) continue;
+        if (socket) recipients.push({ player, socket });
+    }
 
+    if (recipients.length === 0) return;
+
+    const now = Date.now();
+    const statesBySocket = CampaignBattles.buildViewerBattleStates(
+        room,
+        recipients.map(({ player, socket }) => ({
+            playerId: player.id,
+            socketId: socket.id
+        })),
+        { now, forceSnapshots: options.forceSnapshots === true }
+    );
+
+    const provinces = options.includeProvinces
+        ? toSocketPayload(room.provinces)
+        : undefined;
+
+    for (const { socket } of recipients) {
         const payload = toSocketPayload({
-            battles: CampaignBattles.getPublicBattles(room, player.id),
-            provinces: room.provinces,
-            serverTime: Date.now()
+            battles: statesBySocket.get(socket.id) || [],
+            serverTime: now
         });
+
+        if (provinces) payload.provinces = provinces;
 
         socket.emit('guerra7CampaignBattleState', payload);
     }
@@ -596,7 +628,9 @@ function tickCampaignBattles(io, roomId) {
 
             if (shouldBroadcast) {
                 room.lastBattleBroadcastAt = now;
-                broadcastBattleState(io, room);
+                broadcastBattleState(io, room, {
+                    includeProvinces: result.finished.length > 0
+                });
             }
 
             if (result.finished.length > 0) {
@@ -1172,17 +1206,19 @@ function startWar(io, room) {
         );
         current.timers.battles.unref?.();
 
+        // guerra7CampaignStarted ya lleva el estado completo.
         broadcastRoom(io, current, 'guerra7CampaignStarted');
-        broadcastBattleState(io, current);
-        broadcastRoom(io, current);
+        broadcastBattleState(io, current, { includeProvinces: true });
+        Utils.notifyHubRoomsChanged();
 
         current.timers.campaign = setTimeout(() => {
             const active = rooms[current.id];
             if (!active || active.phase !== 'ACTIVE') return;
 
             active.phase = 'FINISHED';
+            // guerra7CampaignFinished ya lleva el estado completo.
             broadcastRoom(io, active, 'guerra7CampaignFinished');
-            broadcastRoom(io, active);
+            Utils.notifyHubRoomsChanged();
 
             if (!active.activeBattles.some(battle => battle.status === 'ACTIVE')) {
                 clearRoomTimer(active, 'battles');
@@ -1433,10 +1469,16 @@ function handleSocket(io, socket) {
                 return;
             }
 
-            const publicState = getPublicState(room, player.id);
+            const publicState = toSocketPayload(getPublicState(room, player.id));
 
             socket.emit('guerra7CampaignState', publicState);
-            broadcastBattleState(io, room);
+
+            // Solo a quien sincroniza, con provincias y snapshots completos.
+            broadcastBattleState(io, room, {
+                onlySocketId: socket.id,
+                includeProvinces: true,
+                forceSnapshots: true
+            });
 
             socket.emit('guerra7CampaignSyncReady', {
                 roomId: room.id,
@@ -1556,13 +1598,10 @@ function handleSocket(io, socket) {
                 snapshot: result.snapshot
             };
 
-            socket.emit(
-                'guerra7CampaignBattleActionResult',
-                response
-            );
-
+            // El actor recibe el snapshot en el ACK. El resto de
+            // participantes lo recibe en el siguiente tick (handleBattleAction
+            // marca la batalla para el próximo envío), sin un broadcast por orden.
             respond(response);
-            broadcastBattleState(io, room);
         } catch (error) {
             const message =
                 error.message || 'No se pudo ejecutar la orden de combate.';

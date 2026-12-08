@@ -1426,9 +1426,23 @@
 
 
             socket.on('guerra7CampaignBattleState', next => {
-                const incomingBattles = Array.isArray(next?.battles)
+                // El servidor solo envía el snapshot a los participantes y,
+                // en batallas terminadas, una única vez: se conserva el
+                // último recibido para poder abrir el resultado más tarde.
+                const previousSnapshots = new Map(
+                    battles
+                        .filter(battle => battle.snapshot)
+                        .map(battle => [battle.battleId, battle.snapshot])
+                );
+
+                const incomingBattles = (Array.isArray(next?.battles)
                     ? next.battles
-                    : [];
+                    : []
+                ).map(battle =>
+                    battle.snapshot || !previousSnapshots.has(battle.battleId)
+                        ? battle
+                        : { ...battle, snapshot: previousSnapshots.get(battle.battleId) }
+                );
 
                 const signature = list => list
                     .map(battle => [

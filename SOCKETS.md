@@ -53,3 +53,13 @@ The `npm run load:iso-smoke` tool exercises the ISO engine with in-memory fake s
 - Desconexión en `ALLOCATING`/`ACTIVE`: la plaza, nación, clan y ejército se conservan; las batallas siguen con lanzamiento automático. `leaveGame` sí abandona y cede la nación a la IA.
 - Cliente: `visibilitychange` con el socket vivo solo pide `guerra7_campaign_sync` (no `rejoin`); con el socket caído reconecta y el evento `connect` restaura sesión y plaza. Guerra 7 se reanuda también al recargar la página.
 - `registerCreatedRoom` conserva el primer registro: entrar en una sala ajena no transfiere su autoría (límite de 1 sala para `ANONYMOUS`).
+
+## Guerra 7: tráfico de batallas de campaña
+
+- `guerra7CampaignBattleState` se construye con `CampaignBattles.buildViewerBattleStates`: todos reciben el **resumen** de cada batalla visible (`battleId`, `status`, provincia, nombres, `viewerSide`, `result`…); solo quien tiene `viewerSide` recibe además `snapshot`.
+- El snapshot de campaña es **compacto** (`lib/guerra7/battleWire.js`): unidades con los 12 campos que pinta el cliente y solo los eventos `melee_attack` de los últimos 1,5 s de batalla. Se calcula una vez por batalla y envío, no una vez por jugador. `getBattleSnapshot` y la simulación individual (REST) no cambian.
+- Batallas terminadas: el snapshot final se envía **una vez por socket**; el cliente conserva el último recibido. Una sincronización (`guerra7_campaign_sync`) los reenvía.
+- `provinces` solo viaja cuando cambia la propiedad (fin de batalla), al empezar la campaña y en una sincronización. El cliente conserva las últimas.
+- Las órdenes de combate (`guerra7_campaign_battle_action`) se responden **solo por ACK** (con snapshot compacto); el resto de participantes recibe el cambio en el siguiente tick (≤ 250 ms). Ya no se emite `guerra7CampaignBattleActionResult`.
+- `guerra7_campaign_sync` responde solo al socket que la pide.
+- Medición (`npm run bench:g7-network`, 4 jugadores y 3 batallas simultáneas): de ~717 KiB/s a ~35 KiB/s por jugador, de 12,5 a 5 mensajes/s, mensaje máximo de 101 KiB a 11 KiB y CPU de 8,2 % a 1,6 %.
