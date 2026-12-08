@@ -72,3 +72,34 @@ The `npm run load:iso-smoke` tool exercises the ISO engine with in-memory fake s
 - Acción `{ type: 'rematch' }` (solo anfitrión, con el resultado ya publicado): la sala vuelve a `LOBBY` con los mismos jugadores, clanes y naciones (en modo aleatorio se vacían las naciones), mismo código y provincias iniciales. Se emite `guerra7CampaignRematch` con el estado.
 - Cuando un jugador inicia un ataque, cada nación de CPU puede responder con un ataque propio (`CampaignBattles.startBotOffensives`).
 - `GUERRA7_CAMPAIGN_MS` acorta la duración de la campaña solo para los tests de integración (se lee al iniciar cada guerra).
+
+## Notificaciones globales (diciembre de 2026)
+
+| Evento | Sentido | Payload |
+| :--- | :--- | :--- |
+| `arcade:notification` | servidor → cliente | `{ id, scope, type, summary, description, game, createdAt }` (ver `docs/NOTIFICACIONES.md`) |
+| `arcade:notificationAck` | cliente → servidor | `{ ids: string[] }` (máx. 50). Solo confirma avisos de la propia cuenta |
+
+Al iniciar sesión (`initSession`, `verifyPassword` correcto) el servidor reenvía los avisos generales pendientes de la cuenta.
+
+## Contexto
+
+`contexto_action` admite ahora un callback (ack):
+
+| `type` | Payload | Respuesta |
+| :--- | :--- | :--- |
+| `getState` | — | `{ success, todayGameId, hintCost, balance, solvedToday }` (`balance` es `null` sin cuenta verificada) |
+| `hint` | `{ gameId, requestId }` | `{ success, charged, cost, gameId, hint: { word, distance }, balance }` o `{ success: false, error, insufficient?, busy? }` |
+| `guess` | sin cambios | `contexto_result` añade `reward: { position, base, bonus, total, balance }` o `null`, y `rewardNote` |
+
+## El Impostor
+
+- Nuevo `impostor_action` `{ type: 'verdict', winner: 'CIVILS' | 'IMPOSTORS' }`. Solo el admin de sala (flag del servidor) o un admin real de la plataforma, desde su socket actual. Una sola vez por partida.
+- `updateState` añade `verdict: { winner, decidedBy } | null`; `gameSummary` añade `winner` y `decidedBy`.
+- Nuevo `impostorVerdictError` (texto) para intentos no autorizados.
+- Eliminadas las acciones `kill` y `revealResults` y el evento `youDied`.
+
+## FIFA
+
+- `fifa_action` `getData` exige `WHITELIST`, `ADMIN` o admin de FIFA; si no, `fifa_access_denied` (texto).
+- Tras escribir, `fifa_data` solo se envía a los sockets que pueden consultar.

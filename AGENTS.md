@@ -9,11 +9,11 @@
 
 La autorización en el servidor se deriva exclusivamente de la verificación de contraseña en `server.js` (`verifyPassword` / `initSession`), **nunca** del nombre enviado en un payload de cliente.
 
-| Nivel | Código (`RANKS`) | Identidad | Límite de Salas Activas | Monigote (`UserAvatar`) | Torneos | FIFA (Escritura) | Mus y Tier List | Panel Admin / BD / Analytics |
+| Nivel | Código (`RANKS`) | Identidad | Límite de Salas Activas | Monigote (`UserAvatar`) | Torneos | FIFA (Escritura / Estadísticas) | Mus y Tier List | Panel Admin / BD / Analytics |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **0** | `ANONYMOUS` | Usuario base / invitado (sin contraseña) | **Máximo 1 sala activa simultánea** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`) | ❌ Bloqueado | ❌ Solo ver | ❌ Solo consulta | ❌ Bloqueado | ❌ Bloqueado |
-| **1** | `REGISTERED` | Usuario registrado con cuenta verificada | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos | ❌ Bloqueado | ❌ Bloqueado |
-| **2** | `WHITELIST` | Registrado + incluido en `mus_whitelist` | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos | ✅ Acceso completo | ❌ Bloqueado |
+| **0** | `ANONYMOUS` | Usuario base / invitado (sin contraseña) | **Máximo 1 sala activa simultánea** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`) | ❌ Bloqueado | ❌ Solo ver | ❌ Sin escritura · ❌ Sin estadísticas | ❌ Bloqueado | ❌ Bloqueado |
+| **1** | `REGISTERED` | Usuario registrado con cuenta verificada | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos · ❌ Sin estadísticas | ❌ Bloqueado | ❌ Bloqueado |
+| **2** | `WHITELIST` | Registrado + incluido en `mus_whitelist` | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos · ✅ Estadísticas (solo lectura) | ✅ Acceso completo | ❌ Bloqueado |
 | **3** | `ADMIN` | Super Admin (`xarlie`, `musero`, `japa`, `administrador m`, `administrador g`, `administrador de mus`) | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Control total | ✅ Control total | ✅ Acceso completo | ✅ Acceso total |
 
 ---
@@ -61,4 +61,17 @@ La autorización en el servidor se deriva exclusivamente de la verificación de 
 - Al cambiar un `public/js/*.js` o `public/css/guerra7.css`, sube su `?v=` en `views/partials/scripts.ejs` o `views/partials/head.ejs`.
 - El dibujo de unidades está fijado por `test/fixtures/guerra7-sprites-golden.json`; si se cambia a propósito, regenera la referencia.
 - Mapa del código y contratos: `ARCHITECTURE.md` (sección Guerra 7) y `SOCKETS.md`.
+
+---
+
+## 6. Permisos de FIFA (diciembre de 2026)
+
+- La consulta de estadísticas (`fifa_action` `getData`) exige `RANK_POLICIES[rank].canViewFifaStats` (`WHITELIST` y `ADMIN`) o ser administrador de FIFA verificado (`fifero`, `xarlie`, `administrador m`). Se comprueba en `games/fifa.js`; la interfaz solo lo refleja.
+- Es un permiso de lectura: no da borrado, copias de seguridad ni administración. Las escrituras mantienen sus reglas (crear requiere `REGISTERED`; borrar y copias, admin de FIFA).
+- Tras una escritura, `fifa_data` solo se envía a los sockets que pueden consultar (nunca `io.emit` a todos).
+
+## 7. Economía y notificaciones
+
+- Toda operación con puntos se valida en el servidor, en transacción, sobre `player_points`. No hay saldos paralelos.
+- Las notificaciones generales las publica solo el servidor (`lib/arcadeNotifications.js`) y se entregan únicamente a las sesiones del destinatario. Ver `docs/NOTIFICACIONES.md`.
 
