@@ -7,6 +7,7 @@ const Database = require('better-sqlite3');
 const Utils = require('./utils');
 const {
     CLANS,
+    RULES,
     getInitialUnitIdsForClan
 } = require('../lib/guerra7/combatConfig');
 const CampaignBattles = require('../lib/guerra7/campaignBattleManager');
@@ -548,6 +549,7 @@ function getPublicState(room, viewerId = null) {
         allocationDurationMs: ALLOCATION_DURATION_MS,
         campaignStartedAt: room.campaignStartedAt,
         campaignEndsAt: room.campaignEndsAt,
+        initialCapitalProtectionMs: RULES.territory.initialCapitalProtectionMs,
         serverTime: Date.now(),
         viewerId
     };

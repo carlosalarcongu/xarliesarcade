@@ -231,7 +231,8 @@
             currentProvince?.ownerCountryId ===
                 currentProvince?.initialControllerCountryId &&
             Number.isFinite(campaignState.campaignStartedAt) &&
-            now < campaignState.campaignStartedAt + 180000
+            now < campaignState.campaignStartedAt +
+                (Number(campaignState.initialCapitalProtectionMs) || 180000)
         );
 
         const reconquestProtected = Boolean(
