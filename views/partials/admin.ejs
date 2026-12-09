@@ -5,8 +5,29 @@
     </div>
 
     <div class="admin-panel-wrap">
+        <!-- Pestañas: una sección cada vez (public/js/adminPanel.js). -->
+        <nav class="admin-tabs" aria-label="Secciones del panel">
+            <button type="button" data-admin-go="aprobaciones">🛡️ Aprobaciones <span class="admin-tab-badge" data-admin-badge="aprobaciones" hidden></span></button>
+            <button type="button" data-admin-go="salas">📡 Salas</button>
+            <button type="button" data-admin-go="juegos">🎮 Juegos</button>
+            <button type="button" data-admin-go="puntos">📋 Puntos y registros</button>
+            <button type="button" data-admin-go="novedades">📢 Novedades</button>
+            <button type="button" data-admin-go="guerra7">⚔️ Guerra 7</button>
+            <button type="button" data-admin-go="bd">🗄️ Base de datos</button>
+        </nav>
 
-        <details class="admin-section" open style="--sec-accent:#d97745;">
+        <details class="admin-section" data-admin-tab="juegos" style="--sec-accent:#14b8a6;">
+            <summary class="admin-summary">
+                <span class="admin-summary-title">🎮 Juegos visibles en el hub</span>
+                <span class="admin-chevron">▾</span>
+            </summary>
+            <div class="admin-section-body">
+                <p class="admin-help-text">Los juegos desactivados desaparecen del hub de todos los usuarios y no admiten entradas nuevas. Las partidas en curso no se cortan.</p>
+                <div id="adminGameVisibilityList" class="admin-game-visibility-list">Cargando…</div>
+            </div>
+        </details>
+
+        <details class="admin-section" data-admin-tab="guerra7" open style="--sec-accent:#d97745;">
             <summary class="admin-summary">
                 <span class="admin-summary-title">⚔️ Guerra 7 · Configuración del juego</span>
                 <span class="admin-chevron">▾</span>
@@ -38,7 +59,7 @@
             </div>
         </details>
         <!-- DESPLEGABLE 0: SALAS ACTIVAS Y USUARIOS ONLINE -->
-        <details class="admin-section" open style="--sec-accent:#38bdf8;">
+        <details class="admin-section" data-admin-tab="salas" open style="--sec-accent:#38bdf8;">
             <summary class="admin-summary">
                 <span class="admin-summary-title">📡 Salas Activas y Usuarios Online</span>
                 <span class="admin-chevron">▾</span>
@@ -75,7 +96,7 @@
         </details>
 
         <!-- DESPLEGABLE 1: MANEJADOR DE REGISTROS -->
-        <details class="admin-section" open style="--sec-accent:#22c55e;">
+        <details class="admin-section" data-admin-tab="puntos" open style="--sec-accent:#22c55e;">
             <summary class="admin-summary">
                 <span class="admin-summary-title">📋 Manejador de Registros</span>
                 <span class="admin-chevron">▾</span>
@@ -196,7 +217,7 @@
         </details>
 
         <!-- DESPLEGABLE 2: GESTIÓN DE BASE DE DATOS -->
-        <details class="admin-section" style="--sec-accent:#f1c40f;">
+        <details class="admin-section" data-admin-tab="bd" style="--sec-accent:#f1c40f;">
             <summary class="admin-summary">
                 <span class="admin-summary-title">🗄️ Gestión de Base de Datos</span>
                 <span class="admin-chevron">▾</span>
@@ -253,7 +274,7 @@
         </details>
 
         <!-- DESPLEGABLE 3: GESTIÓN DE NOVEDADES -->
-        <details class="admin-section" style="--sec-accent:#a855f7;">
+        <details class="admin-section" data-admin-tab="novedades" style="--sec-accent:#a855f7;">
             <summary class="admin-summary">
                 <span class="admin-summary-title">📢 Gestión de Novedades</span>
                 <span class="admin-chevron">▾</span>
@@ -295,7 +316,7 @@
         </details>
 
         <!-- DESPLEGABLE 4: PANEL DE REGISTROS DE USUARIOS -->
-        <details class="admin-section" style="--sec-accent:#f43f5e;">
+        <details class="admin-section" data-admin-tab="aprobaciones" style="--sec-accent:#f43f5e;">
             <summary class="admin-summary">
                 <span class="admin-summary-title">🛡️ Registros de Usuarios</span>
                 <span class="admin-chevron">▾</span>
@@ -309,6 +330,72 @@
 </div>
 
 <style>
+    .admin-tabs {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0 0 12px;
+        padding: 8px 0;
+        background: var(--bg-main, transparent);
+    }
+    .admin-tabs button {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 8px 12px !important;
+        border-radius: 999px !important;
+        border: 1px solid rgba(148, 163, 184, 0.4) !important;
+        background: rgba(15, 23, 42, 0.85) !important;
+        color: #e2e8f0 !important;
+        font-size: 0.82rem !important;
+        font-weight: 700;
+        box-shadow: none !important;
+    }
+    .admin-tabs button.is-active {
+        background: #38bdf8 !important;
+        border-color: #38bdf8 !important;
+        color: #0f172a !important;
+    }
+    .admin-tab-badge {
+        min-width: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: #ef4444;
+        color: #fff;
+        font-size: 0.72rem;
+        line-height: 18px;
+        text-align: center;
+    }
+    /* Modo pestañas: solo la sección activa, siempre abierta. */
+    .admin-panel-wrap.is-tabbed .admin-section:not(.is-active-tab) { display: none; }
+    .admin-panel-wrap.is-tabbed .admin-section .admin-summary { cursor: default; }
+    .admin-panel-wrap.is-tabbed .admin-chevron { display: none; }
+    .admin-game-visibility-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 8px;
+    }
+    .admin-game-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: rgba(255, 255, 255, 0.05);
+        color: #f1f5f9;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .admin-game-toggle.is-off { opacity: 0.65; }
+    .admin-game-toggle input { width: 20px; height: 20px; margin: 0; accent-color: #14b8a6; }
+    .admin-game-toggle small { display: block; font-weight: 600; color: #94a3b8; }
     .admin-panel-wrap {
         width: 100%;
         max-width: 780px;

@@ -1,248 +1,268 @@
+// Xarlie's Arcade · analytics (solo administradores; el servidor lo valida).
+//
+// Pensado para leerse de un vistazo:
+// - Resumen arriba: usuarios, visitas, activos hoy y en 7 días, juego estrella.
+// - Periodo con botones rápidos (esta semana, la anterior, global) y el
+//   selector con todas las semanas.
+// - Ranking de juegos por visitas.
+// - Un solo buscador (nick, IP o sala) y orden (visitas, última visita, nombre).
+// - Lista compacta: una fila por jugador que se despliega con el detalle
+//   (IPs, salas recientes, navegador y borrado de registros).
+// Todo el texto que viene de usuarios se escapa.
+
 window.app = window.app || {};
 
-window.app.analytics = {
-    data: {},
-    currentWeek: 'ALL', // Por defecto muestra el Global
-    
-    // Estado de filtros y columnas
-    filters: { name: '', ip: '', room: '' },
-    columns: { name: true, date: true, ip: true, rooms: true },
+(function () {
+    const esc = value => (typeof window.escapeHtml === 'function'
+        ? window.escapeHtml(String(value ?? ''))
+        : String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
 
-    isAdmin: () => {
-        if (!app.myPlayerName) return false;
-        const lower = app.myPlayerName.toLowerCase();
-        return lower === 'administrador m' || lower === 'xarlie' || lower === 'musero';
-    },
+    const ROOM_LABELS = {
+        impostor: 'El Impostor', tabu: 'Tabú', guerra7: 'Guerra 7', elmas: 'El MÁS...', orden: 'Orden',
+        anecdotas: 'Anécdotas', cifrasyletras: 'Cifras y Letras', pinturilloImp: 'El Falso Artista',
+        torres: 'Torres', contexto: 'Contexto', wordle: 'Wordle', sudoku: 'Sudoku', fiesta: 'Fiesta',
+        darkstories: 'Dark Stories', trivial: 'Trivial', consejo: 'Consejo', torneos: 'Torneos',
+        give: 'Give XP', feedback: 'Feedback', mus: 'Mus', fifa: 'FIFA', beber: 'Beber',
+        tierlist: 'Tier List', lobo: 'El Lobo', points: 'Puntos', analytics: 'Analytics'
+    };
+    const roomLabel = room => ROOM_LABELS[room] || room;
 
-    init: () => {
-        if (!app.analytics.isAdmin()) {
-            alert("Acceso denegado. Solo administradores.");
-            app.goBackToHub(false);
-            return;
-        }
-        socket.emit('analytics_requestData', { admin: app.myPlayerName });
-    },
+    function isoWeek(date) {
+        const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+        d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        const week = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+    }
 
-    changeWeek: () => {
-        const sel = document.getElementById('analyticsWeekSelect');
-        if (sel) {
-            app.analytics.currentWeek = sel.value;
-            app.analytics.renderControls(); 
-        }
-    },
+    function relativeTime(iso) {
+        const time = new Date(iso).getTime();
+        if (!Number.isFinite(time)) return '—';
+        const minutes = Math.round((Date.now() - time) / 60000);
+        if (minutes < 1) return 'ahora';
+        if (minutes < 60) return `hace ${minutes} min`;
+        const hours = Math.round(minutes / 60);
+        if (hours < 24) return `hace ${hours} h`;
+        const days = Math.round(hours / 24);
+        if (days < 30) return `hace ${days} d`;
+        return new Date(time).toLocaleDateString('es-ES');
+    }
 
-    updateFilter: (field, value) => {
-        app.analytics.filters[field] = value.toLowerCase();
-        app.analytics.renderResults(); // Solo actualiza las tarjetas para no perder el foco
-    },
+    const analytics = {
+        data: {},
+        currentWeek: 'ALL',
+        query: '',
+        sort: 'visits',
 
-    toggleColumn: (col) => {
-        app.analytics.columns[col] = !app.analytics.columns[col];
-        app.analytics.renderResults();
-    },
+        isAdmin: () => {
+            if (!app.myPlayerName) return false;
+            const lower = app.myPlayerName.toLowerCase();
+            return lower === 'administrador m' || lower === 'xarlie' || lower === 'musero';
+        },
 
-    // Agrupa los datos si estamos en modo "ALL" (Global), o devuelve los de la semana
-    getAggregatedData: () => {
-        if (app.analytics.currentWeek === 'ALL') {
-            const userMap = {};
-            Object.values(app.analytics.data).forEach(weekData => {
-                weekData.forEach(u => {
-                    if (!userMap[u.name]) {
-                        userMap[u.name] = { 
-                            name: u.name, visits: u.visits, 
-                            lastVisit: u.lastVisit, ips: [...(u.ips||[])], 
-                            recentRooms: [...(u.recentRooms||[])], userAgent: u.userAgent 
-                        };
-                    } else {
-                        userMap[u.name].visits += u.visits;
-                        userMap[u.name].ips = [...new Set([...userMap[u.name].ips, ...(u.ips||[])])];
-                        userMap[u.name].recentRooms = [...(u.recentRooms||[]), ...userMap[u.name].recentRooms];
-                        if (new Date(u.lastVisit) > new Date(userMap[u.name].lastVisit)) {
-                            userMap[u.name].lastVisit = u.lastVisit;
-                            userMap[u.name].userAgent = u.userAgent;
-                        }
+        init: () => {
+            if (!analytics.isAdmin()) {
+                alert('Acceso denegado. Solo administradores.');
+                app.goBackToHub(false);
+                return;
+            }
+            socket.emit('analytics_requestData', { admin: app.myPlayerName });
+        },
+
+        setWeek: week => {
+            analytics.currentWeek = week || 'ALL';
+            const select = document.getElementById('analyticsWeekSelect');
+            if (select) select.value = analytics.data[analytics.currentWeek] ? analytics.currentWeek : 'ALL';
+            analytics.render();
+        },
+
+        // Compatibilidad con el onchange del selector de la vista.
+        changeWeek: () => {
+            const select = document.getElementById('analyticsWeekSelect');
+            analytics.setWeek(select ? select.value : 'ALL');
+        },
+
+        setQuery: value => {
+            analytics.query = String(value || '').trim().toLowerCase();
+            analytics.renderList();
+        },
+
+        setSort: value => {
+            analytics.sort = value;
+            analytics.renderList();
+        },
+
+        // En «Global» se suman todas las semanas por jugador.
+        getAggregatedData: () => {
+            if (analytics.currentWeek !== 'ALL') return analytics.data[analytics.currentWeek] || [];
+            const users = new Map();
+            for (const week of Object.values(analytics.data)) {
+                for (const u of week) {
+                    const current = users.get(u.name);
+                    if (!current) {
+                        users.set(u.name, { ...u, ips: [...(u.ips || [])], recentRooms: [...(u.recentRooms || [])] });
+                        continue;
                     }
-                });
-            });
-            return Object.values(userMap);
-        }
-        return app.analytics.data[app.analytics.currentWeek] || [];
-    },
-
-    renderControls: () => {
-        const container = document.getElementById('analyticsDataContainer');
-        if (!container) return;
-
-        // Extraer nombres y salas únicas para el autocompletado
-        const allNames = new Set();
-        const allRooms = new Set();
-        Object.values(app.analytics.data).forEach(wd => {
-            wd.forEach(u => {
-                allNames.add(u.name);
-                if(u.recentRooms) u.recentRooms.forEach(r => allRooms.add(r));
-            });
-        });
-
-        let html = `
-        <datalist id="dlAnalyticsNames">
-            ${[...allNames].sort().map(n => `<option value="${n}">`).join('')}
-        </datalist>
-        <datalist id="dlAnalyticsRooms">
-            ${[...allRooms].sort().map(r => `<option value="${r}">`).join('')}
-        </datalist>
-
-        <div class="card" style="background:#1e272e; padding:15px; margin-bottom:20px; text-align:left; border:2px solid var(--border-input);">
-            <h4 style="color:var(--accent-gold); margin-top:0; margin-bottom:10px;">🔍 Filtros (Tiempo Real)</h4>
-            <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
-                <input type="text" list="dlAnalyticsNames" placeholder="Nick..." value="${app.analytics.filters.name}" oninput="app.analytics.updateFilter('name', this.value)" style="flex:1; min-width:100px; padding:8px; border-radius:5px; background:#fff; color:#000; border:none; outline:none;">
-                <input type="text" placeholder="IP..." value="${app.analytics.filters.ip}" oninput="app.analytics.updateFilter('ip', this.value)" style="flex:1; min-width:100px; padding:8px; border-radius:5px; background:#fff; color:#000; border:none; outline:none;">
-                <input type="text" list="dlAnalyticsRooms" placeholder="Sala..." value="${app.analytics.filters.room}" oninput="app.analytics.updateFilter('room', this.value)" style="flex:1; min-width:100px; padding:8px; border-radius:5px; background:#fff; color:#000; border:none; outline:none;">
-            </div>
-            
-            <h4 style="color:var(--accent-gold); margin-top:0; margin-bottom:10px;">👁️ Visibilidad de Columnas</h4>
-            <div style="display:flex; gap:15px; flex-wrap:wrap; font-size:0.9em; color:#fff;">
-                <label style="cursor:pointer; display:flex; align-items:center; gap:5px;">
-                    <input type="checkbox" ${app.analytics.columns.name ? 'checked' : ''} onchange="app.analytics.toggleColumn('name')"> Nombres
-                </label>
-                <label style="cursor:pointer; display:flex; align-items:center; gap:5px;">
-                    <input type="checkbox" ${app.analytics.columns.date ? 'checked' : ''} onchange="app.analytics.toggleColumn('date')"> Fechas
-                </label>
-                <label style="cursor:pointer; display:flex; align-items:center; gap:5px;">
-                    <input type="checkbox" ${app.analytics.columns.ip ? 'checked' : ''} onchange="app.analytics.toggleColumn('ip')"> IPs
-                </label>
-                <label style="cursor:pointer; display:flex; align-items:center; gap:5px;">
-                    <input type="checkbox" ${app.analytics.columns.rooms ? 'checked' : ''} onchange="app.analytics.toggleColumn('rooms')"> Salas
-                </label>
-            </div>
-        </div>
-        <div id="analyticsResultsArea"></div>
-        `;
-        
-        container.innerHTML = html;
-        app.analytics.renderResults();
-    },
-
-    renderResults: () => {
-        const resultsArea = document.getElementById('analyticsResultsArea');
-        if (!resultsArea) return;
-
-        let usersData = app.analytics.getAggregatedData();
-
-        // Aplicar filtros
-        usersData = usersData.filter(user => {
-            const matchName = user.name.toLowerCase().includes(app.analytics.filters.name);
-            const ipsString = (user.ips ? user.ips.join(' ') : '').toLowerCase();
-            const matchIp = ipsString.includes(app.analytics.filters.ip);
-            const roomsString = (user.recentRooms ? user.recentRooms.join(' ') : '').toLowerCase();
-            const matchRoom = app.analytics.filters.room === '' || roomsString.includes(app.analytics.filters.room);
-            
-            return matchName && matchIp && matchRoom;
-        });
-
-        usersData.sort((a, b) => b.visits - a.visits);
-
-        let html = `<div style="display:flex; flex-direction:column; gap:10px;">`;
-        
-        if (usersData.length === 0) {
-            html += `<p style='color:var(--text-muted)'>Ningún usuario coincide con la búsqueda.</p>`;
-        } else {
-            usersData.forEach(user => {
-                const d = new Date(user.lastVisit);
-                const dStr = `${d.getDate()}/${d.getMonth()+1} ${d.getHours()}:${(d.getMinutes()<10?'0':'')+d.getMinutes()}`;
-                
-                const ipsArr = user.ips || [];
-                const ipsList = ipsArr.length > 0 ? ipsArr.join('<br>') : 'Desconocida';
-                const mainIp = ipsArr.length > 0 ? ipsArr[0] : 'IP Oculta';
-
-                // Lógica de Nombre vs IP Principal
-                let nameDisplay = app.analytics.columns.name ? user.name : `<i>${mainIp}</i>`;
-
-                // Lógica de Salas y Transiciones
-                let roomsHtml = '';
-                if (app.analytics.columns.rooms) {
-                    if (app.analytics.filters.room !== '') {
-                        const searchRoom = app.analytics.filters.room.toLowerCase();
-                        let count = 0;
-                        let transitions = {};
-                        const rRooms = user.recentRooms || [];
-                        
-                        // recentRooms guarda [nueva, vieja, masVieja]
-                        for (let i = 0; i < rRooms.length; i++) {
-                            if (rRooms[i].toLowerCase().includes(searchRoom)) {
-                                count++;
-                                if (i > 0) { // Si hay una sala posterior (en el índice anterior)
-                                    const nextRoom = rRooms[i-1];
-                                    transitions[nextRoom] = (transitions[nextRoom] || 0) + 1;
-                                }
-                            }
-                        }
-                        
-                        let transHtml = Object.entries(transitions).map(([r, c]) => `${r} (${c}x)`).join(', ');
-                        if (!transHtml) transHtml = "Ninguna";
-
-                        roomsHtml = `<div><span style="color:var(--text-muted); font-weight:bold;">Accesos a sala filtrada:</span> <span style="color:var(--accent-gold);">${count}</span></div>
-                                     <div><span style="color:var(--text-muted); font-weight:bold;">Luego navegó hacia:</span> <span style="color:var(--accent-blue);">${transHtml}</span></div>`;
-                    } else {
-                        const rList = user.recentRooms && user.recentRooms.length > 0 ? user.recentRooms.join(' ➔ ') : 'Ninguna';
-                        roomsHtml = `<div><span style="color:var(--text-muted); font-weight:bold;">Salas recientes:</span><br><span style="color:var(--accent-gold); font-weight:bold;">${rList}</span></div>`;
+                    current.visits += u.visits;
+                    current.ips = [...new Set([...current.ips, ...(u.ips || [])])];
+                    current.recentRooms = [...(u.recentRooms || []), ...current.recentRooms];
+                    if (new Date(u.lastVisit) > new Date(current.lastVisit)) {
+                        current.lastVisit = u.lastVisit;
+                        current.userAgent = u.userAgent;
                     }
                 }
+            }
+            return [...users.values()];
+        },
 
-                // Ensamblar bloque de información
-                let infoHtml = '';
-                if (app.analytics.columns.date) infoHtml += `<div><span style="color:var(--text-muted); font-weight:bold;">Última vez:</span> ${dStr}</div>`;
-                if (app.analytics.columns.ip) infoHtml += `<div><span style="color:var(--text-muted); font-weight:bold;">IPs:</span><br>${ipsList}</div>`;
-                if (roomsHtml) infoHtml += roomsHtml;
+        render: () => {
+            analytics.renderPeriods();
+            analytics.renderSummary();
+            analytics.renderList();
+        },
 
-                if (infoHtml === '') infoHtml = `<div style="color:var(--text-muted); font-style:italic;">Información oculta.</div>`;
-
-                html += `
-                <div class="card" style="background:var(--bg-card); border:2px solid var(--accent-blue); padding:15px; text-align:left; box-shadow:var(--card-shadow-3d);">
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-input); padding-bottom:5px; margin-bottom:10px;">
-                        <strong style="color:var(--accent-blue); font-size:1.2em; font-weight:var(--font-bold);">${nameDisplay}</strong>
-                        <span style="background:var(--accent-blue); color:#fff; padding:4px 10px; border-radius:12px; font-size:0.8em; font-weight:bold;">${user.visits} visitas</span>
-                    </div>
-                    
-                    <div style="font-size:0.85em; color:var(--text-main); display:grid; grid-template-columns: 1fr; gap:8px;">
-                        ${infoHtml}
-                        <div style="font-size:0.75em; color:var(--text-muted); margin-top:5px; word-break: break-all; opacity:0.7;">${user.userAgent || ''}</div>
-                    </div>
-                    
-                    <div style="margin-top: 15px; padding-top: 10px; border-top: 1px solid var(--border-input); display: flex; gap: 10px;">
-                        <button onclick="app.deleteAnalyticsRecord('${user.name}', 'last')" style="flex: 1; background:var(--accent-gold); color:#fff; border:none; padding:10px; border-radius:var(--btn-radius); cursor:pointer; font-size:0.85em; font-weight:bold;">
-                            🗑️ Borrar último
-                        </button>
-                        <button onclick="app.deleteAnalyticsRecord('${user.name}', 'all')" style="flex: 1; background:var(--accent-red); color:#fff; border:none; padding:10px; border-radius:var(--btn-radius); cursor:pointer; font-size:0.85em; font-weight:bold;">
-                            🚨 Borrar todos
-                        </button>
-                    </div>
-                </div>`;
+        renderPeriods: () => {
+            const box = document.getElementById('analyticsPeriods');
+            if (!box) return;
+            const thisWeek = isoWeek(new Date());
+            const lastWeek = isoWeek(new Date(Date.now() - 7 * 86400000));
+            const options = [
+                ['ALL', '🌍 Global'],
+                [thisWeek, '📅 Esta semana'],
+                [lastWeek, '⏮ Semana pasada']
+            ];
+            box.innerHTML = options.map(([value, label]) => `
+                <button type="button" class="analytics-chip${analytics.currentWeek === value ? ' is-active' : ''}"
+                    data-week="${esc(value)}" ${value !== 'ALL' && !analytics.data[value] ? 'disabled title="Sin datos"' : ''}>${label}</button>
+            `).join('');
+            box.querySelectorAll('[data-week]').forEach(button => {
+                button.addEventListener('click', () => analytics.setWeek(button.dataset.week));
             });
+        },
+
+        renderSummary: () => {
+            const box = document.getElementById('analyticsSummary');
+            if (!box) return;
+            const users = analytics.getAggregatedData();
+            const visits = users.reduce((sum, u) => sum + (Number(u.visits) || 0), 0);
+            const now = Date.now();
+            const today = new Date().toDateString();
+            const activeToday = users.filter(u => new Date(u.lastVisit).toDateString() === today).length;
+            const active7 = users.filter(u => now - new Date(u.lastVisit).getTime() <= 7 * 86400000).length;
+
+            const roomCounts = new Map();
+            for (const u of users) {
+                for (const room of u.recentRooms || []) roomCounts.set(room, (roomCounts.get(room) || 0) + 1);
+            }
+            const ranking = [...roomCounts.entries()].sort((a, b) => b[1] - a[1]);
+            const top = ranking[0];
+            const max = top ? top[1] : 1;
+
+            box.innerHTML = `
+                <div class="analytics-kpis">
+                    <div><strong>${users.length}</strong><span>Usuarios</span></div>
+                    <div><strong>${visits}</strong><span>Visitas</span></div>
+                    <div><strong>${activeToday}</strong><span>Activos hoy</span></div>
+                    <div><strong>${active7}</strong><span>Activos 7 días</span></div>
+                </div>
+                <div class="analytics-card">
+                    <h4>🎮 Juegos más visitados${top ? ` · estrella: ${esc(roomLabel(top[0]))}` : ''}</h4>
+                    ${ranking.length ? ranking.slice(0, 8).map(([room, count]) => `
+                        <button type="button" class="analytics-bar" data-room="${esc(room)}" title="Filtrar por ${esc(roomLabel(room))}">
+                            <span class="analytics-bar-label">${esc(roomLabel(room))}</span>
+                            <span class="analytics-bar-track"><i style="width:${Math.max(4, Math.round(count / max * 100))}%"></i></span>
+                            <span class="analytics-bar-value">${count}</span>
+                        </button>`).join('') : '<p class="analytics-empty">Sin visitas a juegos en este periodo.</p>'}
+                </div>
+            `;
+            box.querySelectorAll('[data-room]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const input = document.getElementById('analyticsSearch');
+                    if (input) input.value = button.dataset.room;
+                    analytics.setQuery(button.dataset.room);
+                });
+            });
+        },
+
+        renderList: () => {
+            const box = document.getElementById('analyticsResultsArea');
+            if (!box) return;
+            const q = analytics.query;
+            let users = analytics.getAggregatedData().filter(u => {
+                if (!q) return true;
+                return String(u.name).toLowerCase().includes(q) ||
+                    (u.ips || []).some(ip => String(ip).toLowerCase().includes(q)) ||
+                    (u.recentRooms || []).some(room => String(room).toLowerCase().includes(q) || roomLabel(room).toLowerCase().includes(q));
+            });
+
+            const sorters = {
+                visits: (a, b) => b.visits - a.visits,
+                recent: (a, b) => new Date(b.lastVisit) - new Date(a.lastVisit),
+                name: (a, b) => String(a.name).localeCompare(String(b.name), 'es')
+            };
+            users.sort(sorters[analytics.sort] || sorters.visits);
+
+            const count = document.getElementById('analyticsCount');
+            if (count) count.textContent = `${users.length} ${users.length === 1 ? 'jugador' : 'jugadores'}`;
+
+            if (!users.length) {
+                box.innerHTML = '<p class="analytics-empty">Ningún jugador coincide con la búsqueda.</p>';
+                return;
+            }
+
+            box.innerHTML = users.map((u, index) => {
+                const rooms = [...new Set(u.recentRooms || [])];
+                return `
+                <details class="analytics-row">
+                    <summary>
+                        <span class="analytics-row-name">${esc(u.name)}</span>
+                        <span class="analytics-row-when">${esc(relativeTime(u.lastVisit))}</span>
+                        <span class="analytics-row-visits">${Number(u.visits) || 0}</span>
+                    </summary>
+                    <div class="analytics-row-body">
+                        <div><b>Última visita:</b> ${esc(new Date(u.lastVisit).toLocaleString('es-ES'))}</div>
+                        <div><b>Juegos recientes:</b> ${rooms.length ? rooms.map(r => `<span class="analytics-tag">${esc(roomLabel(r))}</span>`).join(' ') : 'ninguno'}</div>
+                        <div><b>IPs:</b> ${(u.ips || []).map(ip => `<code>${esc(ip)}</code>`).join(' ') || 'desconocida'}</div>
+                        <div class="analytics-ua">${esc(u.userAgent || '')}</div>
+                        <div class="analytics-row-actions">
+                            <button type="button" data-delete="last" data-index="${index}">🗑️ Borrar último registro</button>
+                            <button type="button" data-delete="all" data-index="${index}" class="is-danger">🚨 Borrar todo su historial</button>
+                        </div>
+                    </div>
+                </details>`;
+            }).join('');
+
+            box.querySelectorAll('[data-delete]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const user = users[Number(button.dataset.index)];
+                    if (user) app.deleteAnalyticsRecord(user.name, button.dataset.delete);
+                });
+            });
+        },
+
+        // Compatibilidad con llamadas antiguas.
+        renderControls: () => analytics.render(),
+        renderResults: () => analytics.renderList()
+    };
+
+    window.app.analytics = analytics;
+
+    socket.on('analytics_data', data => {
+        analytics.data = data && typeof data === 'object' ? data : {};
+
+        const select = document.getElementById('analyticsWeekSelect');
+        if (select) {
+            const weeks = Object.keys(analytics.data).sort((a, b) => b.localeCompare(a));
+            select.replaceChildren(...[['ALL', '🌍 Global (todas las semanas)'], ...weeks.map(w => [w, `📅 Semana ${w}`])].map(([value, label]) => {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = label;
+                return option;
+            }));
+            if (!analytics.data[analytics.currentWeek]) analytics.currentWeek = 'ALL';
+            select.value = analytics.currentWeek;
         }
 
-        html += `</div>`;
-        resultsArea.innerHTML = html;
-    }
-};
-
-socket.on('analytics_data', (data) => {
-    app.analytics.data = data;
-    
-    const sel = document.getElementById('analyticsWeekSelect');
-    if (sel) {
-        sel.innerHTML = "<option value='ALL'>🌍 Global (Todas las semanas)</option>";
-        const weeks = Object.keys(data).sort((a,b) => b.localeCompare(a));
-        
-        weeks.forEach(w => {
-            const opt = document.createElement('option');
-            opt.value = w;
-            opt.innerHTML = `📅 Semana ${w}`;
-            sel.appendChild(opt);
-        });
-        
-        sel.value = app.analytics.currentWeek;
-    }
-    
-    // Iniciar renderizado estructurado
-    app.analytics.renderControls();
-});
+        analytics.render();
+    });
+})();
