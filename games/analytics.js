@@ -91,14 +91,14 @@ module.exports = {
         socket.on('registerRoomVisit', handleRoomVisit);
 
         socket.on('analytics_requestData', () => {
-            if (isSocketAdmin(socket, new Set(['administrador m', 'xarlie']))) {
+            if (isSocketAdmin(socket, new Set(['xarlie']))) {
                 socket.emit('analytics_data', getFullAnalytics());
             }
         });
 
         // --- BORRAR REGISTROS DE ANALYTICS ---
         socket.on('analytics_deleteRecord', (data) => {
-            if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, new Set(['administrador m', 'xarlie']))) return;
+            if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, new Set(['xarlie']))) return;
             if (data.type === 'last' && typeof data.name === 'string' && data.name.length <= 100) {
                 // Borra solo el registro más reciente de ese usuario específico
                 db.prepare('DELETE FROM analytics WHERE name = ? AND week = (SELECT MAX(week) FROM analytics WHERE name = ?)').run(data.name, data.name);

@@ -1,0 +1,43 @@
+/* Rangos (dic 2026): progreso hacia Habitual en el pasaporte. Las marcas de
+   rango junto al nombre y los marcos están en public/js/avatar.js. */
+
+.pp-habitual-progress:not(:empty) {
+    margin: 10px 0 4px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(167, 139, 250, 0.55);
+    background: rgba(76, 29, 149, 0.18);
+    text-align: left;
+}
+.pp-hp-title { font-size: 0.82em; font-weight: 800; color: #c4b5fd; margin-bottom: 6px; }
+.pp-hp-row { margin-top: 6px; }
+.pp-hp-text { font-size: 0.75em; color: #e2e8f0; margin-bottom: 3px; }
+.pp-hp-track { height: 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.25); overflow: hidden; }
+.pp-hp-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+
+/* Juegos en beta (acceso anticipado de Whitelist y Admin). */
+#hubScreen .hub-card.game-beta { position: relative; }
+#hubScreen .hub-card.game-beta::after {
+    content: '🧪 Beta';
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(45, 212, 191, 0.2);
+    border: 1px solid #2dd4bf;
+    color: #0f766e;
+    font-size: 0.68rem;
+    font-weight: 800;
+}
+.admin-game-beta-btn {
+    width: auto !important;
+    margin: 0 8px 0 auto !important;
+    padding: 4px 8px !important;
+    font-size: 0.72rem !important;
+    border-radius: 8px !important;
+    background: #334155 !important;
+    color: #e2e8f0 !important;
+}
+.admin-game-beta-btn.is-on { background: #0f766e !important; color: #f0fdfa !important; }
+.admin-game-beta-btn:disabled { opacity: 0.45; }

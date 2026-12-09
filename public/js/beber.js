@@ -21,7 +21,7 @@ window.app.beber = {
     isAdmin: () => {
         if (!app.myPlayerName) return false;
         const lower = app.myPlayerName.toLowerCase();
-        return lower === 'administrador m' || lower === 'xarlie';
+        return lower === 'xarlie';
     },
 
     init: () => {
@@ -102,7 +102,7 @@ window.app.beber = {
 
         app.beber.data.records.forEach(r => {
             const userLower = r.user.toLowerCase();
-            const isWhiteListed = app.beber.data.whitelist.some(n => n.toLowerCase() === userLower) || userLower === 'administrador m' || userLower === 'xarlie';
+            const isWhiteListed = app.beber.data.whitelist.some(n => n.toLowerCase() === userLower) || userLower === 'xarlie';
             if (!isWhiteListed) return;
 
             const realNameObj = app.beber.data.whitelist.find(n => n.toLowerCase() === userLower);

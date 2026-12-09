@@ -72,8 +72,10 @@
         }
 
         const disabled = new Set(response.disabled || []);
+        const beta = new Set(response.beta || []);
         const items = (response.games || []).map(game => {
             const enabled = !disabled.has(game.key);
+            const isBeta = enabled && beta.has(game.key);
 
             const label = doc.createElement('label');
             label.className = 'admin-game-toggle' + (enabled ? '' : ' is-off');
@@ -81,7 +83,7 @@
             const text = doc.createElement('span');
             text.textContent = game.label;
             const state = doc.createElement('small');
-            state.textContent = enabled ? 'Visible en el hub' : 'Oculto';
+            state.textContent = !enabled ? 'Oculto' : isBeta ? '🧪 Beta: solo Whitelist' : 'Visible en el hub';
             text.appendChild(state);
 
             const input = doc.createElement('input');
@@ -101,7 +103,28 @@
                 });
             });
 
-            label.append(text, input);
+            // Beta: acceso anticipado solo para Whitelist y Admin.
+            const betaBtn = doc.createElement('button');
+            betaBtn.type = 'button';
+            betaBtn.className = 'admin-game-beta-btn' + (isBeta ? ' is-on' : '');
+            betaBtn.textContent = isBeta ? '🧪 Quitar beta' : '🧪 Beta';
+            betaBtn.disabled = !enabled;
+            betaBtn.title = 'Solo Whitelist y Admin podrán verlo y entrar';
+            betaBtn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                betaBtn.disabled = true;
+                root.socket.emit('admin:setGameBeta', { game: game.key, beta: !isBeta }, reply => {
+                    if (!reply || !reply.success) {
+                        betaBtn.disabled = false;
+                        root.alert?.(reply?.error || 'No se ha podido guardar.');
+                        return;
+                    }
+                    renderGames(reply);
+                });
+            });
+
+            label.append(text, betaBtn, input);
             return label;
         });
 
@@ -120,17 +143,17 @@
         const btn = doc.getElementById('ptsBonusOnlineBtn');
         const status = doc.getElementById('ptsBonusOnlineStatus');
         if (!root.socket || (btn && btn.disabled)) return;
-        if (!pendingBonusId && !root.confirm?.('¿Dar 10 puntos a todas las cuentas conectadas ahora mismo?')) return;
+        if (!pendingBonusId && !root.confirm?.('¿Dar 10 xarcoins a todas las cuentas conectadas ahora mismo?')) return;
         pendingBonusId = pendingBonusId || (root.crypto?.randomUUID
             ? root.crypto.randomUUID().replace(/-/g, '')
             : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
         if (btn) btn.disabled = true;
-        if (status) status.textContent = 'Repartiendo puntos…';
+        if (status) status.textContent = 'Repartiendo xarcoins…';
         const sessionToken = root.localStorage?.getItem('arcade_session_token') || root.app?.sessionToken || '';
         root.socket.emit('points:bonusOnline', { requestId: pendingBonusId, sessionToken }, reply => {
             if (btn) btn.disabled = false;
             if (!reply || !reply.success) {
-                if (status) status.textContent = reply?.error || 'No se pudieron dar los puntos.';
+                if (status) status.textContent = reply?.error || 'No se pudieron dar los xarcoins.';
                 return;
             }
             pendingBonusId = null;
@@ -138,7 +161,7 @@
                 status.textContent = reply.duplicate
                     ? 'Esa bonificación ya estaba hecha.'
                     : (reply.count
-                        ? `🎁 +10 pts para ${reply.count} ${reply.count === 1 ? 'cuenta' : 'cuentas'}: ${reply.recipients.join(', ')}`
+                        ? `🎁 +10 & para ${reply.count} ${reply.count === 1 ? 'cuenta' : 'cuentas'}: ${reply.recipients.join(', ')}`
                         : 'No hay ninguna cuenta con sesión iniciada conectada.');
             }
         });

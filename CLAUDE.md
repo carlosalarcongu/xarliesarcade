@@ -81,7 +81,7 @@ Todos los juegos tienen tres piezas: backend `games/<clave>.js`, vista `views/ga
 | Sudoku | `sudoku` | Sudoku diario; bonus de +20 pts para el primero | ❌ |
 | Guerra 7 | `guerra7` + `lib/guerra7/` + `guerra7*.js` cliente | Estrategia por clanes: lobby, campaña de 10 min sobre mapa (volcánico/hielo) y batallas en tiempo real; usa `guerra7_*.json` y `volcanic_provinces.*` | ✅ |
 | Mus | `mus` + `mus-frontend/` | Gestor de estadísticas (WR/ELO), simulador de lances, oráculo y torneos con PDF; requiere `WHITELIST` | Gestión |
-| Torneos | `torneos` | Eliminatorias y liguillas multijuego con permisos de edición | Gestión |
+| Torneos | `torneos` (+ `lib/tournamentChallenges.js`) | Eliminatorias, liguillas y grupos; contrarreloj de Sudoku/Wordle/Contexto, premio en xarcoins y acta en PDF | Gestión |
 | FIFA | `fifa` | Registro de salas, jugadores y marcadores | Gestión |
 | Tier List | `tierlist` | Clasificación colaborativa S–D con multimedia (`public/tier_media/`); requiere `WHITELIST` | ✅ |
 | Give | `give` | Canje de XP de Minecraft por objetos y teletransportes vía RCON | Utilidad |

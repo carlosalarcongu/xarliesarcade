@@ -19,9 +19,13 @@ test('client supplied usernames do not grant administrative access', () => {
 
 test('only a verified socket principal in the allowlist is administrative', () => {
     const socket = { data: {} };
-    assert.equal(markSocketAuthenticated(socket, '  MUSERO ', true), true);
-    assert.equal(socket.data.authenticatedUsername, 'musero');
+    assert.equal(markSocketAuthenticated(socket, '  XARLIE ', true), true);
+    assert.equal(socket.data.authenticatedUsername, 'xarlie');
     assert.equal(isSocketAdmin(socket), true);
+    // xarlie es el único administrador de la página.
+    for (const former of ['musero', 'japa', 'administrador m', 'administrador g', 'administrador de mus']) {
+        assert.equal(isSocketAdmin({ data: { authenticatedUsername: former } }), false, former);
+    }
     assert.equal(isSocketAdmin({ data: { authenticatedUsername: 'ordinary-user' } }), false);
 });
 

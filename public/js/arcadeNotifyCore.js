@@ -43,13 +43,14 @@
         success: { icon: '✅', tone: 'green' },
         battle: { icon: '🛡️', tone: 'blue' },
         welcome: { icon: '👋', tone: 'violet' },
-        info: { icon: 'ℹ️', tone: 'blue' }
+        info: { icon: 'ℹ️', tone: 'blue' },
+        friend: { icon: '👥', tone: 'green' }
     });
 
     // Resumen de respaldo por tipo (para avisos guardados con el formato
     // antiguo de hasta cinco palabras).
     const FALLBACK_SUMMARIES = Object.freeze({
-        points: 'Puntos recibidos',
+        points: 'Xarcoins recibidos',
         reward: 'Recompensa',
         bonus: 'Bonificación',
         attack: '¡Ataque!',

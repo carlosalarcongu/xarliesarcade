@@ -13,8 +13,9 @@ La autorización en el servidor se deriva exclusivamente de la verificación de 
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **0** | `ANONYMOUS` | Usuario base / invitado (sin contraseña) | **Máximo 1 sala activa simultánea** (`BASE_USER_MAX_ACTIVE_ROOMS = 1`) | ❌ Bloqueado | ❌ Solo ver | ❌ Sin escritura · ❌ Sin estadísticas | ❌ Bloqueado | ❌ Bloqueado |
 | **1** | `REGISTERED` | Usuario registrado con cuenta verificada | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos · ❌ Sin estadísticas | ❌ Bloqueado | ❌ Bloqueado |
-| **2** | `WHITELIST` | Registrado + incluido en `mus_whitelist` | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos · ✅ Estadísticas (solo lectura) | ✅ Acceso completo | ❌ Bloqueado |
-| **3** | `ADMIN` | Super Admin (`xarlie`, `musero`, `japa`, `administrador m`, `administrador g`, `administrador de mus`) | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Control total | ✅ Control total | ✅ Acceso completo | ✅ Acceso total |
+| **2** | `HABITUAL` | Registrado + incluido a mano por el admin en `habitual_users` | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos · ❌ Sin estadísticas | 👁️ Mus solo consulta (`getData`) · ❌ Tier List | ❌ Bloqueado |
+| **3** | `WHITELIST` | Registrado + incluido en la Whitelist (tabla `mus_whitelist`) | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Crear/editar propios | ✅ Crear salas/partidos · ✅ Estadísticas (solo lectura) | ✅ Acceso completo | ❌ Bloqueado |
+| **4** | `ADMIN` | Super Admin (solo `xarlie`) | **Ilimitado** (`Infinity`) | ✅ Desbloqueado | ✅ Control total | ✅ Control total | ✅ Acceso completo | ✅ Acceso total |
 
 ---
 
@@ -26,7 +27,7 @@ La autorización en el servidor se deriva exclusivamente de la verificación de 
    - Mientras esa sala siga activa, cualquier intento de crear una segunda sala (en el mismo juego o en otro, incluso desde otra pestaña) debe ser rechazado por `canSocketCreateRoom(socket)` / `getRoomCreationStatus(socket)`.
    - Un usuario base **sí puede unirse** como participante a salas activas ya creadas por otros jugadores aunque tenga su cupo de creación ocupado.
    - Al vaciarse o cerrarse su sala (`unregisterCreatedRoom(game, roomId)` / `syncActiveRoomsSnapshot`), el usuario base recupera su cupo de 1 sala.
-2. **Usuarios Verificados (`REGISTERED`, `WHITELIST`, `ADMIN`):**
+2. **Usuarios Verificados (`REGISTERED`, `HABITUAL`, `WHITELIST`, `ADMIN`):**
    - Pueden crear salas sin límite (`Infinity`).
    - La sesión autenticada persiste mediante `arcade_session_token` en la tabla SQLite `sessions` (`initSession` / `updateSession`).
 3. **Integración de Nuevos Juegos Multijugador:**
@@ -75,3 +76,12 @@ La autorización en el servidor se deriva exclusivamente de la verificación de 
 - Toda operación con puntos se valida en el servidor, en transacción, sobre `player_points`. No hay saldos paralelos.
 - Las notificaciones generales las publica solo el servidor (`lib/arcadeNotifications.js`) y se entregan únicamente a las sesiones del destinatario. Ver `docs/NOTIFICACIONES.md`.
 
+
+## 8. Rangos: ventajas (diciembre de 2026)
+
+- Tabla única en `lib/rankPerks.js` (`RANK_PERKS`): multiplicador de xarcoins, visita, pistas gratis, descuento de tienda y límite de amigos. No dupliques valores en otros módulos; el cliente solo los refleja.
+- El bonus de rango se apunta con `addRankBonus` dentro de la misma transacción que la ganancia.
+- `HABITUAL` lo da solo el administrador (`setHabitualRank`, tabla `habitual_users`). Lee las estadísticas de Mus (`getData`) sin escribir.
+- Los datos de Mus solo se envían a sockets con `canViewMusData` (Admin, Whitelist o Habitual).
+- Juegos en beta: `lib/gameVisibility.js` (`canEnter`): solo Whitelist y Admin.
+- Torneos por día (`tournamentsPerDay`): Registrado 1, Habitual 2, Whitelist 3, Admin sin límite. Se cuentan en `tournament_create_log` y borrar no devuelve el cupo.

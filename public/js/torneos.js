@@ -20,11 +20,23 @@ app.torneos = {
 
     openCreateModal: () => {
         if (!app.myPlayerName) return alert("Debes iniciar sesión para crear torneos.");
-        socket.emit('torneos_checkPremium', app.myPlayerName, (isPremium) => {
-            if (!isPremium) return alert("🔒 Solo los usuarios registrados con contraseña (Premium) pueden crear torneos.");
+        socket.emit('torneos_checkPremium', app.myPlayerName, (quota) => {
+            const info = quota && typeof quota === 'object' ? quota : { allowed: Boolean(quota) };
+            app.torneos.catalog = info.catalog || app.torneos.catalog;
+            app.torneos.maxIterations = info.maxIterations || 12;
+            app.torneos.showQuota(info);
+            if (!info.allowed) {
+                return alert(info.limit
+                    ? `🔒 Con el rango ${info.rankLabel} puedes crear ${info.limit} torneo${info.limit === 1 ? '' : 's'} al día y hoy ya no te quedan. Mañana podrás crear más.`
+                    : "🔒 Solo los usuarios registrados pueden crear torneos.");
+            }
             document.getElementById('torneosCreateModal')?.classList.remove('hidden');
+            const list = document.getElementById('tcGamesList');
+            if (list && !list.children.length) app.torneos.addGameRow();
             app.torneos.toggleWhitelists();
             app.torneos.toggleFormatOptions();
+            app.torneos.onModeChange();
+            app.torneos.updatePrizePreview();
         });
     },
 
@@ -64,7 +76,11 @@ app.torneos = {
             numGroups: document.getElementById('tcNumGroups')?.value || '2',
             advanceMethod: document.getElementById('tcAdvanceMethod')?.value || 'ORDER',
             playersPerGroup: document.getElementById('tcPlayersPerGroup')?.value || '4',
-            participants: document.getElementById('tcParticipants')?.value || ''
+            participants: document.getElementById('tcParticipants')?.value || '',
+            mode: document.getElementById('tcMode')?.value === 'TIMED' ? 'TIMED' : 'MANUAL',
+            games: app.torneos.readGames(),
+            prizeTotal: Math.max(0, Math.min(100, parseInt(document.getElementById('tcPrizeTotal')?.value || '0', 10) || 0)),
+            prizeSplit: document.getElementById('tcPrizeSplit')?.value || 'TOP1'
         };
 
         if (!payload.name) return alert("Ponle un nombre al torneo.");
@@ -77,8 +93,15 @@ app.torneos = {
             }
         }
 
-        socket.emit('torneos_create', payload);
-        document.getElementById('torneosCreateModal')?.classList.add('hidden');
+        if (payload.mode === 'TIMED' && !payload.games.length) return alert("Añade al menos una prueba de Sudoku, Wordle o Contexto.");
+
+        socket.emit('torneos_create', payload, (res) => {
+            if (!res || !res.success) return alert('⚠️ ' + (res?.error || 'No se pudo crear el torneo.'));
+            document.getElementById('torneosCreateModal')?.classList.add('hidden');
+            if (res.left !== null && res.left !== undefined) {
+                app.torneos.showQuota({ allowed: res.left > 0, left: res.left, limit: app.torneos.lastQuota?.limit });
+            }
+        });
     },
 
     deleteCurrent: () => {
@@ -102,7 +125,7 @@ app.torneos = {
 
     syncViewControls: (t) => {
         const safeUser = (app.myPlayerName || "").trim().toLowerCase();
-        app.torneos.isAdminGlobal = ['xarlie', 'administrador m', 'administrador g', 'musero'].includes(safeUser);
+        app.torneos.isAdminGlobal = ['xarlie'].includes(safeUser);
         const isCreator = Boolean(safeUser) && safeUser === (t.creator || "").trim().toLowerCase();
 
         let canEdit = Boolean(t.isPublicEdit) || isCreator || app.torneos.isAdminGlobal;
@@ -113,8 +136,20 @@ app.torneos = {
             } catch (_) {}
         }
 
-        document.getElementById('tvEditControls')?.classList.toggle('hidden', !canEdit);
-        document.getElementById('btnTorneoAdmin')?.classList.toggle('hidden', !(isCreator || app.torneos.isAdminGlobal));
+        const isManager = isCreator || app.torneos.isAdminGlobal;
+        const finished = t.status === 'FINISHED';
+        const timed = t.mode === 'TIMED';
+        document.getElementById('tvEditControls')?.classList.toggle('hidden', !canEdit || finished);
+        document.getElementById('btnTorneoAdmin')?.classList.toggle('hidden', !isManager);
+        document.getElementById('btnTorneoFinish')?.classList.toggle('hidden', !isManager || finished);
+        document.getElementById('btnTorneoFormat')?.classList.toggle('hidden', !isManager || finished || app.torneos.hasResults(t));
+        const resultBtn = document.getElementById('btnTorneoResult');
+        if (resultBtn) {
+            // Contrarreloj: el servidor anota; el organizador solo resuelve empates en el cuadro.
+            const bracketPhase = t.format === 'BRACKET' || (t.format === 'GROUPS_BRACKET' && (() => { try { return JSON.parse(t.bracketData).phase === 'BRACKET'; } catch (_) { return false; } })());
+            resultBtn.classList.toggle('hidden', timed && !(isManager && bracketPhase));
+            resultBtn.innerText = timed ? '⚖️ Resolver empate / abandono' : '🖊️ Anotar/Editar Resultado';
+        }
 
         const isBracket = t.format === 'BRACKET';
         const isGroupsBracket = t.format === 'GROUPS_BRACKET';
@@ -151,7 +186,10 @@ app.torneos = {
             document.getElementById('torneosLobby')?.classList.add('hidden');
             document.getElementById('torneosViewScreen')?.classList.remove('hidden');
         }
+        app.torneos.renderView(t);
+    },
 
+    renderView: (t) => {
         const settings = JSON.parse(t.settings || "{}");
         const tvIcon = document.getElementById('tvIcon');
         const tvName = document.getElementById('tvName');
@@ -171,8 +209,26 @@ app.torneos = {
                     : 'Eliminatorias';
         }
 
+        const program = app.torneos.programText(t);
+        const tvProgram = document.getElementById('tvProgram');
+        if (tvProgram) {
+            tvProgram.innerText = program
+                ? `${t.mode === 'TIMED' ? '⏱️ Contrarreloj' : '🎮 Programa'}: ${program}`
+                : '';
+        }
+        const tvPrize = document.getElementById('tvPrize');
+        const prize = t.prizeInfo || {};
+        if (tvPrize) {
+            tvPrize.classList.toggle('hidden', !prize.total);
+            tvPrize.innerText = prize.total
+                ? '🪙 Premio: ' + prize.amounts.map((a, i) => `${['🥇', '🥈', '🥉'][i]} ${a} &`).join('  ·  ')
+                : '';
+        }
+
         app.torneos.syncViewControls(t);
         app.torneos.renderTournamentView(t);
+        app.torneos.renderPrizeResult(t);
+        app.torneos.refreshTimedPanel(t);
     },
 
     renderBracketHtml: (bracket, settings) => {
@@ -260,6 +316,12 @@ app.torneos = {
     },
 
     renderTournamentView: (t) => {
+        app.torneos.renderTournamentBody(t);
+        const container = document.getElementById('tvContentArea');
+        if (container && t.mode === 'TIMED') container.insertAdjacentHTML('beforeend', app.torneos.timesTableHtml(t));
+    },
+
+    renderTournamentBody: (t) => {
         const container = document.getElementById('tvContentArea');
         if (!container) return;
 
@@ -489,7 +551,9 @@ app.torneos = {
             if (!payload.matchId || !payload.winner) return alert("Selecciona partido y ganador.");
         }
 
-        socket.emit('torneos_addResult', payload);
+        socket.emit('torneos_addResult', payload, (res) => {
+            if (res && res.success === false) alert('⚠️ ' + (res.error || 'No se pudo guardar.'));
+        });
         document.getElementById('torneosResultModal')?.classList.add('hidden');
     },
 
@@ -500,6 +564,420 @@ app.torneos = {
         }
     }
 };
+
+// --- Programa de juegos, premio, contrarreloj, formato y PDF (dic 2026) ---
+Object.assign(app.torneos, {
+    catalog: null,
+    lastQuota: null,
+    challenge: null,
+    challengeTimer: null,
+
+    gameLabels: () => {
+        const labels = {};
+        const cat = app.torneos.catalog || {};
+        (cat.timed || []).forEach(g => { labels[g.key] = `${g.icon || ''} ${g.label}`.trim(); });
+        (cat.manual || []).forEach(g => { labels[g.key] = g.label; });
+        return labels;
+    },
+
+    showQuota: (info) => {
+        app.torneos.lastQuota = info || null;
+        let text = '';
+        if (info && info.limit === null && info.allowed) text = 'Sin límite diario de torneos.';
+        else if (info && info.limit) text = `Hoy te quedan ${Number(info.left) || 0} de ${Number(info.limit)} torneo${info.limit === 1 ? '' : 's'}.`;
+        ['tcQuota', 'torneosQuotaLine'].forEach(id => { const el = document.getElementById(id); if (el) el.innerText = text; });
+    },
+
+    onModeChange: () => {
+        const timed = document.getElementById('tcMode')?.value === 'TIMED';
+        const hint = document.getElementById('tcModeHint');
+        if (hint) {
+            hint.innerText = timed
+                ? 'Cada ronda tiene retos aleatorios iguales para todos. Gana cada prueba quien la resuelve en menos tiempo; el servidor anota los resultados. Estas partidas no dan xarcoins: solo el premio.'
+                : 'Los partidos se juegan en las salas del Arcade y el resultado lo anota el organizador o los editores.';
+        }
+        const partsHint = document.getElementById('tcParticipantsHint');
+        if (partsHint) {
+            partsHint.innerText = timed
+                ? 'Nombres de usuario registrados, separados por comas (cada uno juega con su cuenta).'
+                : 'Separados por comas. (Mínimo 3, o 4 para fase de grupos). Con premio, deben ser usuarios registrados.';
+        }
+        document.querySelectorAll('#tcGamesList .torneos-game-row select').forEach(select => app.torneos.fillGameSelect(select, timed));
+    },
+
+    fillGameSelect: (select, timed) => {
+        const cat = app.torneos.catalog || { timed: [], manual: [] };
+        const options = timed ? (cat.timed || []) : (cat.manual || []);
+        const current = select.value;
+        select.innerHTML = options.map(g => `<option value="${window.escapeHtml(g.key)}">${window.escapeHtml(((g.icon || '') + ' ' + g.label).trim())}</option>`).join('');
+        if (options.some(g => g.key === current)) select.value = current;
+    },
+
+    addGameRow: () => {
+        const list = document.getElementById('tcGamesList');
+        if (!list) return;
+        const total = app.torneos.readGames().reduce((sum, g) => sum + g.count, 0);
+        if (total >= (app.torneos.maxIterations || 12)) return alert('Máximo 12 iteraciones por enfrentamiento.');
+        const row = document.createElement('div');
+        row.className = 'torneos-game-row';
+        row.innerHTML = `<select class="torneos-compact-select" aria-label="Juego"></select>
+            <label class="torneos-game-count">×<input type="number" min="1" max="12" value="1" aria-label="Veces"></label>
+            <button type="button" class="kick-btn torneos-game-remove" aria-label="Quitar juego">✖</button>`;
+        row.querySelector('button').addEventListener('click', () => row.remove());
+        list.appendChild(row);
+        app.torneos.fillGameSelect(row.querySelector('select'), document.getElementById('tcMode')?.value === 'TIMED');
+    },
+
+    readGames: () => Array.from(document.querySelectorAll('#tcGamesList .torneos-game-row')).map(row => ({
+        game: row.querySelector('select')?.value || '',
+        count: Math.max(1, Math.min(12, parseInt(row.querySelector('input')?.value || '1', 10) || 1))
+    })).filter(g => g.game),
+
+    updatePrizePreview: () => {
+        const total = Math.max(0, Math.min(100, parseInt(document.getElementById('tcPrizeTotal')?.value || '0', 10) || 0));
+        const split = document.getElementById('tcPrizeSplit')?.value || 'TOP1';
+        const shares = { TOP1: [1], TOP2: [0.6, 0.4], TOP3: [0.5, 0.3, 0.2] }[split] || [1];
+        const amounts = shares.map(sh => Math.floor(total * sh));
+        amounts[0] += total - amounts.reduce((a, b) => a + b, 0);
+        const el = document.getElementById('tcPrizePreview');
+        if (el) {
+            el.innerText = total
+                ? 'Reparto: ' + amounts.map((a, i) => `${['🥇', '🥈', '🥉'][i]} ${a} &`).join('  ·  ') +
+                  '. Se paga al cerrar el torneo, solo a cuentas registradas.' +
+                  (split === 'TOP3' ? ' En eliminatorias se añade el partido por el 3.er puesto.' : '')
+                : 'Sin premio.';
+        }
+    },
+
+    programText: (t) => {
+        let games = [];
+        try { games = JSON.parse(t.games || '[]'); } catch (_) {}
+        const labels = app.torneos.gameLabels();
+        const fallback = { sudoku: '🔢 Sudoku', wordle: '🟩 Wordle', contexto: '🧠 Contexto' };
+        return games.map(g => `${labels[g.game] || fallback[g.game] || g.game} ×${Number(g.count) || 1}`).join(' + ');
+    },
+
+    hasResults: (t) => {
+        try {
+            if (JSON.parse(t.matches || '[]').length) return true;
+            const b = JSON.parse(t.bracketData || '{}');
+            if (t.format === 'BRACKET' && (b.rounds || []).some(r => (r.matches || []).some(m => m.winner))) return true;
+            if (t.format === 'GROUPS_BRACKET' && (b.phase !== 'GROUPS' || (b.groups || []).some(g => (g.matches || []).some(m => m.played)))) return true;
+        } catch (_) {}
+        return Object.keys(t.timedResults || {}).length > 0;
+    },
+
+    formatMs: (ms) => {
+        if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return '—';
+        const total = Math.floor(Number(ms) / 1000);
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const sec = total % 60;
+        return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+    },
+
+    roundName: (key) => key === 'L' ? 'Liguilla' : key === 'G' ? 'Fase de grupos' : `Ronda ${String(key).slice(1)}`,
+
+    // Tiempos de cada prueba por ronda (contrarreloj).
+    timesTableHtml: (t) => {
+        const results = t.timedResults || {};
+        const byRound = {};
+        Object.entries(results).forEach(([key, run]) => {
+            const [round, leg, player] = key.split('|');
+            byRound[round] = byRound[round] || {};
+            byRound[round][player] = byRound[round][player] || {};
+            byRound[round][player][leg] = run;
+        });
+        let legs = [];
+        try { legs = JSON.parse(t.games || '[]').flatMap(g => Array(Number(g.count) || 1).fill(g.game)); } catch (_) {}
+        const icons = { sudoku: '🔢', wordle: '🟩', contexto: '🧠' };
+        const rounds = Object.keys(byRound).sort();
+        if (!rounds.length) return '<div class="torneos-history-box"><h4 class="torneos-history-title">⏱️ Tiempos</h4><p class="torneos-modal-hint">Todavía nadie ha empezado sus pruebas.</p></div>';
+        let html = '<div class="torneos-history-box"><h4 class="torneos-history-title">⏱️ Tiempos por prueba</h4>';
+        rounds.forEach(round => {
+            html += `<h5 class="torneos-times-round">${window.escapeHtml(app.torneos.roundName(round))}</h5><div class="torneos-times-scroll"><table class="mus-table torneos-table torneos-times-table"><tr><th style="text-align:left;">Jugador</th>`;
+            legs.forEach((game, i) => { html += `<th>${icons[game] || ''} ${i + 1}</th>`; });
+            html += '<th>Total</th></tr>';
+            Object.entries(byRound[round]).forEach(([player, runs]) => {
+                let total = 0;
+                let solved = 0;
+                html += `<tr><td style="text-align:left;">${window.escapeHtml(player)}</td>`;
+                legs.forEach((_, i) => {
+                    const run = runs[i];
+                    let cell = '·';
+                    if (run?.status === 'solved') { cell = app.torneos.formatMs(run.ms); total += Number(run.ms) || 0; solved++; }
+                    else if (run?.status === 'failed') cell = '❌';
+                    else if (run?.status === 'playing') cell = '⏳';
+                    html += `<td>${cell}</td>`;
+                });
+                html += `<td><strong>${solved}</strong> · ${app.torneos.formatMs(total)}</td></tr>`;
+            });
+            html += '</table></div>';
+        });
+        return html + '</div>';
+    },
+
+    renderPrizeResult: (t) => {
+        const box = document.getElementById('tvPrizeResult');
+        if (!box) return;
+        let state = null;
+        try { state = JSON.parse(t.prizeState || 'null'); } catch (_) {}
+        if (t.status !== 'FINISHED') { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        box.classList.remove('hidden');
+        const awards = state?.awards || [];
+        const podium = state?.podium || [];
+        const medals = ['🥇', '🥈', '🥉'];
+        box.innerHTML = `<div class="torneos-prize-title">🏁 Torneo cerrado</div>` + (awards.length
+            ? awards.map(a => `<div>${medals[a.place - 1] || a.place + '.º'} ${window.escapeHtml(a.name)} ${a.paid ? `<strong>+${Number(a.points)} &amp;</strong>` : '<em>(sin cuenta: no cobra)</em>'}</div>`).join('')
+            : podium.filter(Boolean).map((name, i) => `<div>${medals[i] || ''} ${window.escapeHtml(name)}</div>`).join(''));
+    },
+
+    refreshTimedPanel: (t) => {
+        const panel = document.getElementById('tvTimedPanel');
+        if (!panel) return;
+        if (!t || t.mode !== 'TIMED' || t.status === 'FINISHED' || !app.myPlayerName) {
+            panel.classList.add('hidden');
+            panel.innerHTML = '';
+            return;
+        }
+        socket.emit('torneos_challengeList', { id: t.id }, (res) => {
+            if (app.torneos.currentTournament?.id !== t.id) return;
+            if (!res || !res.success) {
+                const isParticipant = (() => {
+                    try { return JSON.parse(t.participants || '[]').some(p => String(p).toLowerCase() === String(app.myPlayerName).toLowerCase()); } catch (_) { return false; }
+                })();
+                panel.classList.toggle('hidden', !isParticipant);
+                panel.innerHTML = isParticipant ? `<p class="torneos-modal-hint">⏳ ${window.escapeHtml(res?.error || 'Sin pruebas pendientes.')}</p>` : '';
+                return;
+            }
+            panel.classList.remove('hidden');
+            const statusText = { new: '▶ Empezar', playing: '⏳ Continuar', solved: '✅', failed: '❌' };
+            panel.innerHTML = `<h3 class="torneos-timed-title">⏱️ Tus pruebas · ${window.escapeHtml(res.roundLabel)}${res.opponent ? ` <span class="torneos-timed-vs">vs ${window.escapeHtml(res.opponent)}</span>` : ''}</h3>
+                <p class="torneos-modal-hint">El crono empieza al abrir cada prueba y no se para si la cierras. Retos iguales para todos en esta ronda.</p>
+                <div class="torneos-timed-legs">` + res.legs.map(leg => {
+                    const done = leg.status === 'solved' || leg.status === 'failed';
+                    const time = leg.status === 'solved' ? ` ${app.torneos.formatMs(leg.ms)}` : '';
+                    return `<button type="button" class="torneos-leg-btn is-${window.escapeHtml(leg.status)}" data-leg="${Number(leg.leg)}" ${done ? 'disabled' : ''}>
+                        <span class="torneos-leg-num">${Number(leg.leg) + 1}</span> ${window.escapeHtml(leg.label)}
+                        <span class="torneos-leg-state">${statusText[leg.status] || ''}${time}</span></button>`;
+                }).join('') + '</div>';
+            panel.querySelectorAll('[data-leg]').forEach(btn => btn.addEventListener('click', () => app.torneos.openChallenge(Number(btn.dataset.leg))));
+        });
+    },
+
+    // --- Ventana de prueba -------------------------------------------------
+    openChallenge: (leg) => {
+        const t = app.torneos.currentTournament;
+        if (!t) return;
+        if (!confirm('⏱️ El crono empieza al abrir la prueba y no se detiene aunque la cierres. ¿Empezar?')) return;
+        socket.emit('torneos_challengeOpen', { id: t.id, leg }, (res) => {
+            if (!res || !res.success) return alert('⚠️ ' + (res?.error || 'No se pudo abrir la prueba.'));
+            app.torneos.challenge = { id: t.id, leg, label: res.label, view: res.view, openedAt: Date.now() };
+            document.getElementById('torneosChallengeModal')?.classList.remove('hidden');
+            app.torneos.renderChallenge('');
+            clearInterval(app.torneos.challengeTimer);
+            app.torneos.challengeTimer = setInterval(app.torneos.tickChallenge, 500);
+        });
+    },
+
+    tickChallenge: () => {
+        const c = app.torneos.challenge;
+        const el = document.getElementById('tchTimer');
+        if (!c || !el) return;
+        const ms = c.view.status === 'playing' ? c.view.elapsed + (Date.now() - c.openedAt) : (c.view.ms ?? c.view.elapsed);
+        el.innerText = app.torneos.formatMs(ms);
+    },
+
+    closeChallenge: () => {
+        const c = app.torneos.challenge;
+        if (c && c.view.game === 'sudoku' && c.view.status === 'playing') {
+            socket.emit('torneos_challengeAction', { id: c.id, leg: c.leg, type: 'save', board: app.torneos.readSudokuBoard() }, () => {});
+        }
+        clearInterval(app.torneos.challengeTimer);
+        app.torneos.challenge = null;
+        document.getElementById('torneosChallengeModal')?.classList.add('hidden');
+        if (app.torneos.currentTournament) app.torneos.refreshTimedPanel(app.torneos.currentTournament);
+    },
+
+    giveUpChallenge: () => {
+        const c = app.torneos.challenge;
+        if (!c || c.view.status !== 'playing') return;
+        if (!confirm('¿Rendirte en esta prueba? Contará como no resuelta.')) return;
+        app.torneos.sendChallenge({ type: 'giveUp' });
+    },
+
+    sendChallenge: (extra) => {
+        const c = app.torneos.challenge;
+        if (!c) return;
+        socket.emit('torneos_challengeAction', { id: c.id, leg: c.leg, ...extra }, (res) => {
+            if (!app.torneos.challenge || app.torneos.challenge !== c) return;
+            if (!res || !res.success) return app.torneos.renderChallenge('⚠️ ' + (res?.error || 'Error.'), true);
+            c.view = res.view;
+            c.openedAt = Date.now();
+            let msg = res.message || '';
+            if (res.view.status === 'solved') msg = `🎉 ¡Resuelto en ${app.torneos.formatMs(res.view.ms)}!`;
+            if (res.view.status === 'failed') msg = '❌ Prueba no resuelta.';
+            app.torneos.renderChallenge(msg);
+        });
+    },
+
+    readSudokuBoard: () => {
+        const cells = Array.from(document.querySelectorAll('#tchBody .tch-sudoku input'));
+        if (cells.length !== 81) return app.torneos.challenge?.view?.board || '';
+        return cells.map(input => /^[1-9]$/.test(input.value) ? input.value : '0').join('');
+    },
+
+    renderChallenge: (message, keepBody) => {
+        const c = app.torneos.challenge;
+        const body = document.getElementById('tchBody');
+        const msg = document.getElementById('tchMsg');
+        const title = document.getElementById('tchTitle');
+        if (!c || !body) return;
+        const v = c.view;
+        if (title) title.innerText = `Prueba ${c.leg + 1}: ${c.label}`;
+        if (msg) msg.innerText = message || '';
+        document.getElementById('tchGiveUp')?.classList.toggle('hidden', v.status !== 'playing');
+        app.torneos.tickChallenge();
+        if (keepBody) return;
+        const playing = v.status === 'playing';
+
+        if (v.game === 'sudoku') {
+            const board = (playing ? v.board : (v.solution || v.board)) || '';
+            let html = '<div class="tch-sudoku">';
+            for (let i = 0; i < 81; i++) {
+                const fixed = v.puzzle[i] !== '0';
+                const val = board[i] && board[i] !== '0' ? board[i] : '';
+                const cls = `${fixed ? 'is-fixed' : ''} ${(i % 9) % 3 === 2 && i % 9 !== 8 ? 'br' : ''} ${Math.floor(i / 9) % 3 === 2 && i < 72 ? 'bb' : ''}`;
+                html += `<input class="${cls}" inputmode="numeric" maxlength="1" value="${val}" ${fixed || !playing ? 'readonly' : ''} aria-label="Casilla ${i + 1}">`;
+            }
+            html += '</div>';
+            if (playing) html += '<button type="button" class="main-btn tch-action-btn" id="tchCheck">✔ Comprobar</button>';
+            body.innerHTML = html;
+            body.querySelectorAll('.tch-sudoku input:not([readonly])').forEach(input => {
+                input.addEventListener('input', () => { input.value = input.value.replace(/[^1-9]/g, '').slice(-1); });
+            });
+            body.querySelector('#tchCheck')?.addEventListener('click', () => app.torneos.sendChallenge({ type: 'check', board: app.torneos.readSudokuBoard() }));
+            return;
+        }
+
+        if (v.game === 'wordle') {
+            let html = '<div class="tch-wordle">';
+            for (let row = 0; row < (v.maxAttempts || 6); row++) {
+                const guess = v.guesses[row];
+                html += '<div class="tch-wordle-row">';
+                for (let i = 0; i < 5; i++) {
+                    const letter = guess ? guess.word[i] : '';
+                    const state = guess ? guess.pattern[i] : '';
+                    html += `<span class="tch-tile is-${state || 'empty'}">${window.escapeHtml((letter || '').toUpperCase())}</span>`;
+                }
+                html += '</div>';
+            }
+            html += '</div>';
+            if (!playing && v.answer) html += `<p class="torneos-modal-hint">La palabra era <strong>${window.escapeHtml(String(v.answer).toUpperCase())}</strong>.</p>`;
+            if (playing) html += '<form class="tch-input-row" id="tchForm"><input id="tchWord" maxlength="5" autocomplete="off" placeholder="Palabra de 5 letras" aria-label="Palabra"><button type="submit" class="main-btn">Enviar</button></form>';
+            body.innerHTML = html;
+        } else if (v.game === 'contexto') {
+            const sorted = [...(v.guesses || [])].sort((a, b) => a.distance - b.distance);
+            const last = (v.guesses || [])[v.guesses.length - 1];
+            let html = `<p class="torneos-modal-hint">Contexto #${Number(v.contextoId)} · ${v.guesses.length} intentos</p>`;
+            if (playing) html += '<form class="tch-input-row" id="tchForm"><input id="tchWord" maxlength="40" autocomplete="off" placeholder="Escribe una palabra" aria-label="Palabra"><button type="submit" class="main-btn">Probar</button></form>';
+            if (last) html += `<div class="tch-ctx-last">Última: <strong>${window.escapeHtml(last.word)}</strong> → ${Number(last.distance) + 1}</div>`;
+            html += '<div class="tch-ctx-list">' + sorted.slice(0, 60).map(g => {
+                const d = Number(g.distance);
+                const cls = d === 0 ? 'is-win' : d < 300 ? 'is-hot' : d < 1500 ? 'is-warm' : 'is-cold';
+                const width = Math.max(4, 100 - Math.min(100, Math.log10(d + 1) * 25));
+                return `<div class="tch-ctx-row ${cls}"><span class="tch-ctx-bar" style="width:${width}%"></span><span>${window.escapeHtml(g.word)}</span><span>${d + 1}</span></div>`;
+            }).join('') + '</div>';
+            body.innerHTML = html;
+        }
+        const form = body.querySelector('#tchForm');
+        if (form) {
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const input = body.querySelector('#tchWord');
+                const word = (input?.value || '').trim();
+                if (!word) return;
+                if (input) input.value = '';
+                app.torneos.sendChallenge({ type: 'guess', word });
+            });
+            body.querySelector('#tchWord')?.focus();
+        }
+    },
+
+    // --- Formato, cierre y PDF ---------------------------------------------------
+    openFormatModal: () => {
+        const t = app.torneos.currentTournament;
+        if (!t) return;
+        const settings = (() => { try { return JSON.parse(t.settings || '{}'); } catch (_) { return {}; } })();
+        const fmt = document.getElementById('tfFormat');
+        if (fmt) fmt.value = t.format;
+        const groups = document.getElementById('tfNumGroups');
+        if (groups) groups.value = String(settings.numGroups || 2);
+        const third = document.getElementById('tfThirdPlace');
+        if (third) third.checked = Boolean(settings.thirdPlace);
+        app.torneos.toggleFormatModalOptions();
+        document.getElementById('torneosFormatModal')?.classList.remove('hidden');
+    },
+
+    toggleFormatModalOptions: () => {
+        const format = document.getElementById('tfFormat')?.value || 'BRACKET';
+        document.getElementById('tfGroupsRow')?.classList.toggle('hidden', format !== 'GROUPS_BRACKET');
+        document.getElementById('tfBracketRow')?.classList.toggle('hidden', format === 'LEAGUE');
+    },
+
+    submitFormat: () => {
+        const t = app.torneos.currentTournament;
+        if (!t) return;
+        const settings = (() => { try { return JSON.parse(t.settings || '{}'); } catch (_) { return {}; } })();
+        const payload = {
+            id: t.id,
+            format: document.getElementById('tfFormat')?.value || 'BRACKET',
+            numGroups: document.getElementById('tfNumGroups')?.value || '2',
+            thirdPlace: Boolean(document.getElementById('tfThirdPlace')?.checked),
+            layout: settings.layout || 'SINGLE',
+            advanceMethod: settings.advanceMethod || 'ORDER',
+            icon: settings.icon || '🏆'
+        };
+        socket.emit('torneos_setFormat', payload, (res) => {
+            if (!res || !res.success) return alert('⚠️ ' + (res?.error || 'No se pudo cambiar el formato.'));
+            document.getElementById('torneosFormatModal')?.classList.add('hidden');
+        });
+    },
+
+    finishCurrent: () => {
+        const t = app.torneos.currentTournament;
+        if (!t) return;
+        const prize = t.prizeInfo || {};
+        const text = prize.total
+            ? `¿Cerrar el torneo y repartir ${prize.total} xarcoins entre el podio? No se puede deshacer.`
+            : '¿Cerrar el torneo? Ya no se podrán anotar resultados.';
+        if (!confirm(text)) return;
+        socket.emit('torneos_finish', { id: t.id }, (res) => {
+            if (!res || !res.success) return alert('⚠️ ' + (res?.error || 'No se pudo cerrar.'));
+            const paid = (res.awards || []).filter(a => a.paid);
+            alert(paid.length
+                ? '🏁 Torneo cerrado. Premios: ' + paid.map(a => `${a.place}.º ${a.name} +${a.points} &`).join(', ')
+                : '🏁 Torneo cerrado.');
+        });
+    },
+
+    downloadPdf: () => {
+        const t = app.torneos.currentTournament;
+        if (!t) return;
+        socket.emit('torneos_pdf', { id: t.id }, (res) => {
+            if (!res || !res.success) return alert('⚠️ ' + (res?.error || 'No se pudo generar el PDF.'));
+            const bytes = Uint8Array.from(atob(res.data), ch => ch.charCodeAt(0));
+            const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = res.fileName || 'torneo.pdf';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        });
+    }
+});
 
 socket.on('torneos_data', (data) => {
     app.torneos.data = Array.isArray(data) ? data : [];
@@ -521,6 +999,7 @@ socket.on('torneos_data', (data) => {
                     <div class="torneos-list-body">
                         <h3 class="torneos-list-title">${window.escapeHtml(t.name)}</h3>
                         <p class="torneos-list-meta">${formatLabel} | <span class="torneos-list-creator">${window.escapeHtml(t.creator)}</span></p>
+                        <p class="torneos-list-badges">${t.mode === 'TIMED' ? '<span class="torneos-badge is-timed">⏱️ Contrarreloj</span>' : ''}${t.prizeInfo?.total ? `<span class="torneos-badge is-prize">🪙 ${Number(t.prizeInfo.total)} &amp;</span>` : ''}${t.status === 'FINISHED' ? '<span class="torneos-badge is-done">✅ Cerrado</span>' : ''}</p>
                     </div>
                     <div class="torneos-list-arrow">➡</div>
                 </div>`;
@@ -539,8 +1018,7 @@ socket.on('torneos_data', (data) => {
         const updated = app.torneos.data.find(x => x.id === app.torneos.currentTournament.id);
         if (updated) {
             app.torneos.currentTournament = updated;
-            app.torneos.syncViewControls(updated);
-            app.torneos.renderTournamentView(updated);
+            app.torneos.renderView(updated);
         } else {
             alert("Este torneo ha sido eliminado.");
             app.torneos.backToLobby();

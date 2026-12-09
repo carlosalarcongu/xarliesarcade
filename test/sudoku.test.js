@@ -132,7 +132,7 @@ test('pistas usan puntos reales de la aplicación (-2 pts), eligen caja 3x3 meno
         // Sin puntos en la aplicación no deja gastar 2 puntos en pista
         player.socket.emit('sudoku_action', { type: 'loadDay', dayNumber: 7, playerName: 'carlos' });
         player.socket.emit('sudoku_action', { type: 'useHint', dayNumber: 7, playerName: 'carlos' });
-        assert.match(player.lastEvent('sudoku_error'), /al menos 2 puntos/i);
+        assert.match(player.lastEvent('sudoku_error'), /al menos 2 xarcoins/i);
 
         // Con 10 puntos en player_points de la cuenta
         awardPlayerPoints(db, { player: 'carlos', accountId: 'acc-carlos', points: 10, source: 'juego' });

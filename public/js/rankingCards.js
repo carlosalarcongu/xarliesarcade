@@ -22,7 +22,10 @@
 
         const card = document.createElement('div');
         const cardStyle = api && typeof api.getProfileCardClass === 'function' ? api.getProfileCardClass(name) : '';
-        card.className = ['arc-rank-card', 'ua-profile-card', cardStyle,
+        // Marco por rango: Whitelist (animado) y Admin.
+        const userRank = api && typeof api.rankOf === 'function' ? api.rankOf(name) : null;
+        const rankFrame = userRank === 'WHITELIST' ? 'ua-rank-frame-whitelist' : userRank === 'ADMIN' ? 'ua-rank-frame-admin' : '';
+        card.className = ['arc-rank-card', 'ua-profile-card', cardStyle, rankFrame,
             rank <= 3 ? `is-top${rank}` : '', isMe ? 'is-me' : ''].filter(Boolean).join(' ');
         card.dataset.avatarUser = name;
 
@@ -52,7 +55,7 @@
 
         const points = document.createElement('span');
         points.className = 'arc-rank-points';
-        points.textContent = `${Number(row.pts) || 0} pts`;
+        points.textContent = `${Number(row.pts) || 0} ${options.unit || 'pts'}`;
 
         card.append(position, avatar, info, points);
         return card;

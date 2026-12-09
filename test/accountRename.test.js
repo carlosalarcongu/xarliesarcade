@@ -216,7 +216,7 @@ test('un saldo insuficiente provoca rollback completo', () => {
                 newName: 'usuario3',
                 now: new Date('2026-11-02T12:00:00.000Z')
             });
-        }, /Necesitas 100 puntos/);
+        }, /Necesitas 100 xarcoins/);
 
         assert.equal(
             db.prepare('SELECT username FROM users').get().username,

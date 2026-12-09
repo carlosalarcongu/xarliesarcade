@@ -239,7 +239,7 @@ test('admin:closeRoom autoriza, cierra la sala y limpia los sockets', () => {
 
     const adminToken = 'test-admin-token';
     db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(
-        adminToken, 'musero', 1
+        adminToken, 'xarlie', 1
     );
     db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(
         'ordinary-user-token', 'usuario_normal', 1

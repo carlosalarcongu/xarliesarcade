@@ -148,7 +148,7 @@ test('los puntos independientes no permiten comprar artículos de una cuenta', (
             unlockUserAvatarItem(
                 db, 'carlos', item.field, item.value, 'account-carlos'
             );
-        }, /Puntos insuficientes/);
+        }, /Xarcoins insuficientes/);
 
         assert.equal(
             db.prepare(`

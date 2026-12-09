@@ -23,6 +23,7 @@ const {
     clearSocketGamePlayerBinding,
     registerCreatedRoom,
     unregisterCreatedRoom,
+    getCreatedRoomOwnerName,
     syncActiveRoomsSnapshot,
     getRoomCreationStatus,
     canSocketCreateRoom
@@ -30,7 +31,8 @@ const {
 const { MAX_SOCKET_PAYLOAD_BYTES, createIncomingEventGuard } = require('./lib/socketEventGuard');
 const { sanitizeAvatarConfig, getAllUserAvatars, getUserAvatarUnlocks, getMissingAvatarUnlocks, unlockUserAvatarItem, AVATAR_ITEM_PRICES } = require('./lib/userAvatars');
 const { linkAppUserWithMusPlayer } = require('./lib/musUserLink');
-const { ensureAccountRenameSchema, getAccountRenameStatus, renameAccount } = require('./lib/accountRename');
+const { ensureAccountRenameSchema, getAccountRenameStatus, renameAccount, RESERVED_NAMES: RESERVED_ACCOUNT_NAMES } = require('./lib/accountRename');
+const { habitualProgress, HABITUAL_GOAL } = require('./lib/rankPerks');
 const { ensureAccountGameIdentitiesSchema } = require('./lib/accountGameIdentities');
 const { ensureRoomAccessTable, recordPlayerRoomAccess, getPlayerRoomProfile } = require('./lib/playerRoomStats');
 const {
@@ -42,6 +44,7 @@ const {
 } = require('./lib/playerPoints');
 const { createEmailNotifications } = require('./lib/emailNotifications');
 const { grantVisitReward } = require('./lib/visitReward');
+const { createFriends } = require('./lib/friends');
 const { grantOnlineBonus } = require('./lib/onlineBonus');
 const {
     createNotificationCenter,
@@ -93,6 +96,16 @@ function isAuthorizedAdminSocket(socket, db, token) {
     return false;
 }
 
+function isHabitualUsername(username) {
+    if (!username) return false;
+    return Boolean(db.prepare('SELECT 1 FROM habitual_users WHERE LOWER(TRIM(username)) = ?').get(username));
+}
+
+// Avisa al propio cliente de su rango Habitual (no se difunde la lista).
+function emitHabitualState(socket) {
+    try { socket.emit('rank:habitual', { habitual: socket.data?.isHabitual === true }); } catch (_) {}
+}
+
 function syncSocketWhitelistState(socket) {
     if (!socket || !socket.data) return false;
     const username = typeof socket.data.authenticatedUsername === 'string'
@@ -100,8 +113,12 @@ function syncSocketWhitelistState(socket) {
         : '';
     if (!username) {
         socket.data.isMusWhitelisted = false;
+        socket.data.isHabitual = false;
+        emitHabitualState(socket);
         return false;
     }
+    socket.data.isHabitual = isHabitualUsername(username);
+    emitHabitualState(socket);
     if (isSocketAdmin(socket)) {
         socket.data.isMusWhitelisted = true;
         return true;
@@ -112,6 +129,30 @@ function syncSocketWhitelistState(socket) {
     return isWhitelisted;
 }
 
+// Rango público de cada cuenta registrada (para la insignia junto al nombre).
+// Los invitados no figuran: el cliente los pinta en gris.
+function getPublicRanks() {
+    const ranks = {};
+    for (const row of db.prepare('SELECT username FROM users').all()) {
+        const u = String(row.username || '').trim().toLowerCase();
+        if (u) ranks[u] = 'REGISTERED';
+    }
+    for (const row of db.prepare('SELECT username FROM habitual_users').all()) {
+        const u = String(row.username || '').trim().toLowerCase();
+        if (ranks[u]) ranks[u] = 'HABITUAL';
+    }
+    for (const row of db.prepare('SELECT username FROM mus_whitelist').all()) {
+        const u = String(row.username || '').trim().toLowerCase();
+        if (ranks[u]) ranks[u] = 'WHITELIST';
+    }
+    for (const u of ADMIN_USERNAMES) ranks[u] = 'ADMIN';
+    return ranks;
+}
+
+function emitPublicRanks(target) {
+    try { (target || io).emit('ranks:update', getPublicRanks()); } catch (_) {}
+}
+
 function syncAllSocketsWhitelistState() {
     const wlRows = db.prepare('SELECT username FROM mus_whitelist').all();
     const wlSet = new Set(wlRows.map(r => String(r.username || '').trim().toLowerCase()).filter(Boolean));
@@ -119,10 +160,14 @@ function syncAllSocketsWhitelistState() {
         if (!s.data) continue;
         const u = typeof s.data.authenticatedUsername === 'string' ? s.data.authenticatedUsername.trim().toLowerCase() : '';
         s.data.isMusWhitelisted = Boolean(u && (isSocketAdmin(s) || wlSet.has(u)));
+        const wasHabitual = s.data.isHabitual === true;
+        s.data.isHabitual = Boolean(u && isHabitualUsername(u));
+        if (wasHabitual !== s.data.isHabitual) emitHabitualState(s);
     }
+    emitPublicRanks();
 }
 
-const AUTH_MANAGERS = new Set(['musero', 'administrador m', 'xarlie']);
+const AUTH_MANAGERS = new Set(['xarlie']);
 
 async function verifyConfiguredAdminPassword(candidate, hashVariable) {
     const configuredHash = process.env[hashVariable];
@@ -199,6 +244,8 @@ const emailNotifications = createEmailNotifications(db);
 
 db.prepare('CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password TEXT, email TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS mus_whitelist (username TEXT PRIMARY KEY)').run();
+// Rango Habitual (entre Registrado y Whitelist): lo asigna el administrador.
+db.prepare('CREATE TABLE IF NOT EXISTS habitual_users (username TEXT PRIMARY KEY, granted_at TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS user_avatars (username TEXT PRIMARY KEY, config TEXT, updatedAt TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT, is_authenticated INTEGER, last_seen DATETIME)').run();
 ensureAccountRenameSchema(db);
@@ -210,9 +257,30 @@ const arcadeNotifications = createNotificationCenter({ io, db });
 setDefaultNotificationCenter(arcadeNotifications);
 try { arcadeNotifications.purgeOld(); } catch (_) {}
 
+// Amigos (lib/friends.js): peticiones, lista y aviso de «amigo conectado».
+const FRIEND_ROOM_LABELS = Object.freeze({
+    impostor: 'El Impostor', lobo: 'El Lobo', anecdotas: 'Anécdotas', elmas: 'El MÁS...',
+    tabu: 'Tabú', pinturilloImp: 'El Falso Artista', mus: 'Mus', cifrasyletras: 'Cifras y Letras',
+    give: 'Give', orden: 'Orden', contexto: 'Contexto', wordle: 'Wordle', sudoku: 'Sudoku',
+    consejo: 'Consejo de Sabios', fiesta: 'Fiesta', trivial: 'Trivial', fifa: 'FIFA', torres: 'Torres',
+    darkstories: 'Dark Stories', beber: 'Beber', tierlist: 'Tier List', feedback: 'Feedback',
+    torneos: 'Torneos', guerra7: 'Guerra 7'
+});
+const friends = createFriends({
+    db,
+    io,
+    center: arcadeNotifications,
+    roomLabel: game => FRIEND_ROOM_LABELS[game] || game
+});
+
 // Juegos visibles en el hub (lib/gameVisibility.js): los decide un admin.
 const { createGameVisibility } = require('./lib/gameVisibility');
-const gameVisibility = createGameVisibility({ db, io, isAdmin: s => isSocketAdmin(s) });
+const gameVisibility = createGameVisibility({
+    db, io,
+    isAdmin: s => isSocketAdmin(s),
+    // Acceso anticipado a juegos en beta: Whitelist y Admin.
+    canSeeBeta: s => isSocketAdmin(s) || s?.data?.isMusWhitelisted === true
+});
 
 if (!db.pragma('table_info("users")').some(c => c.name === 'bio')) {
     db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''");
@@ -325,7 +393,8 @@ const collectAllActiveRooms = () => {
                     status: r.state,
                     mode: r.mode,
                     teamMode: r.teamMode,
-                    createdAt: r.createdAt || null
+                    createdAt: r.createdAt || null,
+                    ownerName: getCreatedRoomOwnerName(gameKey, r.id)
                 });
             });
         }
@@ -411,6 +480,7 @@ io.on('connection', (socket) => {
     });
     socket.on('disconnect', () => {
         setImmediate(broadcastOnlineCount);
+        friends.onDisconnect(socket);
     });
 
     const ROOM_GAMES_WITH_LOBBY = new Set([
@@ -443,6 +513,7 @@ io.on('connection', (socket) => {
         if (event === 'joinedSuccess' && args[0] && typeof args[0] === 'object') {
             const { room, roomId, isRejoin, playerId } = args[0];
             bindSocketGamePlayer(socket, { playerId, room, roomId });
+            if (room && Object.prototype.hasOwnProperty.call(gamesModules, room)) friends.recordRoom(socket, room);
             if (!isRejoin && room && roomId && ROOM_GAMES_WITH_LOBBY.has(room)) {
                 registerCreatedRoom(socket, room, roomId);
             }
@@ -467,6 +538,13 @@ io.on('connection', (socket) => {
     socket.use(createIncomingEventGuard());
     arcadeNotifications.attachSocket(socket);
     gameVisibility.attachSocket(socket);
+    friends.attachSocket(socket);
+    // Juego abierto (también los diarios sin sala): última sala de los amigos.
+    // La cuenta sale del socket verificado, nunca del nombre que envía el cliente.
+    socket.on('registerRoomVisit', (data) => {
+        const game = data && typeof data === 'object' && typeof data.room === 'string' ? data.room : '';
+        if (Object.prototype.hasOwnProperty.call(gamesModules, game)) friends.recordRoom(socket, game);
+    });
     socket.on('error', (error) => {
         if (!error || !['invalid_payload', 'payload_too_large', 'event_rate_limited'].includes(error.message)) {
             console.error('[Socket.IO] Error de evento entrante:', error);
@@ -599,7 +677,7 @@ io.on('connection', (socket) => {
             if (typeof callback === "function") callback(res);
             else socket.emit("points:leaderboardData", res);
         } catch (err) {
-            const res = { success: false, error: err.message || "Error al cargar el ranking de puntos." };
+            const res = { success: false, error: err.message || "Error al cargar el ranking de xarcoins." };
             if (typeof callback === "function") callback(res);
             else socket.emit("points:leaderboardData", res);
         }
@@ -628,7 +706,7 @@ io.on('connection', (socket) => {
                 : getPlayerPointsSummary(db, player, limit);
             reply({ success: true, summary });
         } catch (err) {
-            reply({ success: false, error: err.message || "No se pudo obtener el historial de puntos." });
+            reply({ success: false, error: err.message || "No se pudo obtener el historial de xarcoins." });
         }
     });
 
@@ -641,7 +719,7 @@ io.on('connection', (socket) => {
             return reply({ success: false, error: "Solicitud no válida." });
         }
         if (!isAuthorizedAdminSocket(socket, db, data.sessionToken)) {
-            return reply({ success: false, error: "Acceso denegado. Solo los Super Administradores pueden asignar o ajustar puntos." });
+            return reply({ success: false, error: "Acceso denegado. Solo los Super Administradores pueden asignar o ajustar xarcoins." });
         }
         try {
             const adminActor = socket.data?.authenticatedUsername || "admin";
@@ -669,14 +747,14 @@ io.on('connection', (socket) => {
                     entry: result.entry,
                     accountId: data.accountId || targetAcc?.account_id || null,
                     type: 'bonus',
-                    summary: `🎁 +${result.entry.points} pts`,
-                    description: `Un administrador te ha concedido ${result.entry.points} puntos` +
+                    summary: `🎁 +${result.entry.points} &`,
+                    description: `Un administrador te ha concedido ${result.entry.points} xarcoins` +
                         (result.entry.reason ? `. Motivo: ${result.entry.reason}.` : '.')
                 });
             }
             reply({ success: true, ...result });
         } catch (err) {
-            reply({ success: false, error: err.message || "Error al registrar los puntos." });
+            reply({ success: false, error: err.message || "Error al registrar los xarcoins." });
         }
     });
 
@@ -687,7 +765,7 @@ io.on('connection', (socket) => {
             return reply({ success: false, error: "Solicitud no válida." });
         }
         if (!isAuthorizedAdminSocket(socket, db, data.sessionToken)) {
-            return reply({ success: false, error: "Acceso denegado. Solo los Super Administradores pueden dar puntos." });
+            return reply({ success: false, error: "Acceso denegado. Solo los Super Administradores pueden dar xarcoins." });
         }
         try {
             reply(grantOnlineBonus(db, io, {
@@ -697,7 +775,7 @@ io.on('connection', (socket) => {
             }));
         } catch (err) {
             console.error("[Bonus conectados] Error:", err);
-            reply({ success: false, error: "No se pudieron dar los puntos." });
+            reply({ success: false, error: "No se pudieron dar los xarcoins." });
         }
     });
 
@@ -719,7 +797,7 @@ io.on('connection', (socket) => {
             { id: 'mus_rooms', label: 'Salas de Mus', group: 'rooms', game: 'mus', table: 'mus_rooms', pk: 'name', playersCols: [], roomCol: 'name', dateCol: null },
             { id: 'fifa_rooms', label: 'Salas de FIFA', group: 'rooms', game: 'fifa', table: 'fifa_rooms', pk: 'name', playersCols: [], roomCol: 'name', dateCol: null },
             { id: 'torneos', label: 'Torneos', group: 'rooms', game: 'torneos', table: 'torneos', pk: 'id', playersCols: [], roomCol: 'name', dateCol: null },
-            { id: 'player_points', label: 'Puntos de Jugadores', group: 'points', game: 'puntos', table: 'player_points', pk: 'id', playersCols: ['player'], roomCol: 'room', dateCol: 'createdAt' }
+            { id: 'player_points', label: 'Xarcoins de Jugadores', group: 'points', game: 'puntos', table: 'player_points', pk: 'id', playersCols: ['player'], roomCol: 'room', dateCol: 'createdAt' }
         ];
 
         const existingTables = new Set(
@@ -772,7 +850,7 @@ io.on('connection', (socket) => {
                     } else if (src.table === 'room_access_history') {
                         summaryParts.push(`${row.username || '?'} · ${row.room || '?'} (${row.count ?? 0} accesos)`);
                     } else if (src.table === 'player_points') {
-                        summaryParts.push(`${row.player || '?'}: ${row.points ?? 0} pts${row.reason ? ' · ' + row.reason : ''}`);
+                        summaryParts.push(`${row.player || '?'}: ${row.points ?? 0} xarcoins${row.reason ? ' · ' + row.reason : ''}`);
                     } else {
                         summaryParts.push(row.name || row.id || JSON.stringify(row));
                     }
@@ -913,6 +991,7 @@ io.on('connection', (socket) => {
             }
             try { arcadeNotifications.replayPending(socket); } catch (_) {}
             rewardVisit(cleanUser);
+            friends.onLogin(socket);
         } else {
             if (typeof callback === 'function') callback({ success: false });
         }
@@ -1079,6 +1158,7 @@ io.on('connection', (socket) => {
                 }
             }
 
+            emitPublicRanks();
             io.emit('account:identityListChanged', {
                 oldName: result.oldName,
                 newName: result.newName
@@ -1165,6 +1245,7 @@ io.on('connection', (socket) => {
         if (isValid) {
             try { arcadeNotifications.replayPending(socket); } catch (_) {}
             rewardVisit(lowerName);
+            friends.onLogin(socket);
         }
     });
     socket.on('checkUsernameAvailability', (name, callback) => {
@@ -1173,7 +1254,7 @@ io.on('connection', (socket) => {
             return callback({ available: false });
         }
         const lowerName = name.trim().toLowerCase();
-        if (['musero', 'administrador m', 'xarlie'].includes(lowerName)) return callback({ available: false });
+        if (RESERVED_ACCOUNT_NAMES.has(lowerName)) return callback({ available: false });
         
         const user = db.prepare('SELECT * FROM users WHERE username = ?').get(lowerName);
         if (user) return callback({ available: false });
@@ -1204,7 +1285,7 @@ io.on('connection', (socket) => {
 
         const username = data.username.trim().toLowerCase();
 
-        if (ADMIN_USERNAMES.has(username)) {
+        if (ADMIN_USERNAMES.has(username) || RESERVED_ACCOUNT_NAMES.has(username)) {
             reply({ success: false, error: 'Esta cuenta no admite solicitudes desde este formulario.' });
             return;
         }
@@ -1284,7 +1365,14 @@ io.on('connection', (socket) => {
             .map(u => String(u || '').trim().toLowerCase())
             .filter(u => u && !registeredUsers.some(r => String(r.username || '').toLowerCase() === u))
             .map(username => ({ username, isSuperAdmin: true }));
-        targetSocket.emit('authRequestsList', { requests, musWhitelist, registeredUsers, musPlayers, superAdmins });
+        const habitualUsers = db.prepare('SELECT username FROM habitual_users ORDER BY username').all().map(r => r.username);
+        // Progreso orientativo hacia Habitual de cada cuenta (para decidir).
+        const habitualProgressByUser = {};
+        for (const row of db.prepare('SELECT username, account_id FROM users').all()) {
+            const p = habitualProgress(db, row.account_id);
+            habitualProgressByUser[String(row.username || '').toLowerCase()] = { activeDays: p.activeDays, games: p.games, ready: p.ready };
+        }
+        targetSocket.emit('authRequestsList', { requests, musWhitelist, habitualUsers, habitualProgress: habitualProgressByUser, habitualGoal: HABITUAL_GOAL, registeredUsers, musPlayers, superAdmins });
     };
 
     socket.on('getGuerra7FeatureSettings', (callback) => {
@@ -1426,6 +1514,7 @@ io.on('connection', (socket) => {
         if (action === 'reject') {
             saveRequests(reqs.filter(r => r.id !== reqId));
             emitAdminAuthSnapshot(socket);
+            emitPublicRanks();
             reply({ success: true });
             return;
         }
@@ -1500,6 +1589,7 @@ io.on('connection', (socket) => {
 
             saveRequests(reqs.filter(r => r.id !== reqId));
             emitAdminAuthSnapshot(socket);
+            emitPublicRanks();
             reply({ success: true });
 
         } catch (err) {
@@ -1514,6 +1604,7 @@ io.on('connection', (socket) => {
         if (AUTH_MANAGERS.has(target)) return;
         db.prepare('DELETE FROM users WHERE username = ?').run(target);
         db.prepare('DELETE FROM mus_whitelist WHERE username = ?').run(target);
+        db.prepare('DELETE FROM habitual_users WHERE username = ?').run(target);
         db.prepare('DELETE FROM sessions WHERE username = ?').run(target);
         io.emit('forceKickIfUnregistered', target);
         syncAllSocketsWhitelistState();
@@ -1557,13 +1648,41 @@ io.on('connection', (socket) => {
                     pendingMatches: db.prepare('SELECT * FROM mus_pending_matches ORDER BY id DESC').all(),
                     situations: db.prepare('SELECT * FROM mus_situations ORDER BY id DESC LIMIT 100').all()
                 };
-                io.emit('mus_data', fullMus);
+                for (const s of io.sockets.sockets.values()) {
+                    if (gamesModules.mus && typeof gamesModules.mus.canViewMusData === 'function' && gamesModules.mus.canViewMusData(s)) s.emit('mus_data', fullMus);
+                }
             } catch (_) {}
             emitAdminAuthSnapshot(socket);
             if (typeof callback === 'function') callback({ success: true, result });
         } catch (err) {
             if (typeof callback === 'function') callback({ success: false, error: err.message || 'Error al enlazar usuarios.' });
         }
+    });
+
+    // Rango Habitual: solo el administrador lo da o lo quita, y solo a
+    // cuentas registradas.
+    // Progreso propio hacia Habitual (pasaporte).
+    socket.on('rank:progress', (callback) => {
+        if (typeof callback !== 'function') return;
+        const user = socket.data?.authenticatedUsername;
+        if (!user) return callback({ success: false });
+        const account = db.prepare('SELECT account_id FROM users WHERE LOWER(TRIM(username)) = ?').get(user);
+        callback({ success: true, ...habitualProgress(db, account?.account_id || null) });
+    });
+
+    socket.on('setHabitualRank', (data) => {
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
+        if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 64) return;
+        const target = data.name.trim().toLowerCase();
+        if (data.habitual === true) {
+            if (!db.prepare('SELECT 1 FROM users WHERE LOWER(username) = ?').get(target)) return;
+            db.prepare('INSERT OR IGNORE INTO habitual_users (username, granted_at) VALUES (?, ?)').run(target, new Date().toISOString());
+        } else {
+            db.prepare('DELETE FROM habitual_users WHERE username = ?').run(target);
+        }
+        syncAllSocketsWhitelistState();
+        emitAdminAuthSnapshot(socket);
+        emitAdminLiveStatusToAdmins();
     });
 
     socket.on('addMusWhitelist', (data) => {
@@ -1591,6 +1710,7 @@ io.on('connection', (socket) => {
     });
 
     socket.emit('userAvatarsUpdate', getAllUserAvatars(db));
+    emitPublicRanks(socket);
 
     socket.on('getPlayerAvatarProfile', (data, callback) => {
         const reply = (res) => { if (typeof callback === 'function') callback(res); };
@@ -1689,6 +1809,9 @@ io.on('connection', (socket) => {
         if (cleanConfig.backgroundPattern === 'palabras' && !isPrivileged) {
             reply({ success: false, error: 'El patrón de palabras personalizadas es exclusivo para usuarios Whitelist o Administradores.' }); return;
         }
+        if (cleanConfig.cardStyle === 'diamante' && !isPrivileged) {
+            reply({ success: false, error: 'La carta Diamante VIP es exclusiva para usuarios Whitelist.' }); return;
+        }
         if (!isAdmin) {
             const targetAccount = db.prepare(
                 'SELECT account_id FROM users WHERE LOWER(TRIM(username)) = ?'
@@ -1701,7 +1824,7 @@ io.on('connection', (socket) => {
                 const first = missingUnlocks[0];
                 reply({
                     success: false,
-                    error: `Tienes ${missingUnlocks.length} artículo(s) sin desbloquear (ej: ${first.label} · ${first.cost} pts). Desbloquéalos con puntos antes de guardar.`,
+                    error: `Tienes ${missingUnlocks.length} artículo(s) sin desbloquear (ej: ${first.label} · ${first.cost} xarcoins). Desbloquéalos con xarcoins antes de guardar.`,
                     missingUnlocks
                 });
                 return;
@@ -1761,7 +1884,7 @@ io.on('connection', (socket) => {
         }
         const isAdmin = isAuthorizedAdminSocket(socket, db, data.sessionToken);
         if (!target || (!isAdmin && (!verifiedUser || verifiedUser !== target))) {
-            return reply({ success: false, error: 'Debes iniciar sesión con tu cuenta registrada para canjear puntos.' });
+            return reply({ success: false, error: 'Debes iniciar sesión con tu cuenta registrada para canjear xarcoins.' });
         }
         try {
             const account = db.prepare(`
@@ -1918,8 +2041,10 @@ io.on('connection', (socket) => {
 
         // Un juego desactivado por los admins no admite entradas nuevas (los
         // admins sí pueden entrar para probarlo).
-        if (!gameVisibility.isEnabled(data.room) && !isSocketAdmin(socket)) {
-            return socket.emit('joinError', 'Este juego no está disponible ahora mismo.');
+        if (!gameVisibility.canEnter(data.room, socket)) {
+            return socket.emit('joinError', gameVisibility.isEnabled(data.room)
+                ? '🧪 Este juego está en beta: de momento solo pueden entrar los usuarios Whitelist.'
+                : 'Este juego no está disponible ahora mismo.');
         }
 
         const module = gamesModules[data.room];

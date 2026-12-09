@@ -23,7 +23,7 @@ window.app = window.app || {};
         torres: 'Torres', contexto: 'Contexto', wordle: 'Wordle', sudoku: 'Sudoku', fiesta: 'Fiesta',
         darkstories: 'Dark Stories', trivial: 'Trivial', consejo: 'Consejo', torneos: 'Torneos',
         give: 'Give XP', feedback: 'Feedback', mus: 'Mus', fifa: 'FIFA', beber: 'Beber',
-        tierlist: 'Tier List', lobo: 'El Lobo', points: 'Puntos', analytics: 'Analytics'
+        tierlist: 'Tier List', lobo: 'El Lobo', points: 'Xarcoins', analytics: 'Analytics'
     };
     const roomLabel = room => ROOM_LABELS[room] || room;
 
@@ -57,7 +57,7 @@ window.app = window.app || {};
         isAdmin: () => {
             if (!app.myPlayerName) return false;
             const lower = app.myPlayerName.toLowerCase();
-            return lower === 'administrador m' || lower === 'xarlie' || lower === 'musero';
+            return lower === 'xarlie';
         },
 
         init: () => {

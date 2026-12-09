@@ -27,7 +27,7 @@ app.mus = {
     },
     rachasPlayerSelected: "",
 
-    adminUsers: ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'],
+    adminUsers: ['xarlie'],
 
     isAdmin: function() {
         const safeUser = (app.myPlayerName || "").toLowerCase();
@@ -41,6 +41,31 @@ app.mus = {
             app.isAuthenticatedUser === true &&
             whitelist.some(name => String(name).trim().toLowerCase() === safeUser)
         );
+    },
+
+    // Rango Habitual: consulta las estadísticas sin poder escribir (el
+    // servidor solo le responde a getData).
+    isReadOnly: function() {
+        return app.isAuthenticatedUser === true && app.isHabitual === true && !this.canCreateRoom();
+    },
+
+    applyReadOnly: () => {
+        const ro = app.mus.isReadOnly();
+        document.querySelectorAll('#musScreen .mus-tavern-plus-btn, #musToggleEditBtn').forEach(el => {
+            el.classList.toggle('hidden', ro);
+        });
+        if (ro) document.getElementById('musControlsArea')?.classList.add('hidden');
+        let tag = document.getElementById('musReadOnlyTag');
+        if (ro && !tag) {
+            tag = document.createElement('div');
+            tag.id = 'musReadOnlyTag';
+            tag.className = 'mus-readonly-tag';
+            tag.textContent = '👁️ Modo consulta (rango Habitual): puedes ver las estadísticas, no modificarlas.';
+            tag.style.cssText = 'margin:0 0 10px; padding:6px 10px; border-radius:10px; background:rgba(124,58,237,0.18); border:1px solid #a78bfa; color:#ddd6fe; font-size:0.8em; font-weight:700; text-align:center;';
+            const anchor = document.getElementById('musControlsArea');
+            if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(tag, anchor);
+        }
+        if (tag) tag.classList.toggle('hidden', !ro);
     },
 
     emojis: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷','🕸','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮','🐕‍🦺','🐈','🐈‍⬛','🐓','🦃','🦚','🦜','🦢','🦩','🕊','🐇','🦝','🦨','🦡','🦦','🦫','🐁','🐀','🐿','🦔','🐉','🐲'],
@@ -67,6 +92,7 @@ app.mus = {
                 }
             });
         }
+        app.mus.applyReadOnly();
         app.mus.refresh();
     },
 
@@ -143,6 +169,7 @@ app.mus = {
     },
 
     toggleControls: () => {
+        if (app.mus.isReadOnly()) return alert('👁️ Con el rango Habitual solo puedes consultar las estadísticas de Mus.');
         const area = document.getElementById('musControlsArea');
         const btn = document.getElementById('musToggleEditBtn');
         if (!area) return;
@@ -156,6 +183,7 @@ app.mus = {
 
     // --- CREACIÓN DE SALAS / TORNEOS ---
     createRoom: () => {
+        if (app.mus.isReadOnly()) return alert('👁️ Con el rango Habitual solo puedes consultar las estadísticas de Mus.');
         if (!app.mus.canCreateRoom()) {
             return alert('🔒 Necesitas una cuenta autorizada en Mus para crear salas.');
         }
@@ -758,6 +786,7 @@ app.mus = {
     },
 
     addPlayer: () => {
+        if (app.mus.isReadOnly()) return alert('👁️ Con el rango Habitual solo puedes consultar las estadísticas de Mus.');
         const modal = document.getElementById('musAddPlayerModal');
         if (!modal) return alert('No se encuentra el formulario de jugadores.');
         if (!app.mus.currentRoom || app.mus.currentRoom === 'ABSOLUTA') {
@@ -1520,6 +1549,7 @@ app.mus = {
     },
 
     showAddMatchModal: (tourneyMatchId = null) => {
+        if (app.mus.isReadOnly()) return alert('👁️ Con el rango Habitual solo puedes consultar las estadísticas de Mus.');
         if(!app.myPlayerName) return alert("Identifícate primero.");
 
         const canConfirm = app.mus.canConfirmMatches();

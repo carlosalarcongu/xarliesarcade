@@ -97,7 +97,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             ['arcade', 'Arcade Master', 70, 'epico'],
             ['estratega', 'Estratega', 90, 'epico'],
             ['explorador', 'Explorador', 90, 'epico'],
-            ['maestro_puntos', 'Maestro de puntos', 250, 'mitico']
+            ['maestro_puntos', 'Maestro de xarcoins', 250, 'mitico']
         ],
         cardStyle: [
             ['clasica', 'Clásica', 0, 'comun'],
@@ -107,7 +107,8 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             ['espacial', 'Espacial', 110, 'epico'],
             ['medieval', 'Medieval', 90, 'epico'],
             ['arcade', 'Arcade retro', 80, 'epico'],
-            ['sakura', 'Sakura', 90, 'epico']
+            ['sakura', 'Sakura', 90, 'epico'],
+            ['diamante', 'Diamante VIP', 120, 'mitico']
         ],
         collection: [
             ['ninguna', 'Sin colección', 0, 'comun'],
@@ -348,11 +349,26 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
 
     const userEconomyCache = Object.create(null);
 
+    // Descuento de la tienda por rango (el servidor aplica el mismo en
+    // lib/rankPerks.js): Habitual −10 %, Whitelist y Admin −20 %.
+    function rankDiscount() {
+        const code = window.app?.getUserRank?.()?.code;
+        if (code === "WHITELIST" || code === "ADMIN") return 0.2;
+        if (code === "HABITUAL") return 0.1;
+        return 0;
+    }
+
     function getItemCost(field, value) {
         const group = ITEM_PRICES[field];
         if (!group) return 0;
         const cost = Number(group[String(value)]);
-        return Number.isFinite(cost) && cost > 0 ? cost : 0;
+        if (!Number.isFinite(cost) || cost <= 0) return 0;
+        return Math.max(1, Math.round(cost * (1 - rankDiscount())));
+    }
+
+    // Exclusivos de Whitelist (lib/userAvatars.js WHITELIST_EXCLUSIVE_ITEMS).
+    function isWhitelistExclusive(field, value) {
+        return (field === "cardStyle" && value === "diamante") || (field === "backgroundPattern" && value === "palabras");
     }
 
     function makeItemKey(field, value) {
@@ -501,6 +517,37 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         return COSMETIC_CATALOG[field]?.find(item => item[0] === value)?.[3] || '';
     }
 
+    // Rangos públicos (evento ranks:update del servidor). Quien no figura es
+    // un invitado. Solo cambian la marca junto al nombre y el marco.
+    let publicRanks = null;
+    const RANK_MARKS = {
+        ADMIN: { mark: '👑', title: 'Admin' },
+        WHITELIST: { mark: '⭐', title: 'Whitelist' },
+        HABITUAL: { mark: '🎖️', title: 'Habitual' },
+        REGISTERED: { mark: '✔', title: 'Registrado' }
+    };
+
+    function rankOf(name) {
+        if (!publicRanks) return null;
+        return publicRanks[nameKey(name)] || 'GUEST';
+    }
+
+    function setRanks(map) {
+        if (!map || typeof map !== 'object' || Array.isArray(map)) return;
+        const next = Object.create(null);
+        Object.entries(map).forEach(([k, v]) => {
+            if (typeof v === 'string' && RANK_MARKS[v]) next[nameKey(k)] = v;
+        });
+        publicRanks = next;
+        notify("*", null);
+    }
+
+    function rankMarkHtml(rank) {
+        const meta = RANK_MARKS[rank];
+        if (!meta) return '';
+        return ` <span class="ua-rank-mark ua-rank-mark-${rank.toLowerCase()}" title="${meta.title}" aria-label="${meta.title}">${meta.mark}</span>`;
+    }
+
     function renderName(name, configOverride = null) {
         const config = configOverride && typeof configOverride === 'object'
             ? clean(configOverride)
@@ -510,7 +557,9 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         const prefix = TITLE_PREFIX_LABELS[config.titlePrefix] || '';
         const collection = COLLECTION_SYMBOLS[config.collection] || '';
         const key = nameKey(name);
-        return `<span class="ua-name ua-name-${config.nameStyle}" data-avatar-name-user="${escapeXml(key)}" data-avatar-name-display="${escapeXml(name)}" style="${style.css}">${badge ? `<span aria-hidden="true">${badge}</span> ` : ''}${prefix ? `<span class="ua-title-prefix" style="opacity:.92; font-style:italic;">${escapeXml(prefix)}</span> ` : ''}${escapeXml(name)}${collection ? ` <span aria-hidden="true">${collection}</span>` : ''}</span>`;
+        const rank = rankOf(name);
+        const rankClass = rank ? ` ua-rank-${rank.toLowerCase()}` : '';
+        return `<span class="ua-name ua-name-${config.nameStyle}${rankClass}" data-avatar-name-user="${escapeXml(key)}" data-avatar-name-display="${escapeXml(name)}" style="${style.css}">${badge ? `<span aria-hidden="true">${badge}</span> ` : ''}${prefix ? `<span class="ua-title-prefix" style="opacity:.92; font-style:italic;">${escapeXml(prefix)}</span> ` : ''}${escapeXml(name)}${collection ? ` <span aria-hidden="true">${collection}</span>` : ''}${rankMarkHtml(rank)}</span>`;
     }
 
     function getProfileCardClass(name) {
@@ -537,7 +586,18 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             .ua-card-medieval { background:linear-gradient(145deg,#422006,#78350f)!important;border-color:#d6a64f!important; }
             .ua-card-arcade { background:linear-gradient(145deg,#312e81,#581c87)!important;border-color:#c4b5fd!important; }
             .ua-card-sakura { background:linear-gradient(145deg,#831843,#9d174d)!important;border-color:#f9a8d4!important; }
+            .ua-card-diamante { background:linear-gradient(145deg,#0c4a6e,#134e4a 55%,#1e1b4b)!important;border-color:#67e8f9!important;box-shadow:0 0 14px rgba(103,232,249,.55),inset 0 0 18px rgba(165,243,252,.18)!important; }
             .ua-card-clasica { }
+            .ua-name.ua-rank-guest { color:#94a3b8!important; -webkit-text-fill-color:#94a3b8!important; background:none!important; }
+            .ua-name.ua-rank-habitual { text-shadow:0 0 8px rgba(167,139,250,.75); }
+            .ua-rank-mark { font-size:.78em; -webkit-text-fill-color:initial; text-shadow:none; }
+            .ua-rank-mark-registered { color:#22c55e; font-weight:900; }
+            .ua-rank-mark-whitelist { display:inline-block; color:#2dd4bf; animation:uaRankStar 2.4s ease-in-out infinite; }
+            @keyframes uaRankStar { 0%,100% { transform:scale(1); filter:drop-shadow(0 0 2px #2dd4bf); } 50% { transform:scale(1.18); filter:drop-shadow(0 0 7px #5eead4); } }
+            .ua-rank-frame-whitelist { box-shadow:0 0 0 2px #2dd4bf,0 0 14px rgba(45,212,191,.55)!important; animation:uaRankFrame 3s ease-in-out infinite; }
+            .ua-rank-frame-admin { box-shadow:0 0 0 2px #facc15,0 0 14px rgba(250,204,21,.5)!important; }
+            @keyframes uaRankFrame { 0%,100% { box-shadow:0 0 0 2px #2dd4bf,0 0 10px rgba(45,212,191,.35); } 50% { box-shadow:0 0 0 2px #5eead4,0 0 18px rgba(94,234,212,.7); } }
+            @media (prefers-reduced-motion: reduce) { .ua-rank-mark-whitelist,.ua-rank-frame-whitelist { animation:none; } }
             .ua-entrance-destello { animation:uaEntranceFlash .8s ease-out; }
             .ua-entrance-energia { animation:uaEntranceEnergy .9s ease-out; }
             .ua-entrance-portal { animation:uaEntrancePortal 1.1s ease-out; }
@@ -1041,7 +1101,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         const renderPreviewHtml = () => {
             const ptsText = eco.points === null
                 ? "Cargando saldo..."
-                : `${eco.points.toLocaleString("es-ES")} puntos`;
+                : `${eco.points.toLocaleString("es-ES")} xarcoins`;
 
             const pending = getPendingUnlocks();
             const pendingTotal = pending.reduce((sum, item) => sum + item.cost, 0);
@@ -1050,7 +1110,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 ? pending.map(item => `
                     <div class="av-order-item">
                         <span class="av-order-name">${esc(item.label)}</span>
-                        <span class="av-order-price">${item.cost} pts</span>
+                        <span class="av-order-price">${item.cost} xarcoins</span>
                         <button type="button"
                             class="av-order-remove"
                             data-remove-pending="${esc(item.field)}"
@@ -1075,7 +1135,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 <details class="av-order">
                     <summary>
                         <span>🛒 Pedido actual · ${pending.length} artículo(s)</span>
-                        <strong>${pendingTotal} pts　⌄</strong>
+                        <strong>${pendingTotal} xarcoins　⌄</strong>
                     </summary>
                     <div class="av-order-content">
                         ${pendingRows}
@@ -1092,10 +1152,10 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 return;
             }
             if (eco.points !== null && eco.points < cost) {
-                alert(`Puntos insuficientes para "${label}". Necesitas ${cost} pts y tienes ${eco.points} pts.`);
+                alert(`Xarcoins insuficientes para "${label}". Necesitas ${cost} xarcoins y tienes ${eco.points} xarcoins.`);
                 return;
             }
-            if (!confirm(`¿Canjear "${label}" por ${cost} puntos?`)) return;
+            if (!confirm(`¿Canjear "${label}" por ${cost} xarcoins?`)) return;
 
             busyUnlock = true;
             const sessionToken = localStorage.getItem("arcade_session_token") || localStorage.getItem("sessionToken") || window.app?.sessionToken || "";
@@ -1136,7 +1196,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             const category = categories.find(x => x.id === tab) || categories[0];
 
             const cards = category.fields.flatMap(key => {
-                const values = (OPTIONS[key] || []).filter(([v]) => !(key === "backgroundPattern" && v === "palabras" && !privileged));
+                const values = (OPTIONS[key] || []).filter(([v]) => privileged || !isWhitelistExclusive(key, v));
                 return values.length ? [`
                     <section class="av-group">
                         <h4>${esc(titles[key] || key)}</h4>
@@ -1154,7 +1214,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                                 ? `<span class="av-price-tag free">Gratis</span>`
                                 : unlocked
                                     ? `<span class="av-price-tag owned">✓ Tuyo</span>`
-                                    : `<span class="av-price-tag locked">🔒 ${cost} pts</span>`;
+                                    : `<span class="av-price-tag locked">🔒 ${cost} xarcoins</span>`;
                             return `<button type="button" class="av-choice ${selected ? "selected" : ""} ${locked ? "is-locked" : ""}" data-field="${key}" data-value="${esc(val)}">
                                 ${priceBadge}${rarityBadge}
                                 <span class="av-choice-thumb">${renderOptionThumb(draft, key, value)}</span>
@@ -1608,7 +1668,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 `).join("")}</nav>
                 <main class="av-content">${cards}${colors}</main>
                 <footer class="av-footer">
-                    ${pendingList.length > 0 ? `<span class="av-save-cost">${pendingTotalCost} pts</span>` : ""}
+                    ${pendingList.length > 0 ? `<span class="av-save-cost">${pendingTotalCost} xarcoins</span>` : ""}
                     <button type="button" id="avSave" class="${pendingList.length > 0 ? "has-cost" : ""}">${saveBtnLabel}</button>
                 </footer>
             </div>`;
@@ -1687,6 +1747,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             const persistConfig = () => {
                 const cfg = clean(draft);
                 if (cfg.backgroundPattern === "palabras" && !privileged) cfg.backgroundPattern = "ninguno";
+                if (cfg.cardStyle === "diamante" && !privileged) cfg.cardStyle = "clasica";
                 const socket = window.socket;
                 if (!socket?.connected) {
                     alert("No hay conexión con el servidor. No se ha guardado.");
@@ -1717,11 +1778,11 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
                 }
                 const totalCost = pending.reduce((sum, x) => sum + x.cost, 0);
                 if (eco.points !== null && eco.points < totalCost) {
-                    alert(`Puntos insuficientes. Necesitas ${totalCost} pts para desbloquear los artículos seleccionados y tienes ${eco.points} pts.`);
+                    alert(`Xarcoins insuficientes. Necesitas ${totalCost} xarcoins para desbloquear los artículos seleccionados y tienes ${eco.points} xarcoins.`);
                     return;
                 }
-                const names = pending.map(x => `• ${x.label} (${x.cost} pts)`).join("\n");
-                if (!confirm(`Vas a gastar ${totalCost} puntos para desbloquear:\n${names}\n\n¿Confirmar compra y guardar?`)) {
+                const names = pending.map(x => `• ${x.label} (${x.cost} xarcoins)`).join("\n");
+                if (!confirm(`Vas a gastar ${totalCost} xarcoins para desbloquear:\n${names}\n\n¿Confirmar compra y guardar?`)) {
                     return;
                 }
                 const socket = window.socket;
@@ -1817,6 +1878,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             notify("*", null);
         });
 
+        socket.on("ranks:update", setRanks);
         socket.on("connect", sync);
         if (socket.connected) sync();
         return true;
@@ -1848,6 +1910,8 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         getConfig,
         renderName,
         getProfileCardClass,
+        rankOf,
+        setRanks,
         canEditAvatar,
         render: renderSvg,
         openEditor,

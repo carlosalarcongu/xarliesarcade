@@ -80,6 +80,7 @@ window.app = {
     closePlayerProfile: () => {
         const modal = document.getElementById('playerProfileModal');
         if (modal) modal.classList.add('hidden');
+        if (app.friends) app.friends.profileTarget = null;
     },
 
     openPlayerProfile: (playerName, opts = {}) => {
@@ -187,7 +188,8 @@ window.app = {
         const rankBadgeHtml = (rankCode) => {
             const map = {
                 ADMIN: { label: '👑 Admin', bg: 'rgba(250, 204, 21, 0.16)', border: '#facc15', color: '#fde047' },
-                WHITELIST: { label: '⭐ VIP Mus', bg: 'rgba(56, 189, 248, 0.16)', border: '#38bdf8', color: '#7dd3fc' },
+                WHITELIST: { label: '⭐ Whitelist', bg: 'rgba(56, 189, 248, 0.16)', border: '#38bdf8', color: '#7dd3fc' },
+                HABITUAL: { label: '🎖️ Habitual', bg: 'rgba(167, 139, 250, 0.16)', border: '#a78bfa', color: '#c4b5fd' },
                 REGISTERED: { label: '🛡️ Registrado', bg: 'rgba(74, 222, 128, 0.16)', border: '#4ade80', color: '#86efac' },
                 GUEST: { label: '👤 Invitado', bg: 'rgba(148, 163, 184, 0.15)', border: '#64748b', color: '#cbd5e1' }
             };
@@ -248,7 +250,7 @@ window.app = {
                             '<div style="font-size:1.22em; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + styledDisplayName + '</div>' +
                             '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:5px;">' +
                                 rankBadgeHtml(rankCode) +
-                                (pointsVal !== null ? '<span style="font-size:0.75em; font-weight:800; padding:3px 9px; border-radius:999px; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.5); color:#fbbf24;">🪙 ' + pointsVal + ' pts</span>' : '') +
+                                (pointsVal !== null ? '<span style="font-size:0.75em; font-weight:800; padding:3px 9px; border-radius:999px; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.5); color:#fbbf24;">🪙 ' + pointsVal + ' xarcoins</span>' : '') +
                             '</div>' +
                         '</div>' +
                     '</div>' +
@@ -352,6 +354,8 @@ window.app = {
 
         renderProfileContent(null, true);
         modal.classList.remove('hidden');
+        // Botón de amistad bajo la ficha (public/js/friends.js).
+        if (app.friends && typeof app.friends.decorateProfile === 'function') app.friends.decorateProfile(key);
 
         if (window.socket && window.socket.connected) {
             window.socket.emit('getPlayerAvatarProfile', {
@@ -413,13 +417,16 @@ window.app = {
 
     getUserRank: () => {
         const lowerName = (app.myPlayerName || '').trim().toLowerCase();
-        const isSuperAdmin = app.isAuthenticatedUser === true && ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'].includes(lowerName);
+        const isSuperAdmin = app.isAuthenticatedUser === true && ['xarlie'].includes(lowerName);
         if (isSuperAdmin) {
             return { code: 'ADMIN', label: 'Super Admin', badge: '👑 Super Admin', color: '#f1c40f' };
         }
         const inWhitelist = app.isAuthenticatedUser === true && Array.isArray(app.musWhitelist) && app.musWhitelist.includes(lowerName);
         if (inWhitelist) {
             return { code: 'WHITELIST', label: 'Whitelist', badge: '⭐ Whitelist', color: '#00cec9' };
+        }
+        if (app.isAuthenticatedUser === true && lowerName && app.isHabitual === true) {
+            return { code: 'HABITUAL', label: 'Habitual', badge: '🎖️ Habitual', color: '#a78bfa' };
         }
         if (app.isAuthenticatedUser === true && lowerName) {
             return { code: 'REGISTERED', label: 'Registrado', badge: '✅ Registrado', color: '#2ed573' };
@@ -540,26 +547,64 @@ window.app = {
         });
     },
 
+    // Pasaporte de Registrado: progreso orientativo hacia Habitual (lo da el
+    // administrador a mano; esto solo muestra lo que suele tener en cuenta).
+    fillHabitualProgress: () => {
+        const box = document.getElementById('ppHabitualProgress');
+        if (!box || !app.isAuthenticatedUser) return;
+        socket.emit('rank:progress', (res) => {
+            if (!res || !res.success || !box.isConnected) return;
+            const goal = res.goal || { activeDays: 15, windowDays: 30, games: 30 };
+            const pct = (v, g) => Math.max(0, Math.min(100, Math.round((Number(v) || 0) / g * 100)));
+            const bar = (label, value, target) => {
+                const row = document.createElement('div');
+                row.className = 'pp-hp-row';
+                const text = document.createElement('div');
+                text.className = 'pp-hp-text';
+                text.textContent = `${label}: ${Math.min(value, target)}/${target}`;
+                const track = document.createElement('div');
+                track.className = 'pp-hp-track';
+                const fill = document.createElement('div');
+                fill.className = 'pp-hp-fill';
+                fill.style.width = pct(value, target) + '%';
+                track.appendChild(fill);
+                row.append(text, track);
+                return row;
+            };
+            const title = document.createElement('div');
+            title.className = 'pp-hp-title';
+            title.textContent = res.ready
+                ? '🎖️ Cumples lo que se suele pedir para Habitual: el administrador lo revisa.'
+                : '🎖️ Camino a Habitual';
+            box.replaceChildren(title,
+                bar(`Días activos (últimos ${goal.windowDays})`, res.activeDays, goal.activeDays),
+                bar('Partidas con premio', res.games, goal.games));
+        });
+    },
+
     // Solo decide qué se muestra; el servidor (games/fifa.js) lo vuelve a comprobar.
     canViewFifaStats: () => {
         const code = app.getUserRank().code;
         const name = (app.myPlayerName || '').trim().toLowerCase();
         return code === 'WHITELIST' || code === 'ADMIN' ||
-            (app.isAuthenticatedUser === true && ['fifero', 'xarlie', 'administrador m'].includes(name));
+            (app.isAuthenticatedUser === true && ['fifero', 'xarlie'].includes(name));
     },
 
     updateRestrictedButtons: () => {
+        if (typeof app.applyGameVisibility === 'function') app.applyGameVisibility();
         const rank = app.getUserRank();
         const hasWhitelistAccess = rank.code === 'ADMIN' || rank.code === 'WHITELIST';
+        // Habitual consulta las estadísticas de Mus (solo lectura).
+        const canViewMus = hasWhitelistAccess || rank.code === 'HABITUAL';
 
         const musCard = document.getElementById('cardMusStats');
         const musIcon = document.getElementById('musLockIcon');
         if (musCard) {
-            if (!hasWhitelistAccess) {
+            if (!canViewMus) {
                 musCard.classList.add('disabled');
                 if (musIcon) musIcon.textContent = '🔒';
                 musCard.onclick = () => {
-                    alert("🔒 Acceso Restringido.\nSolo usuarios verificados en la Whitelist pueden acceder a Mus.");
+                    alert("🔒 Acceso Restringido.\nLas estadísticas de Mus requieren el rango Habitual o superior.");
                 };
             } else {
                 musCard.classList.remove('disabled');
@@ -593,7 +638,7 @@ window.app = {
                 btn.classList.add('disabled');
                 if (tlIcon) tlIcon.textContent = '🔒';
                 btn.onclick = () => {
-                    alert("🔒 Acceso Restringido.\nSolo usuarios verificados en la Whitelist pueden acceder a la Tier List.");
+                    alert("🔒 Acceso Restringido.\nLa Tier List requiere el rango Whitelist.");
                 };
             } else {
                 btn.classList.remove('disabled');
@@ -1443,7 +1488,7 @@ window.app = {
         
         if (id === 'hubScreen') {
             const lowerName = (app.myPlayerName || '').toLowerCase();
-            const isAdm = ['musero', 'administrador m', 'xarlie', 'japa'].includes(lowerName);
+            const isAdm = ['xarlie'].includes(lowerName);
             const btnHubStats = document.getElementById('btnHubStats');
             if (btnHubStats) btnHubStats.classList.remove('hidden');
             if (isAdm && app.isAuthenticatedUser) {
@@ -1851,6 +1896,7 @@ window.app = {
         const rank = app.getUserRank();
         const isVerified = app.isAuthenticatedUser === true;
         const hasMusAccess = rank.code === 'WHITELIST' || rank.code === 'ADMIN';
+        const isHabitualRank = rank.code === 'HABITUAL';
         const isAdmin = rank.code === 'ADMIN';
         const isCompactMobile = typeof window !== 'undefined' && window.innerWidth < 460;
         const avatarHtml = window.UserAvatar ? window.UserAvatar.render(name, isCompactMobile ? 76 : 102) : '<div style="font-size:2.6em;">👤</div>';
@@ -1859,7 +1905,8 @@ window.app = {
 
         const rankShortLabels = {
             ADMIN: 'Super Admin',
-            WHITELIST: 'VIP Mus',
+            WHITELIST: 'Whitelist',
+            HABITUAL: 'Habitual',
             REGISTERED: 'Registrado',
             ANONYMOUS: 'Invitado'
         };
@@ -1888,7 +1935,7 @@ window.app = {
             },
             {
                 title: 'Sudoku del Día',
-                sub: 'Reto diario (+20 pts)',
+                sub: 'Reto diario (+20 &)',
                 theme: 'amber',
                 unlocked: true,
                 icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>`,
@@ -1922,13 +1969,13 @@ window.app = {
             },
             {
                 title: 'Mus & Tier List',
-                sub: hasMusAccess ? 'Visado VIP activo' : 'Requiere Whitelist',
-                theme: hasMusAccess ? 'emerald' : 'red',
-                unlocked: hasMusAccess,
+                sub: hasMusAccess ? 'Acceso completo' : (isHabitualRank ? 'Mus: solo consulta' : 'Requiere Habitual'),
+                theme: hasMusAccess ? 'emerald' : (isHabitualRank ? 'sky' : 'red'),
+                unlocked: hasMusAccess || isHabitualRank,
                 icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="11" height="15" rx="2" transform="rotate(-8 4 4)"/><rect x="9" y="5" width="11" height="15" rx="2" transform="rotate(6 9 5)"/></svg>`,
-                onclick: hasMusAccess
+                onclick: (hasMusAccess || isHabitualRank)
                     ? "app.selectRoom('mus')"
-                    : "app.handleLockedVisa('Mus & Tier List', 'No tienes permisos para acceder a Mus ni a su clasificación. Requiere estar en la Whitelist del Arcade.')"
+                    : "app.handleLockedVisa('Mus & Tier List', 'Las estadísticas de Mus requieren el rango Habitual, que da el administrador. La Tier List requiere Whitelist.')"
             }
         ];
 
@@ -2015,36 +2062,56 @@ window.app = {
             passportBannerHtml = `<div class="pp-access-banner">
                 <div class="pp-banner-checks"><span>✅</span><span>✅</span></div>
                 <div><strong>Registrado:</strong> salas ilimitadas, monigote y torneos.</div>
-            </div>`;
+            </div>
+            <div id="ppHabitualProgress" class="pp-habitual-progress"></div>`;
+            setTimeout(() => app.fillHabitualProgress && app.fillHabitualProgress(), 0);
             mrzHtml = `<div class="pp-mrz-box">P&lt;ARCADE&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>`;
+        } else if (rank.code === 'HABITUAL') {
+            passportTierClass = 'tier-registered tier-habitual';
+            coverTitle = 'PASAPORTE HABITUAL';
+            coverSub = 'NIVEL 2 · HABITUAL';
+            coverFooter = 'VISITANTE DE CONFIANZA';
+            pageTitle = '🎖️ PERMISOS DE HABITUAL';
+            pageTag = 'HABITUAL · LVL 2';
+            metaChipsHtml = `<div class="pp-meta-strip">
+                <span>🎖️ HABITUAL</span>
+                <span>✔ SALAS ILIMITADAS</span>
+                <span>📈 STATS DE MUS</span>
+            </div>`;
+            visas = baseVisas;
+            passportBannerHtml = `<div class="pp-access-banner">
+                <div class="pp-banner-checks"><span>🎖️</span><span>✅</span></div>
+                <div><strong>Habitual:</strong> todo lo de Registrado y consulta de las estadísticas de Mus.</div>
+            </div>`;
+            mrzHtml = `<div class="pp-mrz-box">P&lt;ARCHAB&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>`;
         } else if (rank.code === 'WHITELIST') {
             passportTierClass = 'tier-whitelist';
-            coverTitle = 'PASAPORTE VIP · MUS';
-            coverSub = 'NIVEL 2 · WHITELIST';
+            coverTitle = 'PASAPORTE VIP';
+            coverSub = 'NIVEL 3 · WHITELIST';
             coverFooter = 'CREDENCIAL DIPLOMÁTICA';
             pageTitle = '⭐ VISADOS VIP Y ACCESOS';
-            pageTag = 'VIP · LVL 2';
+            pageTag = 'VIP · LVL 3';
             metaChipsHtml = `<div class="pp-meta-strip is-vip">
                 <span>⭐ WHITELIST ACTIVA</span>
-                <span>🃏 MUS OFICIAL</span>
+                <span>📈 TODAS LAS STATS</span>
                 <span>📊 TIER LIST</span>
             </div>`;
             visas = [...baseVisas, ...vipExtraVisas];
             passportBannerHtml = `<div class="pp-access-banner is-vip">
                 <div class="pp-banner-checks"><span>⭐</span><span>✅</span></div>
-                <div><strong>VIP:</strong> salas ilimitadas, Mus y Tier List.</div>
+                <div><strong>VIP:</strong> salas ilimitadas, todas las estadísticas y Tier List.</div>
             </div>`;
             mrzHtml = `<div class="pp-mrz-box is-vip">
                 <div>P&lt;ARCVIP&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
-                <div>WHITELIST&lt;&lt;MUS&lt;&lt;TIERLIST&lt;&lt;VERIFIED&lt;&lt;02</div>
+                <div>WHITELIST&lt;&lt;STATS&lt;&lt;TIERLIST&lt;&lt;VERIFIED&lt;&lt;03</div>
             </div>`;
         } else if (isAdmin) {
             passportTierClass = 'tier-admin';
             coverTitle = 'PASAPORTE SOBERANO';
-            coverSub = 'NIVEL 3 · SUPER ADMIN';
+            coverSub = 'NIVEL 4 · SUPER ADMIN';
             coverFooter = 'AUTORIDAD TOTAL';
             pageTitle = '👑 AUTORIDAD Y VISADOS';
-            pageTag = 'ROOT · LVL 3';
+            pageTag = 'ROOT · LVL 4';
             metaChipsHtml = `<div class="pp-meta-strip is-admin">
                 <span>👑 SUPER ADMIN</span>
                 <span>🛡️ GESTIÓN GLOBAL</span>
@@ -2057,7 +2124,7 @@ window.app = {
             </div>`;
             mrzHtml = `<div class="pp-mrz-box is-admin">
                 <div>P&lt;ARCADM&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
-                <div>CLEARANCE&lt;&lt;LEVEL3&lt;&lt;OMNI&lt;&lt;AUTHORITY&lt;&lt;03</div>
+                <div>CLEARANCE&lt;&lt;LEVEL4&lt;&lt;OMNI&lt;&lt;AUTHORITY&lt;&lt;04</div>
             </div>`;
         }
 
@@ -2399,6 +2466,15 @@ window.app = {
                 #profileScreen .passport-book.tier-anonymous {
                     border-color: #64748b;
                     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+                }
+                #profileScreen .passport-book.tier-habitual {
+                    border-color: #a78bfa;
+                    box-shadow: 0 12px 30px rgba(124, 58, 237, 0.3);
+                }
+                #profileScreen .passport-book.tier-habitual .passport-corner { border-color: #c4b5fd; }
+                #profileScreen .passport-book.tier-habitual .passport-cover {
+                    background: linear-gradient(160deg, #1e1b4b 0%, #4c1d95 55%, #1e1b4b 100%) !important;
+                    color: #c4b5fd !important;
                 }
                 #profileScreen .passport-book.tier-whitelist {
                     border-color: #2dd4bf;
@@ -3005,7 +3081,7 @@ window.app = {
                 <div class="card dni-purchases-card">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
                         <span style="font-weight:900; font-size:0.8em; color:#4ade80; text-transform:uppercase;">📈 Últimas 3 ganancias</span>
-                        <a href="javascript:void(0)" onclick="app.selectRoom('points')" style="font-size:0.74em; color:#38bdf8; font-weight:800; white-space:nowrap;">Ranking pts ➜</a>
+                        <a href="javascript:void(0)" onclick="app.selectRoom('points')" style="font-size:0.74em; color:#38bdf8; font-weight:800; white-space:nowrap;">Ranking xarcoins ➜</a>
                     </div>
                     <div id="profileEarningsList" style="font-size:0.79em; opacity:0.9;">Cargando ganancias...</div>
                 </div>
@@ -3133,7 +3209,7 @@ window.app = {
                 }
 
                 const totalPts = Number(prof.points?.totalPoints || 0);
-                ptsEl.textContent = `${totalPts} pts`;
+                ptsEl.textContent = `${totalPts} xarcoins`;
                 ptsEl.style.color = totalPts >= 0 ? '#4ade80' : '#f87171';
 
                 if (favEl) {
@@ -3159,20 +3235,20 @@ window.app = {
                 if (earningsEl) {
                     const gains = (Array.isArray(prof.recentEarnings) ? prof.recentEarnings : []).slice(0, 3);
                     if (gains.length === 0) {
-                        earningsEl.innerHTML = '<div style="opacity:0.78; padding:4px 0;">Aún no has ganado puntos.</div>';
+                        earningsEl.innerHTML = '<div style="opacity:0.78; padding:4px 0;">Aún no has ganado xarcoins.</div>';
                     } else {
                         earningsEl.innerHTML = gains.map(item => {
                             const d = item.createdAt ? new Date(item.createdAt) : null;
                             const dateTxt = d && !Number.isNaN(d.getTime())
                                 ? d.toLocaleDateString('es-ES') + ' ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
                                 : '';
-                            const label = item.reason || item.room || 'Puntos';
+                            const label = item.reason || item.room || 'Xarcoins';
                             return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.22);">
                                 <div style="min-width:0;">
                                     <div style="font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${window.escapeHtml(label)}</div>
                                     <div style="font-size:0.82em; opacity:0.75;">${window.escapeHtml(dateTxt)}</div>
                                 </div>
-                                <strong style="color:#22c55e; flex-shrink:0;">+${Number(item.points) || 0} pts</strong>
+                                <strong style="color:#22c55e; flex-shrink:0;">+${Number(item.points) || 0} &amp;</strong>
                             </div>`;
                         }).join('');
                     }
@@ -3192,7 +3268,7 @@ window.app = {
                                     <div style="font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${window.escapeHtml(item.label)}</div>
                                     <div style="font-size:0.82em; opacity:0.75;">${window.escapeHtml(item.category)}${dateTxt ? ' · ' + dateTxt : ''}</div>
                                 </div>
-                                <strong style="color:#f59e0b; flex-shrink:0;">-${item.cost} pts</strong>
+                                <strong style="color:#f59e0b; flex-shrink:0;">-${item.cost} xarcoins</strong>
                             </div>`;
                         }).join('');
                     }
@@ -3202,11 +3278,11 @@ window.app = {
             const ptsEl = document.getElementById('dniPointsValue');
             const favEl = document.getElementById('dniFavoriteRoomValue');
             const purchasesEl = document.getElementById('profilePurchasesList');
-            if (ptsEl) ptsEl.textContent = '0 pts';
+            if (ptsEl) ptsEl.textContent = '0 xarcoins';
             if (favEl) favEl.textContent = 'Sin partidas aún';
             if (purchasesEl) purchasesEl.textContent = 'Regístrate para comprar y guardar personalizaciones.';
             const earningsEl = document.getElementById('profileEarningsList');
-            if (earningsEl) earningsEl.textContent = 'Regístrate para ganar puntos y ver tu historial.';
+            if (earningsEl) earningsEl.textContent = 'Regístrate para ganar xarcoins y ver tu historial.';
         }
     },
 
@@ -3309,7 +3385,7 @@ window.app = {
                         }
 
                         alert(result.cost > 0
-                            ? `Nombre cambiado a ${result.newName}. Se han descontado ${result.cost} puntos.`
+                            ? `Nombre cambiado a ${result.newName}. Se han descontado ${result.cost} xarcoins.`
                             : `Nombre cambiado a ${result.newName}. Este cambio ha sido gratuito.`);
                     });
                 };
@@ -3329,8 +3405,8 @@ window.app = {
                 : '';
 
             statusEl.textContent = status.canRenameFree
-                ? `Tienes un cambio gratuito disponible. Saldo actual: ${status.points} puntos.`
-                : `El cambio cuesta 100 puntos. Saldo actual: ${status.points}. Próximo cambio gratuito: ${when}.`;
+                ? `Tienes un cambio gratuito disponible. Saldo actual: ${status.points} xarcoins.`
+                : `El cambio cuesta 100 xarcoins. Saldo actual: ${status.points} xarcoins. Próximo cambio gratuito: ${when}.`;
 
             input.value = '';
             document.getElementById('accountRenameError').textContent = '';
@@ -3552,6 +3628,8 @@ socket.on('authRequestsList', (data) => {
     const requests = data.requests || [];
     app.adminPanel?.setBadge('aprobaciones', requests.length);
     const musWhitelist = data.musWhitelist || [];
+    const habitualUsers = Array.isArray(data.habitualUsers) ? data.habitualUsers.map(u => String(u).toLowerCase()) : [];
+    const habitualProgress = data.habitualProgress && typeof data.habitualProgress === 'object' ? data.habitualProgress : {};
     const registeredUsers = data.registeredUsers || [];
     const superAdminAccounts = Array.isArray(data.superAdmins) ? data.superAdmins : [];
     const musPlayers = data.musPlayers || [];
@@ -3582,7 +3660,7 @@ socket.on('authRequestsList', (data) => {
     reqHtml += `</div>`;
 
     let musHtml = `<div class="admin-glass-box">
-        <h3 class="admin-gold-title">🐄 Permisos de Mus</h3>
+        <h3 class="admin-gold-title">⭐ Whitelist</h3>
         <div style="display:flex; gap:10px; margin-bottom:15px;">
             <input type="text" id="addMusInput" placeholder="Nombre exacto..." style="flex:1; margin:0; padding:10px; border-radius:var(--btn-radius); background:var(--bg-main); color:var(--text-main); border:1px solid var(--border-input); box-shadow:inset 0 2px 5px rgba(0,0,0,0.1);">
             <button class="main-btn" onclick="const n=document.getElementById('addMusInput').value; if(n) { socket.emit('addMusWhitelist', {admin: app.myPlayerName, name: n}); }" style="width:auto; margin:0; padding:0 20px; background:#e1b12c; color:#222; text-shadow:none;">Añadir</button>
@@ -3601,7 +3679,7 @@ socket.on('authRequestsList', (data) => {
     
     musHtml += `</ul></div>`;
 
-    const superAdmins = new Set(['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa']);
+    const superAdmins = new Set(['xarlie']);
     let usersHtml = `<div class="admin-glass-box">
         <h3 class="admin-gold-title">👥 Usuarios Registrados y Rangos (${registeredUsers.length})</h3>
         <ul style="list-style:none; padding:0; margin:0; max-height:300px; overflow-y:auto;">`;
@@ -3611,11 +3689,18 @@ socket.on('authRequestsList', (data) => {
         const safeU = window.escapeHtml(uname);
         const isSuper = superAdmins.has(uname);
         const isWl = musWhitelist.includes(uname);
+        const isHab = habitualUsers.includes(uname);
         const badge = isSuper
             ? '<span style="color:#f1c40f; font-weight:bold;">👑 Super Admin</span>'
             : isWl
                 ? '<span style="color:#00cec9; font-weight:bold;">⭐ Whitelist</span>'
-                : '<span style="color:#2ed573; font-weight:bold;">✅ Registrado</span>';
+                : isHab
+                    ? '<span style="color:#a78bfa; font-weight:bold;">🎖️ Habitual</span>'
+                    : '<span style="color:#2ed573; font-weight:bold;">✅ Registrado</span>';
+        // Habitual: rango manual entre Registrado y Whitelist.
+        const habBtn = (isSuper || isWl) ? '' : isHab
+            ? `<button data-u="${safeU}" onclick="socket.emit('setHabitualRank', {name: this.dataset.u, habitual: false})" style="background:#7c3aed; color:#fff; padding:4px 8px; font-size:0.75em; width:auto; margin:0;">Quitar Habitual</button>`
+            : `<button data-u="${safeU}" onclick="socket.emit('setHabitualRank', {name: this.dataset.u, habitual: true})" style="background:#a78bfa; color:#111; padding:4px 8px; font-size:0.75em; width:auto; margin:0;">+ Habitual</button>`;
         const wlBtn = isSuper ? '' : isWl
             ? `<button data-u="${safeU}" onclick="socket.emit('removeMusWhitelist', {admin: app.myPlayerName, name: this.dataset.u})" style="background:#e67e22; padding:4px 8px; font-size:0.75em; width:auto; margin:0;">Quitar WL</button>`
             : `<button data-u="${safeU}" onclick="socket.emit('addMusWhitelist', {admin: app.myPlayerName, name: this.dataset.u})" style="background:#00cec9; color:#111; padding:4px 8px; font-size:0.75em; width:auto; margin:0;">+ Whitelist</button>`;
@@ -3626,8 +3711,9 @@ socket.on('authRequestsList', (data) => {
                 <div>
                     <b style="font-size:1em;">${safeU}</b>
                     <div style="font-size:0.8em;">${badge}</div>
+                    ${(!isSuper && !isWl && !isHab && habitualProgress[uname]) ? `<div style="font-size:0.72em; color:${habitualProgress[uname].ready ? '#a78bfa' : 'var(--text-muted)'};">${habitualProgress[uname].ready ? '🎖️ Candidato · ' : ''}📅 ${Number(habitualProgress[uname].activeDays) || 0} días · 🎮 ${Number(habitualProgress[uname].games) || 0} partidas</div>` : ''}
                 </div>
-                <div style="display:flex; gap:6px; align-items:center;">${wlBtn}${delBtn}</div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">${habBtn}${wlBtn}${delBtn}</div>
             </li>`;
     });
 
@@ -3830,29 +3916,47 @@ socket.on('hubRoomsUpdate', (rooms) => {
         });
     }
 
-    const gameContainer = document.getElementById('gameActiveRooms');
-    if (gameContainer && app.currentRoom) {
-        const myGameRooms = safeRooms.filter(r => r.game === app.currentRoom);
-
-        if (myGameRooms.length === 0) {
-            gameContainer.innerHTML =
-                "<p style='color:var(--text-muted); font-style:italic;'>No hay salas creadas. ¡Crea una!</p>";
-        } else {
-            let html = "";
-            myGameRooms.forEach(r => {
-                html += `
-                <div class="hub-card" style="border-left-color: var(--accent-green); padding: 15px; margin-bottom:10px;" data-room="${window.escapeHtml(r.id)}" onclick="app.joinGame(this.dataset.room)">
-                    <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-                        <span style="font-weight:bold; font-size:1.2em; color:var(--text-main);">${window.escapeHtml(r.id)}</span>
-                        <span style="background:var(--admin-row); padding:2px 8px; border-radius:5px; font-size:0.8em; color:var(--text-muted);">${window.escapeHtml(r.status)}</span>
-                    </div>
-                    <div style="font-size:0.9em; color:var(--text-muted); text-align:left; width:100%; margin-top:5px;">👤 ${Number(r.players) || 0} Jugadores${r.mode ? ' · ' + window.escapeHtml(r.mode) : ''}</div>
-                </div>`;
-            });
-            gameContainer.innerHTML = html;
-        }
-    }
+    if (app.friends) app.friends.ensureLoaded();
+    renderGameActiveRooms();
 });
+
+// Salas del juego abierto. Las que ha creado un amigo van primero y se
+// resaltan con el estilo de su tarjeta de perfil.
+function renderGameActiveRooms() {
+    const gameContainer = document.getElementById('gameActiveRooms');
+    if (!gameContainer || !app.currentRoom) return;
+    const safeRooms = Array.isArray(app.lastHubRooms) ? app.lastHubRooms : [];
+    const isFriendRoom = r => Boolean(r.ownerName && app.friends && app.friends.isFriend(r.ownerName));
+    const myGameRooms = safeRooms.filter(r => r.game === app.currentRoom)
+        .sort((a, b) => Number(isFriendRoom(b)) - Number(isFriendRoom(a)));
+
+    if (myGameRooms.length === 0) {
+        gameContainer.innerHTML =
+            "<p style='color:var(--text-muted); font-style:italic;'>No hay salas creadas. ¡Crea una!</p>";
+        return;
+    }
+    let html = "";
+    myGameRooms.forEach(r => {
+        const friendRoom = isFriendRoom(r);
+        const card = friendRoom ? app.friends.cardStyleOf(r.ownerName) : null;
+        const classes = ['hub-card', friendRoom ? 'friend-room ua-profile-card ' + card.className : '', friendRoom && card.dark ? 'is-dark' : '']
+            .filter(Boolean).join(' ');
+        const friendLabel = friendRoom
+            ? `<div class="friend-room-label">👥 Sala de tu amigo ${window.escapeHtml(r.ownerName)}</div>`
+            : '';
+        html += `
+        <div class="${window.escapeHtml(classes)}" style="border-left-color: var(--accent-green); padding: 15px; margin-bottom:10px;" data-room="${window.escapeHtml(r.id)}" onclick="app.joinGame(this.dataset.room)">
+            ${friendLabel}
+            <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                <span class="friend-room-text" style="font-weight:bold; font-size:1.2em; color:var(--text-main);">${window.escapeHtml(r.id)}</span>
+                <span style="background:var(--admin-row); padding:2px 8px; border-radius:5px; font-size:0.8em; color:var(--text-muted);">${window.escapeHtml(r.status)}</span>
+            </div>
+            <div class="friend-room-text" style="font-size:0.9em; color:var(--text-muted); text-align:left; width:100%; margin-top:5px;">👤 ${Number(r.players) || 0} Jugadores${r.mode ? ' · ' + window.escapeHtml(r.mode) : ''}</div>
+        </div>`;
+    });
+    gameContainer.innerHTML = html;
+}
+window.renderGameActiveRooms = renderGameActiveRooms;
 
 app.selectActiveRoom = (game, roomId) => {
     app.currentRoom = game;
@@ -3870,15 +3974,22 @@ app.disabledGames = new Set();
 // Misma comprobación que muestra el botón del panel en el hub (el servidor
 // valida siempre por su cuenta).
 app.isHubAdmin = () => Boolean(app.isAuthenticatedUser) &&
-    ['musero', 'administrador m', 'xarlie', 'japa'].includes((app.myPlayerName || '').toLowerCase());
-app.applyGameVisibility = (disabled) => {
-    app.disabledGames = new Set(Array.isArray(disabled) ? disabled : []);
+    ['xarlie'].includes((app.myPlayerName || '').toLowerCase());
+// Juegos en beta: solo Whitelist y Admin los ven (con la marca «🧪 Beta»).
+app.betaGames = new Set();
+app.applyGameVisibility = (disabled, beta) => {
+    if (disabled !== undefined) app.disabledGames = new Set(Array.isArray(disabled) ? disabled : []);
+    if (beta !== undefined) app.betaGames = new Set(Array.isArray(beta) ? beta : []);
+    const code = app.getUserRank ? app.getUserRank().code : 'ANONYMOUS';
+    const seesBeta = code === 'WHITELIST' || code === 'ADMIN';
     document.querySelectorAll('[data-game]').forEach(card => {
         if (!card.closest('#hubScreen')) return;
-        card.classList.toggle('game-off', app.disabledGames.has(card.dataset.game));
+        const isBeta = app.betaGames.has(card.dataset.game);
+        card.classList.toggle('game-off', app.disabledGames.has(card.dataset.game) || (isBeta && !seesBeta));
+        card.classList.toggle('game-beta', isBeta && seesBeta);
     });
 };
-socket.on('games:visibility', (data) => app.applyGameVisibility(data && data.disabled));
+socket.on('games:visibility', (data) => app.applyGameVisibility(data && data.disabled, data && data.beta));
 
 socket.on('joinedSuccess', (data) => {
     localStorage.setItem(data.room + '_playerId', data.playerId);
@@ -4124,7 +4235,7 @@ app.liveAdmin = {
         torneosViewScreen: 'Vista de Torneo',
         darkstoriesScreen: 'Dark Stories',
         beberScreen: 'Beber',
-        pointsScreen: 'Ranking de Puntos',
+        pointsScreen: 'Ranking de Xarcoins',
         tierlistScreen: 'Tier List',
         analyticsScreen: 'Analytics'
     },
@@ -4211,6 +4322,7 @@ app.liveAdmin = {
                 const rankColors = {
                     ADMIN: '#facc15',
                     WHITELIST: '#2dd4bf',
+                    HABITUAL: '#a78bfa',
                     REGISTERED: '#4ade80',
                     ANONYMOUS: '#94a3b8'
                 };
@@ -4283,6 +4395,16 @@ socket.on('torneos_forceRefresh', () => {
 });
 
 app.musWhitelist = [];
+app.isHabitual = false;
+
+// El servidor avisa a cada sesión de si su cuenta tiene el rango Habitual.
+socket.on('rank:habitual', (data) => {
+    const next = Boolean(data && data.habitual === true);
+    if (next === app.isHabitual) return;
+    app.isHabitual = next;
+    if (app.updateRestrictedButtons) app.updateRestrictedButtons();
+    if (app.mus && typeof app.mus.applyReadOnly === 'function') app.mus.applyReadOnly();
+});
 
 socket.on('updateMusWhitelist', (list) => {
     app.musWhitelist = list;

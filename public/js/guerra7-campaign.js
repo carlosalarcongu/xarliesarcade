@@ -947,7 +947,7 @@
 
             const reward = rewards.get(row.playerId);
             if (reward) {
-                metrics.append(element('span', 'g7-campaign-standing-points', `+${Number(reward.points) || 0} puntos`));
+                metrics.append(element('span', 'g7-campaign-standing-points', `+${Number(reward.points) || 0} &`));
             }
 
             item.append(
@@ -961,7 +961,7 @@
         const note = get('g7CampaignRewardNote');
         if (note) {
             note.textContent = rewards.size
-                ? 'Los puntos del arcade se suman a tu cuenta una sola vez por campaña.'
+                ? 'Los xarcoins se suman a tu cuenta una sola vez por campaña.'
                 : '';
         }
 
@@ -987,7 +987,7 @@
         notice.hidden = !eliminated;
         notice.classList.toggle('hidden', !eliminated);
         notice.textContent = eliminated
-            ? `${team.nationName} ha caído. Puedes seguir la guerra como espectador o salir sin perder tu puesto ni tus puntos.`
+            ? `${team.nationName} ha caído. Puedes seguir la guerra como espectador o salir sin perder tu puesto ni tus xarcoins.`
             : '';
     }
 

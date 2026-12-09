@@ -87,7 +87,7 @@ test('el resumen admite como máximo tres palabras: se valida, no se recorta', (
 });
 
 test('los avisos antiguos de más de tres palabras usan el resumen de su tipo', () => {
-    assert.equal(Core.compactSummary('Has ganado 20 puntos', 'points'), 'Puntos recibidos');
+    assert.equal(Core.compactSummary('Has ganado 20 puntos', 'points'), 'Xarcoins recibidos');
     assert.equal(Core.compactSummary('+20 pts', 'points'), '+20 pts');
     for (const [type, summary] of Object.entries(Core.FALLBACK_SUMMARIES)) {
         assert.ok(Object.hasOwn(Core.TYPES, type), type);
@@ -328,12 +328,12 @@ test('cualquier recompensa de activityRewards genera un aviso general, una sola 
         const [toCarlos] = carlos.notifications();
         assert.equal(carlos.notifications().length, 1);
         assert.equal(toCarlos.scope, 'general');
-        assert.equal(toCarlos.summary, '+20 pts');
+        assert.equal(toCarlos.summary, '+20 &');
         assert.match(toCarlos.description, /Tabú/);
         assert.match(toCarlos.description, /Victoria/);
 
         assert.equal(ana.notifications().length, 1);
-        assert.equal(ana.notifications()[0].summary, '+5 pts');
+        assert.equal(ana.notifications()[0].summary, '+5 &');
     } finally {
         setDefaultNotificationCenter(null);
     }
@@ -346,7 +346,7 @@ test('notifyPointsAwarded ignora cargos y apuntes sin identificador', () => {
     assert.equal(notifyPointsAwarded(center, { entry: { points: 5, player: 'a' } }), null);
     assert.equal(notifyPointsAwarded(null, { entry: { id: 'x', points: 5, player: 'a' } }), null);
     notifyPointsAwarded(center, { entry: { id: 'x', points: 1, player: 'a' } });
-    assert.equal(calls[0].summary, '+1 pts');
+    assert.equal(calls[0].summary, '+1 &');
     assert.equal(calls[0].id, 'points:x');
 });
 

@@ -47,7 +47,7 @@ const ranking = computed(() => calculateRanking(partidas.value, vista.value));
 onMounted(() => {
     window.addEventListener('iniciar-mus', e => {
         user.value = e.detail.jugador;
-        esAdmin.value = ['xarlie', 'japa', 'administrador m'].includes(user.value.toLowerCase());
+        esAdmin.value = ['xarlie'].includes(user.value.toLowerCase());
         window.socket.emit('mus_action', { type: 'getData' });
     });
     window.socket.on('mus_data', d => {

@@ -30,7 +30,8 @@
 .arc-rank-card.ua-card-espacial,
 .arc-rank-card.ua-card-medieval,
 .arc-rank-card.ua-card-arcade,
-.arc-rank-card.ua-card-sakura { color: #f8fafc; }
+.arc-rank-card.ua-card-sakura,
+.arc-rank-card.ua-card-diamante { color: #f8fafc; }
 
 .arc-rank-pos {
     flex: 0 0 34px;

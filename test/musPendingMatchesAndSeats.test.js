@@ -98,6 +98,7 @@ test('Mus queues non-permitted matches as pending until confirmed by an authoriz
         CREATE TABLE mus_whitelist (username TEXT PRIMARY KEY);
         INSERT INTO mus_rooms (name, isTournament, tournamentState) VALUES ('Regular', 0, '{"players":[]}');
         INSERT INTO mus_whitelist (username) VALUES ('trusted');
+        INSERT INTO mus_whitelist (username) VALUES ('observer');
     `);
     db.close();
 
@@ -106,8 +107,16 @@ test('Mus queues non-permitted matches as pending until confirmed by an authoriz
     const sockets = [];
     const io = {
         emit(name, payload) { for (const socket of sockets) socket.emit(name, payload); },
-        to() { return { emit() {} }; }
+        to() { return { emit() {} }; },
+        sockets: { sockets: { values: () => sockets.values() } }
     };
+
+    // Los datos de Mus solo llegan a quien puede verlos: un observador de la
+    // Whitelist comprueba el estado.
+    const observer = new FakeSocket(io, 'mus-observer');
+    sockets.push(observer);
+    markSocketAuthenticated(observer, 'observer', true);
+    mus.handleSocket(io, observer);
 
     const regularUser = new FakeSocket(io, 'mus-regular');
     sockets.push(regularUser);
@@ -121,7 +130,7 @@ test('Mus queues non-permitted matches as pending until confirmed by an authoriz
     });
 
     assert.match(regularUser.latest('mus_msg'), /pendiente|revisión|confirmarla/i);
-    let data = regularUser.latest('mus_data');
+    let data = observer.latest('mus_data');
     assert.equal(data.matches.length, 0);
     assert.equal(data.pendingMatches.length, 1);
     assert.equal(data.pendingMatches[0].addedBy, 'pepe');
@@ -129,7 +138,7 @@ test('Mus queues non-permitted matches as pending until confirmed by an authoriz
     const pendingId = data.pendingMatches[0].id;
     regularUser.trigger('mus_action', { type: 'confirmPendingMatch', id: pendingId, user: 'pepe' });
     assert.match(regularUser.latest('mus_msg'), /permisos/i);
-    assert.equal(regularUser.latest('mus_data').matches.length, 0);
+    assert.equal(observer.latest('mus_data').matches.length, 0);
 
     const spoofer = new FakeSocket(io, 'mus-spoofer');
     sockets.push(spoofer);
@@ -140,7 +149,7 @@ test('Mus queues non-permitted matches as pending until confirmed by an authoriz
         value: { roomId: 'Regular', p1: 'Ana', p2: 'Luis', p3: 'Carlos', p4: 'Mario', s1: 3, s2: 0, addedBy: 'trusted' }
     });
     assert.match(spoofer.latest('mus_msg'), /permisos/i);
-    assert.equal(regularUser.latest('mus_data').pendingMatches.length, 1);
+    assert.equal(observer.latest('mus_data').pendingMatches.length, 1);
 
     const trusted = new FakeSocket(io, 'mus-trusted');
     sockets.push(trusted);
@@ -164,7 +173,9 @@ test('Mus queues non-permitted matches as pending until confirmed by an authoriz
         user: 'invitado_bar',
         value: { roomId: 'Regular', p1: 'Ana', p2: 'Luis', p3: 'Carlos', p4: 'Mario', s1: 2, s2: 3, addedBy: 'invitado_bar' }
     });
-    data = guest.latest('mus_data');
+    // El invitado no recibe los datos de Mus; el observador sí.
+    assert.equal(guest.latest('mus_data'), undefined);
+    data = observer.latest('mus_data');
     assert.equal(data.pendingMatches.length, 1);
     const secondPendingId = data.pendingMatches[0].id;
 

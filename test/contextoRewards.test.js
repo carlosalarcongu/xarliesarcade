@@ -310,9 +310,9 @@ test('primer acertante 40, segundo 30 y el resto 20', async () => {
 
     const summaries = notifications.map(n => n.summary);
     assert.deepEqual(summaries, [
-        '+20 pts Contexto', '🥇 1.º Contexto',
-        '+20 pts Contexto', '🥈 2.º Contexto',
-        '+20 pts Contexto'
+        '+20 & Contexto', '🥇 1.º Contexto',
+        '+20 & Contexto', '🥈 2.º Contexto',
+        '+20 & Contexto'
     ]);
     assert.match(notifications[1].description, /20 por acertar \+ 20/);
     assert.ok(notifications.every(n => n.accountId));
@@ -358,7 +358,7 @@ test('los invitados no dan puntos y los retos pasados dan 5 una sola vez', async
     const res = await guess(guest, 'mar');
     assert.equal(res.win, true);
     assert.equal(res.reward, null);
-    assert.match(res.rewardNote, /Inicia sesión/);
+    assert.match(res.rewardNote, /Regístrate o inicia sesión/);
 
     const ana = connect('s2', 'ana');
     const past = await guess(ana, 'mar', TODAY_ID - 1);

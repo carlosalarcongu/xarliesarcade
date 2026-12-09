@@ -118,5 +118,5 @@ test('el cliente pide el progreso al entrar y al cambiar de reto, y guarda solo 
     assert.match(js, /app\.contexto\.resetBoard\(\);\s*app\.contexto\.loadProgress\(\);/);
     assert.match(js, /if \(app\.contexto\.progressVerified \|\| !\(entry\.distance <= app\.contexto\.GREEN_MAX\)\) return;/);
     assert.match(js, /if \(gameId !== app\.contexto\.currentGameId \|\| !words\.length\) return;/, 'ignora respuestas de otro reto');
-    assert.match(fs.readFileSync(path.join(__dirname, '..', 'views/partials/scripts.ejs'), 'utf8'), /contexto\.js\?v=20261208-ctx4/);
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'views/partials/scripts.ejs'), 'utf8'), /contexto\.js\?v=20261209-rangos1/);
 });

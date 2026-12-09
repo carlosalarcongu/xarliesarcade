@@ -15,7 +15,7 @@
         <!-- Panel principal: pista · palabra · enviar, y el último intento -->
         <div class="ctx-panel">
             <div class="ctx-input-row">
-                <button type="button" id="contextoHintBtn" class="ctx-hint-btn" onclick="app.contexto.requestHint()" aria-label="Pedir una pista (2 puntos)" title="Pista: 2 puntos">💡</button>
+                <button type="button" id="contextoHintBtn" class="ctx-hint-btn" onclick="app.contexto.requestHint()" aria-label="Pedir una pista (2 xarcoins)" title="Pista: 2 xarcoins">💡</button>
                 <input type="text" id="contextoInput" class="ctx-input" placeholder="Escribe una palabra..." autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80" enterkeyhint="send">
                 <button type="button" id="contextoSendBtn" class="ctx-send-btn" onclick="app.contexto.submit()" aria-label="Enviar palabra">➜</button>
             </div>
@@ -35,9 +35,9 @@
                 <li>Adivina la palabra secreta. Puedes intentarlo tantas veces como quieras.</li>
                 <li>Cada palabra recibe una posición según lo cerca que está de la secreta en significado: la secreta es la <b>#0</b>.</li>
                 <li>🟢 Hasta la #300 · 🟠 hasta la #3000 · 🔴 más lejos.</li>
-                <li>💡 Una pista cuesta <b>2 puntos</b> de tu saldo: te da una palabra más cercana que tu mejor intento, nunca la solución.</li>
-                <li>🏆 Adivinar el reto del día da <b>+20 puntos</b>. El primer acertante gana <b>+20</b> extra y el segundo <b>+10</b>.</li>
-                <li>Con ◀ ▶ puedes jugar retos anteriores: acertar uno da <b>+5 puntos</b> (una vez por reto).</li>
+                <li>💡 Una pista cuesta <b>2 xarcoins</b> de tu saldo: te da una palabra más cercana que tu mejor intento, nunca la solución.</li>
+                <li>🏆 Adivinar el reto del día da <b>+20 &amp;</b>. El primer acertante gana <b>+20 &amp;</b> extra y el segundo <b>+10</b>.</li>
+                <li>Con ◀ ▶ puedes jugar retos anteriores: acertar uno da <b>+5 &amp;</b> (una vez por reto).</li>
                 <li>El ranking semanal sigue sumando como siempre (+1, +5, +20 y +500 al acertar).</li>
             </ul>
             <button type="button" onclick="app.contexto.closeHelp()" class="ctx-modal-close">Entendido</button>

@@ -2,7 +2,7 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 const Database = require('better-sqlite3');
 const { isSocketAdmin } = require('../lib/socketAuthorization');
-const ADMIN_USERS = new Set(['musero', 'xarlie', 'administrador m']);
+const ADMIN_USERS = new Set(['xarlie']);
 const db = new Database(path.join(__dirname, '../arcade.db'));
 
 db.prepare(`

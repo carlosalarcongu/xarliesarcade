@@ -229,6 +229,7 @@ app.wordle = {
         socket.emit('wordle_action', { type: 'getState' }, (res) => {
             if (!res || !res.success) return;
             w.hintCost = Number(res.hintCost) || 2;
+            w.freeHints = Math.max(0, Number(res.freeHints) || 0);
             w.maxAttempts = Number(res.maxAttempts) || 6;
             w.wordLength = Number(res.wordLength) || 5;
             w.balance = Number.isFinite(res.balance) ? res.balance : null;
@@ -305,7 +306,7 @@ app.wordle = {
                 let text = `¡ENCONTRADA en ${res.attempt} ${res.attempt === 1 ? 'intento' : 'intentos'}! Ranking semanal: +${Number(res.points) || 0} pts.`;
                 if (res.reward) {
                     const r = res.reward;
-                    text += ` Arcade: +${r.total} pts`;
+                    text += ` Arcade: +${r.total} &`;
                     if (r.bonus) text += ` (${r.base} + ${r.bonus} por ser el ${r.position === 1 ? '1.º' : '2.º'} del día)`;
                     if (r.past) text += ' (reto pasado)';
                     text += '.';
@@ -338,8 +339,13 @@ app.wordle = {
         const text = document.getElementById('wordleHintConfirmText');
         if (text) {
             const amount = document.createElement('b');
-            amount.textContent = `${Number(w.hintCost) || 2} puntos`;
-            text.replaceChildren('¿Gastar ', amount, ' en una pista?');
+            if (w.freeHints > 0) {
+                amount.textContent = 'gratis';
+                text.replaceChildren('¿Usar una pista ', amount, ` de tu rango? (te quedan ${w.freeHints} hoy)`);
+            } else {
+                amount.textContent = `${Number(w.hintCost) || 2} xarcoins`;
+                text.replaceChildren('¿Gastar ', amount, ' en una pista?');
+            }
         }
         document.getElementById('wordleHintConfirm')?.classList.remove('hidden');
         document.querySelector('#wordleHintConfirm .wordle-confirm-yes')?.focus();
@@ -393,9 +399,12 @@ app.wordle = {
             if (!w.hints.some(h => h.position === hint.position)) w.hints.push(hint);
             w.render();
             const where = `${hint.position + 1}.ª letra: ${hint.letter.toUpperCase()}`;
-            w.setWallet(res.charged
-                ? `💡 Pista: ${where} · −${res.cost} pts · Saldo: ${w.balance} pts`
-                : `💡 Pista: ${where} · ya estaba pagada`);
+            if (res.free) w.freeHints = Math.max(0, (w.freeHints || 0) - 1);
+            w.setWallet(res.free
+                ? `💡 Pista: ${where} · gratis por tu rango`
+                : res.charged
+                    ? `💡 Pista: ${where} · −${res.cost} xarcoins · Saldo: ${w.balance} xarcoins`
+                    : `💡 Pista: ${where} · ya estaba pagada`);
         });
     },
 
@@ -413,7 +422,7 @@ app.wordle = {
                 emptyText: 'Aún no hay puntos esta semana.'
             });
             if (app.isAuthenticatedUser && app.myPlayerName &&
-                ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'].includes(app.myPlayerName.toLowerCase())) {
+                ['xarlie'].includes(app.myPlayerName.toLowerCase())) {
                 document.getElementById('btnWipeWordleRanking')?.classList.remove('hidden');
             }
         });

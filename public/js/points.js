@@ -54,7 +54,7 @@
             if (!cleanPlayer) return alert("Indica el nombre del jugador.");
 
             if (!Number.isInteger(numPoints) || numPoints === 0) {
-                return alert("Introduce una cantidad entera de puntos distinta de 0.");
+                return alert("Introduce una cantidad entera de xarcoins distinta de 0.");
             }
 
             const sessionToken = localStorage.getItem("arcade_session_token")
@@ -69,7 +69,7 @@
                 sessionToken
             }, res => {
                 if (!res || !res.success) {
-                    return alert("❌ " + (res?.error || "No se pudieron registrar los puntos."));
+                    return alert("❌ " + (res?.error || "No se pudieron registrar los xarcoins."));
                 }
 
                 if (typeof onSuccess === "function") onSuccess(res);
@@ -99,7 +99,7 @@
                 if (amountEl) amountEl.value = "";
                 if (reasonEl) reasonEl.value = "";
 
-                alert(`✅ ${res.entry.points > 0 ? "+" : ""}${res.entry.points} pts registrados para ${res.entry.player} (Saldo total: ${res.totalPoints} pts).`);
+                alert(`✅ ${res.entry.points > 0 ? "+" : ""}${res.entry.points} xarcoins registrados para ${res.entry.player} (Saldo total: ${res.totalPoints} xarcoins).`);
             });
         },
 
@@ -143,7 +143,7 @@
                                     <div style="font-size:1.35em; margin-bottom:4px;">${medals[idx]}</div>
                                     <div style="margin-bottom:6px;">${av}</div>
                                     <div data-avatar-user="${window.escapeHtml(item.player)}" style="font-weight:800; font-size:0.9em; word-break:break-word; cursor:pointer;">${window.UserAvatar && typeof window.UserAvatar.renderName === "function" ? window.UserAvatar.renderName(item.player) : window.escapeHtml(item.player)}</div>
-                                    <div style="font-weight:900; font-size:1.15em; color:${ptsColor}; margin-top:3px;">${item.totalPoints} pts</div>
+                                    <div style="font-weight:900; font-size:1.15em; color:${ptsColor}; margin-top:3px;">${item.totalPoints} xarcoins</div>
                                 </div>
                             `;
                         }).join("") +
@@ -186,7 +186,7 @@
                             </div>
                         </div>
                         <div style="font-weight:900; font-size:1.05em; color:${ptsColor}; flex-shrink:0;">
-                            ${row.totalPoints} pts
+                            ${row.totalPoints} xarcoins
                         </div>
                     </div>`;
             }).join("");

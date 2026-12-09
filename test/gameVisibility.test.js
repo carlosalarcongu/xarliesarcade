@@ -46,7 +46,7 @@ test('al conectar, cada cliente recibe la lista de juegos ocultos', () => {
     const { visibility } = setup();
     const socket = new FakeSocket(false);
     visibility.attachSocket(socket);
-    assert.deepEqual(socket.sent[0], { event: VISIBILITY_EVENT, payload: { disabled: [...DEFAULT_DISABLED] } });
+    assert.deepEqual(socket.sent[0], { event: VISIBILITY_EVENT, payload: { disabled: [...DEFAULT_DISABLED], beta: [] } });
 });
 
 test('un admin verificado desactiva y reactiva un juego, y se avisa a todos', async () => {
@@ -85,7 +85,7 @@ test('sin ser admin no se puede consultar ni cambiar, y los datos raros se recha
 test('el servidor bloquea entrar en juegos ocultos y el hub los esconde', () => {
     const server = read('server.js');
     assert.match(server, /gameVisibility\.attachSocket\(socket\)/);
-    assert.match(server, /!gameVisibility\.isEnabled\(data\.room\) && !isSocketAdmin\(socket\)/);
+    assert.match(server, /!gameVisibility\.canEnter\(data\.room, socket\)/);
 
     const hub = read('views/partials/hub.ejs');
     for (const { key } of GAMES) {
@@ -107,4 +107,23 @@ test('todas las salas con jugadores identificables dan puntos con activityReward
 test('Guerra 7 tiene su «Cómo jugar» en la pantalla de crear sala y Sudoku ya no lleva título', () => {
     assert.match(read('public/js/main.js'), /guerra7: `⚔️ GUERRA 7/);
     assert.doesNotMatch(read('views/games/sudoku.ejs'), /Sudoku del día/);
+});
+
+test('modo beta: solo Whitelist y Admin ven y entran; el resto no', async () => {
+    const { visibility } = setup();
+    const admin = new FakeSocket(true);
+    visibility.attachSocket(admin);
+    const on = await admin.call('admin:setGameBeta', { game: 'tabu', beta: true });
+    assert.equal(on.success, true);
+    assert.deepEqual(on.beta, ['tabu']);
+    assert.equal(visibility.isBeta('tabu'), true);
+    const normal = new FakeSocket(false);
+    assert.equal(visibility.canEnter('tabu', normal), false);
+    assert.equal(visibility.canEnter('impostor', normal), true);
+    assert.equal(visibility.canEnter('tabu', admin), true);
+    // Un no admin no puede cambiar el modo beta.
+    visibility.attachSocket(normal);
+    assert.equal((await normal.call('admin:setGameBeta', { game: 'tabu', beta: false })).success, false);
+    const off = await admin.call('admin:setGameBeta', { game: 'tabu', beta: false });
+    assert.deepEqual(off.beta, []);
 });

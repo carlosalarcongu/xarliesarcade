@@ -32,7 +32,8 @@ test('Mus ignores forged admin identities, checks the server whitelist, and bind
     const sockets = [];
     const io = {
         emit(name, payload) { for (const socket of sockets) socket.emit(name, payload); },
-        to() { return { emit() {} }; }
+        to() { return { emit() {} }; },
+        sockets: { sockets: { values: () => sockets.values() } }
     };
     const guest = new FakeSocket(io, 'mus-guest');
     sockets.push(guest);
@@ -60,6 +61,8 @@ test('Mus ignores forged admin identities, checks the server whitelist, and bind
     } });
     const row = trusted.latest('mus_data').matches[0];
     assert.equal(row.addedBy, 'trusted');
+    // Los datos de Mus no llegan a quien no puede verlos.
+    assert.equal(guest.latest('mus_data'), undefined);
 
     guest.trigger('mus_action', { type: 'deleteMatch', id: row.id, user: 'trusted' });
     assert.match(guest.latest('mus_msg'), /permisos/i);

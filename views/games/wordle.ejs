@@ -26,13 +26,13 @@
 
         <!-- Pista: botón pequeño abajo a la izquierda del teclado; pide confirmación -->
         <div class="wordle-actions">
-            <button type="button" id="wordleHintBtn" class="wordle-hint-mini" onclick="app.wordle.askHint()" aria-label="Pedir una pista (2 puntos)" title="Pista: 2 puntos">💡 Pista</button>
+            <button type="button" id="wordleHintBtn" class="wordle-hint-mini" onclick="app.wordle.askHint()" aria-label="Pedir una pista (2 xarcoins)" title="Pista: 2 xarcoins">💡 Pista</button>
         </div>
     </div>
 
 <div id="wordleHintConfirm" class="hidden modal-overlay ctx-modal" onclick="if(event.target===this) app.wordle.closeHintConfirm()">
         <div class="ctx-modal-card wordle-confirm-card" role="alertdialog" aria-labelledby="wordleHintConfirmText">
-            <p id="wordleHintConfirmText">¿Gastar <b>2 puntos</b> en una pista?</p>
+            <p id="wordleHintConfirmText">¿Gastar <b>2 xarcoins</b> en una pista?</p>
             <div class="wordle-confirm-actions">
                 <button type="button" class="wordle-confirm-no" onclick="app.wordle.closeHintConfirm()">Cancelar</button>
                 <button type="button" class="wordle-confirm-yes" onclick="app.wordle.confirmHint()">Sí, gastar</button>
@@ -49,9 +49,9 @@
                 <li>🟩 La letra está en la palabra y en su sitio · 🟨 está en la palabra, pero en otro sitio · ⬛ no está (en el teclado aparece tachada con una cruz roja).</li>
                 <li>Hay un reto por día desde el 25 de noviembre de 2026 (1000 palabras); puedes jugar todos hasta el de hoy y tu progreso en cada uno se guarda en tu cuenta.</li>
                 <li>Las tildes no cuentan; la Ñ es una letra distinta de la N.</li>
-                <li>💡 Una pista cuesta <b>2 puntos</b> de tu saldo: descubre una letra en su sitio. Nunca descubre la última que te falta.</li>
-                <li>🏆 Adivinar el reto del día da <b>+20 puntos</b>. El primer acertante gana <b>+20</b> extra y el segundo <b>+10</b>.</li>
-                <li>Con ◀ ▶ puedes jugar retos anteriores: acertar uno da <b>+5 puntos</b> (una vez por reto).</li>
+                <li>💡 Una pista cuesta <b>2 xarcoins</b> de tu saldo: descubre una letra en su sitio. Nunca descubre la última que te falta.</li>
+                <li>🏆 Adivinar el reto del día da <b>+20 &amp;</b>. El primer acertante gana <b>+20 &amp;</b> extra y el segundo <b>+10</b>.</li>
+                <li>Con ◀ ▶ puedes jugar retos anteriores: acertar uno da <b>+5 &amp;</b> (una vez por reto).</li>
                 <li>Ranking semanal: al acertar sumas 60 puntos en el 1.er intento, 50 en el 2.º… y 10 en el 6.º.</li>
             </ul>
             <button type="button" onclick="app.wordle.closeHelp()" class="ctx-modal-close">Entendido</button>

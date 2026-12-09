@@ -4,7 +4,7 @@
     </div>
     <h2 class="torneos-main-title">🏆 Torneos del Arcade</h2>
     <div class="torneos-lobby-bar">
-        <p class="torneos-subtitle">Organiza y compite.</p>
+        <p class="torneos-subtitle">Organiza y compite. <span id="torneosQuotaLine" class="torneos-quota-line"></span></p>
         <button type="button" class="start-btn torneos-create-trigger" onclick="app.torneos.openCreateModal()">➕ CREAR TORNEO</button>
     </div>
     <div id="torneosListArea" class="torneos-list-area"></div>
@@ -25,14 +25,25 @@
                 👑 <span id="tvCreator" class="torneos-meta-strong"></span> |
                 ⚙️ <span id="tvFormat" class="torneos-meta-strong"></span>
             </div>
+            <div id="tvProgram" class="torneos-program-line"></div>
+            <div id="tvPrize" class="torneos-prize-line hidden"></div>
         </div>
     </div>
+
+    <div class="torneos-edit-controls torneos-owner-controls">
+        <button type="button" id="btnTorneoPdf" class="main-btn torneos-ctrl-btn is-slate" onclick="app.torneos.downloadPdf()">📄 PDF</button>
+        <button type="button" id="btnTorneoFormat" class="main-btn hidden torneos-ctrl-btn is-purple" onclick="app.torneos.openFormatModal()">🔧 Cambiar formato</button>
+        <button type="button" id="btnTorneoFinish" class="main-btn hidden torneos-ctrl-btn is-amber" onclick="app.torneos.finishCurrent()">🏁 Cerrar y repartir premios</button>
+    </div>
+
+    <div id="tvPrizeResult" class="hidden torneos-prize-result"></div>
+    <div id="tvTimedPanel" class="hidden card torneos-timed-panel"></div>
 
     <div id="tvEditControls" class="hidden torneos-edit-controls">
         <button type="button" id="btnRandBracket" class="kick-btn hidden torneos-ctrl-btn is-purple" onclick="app.torneos.randomizeBracket()">🎲 Randomizar</button>
         <button type="button" id="btnManualBye" class="kick-btn hidden torneos-ctrl-btn is-slate" onclick="app.torneos.openManualByeModal()">👉 Elegir Repesca</button>
         <button type="button" id="btnAdvanceBracket" class="main-btn hidden torneos-ctrl-btn is-amber" onclick="app.torneos.advanceToBracket()">⚡ Pasar a Eliminatorias</button>
-        <button type="button" class="main-btn torneos-ctrl-btn is-green" onclick="app.torneos.openAddResultModal()">🖊️ Anotar/Editar Resultado</button>
+        <button type="button" id="btnTorneoResult" class="main-btn torneos-ctrl-btn is-green" onclick="app.torneos.openAddResultModal()">🖊️ Anotar/Editar Resultado</button>
     </div>
 
     <div id="tvContentArea" class="torneos-content-area"></div>
@@ -41,7 +52,7 @@
 <div id="torneosCreateModal" class="hidden modal-overlay torneos-modal-top">
     <div class="card torneos-modal-card is-create">
         <h2 class="torneos-modal-title">⚙️ Configurar Torneo</h2>
-        <p class="torneos-modal-hint">Disponible para usuarios registrados con contraseña.</p>
+        <p class="torneos-modal-hint">Disponible para usuarios registrados. <span id="tcQuota" class="torneos-quota-line"></span></p>
 
         <div class="torneos-form-row">
             <select id="tcIcon" class="torneos-icon-select" aria-label="Icono del torneo">
@@ -74,6 +85,31 @@
         <div id="tcWhitelistsArea" class="hidden torneos-subpanel">
             <input type="text" id="tcVisList" placeholder="Pueden VER (pepe, juan...)" class="torneos-input-full">
             <input type="text" id="tcEditList" placeholder="Pueden EDITAR (pepe, juan...)" class="torneos-input-full">
+        </div>
+
+        <label for="tcMode" class="torneos-label is-amber">Tipo de torneo:</label>
+        <select id="tcMode" onchange="app.torneos.onModeChange()" class="torneos-select torneos-mb">
+            <option value="MANUAL">🖊️ Resultados anotados (juegos del Arcade)</option>
+            <option value="TIMED">⏱️ Contrarreloj (Sudoku, Wordle, Contexto)</option>
+        </select>
+        <div class="torneos-subpanel">
+            <label class="torneos-subpanel-label">Programa de cada enfrentamiento:</label>
+            <p id="tcModeHint" class="torneos-modal-hint" style="margin-top:0;"></p>
+            <div id="tcGamesList" class="torneos-games-list"></div>
+            <button type="button" class="kick-btn torneos-add-game-btn" onclick="app.torneos.addGameRow()">➕ Añadir juego</button>
+        </div>
+
+        <div class="torneos-subpanel">
+            <label class="torneos-subpanel-label">🪙 Premio (lo pone el Arcade, máx. 100 &amp;):</label>
+            <div class="torneos-inline-row">
+                <input type="number" id="tcPrizeTotal" value="0" min="0" max="100" step="5" class="torneos-compact-input" aria-label="Xarcoins del premio" oninput="app.torneos.updatePrizePreview()">
+                <select id="tcPrizeSplit" class="torneos-compact-select" aria-label="Reparto del premio" onchange="app.torneos.updatePrizePreview()">
+                    <option value="TOP1">Solo el campeón</option>
+                    <option value="TOP2">Los dos primeros (60/40)</option>
+                    <option value="TOP3">Los tres primeros (50/30/20)</option>
+                </select>
+            </div>
+            <p id="tcPrizePreview" class="torneos-modal-hint" style="margin-bottom:0;"></p>
         </div>
 
         <label for="tcFormat" class="torneos-label is-green">Formato:</label>
@@ -144,7 +180,7 @@
         </div>
 
         <label for="tcParticipants" class="torneos-label">Participantes (Equipos / Jugadores):</label>
-        <p class="torneos-modal-hint" style="margin-top:0;">Separados por comas. (Mínimo 3, o 4 para fase de grupos)</p>
+        <p id="tcParticipantsHint" class="torneos-modal-hint" style="margin-top:0;">Separados por comas. (Mínimo 3, o 4 para fase de grupos)</p>
         <textarea id="tcParticipants" rows="3" placeholder="Hugo, Paco, Luis..." class="torneos-textarea torneos-mb-lg"></textarea>
 
         <div class="torneos-form-row" style="margin-bottom:0;">
@@ -191,6 +227,49 @@
         <div class="torneos-form-row" style="margin-bottom:0;">
             <button type="button" onclick="document.getElementById('torneosByeModal').classList.add('hidden')" class="kick-btn" style="flex:1;">Cancelar</button>
             <button type="button" onclick="app.torneos.submitManualByes()" class="main-btn" style="flex:1; background:#3498db;">Aplicar</button>
+        </div>
+    </div>
+</div>
+
+<div id="torneosFormatModal" class="hidden modal-overlay">
+    <div class="card torneos-modal-card is-result">
+        <h3 class="torneos-result-title">🔧 Formato de enfrentamientos</h3>
+        <p class="torneos-modal-hint">Solo se puede cambiar mientras no haya ningún resultado. Se vuelve a sortear el cuadro.</p>
+        <select id="tfFormat" class="torneos-select torneos-mb" aria-label="Formato" onchange="app.torneos.toggleFormatModalOptions()">
+            <option value="BRACKET">Eliminatorias (Cuadro)</option>
+            <option value="LEAGUE">Liguilla (Puntos)</option>
+            <option value="GROUPS_BRACKET">Fase de Grupos + Eliminatorias</option>
+        </select>
+        <div id="tfGroupsRow" class="torneos-inline-row hidden">
+            <label for="tfNumGroups" class="torneos-subpanel-label">Número de grupos:</label>
+            <select id="tfNumGroups" class="torneos-compact-select">
+                <option value="2">2 Grupos</option>
+                <option value="4">4 Grupos</option>
+                <option value="8">8 Grupos</option>
+            </select>
+        </div>
+        <div id="tfBracketRow" class="torneos-inline-row">
+            <label for="tfThirdPlace" class="torneos-subpanel-label">Partido 3er y 4to puesto:</label>
+            <input type="checkbox" id="tfThirdPlace">
+        </div>
+        <div class="torneos-form-row" style="margin-bottom:0;">
+            <button type="button" onclick="document.getElementById('torneosFormatModal').classList.add('hidden')" class="kick-btn" style="flex:1;">Cancelar</button>
+            <button type="button" onclick="app.torneos.submitFormat()" class="main-btn" style="flex:1; background:#8b5cf6;">Aplicar</button>
+        </div>
+    </div>
+</div>
+
+<div id="torneosChallengeModal" class="hidden modal-overlay">
+    <div class="card torneos-modal-card torneos-challenge-card">
+        <div class="torneos-challenge-head">
+            <h3 id="tchTitle" class="torneos-result-title">Prueba</h3>
+            <div id="tchTimer" class="torneos-challenge-timer">0:00</div>
+        </div>
+        <div id="tchBody" class="torneos-challenge-body"></div>
+        <p id="tchMsg" class="torneos-challenge-msg" role="status"></p>
+        <div class="torneos-form-row" style="margin-bottom:0;">
+            <button type="button" id="tchGiveUp" class="kick-btn" style="flex:1;" onclick="app.torneos.giveUpChallenge()">🏳️ Rendirse</button>
+            <button type="button" class="main-btn" style="flex:1;" onclick="app.torneos.closeChallenge()">Cerrar</button>
         </div>
     </div>
 </div>

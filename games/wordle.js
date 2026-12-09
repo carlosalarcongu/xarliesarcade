@@ -26,6 +26,7 @@ const { randomUUID } = require('crypto');
 const Database = require('better-sqlite3');
 const { isSocketAdmin } = require('../lib/socketAuthorization');
 const { ensurePlayerPointsTable } = require('../lib/playerPoints');
+const { addRankBonus, publishRankBonus, consumeFreeHint, freeHintsLeft } = require('../lib/rankPerks');
 const {
     ensureAccountPointsSchema,
     getAccountPointsTotal,
@@ -368,7 +369,11 @@ function createWordle(options = {}) {
                 entries.push(insertLedgerEntry(database, identity, bonus, 'bonus',
                     `Wordle #${gameId}: ${position === 1 ? 'primer' : 'segundo'} acertante del día`));
             }
-            return { position, base: SOLVE_REWARD, bonus, total: SOLVE_REWARD + bonus, entries };
+            const rankBonus = addRankBonus(database, {
+                accountId: identity.accountId, player: identity.player, basePoints: SOLVE_REWARD + bonus, room: 'wordle'
+            });
+            if (rankBonus) entries.push(rankBonus);
+            return { position, base: SOLVE_REWARD, bonus, total: SOLVE_REWARD + bonus, rankBonus, entries };
         });
         return tx.immediate();
     }
@@ -389,7 +394,11 @@ function createWordle(options = {}) {
                 INSERT INTO wordle_past_solves (game_id, player_key, account_id, points, points_entry_id, solved_at)
                 VALUES (?, ?, ?, ?, ?, ?)
             `).run(gameId, identity.key, identity.accountId, PAST_SOLVE_REWARD, entry.id, new Date().toISOString());
-            return { position: null, base: PAST_SOLVE_REWARD, bonus: 0, total: PAST_SOLVE_REWARD, entries: [entry], past: true };
+            const rankBonus = addRankBonus(database, {
+                accountId: identity.accountId, player: identity.player, basePoints: PAST_SOLVE_REWARD, room: 'wordle'
+            });
+            const entries = rankBonus ? [entry, rankBonus] : [entry];
+            return { position: null, base: PAST_SOLVE_REWARD, bonus: 0, total: PAST_SOLVE_REWARD, rankBonus, entries, past: true };
         });
         return tx.immediate();
     }
@@ -397,6 +406,7 @@ function createWordle(options = {}) {
     function notifySolve(identity, gameId, reward) {
         const notifier = center();
         if (!notifier) return;
+        if (reward.rankBonus) publishRankBonus(notifier, reward.rankBonus, { accountId: identity.accountId, game: 'wordle' });
         if (reward.past) {
             notifier.publishGeneral({
                 id: `wordle:past:${gameId}:${identity.key}`,
@@ -404,14 +414,14 @@ function createWordle(options = {}) {
                 player: identity.player,
                 type: 'points',
                 game: 'wordle',
-                summary: `+${PAST_SOLVE_REWARD} pts Wordle`,
-                description: `Has adivinado la palabra del Wordle #${gameId} (reto pasado): ${PAST_SOLVE_REWARD} puntos.`
+                summary: `+${PAST_SOLVE_REWARD} & Wordle`,
+                description: `Has adivinado la palabra del Wordle #${gameId} (reto pasado): ${PAST_SOLVE_REWARD} xarcoins.`
             });
             return;
         }
         const breakdown = reward.bonus
-            ? `${SOLVE_REWARD} por acertar + ${reward.bonus} por ser el ${reward.position === 1 ? 'primero' : 'segundo'} del día = ${reward.total} puntos.`
-            : `${SOLVE_REWARD} puntos por acertar.`;
+            ? `${SOLVE_REWARD} por acertar + ${reward.bonus} por ser el ${reward.position === 1 ? 'primero' : 'segundo'} del día = ${reward.total} xarcoins.`
+            : `${SOLVE_REWARD} xarcoins por acertar.`;
 
         notifier.publishGeneral({
             id: `wordle:solve:${gameId}:${identity.key}`,
@@ -419,7 +429,7 @@ function createWordle(options = {}) {
             player: identity.player,
             type: 'points',
             game: 'wordle',
-            summary: `+${SOLVE_REWARD} pts Wordle`,
+            summary: `+${SOLVE_REWARD} & Wordle`,
             description: `Has adivinado la palabra del Wordle #${gameId}. Recompensa: ${breakdown}`
         });
 
@@ -432,7 +442,7 @@ function createWordle(options = {}) {
                 game: 'wordle',
                 summary: reward.position === 1 ? '🥇 1.º Wordle' : '🥈 2.º Wordle',
                 description: `Eres el ${reward.position === 1 ? 'primer' : 'segundo'} jugador en adivinar el Wordle #${gameId}: ` +
-                    `+${reward.bonus} puntos extra. Desglose: ${breakdown}`
+                    `+${reward.bonus} xarcoins extra. Desglose: ${breakdown}`
             });
         }
     }
@@ -495,14 +505,15 @@ function createWordle(options = {}) {
                         ? action.playerName.trim().slice(0, 32)
                         : 'Anónimo');
                 points = rankingPointsFor(attempt);
-                ranking.add(playerName, points);
+                // Los invitados no entran en el ranking (solo cuentas verificadas).
+                if (verifiedName) ranking.add(playerName, points);
             }
 
             let reward = null;
             let rewardNote = '';
             if (win) {
                 if (!identity) {
-                    rewardNote = 'Inicia sesión con tu cuenta para ganar puntos del Arcade.';
+                    rewardNote = 'Regístrate o inicia sesión para guardar tus xarcoins y aparecer en el ranking.';
                 } else {
                     try {
                         const claimed = gameId === getTodayGameId(now())
@@ -516,7 +527,8 @@ function createWordle(options = {}) {
                                 position: claimed.position,
                                 base: claimed.base,
                                 bonus: claimed.bonus,
-                                total: claimed.total,
+                                total: claimed.total + (claimed.rankBonus ? claimed.rankBonus.points : 0),
+                                rankBonus: claimed.rankBonus ? claimed.rankBonus.points : 0,
                                 past: Boolean(claimed.past),
                                 balance
                             };
@@ -597,11 +609,14 @@ function createWordle(options = {}) {
                 return reply({ success: false, error: 'Solo te falta una letra: ¡a por ella! No se te ha cobrado nada.' });
             }
 
+            // Pistas gratis del día por rango (Habitual 1, Whitelist 2).
+            const dayKey = madridDateString(now());
+            const freeAvailable = freeHintsLeft(database, identity.accountId, 'wordle', dayKey) > 0;
             const balance = balanceOf(database, identity);
-            if (balance < HINT_COST) {
+            if (!freeAvailable && balance < HINT_COST) {
                 return reply({
                     success: false, insufficient: true, balance,
-                    error: `Necesitas ${HINT_COST} puntos para una pista (tienes ${balance}).`
+                    error: `Necesitas ${HINT_COST} xarcoins para una pista (tienes ${balance}).`
                 });
             }
 
@@ -609,20 +624,23 @@ function createWordle(options = {}) {
             const letter = answer[position];
 
             const charge = database.transaction(() => {
+                const free = consumeFreeHint(database, identity.accountId, 'wordle', dayKey);
                 const current = balanceOf(database, identity);
-                if (current < HINT_COST) {
-                    const error = new Error(`Necesitas ${HINT_COST} puntos para una pista (tienes ${current}).`);
+                if (!free && current < HINT_COST) {
+                    const error = new Error(`Necesitas ${HINT_COST} xarcoins para una pista (tienes ${current}).`);
                     error.insufficient = true;
                     throw error;
                 }
-                const entry = insertLedgerEntry(database, identity, -HINT_COST, 'tienda', `Pista de Wordle #${gameId}`);
+                const entry = free
+                    ? { id: 'free_' + randomUUID().slice(0, 12), createdAt: new Date().toISOString() }
+                    : insertLedgerEntry(database, identity, -HINT_COST, 'tienda', `Pista de Wordle #${gameId}`);
                 database.prepare(`
                     INSERT INTO wordle_hints
                         (id, player_key, account_id, game_id, position, letter, cost, request_id, points_entry_id, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 `).run('whint_' + randomUUID(), identity.key, identity.accountId, gameId, position, letter,
-                    HINT_COST, requestId, entry.id, entry.createdAt);
-                return { entry, balance: balanceOf(database, identity) };
+                    free ? 0 : HINT_COST, requestId, entry.id, entry.createdAt);
+                return { entry, free, balance: balanceOf(database, identity) };
             });
 
             let charged;
@@ -634,9 +652,10 @@ function createWordle(options = {}) {
                 return reply({ success: false, error: 'No se pudo completar la pista. No se te ha cobrado nada.' });
             }
 
-            emitBalance(io, identity, charged.entry, charged.balance);
+            if (!charged.free) emitBalance(io, identity, charged.entry, charged.balance);
             return reply({
-                success: true, charged: true, cost: HINT_COST, gameId,
+                success: true, charged: !charged.free, free: charged.free,
+                cost: charged.free ? 0 : HINT_COST, gameId,
                 hint: { position, letter },
                 balance: charged.balance
             });
@@ -651,12 +670,14 @@ function createWordle(options = {}) {
     function handleState(socket, reply) {
         const todayGameId = getTodayGameId(now());
         let balance = null;
+        let freeHints = 0;
         let solvedToday = null;
         try {
             const database = getDb();
             const identity = resolveIdentity(database, socket);
             if (identity) {
                 balance = balanceOf(database, identity);
+                freeHints = freeHintsLeft(database, identity.accountId, 'wordle', madridDateString(now()));
                 solvedToday = database.prepare(`
                     SELECT position, base_points + bonus_points AS total
                     FROM wordle_daily_solves WHERE game_id = ? AND player_key = ?
@@ -665,7 +686,7 @@ function createWordle(options = {}) {
         } catch (error) {
             console.error('[Wordle] Error leyendo el estado:', error);
         }
-        reply({ success: true, todayGameId, hintCost: HINT_COST, maxAttempts: MAX_ATTEMPTS, wordLength: WORD_LENGTH, balance, solvedToday });
+        reply({ success: true, todayGameId, hintCost: HINT_COST, freeHints, maxAttempts: MAX_ATTEMPTS, wordLength: WORD_LENGTH, balance, solvedToday });
     }
 
     // Progreso de un reto (intentos y pistas). Sin sesión verificada, el de

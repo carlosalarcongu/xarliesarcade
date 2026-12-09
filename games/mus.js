@@ -5,6 +5,32 @@ const db = new Database(path.join(__dirname, '../arcade.db'));
 let musIo = null;
 const { ADMIN_USERNAMES, isSocketAdmin } = require('../lib/socketAuthorization');
 const activityRewards = require('../lib/activityRewards');
+db.prepare('CREATE TABLE IF NOT EXISTS habitual_users (username TEXT PRIMARY KEY, granted_at TEXT)').run();
+
+// Los datos de Mus solo van a quien puede verlos (Admin, Whitelist o
+// Habitual), nunca a todos los conectados.
+function canViewMusData(socket) {
+    if (!socket?.data) return false;
+    if (isSocketAdmin(socket) || socket.data.isMusWhitelisted === true || socket.data.isHabitual === true) return true;
+    const user = typeof socket.data.authenticatedUsername === 'string' ? socket.data.authenticatedUsername : '';
+    if (!user) return false;
+    try {
+        return Boolean(
+            db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(TRIM(username)) = ?').get(user) ||
+            db.prepare('SELECT 1 FROM habitual_users WHERE LOWER(TRIM(username)) = ?').get(user)
+        );
+    } catch (_) {
+        return false;
+    }
+}
+
+function emitMusData(io, data) {
+    const sockets = io?.sockets?.sockets;
+    if (!sockets || typeof sockets.values !== 'function') return;
+    for (const s of sockets.values()) {
+        if (canViewMusData(s)) s.emit('mus_data', data);
+    }
+}
 
 // Asegurar que la tabla tiene las columnas de torneo
 try {
@@ -330,6 +356,7 @@ function insertConfirmedMusMatch(m) {
 }
 
 module.exports = {
+    canViewMusData,
     init: (io) => {},
     handleSocket: (io, socket) => {
         musIo = io;
@@ -344,8 +371,16 @@ module.exports = {
                 (authenticatedUser && db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(TRIM(username)) = ?').get(authenticatedUser))
             );
 
-            if (socket?.data?.enforceRegisteredRoomCreation && !isAdmin && !isWhitelistedMusUser) {
-                const deniedMsg = '🔒 Acceso restringido: necesitas rango Whitelist o Admin para usar Mus.';
+            // Habitual: solo consulta (getData); escribir requiere Whitelist.
+            const isHabitualViewer = Boolean(
+                authenticatedUser && (socket.data?.isHabitual === true ||
+                    db.prepare('SELECT 1 FROM habitual_users WHERE LOWER(TRIM(username)) = ?').get(authenticatedUser))
+            );
+            const canReadOnly = isHabitualViewer && action.type === 'getData';
+            if (socket?.data?.enforceRegisteredRoomCreation && !isAdmin && !isWhitelistedMusUser && !canReadOnly) {
+                const deniedMsg = isHabitualViewer
+                    ? '🔒 Con el rango Habitual puedes consultar las estadísticas de Mus, pero no modificarlas.'
+                    : '🔒 Acceso restringido: necesitas rango Habitual (consulta) o Whitelist para usar Mus.';
                 if (typeof callback === 'function') callback({ success: false, error: deniedMsg });
                 else socket.emit('mus_msg', deniedMsg);
                 return;
@@ -410,7 +445,7 @@ module.exports = {
                     }
 
                     const fullData = getFullMusData();
-                    io.emit('mus_data', fullData);
+                    emitMusData(io, fullData);
 
                     console.log(`[Mus] Sala creada: ${r} por ${authenticatedUser}`);
                     reply({ success: true, name: r });
@@ -439,7 +474,7 @@ module.exports = {
                         db.prepare('UPDATE mus_rooms SET tournamentState = ? WHERE name = ?').run(JSON.stringify(state), roomName);
                         // También lo guardamos en la tabla global histórica
                         db.prepare('INSERT OR IGNORE INTO mus_players (name) VALUES (?)').run(playerName);
-                        io.emit('mus_data', getFullMusData());
+                        emitMusData(io, getFullMusData());
                     }
                 }
             }
@@ -534,7 +569,7 @@ module.exports = {
 
                     addPlayer();
 
-                    io.emit('mus_data', getFullMusData());
+                    emitMusData(io, getFullMusData());
                     console.log(
                         `[Mus] Jugador ${action.type === 'createPlayerAndAddToRoom' ? 'creado' : 'añadido'}: ${canonicalName} en ${roomName}`
                     );
@@ -820,7 +855,7 @@ module.exports = {
                 }
 
                 db.prepare('UPDATE mus_rooms SET tournamentState = ? WHERE name = ?').run(JSON.stringify(state), action.room);
-                io.emit('mus_data', getFullMusData());
+                emitMusData(io, getFullMusData());
             }
 
             // --- ACCIÓN: ELIMINAR TORNEO (SOLO BBDD) ---
@@ -836,7 +871,7 @@ module.exports = {
                     db.prepare('DELETE FROM mus_rooms WHERE name = ? AND isTournament = 1').run(roomName);
                     
                     // Notificamos a todos los clientes para que refresquen la lista de salas
-                    io.emit('mus_data', getFullMusData());
+                    emitMusData(io, getFullMusData());
                     
                     // Enviamos un mensaje de confirmación opcional al administrador
                     socket.emit('mus_msg', `Torneo "${roomName}" eliminado correctamente.`);
@@ -891,7 +926,7 @@ module.exports = {
                         addedBy: authenticatedUser,
                         tourneyMatchId
                     });
-                    io.emit('mus_data', getFullMusData());
+                    emitMusData(io, getFullMusData());
                 } else {
                     const submitter = authenticatedUser || reqUser || (typeof m.addedBy === 'string' && m.addedBy.trim() ? m.addedBy.trim().slice(0, 60) : 'Invitado');
                     db.prepare(
@@ -901,7 +936,7 @@ module.exports = {
                         Number(m.s1), Number(m.s2), nowIso, submitter, tourneyMatchId
                     );
                     socket.emit('mus_msg', '⏳ Partida enviada a revisión. Un usuario autorizado debe confirmarla para que se tenga en cuenta.');
-                    io.emit('mus_data', getFullMusData());
+                    emitMusData(io, getFullMusData());
                 }
             }
 
@@ -918,7 +953,7 @@ module.exports = {
 
                 insertConfirmedMusMatch(pending);
                 db.prepare('DELETE FROM mus_pending_matches WHERE id = ?').run(pendingId);
-                io.emit('mus_data', getFullMusData());
+                emitMusData(io, getFullMusData());
                 socket.emit('mus_msg', '✅ Partida confirmada y añadida a las estadísticas.');
             }
 
@@ -928,7 +963,7 @@ module.exports = {
                 }
                 const pendingId = String(action.id || '');
                 db.prepare('DELETE FROM mus_pending_matches WHERE id = ?').run(pendingId);
-                io.emit('mus_data', getFullMusData());
+                emitMusData(io, getFullMusData());
                 socket.emit('mus_msg', '🗑️ Partida pendiente rechazada.');
             }
 
@@ -968,7 +1003,7 @@ module.exports = {
                     lance, betAction, resultText, notes, analysisJson, new Date().toISOString(), author
                 );
 
-                io.emit('mus_data', getFullMusData());
+                emitMusData(io, getFullMusData());
             }
 
             if (action.type === 'deleteSituation') {
@@ -976,7 +1011,7 @@ module.exports = {
                 if (sit) {
                     if (isAdmin || (authenticatedUser && authenticatedUser === (sit.addedBy || '').toLowerCase())) {
                         db.prepare('DELETE FROM mus_situations WHERE id = ?').run(String(action.id));
-                        io.emit('mus_data', getFullMusData());
+                        emitMusData(io, getFullMusData());
                     } else {
                         socket.emit('mus_msg', 'No tienes permisos para eliminar esta situación.');
                     }
@@ -988,7 +1023,7 @@ module.exports = {
                 if (match) {
                     if (isAdmin || (authenticatedUser && authenticatedUser === (match.addedBy || "").toLowerCase())) {
                         db.prepare('DELETE FROM mus_matches WHERE id = ?').run(String(action.id));
-                        io.emit('mus_data', getFullMusData());
+                        emitMusData(io, getFullMusData());
                     } else {
                         socket.emit('mus_msg', 'No tienes permisos.');
                     }
@@ -1005,13 +1040,13 @@ module.exports = {
                 db.prepare('UPDATE mus_matches SET p3 = ? WHERE p3 = ?').run(newName, oldName);
                 db.prepare('UPDATE mus_matches SET p4 = ? WHERE p4 = ?').run(newName, oldName);
                 
-                io.emit('mus_data', getFullMusData());
+                emitMusData(io, getFullMusData());
             }
 
             if (action.type === 'adminDeletePlayer') {
                 if (!isAdmin) return;
                 db.prepare('DELETE FROM mus_players WHERE name = ?').run(action.value);
-                io.emit('mus_data', getFullMusData());
+                emitMusData(io, getFullMusData());
             }
 
             if (action.type === 'adminEditMatch') {
@@ -1019,7 +1054,7 @@ module.exports = {
                 const v = action.value;
                 db.prepare('UPDATE mus_matches SET p1=?, p2=?, p3=?, p4=?, s1=?, s2=? WHERE id=?')
                   .run(v.p1, v.p2, v.p3, v.p4, parseInt(v.s1), parseInt(v.s2), String(v.id));
-                io.emit('mus_data', getFullMusData());
+                emitMusData(io, getFullMusData());
             }
 
             // --- NUEVA ACCIÓN: NORMALIZAR NOMBRES ---
@@ -1058,7 +1093,7 @@ module.exports = {
                     WHERE rowid NOT IN (SELECT MIN(rowid) FROM mus_players GROUP BY name)
                 `).run();
 
-                io.emit('mus_data', getFullMusData());
+                emitMusData(io, getFullMusData());
                 socket.emit('mus_msg', 'Nombres normalizados y duplicados eliminados.');
             }
         });
@@ -1307,7 +1342,7 @@ module.exports = {
             generatePDF()
                 .then(fileName => {
                     db.prepare('DELETE FROM mus_rooms WHERE name = ? AND isTournament = 1').run(roomName);
-                    io.emit('mus_data', getFullMusData());
+                    emitMusData(io, getFullMusData());
                     socket.emit('tournament_deleted', { room: roomName });
                     callback({ success: true, fileName });
                 })

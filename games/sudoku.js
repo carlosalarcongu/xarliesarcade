@@ -3,6 +3,7 @@
 const path = require('path');
 const Database = require('better-sqlite3');
 const { isSocketAdmin } = require('../lib/socketAuthorization');
+const { addRankBonus, publishRankBonus } = require('../lib/rankPerks');
 const {
     ensurePlayerPointsTable,
     awardPlayerPoints,
@@ -138,7 +139,18 @@ function countSolutions(grid, limit = 2) {
 }
 
 function generateDailySudoku(dayNumber) {
-    const rng = createSeededRng(`xarliesarcade-sudoku-v1-day-${dayNumber}`);
+    const generated = generateSeededSudoku(`xarliesarcade-sudoku-v1-day-${dayNumber}`, 36 + (dayNumber % 5));
+    return {
+        dayNumber,
+        dateStr: getDateStrForDayNumber(dayNumber),
+        ...generated
+    };
+}
+
+// Sudoku determinista a partir de una semilla de texto (lo usan también los
+// torneos contrarreloj, con semillas propias que no coinciden con el diario).
+function generateSeededSudoku(seedText, targetClues = 37) {
+    const rng = createSeededRng(String(seedText));
     const solutionGrid = new Array(81).fill(0);
 
     function fillGrid() {
@@ -158,7 +170,6 @@ function generateDailySudoku(dayNumber) {
 
     const puzzleGrid = solutionGrid.slice();
     const indices = shuffleWithRng(Array.from({ length: 81 }, (_, i) => i), rng);
-    const targetClues = 36 + (dayNumber % 5);
     let cluesLeft = 81;
 
     for (const idx of indices) {
@@ -174,8 +185,6 @@ function generateDailySudoku(dayNumber) {
     }
 
     return {
-        dayNumber,
-        dateStr: getDateStrForDayNumber(dayNumber),
         puzzle: puzzleGrid.join(''),
         solution: solutionGrid.join(''),
         difficulty: cluesLeft <= 37 ? 'media+' : 'media'
@@ -471,6 +480,10 @@ function createSudokuController(options = {}) {
             const todayDay = syncArchiveUpToToday(db, getNow());
             const { playerKey, displayName, isAnonymous } = normalizePlayer(action.playerName, socket);
             const accountId = isAnonymous ? null : resolveAccountId(db, playerKey);
+            // Pistas, xarcoins y ranking: solo con sesión verificada.
+            const isVerified = typeof socket.data?.authenticatedUsername === 'string' &&
+                socket.data.authenticatedUsername.trim().length > 0;
+            const GUEST_NOTE = 'Regístrate o inicia sesión para guardar tu victoria, tus xarcoins y aparecer en el ranking.';
 
             if (type === 'loadDay') {
                 const requestedDay = action.dayNumber == null ? todayDay : Number(action.dayNumber);
@@ -535,13 +548,16 @@ function createSudokuController(options = {}) {
                 if (!Number.isSafeInteger(dayNumber) || dayNumber < 1 || dayNumber > todayDay) {
                     return socket.emit('sudoku_error', 'No se puede pedir pista en un sudoku futuro o inválido.');
                 }
+                if (!isVerified) {
+                    return socket.emit('sudoku_error', 'Regístrate o inicia sesión para usar pistas.');
+                }
                 if (isAnonymous) {
                     return socket.emit('sudoku_error', 'Escribe tu nombre antes de usar pistas.');
                 }
 
                 const currentAppPoints = getAppPointsBalance(db, playerKey, accountId);
                 if (currentAppPoints < HINT_COST_POINTS) {
-                    return socket.emit('sudoku_error', `Necesitas al menos ${HINT_COST_POINTS} puntos en el Arcade para usar una pista (tienes ${currentAppPoints}).`);
+                    return socket.emit('sudoku_error', `Necesitas al menos ${HINT_COST_POINTS} xarcoins para usar una pista (tienes ${currentAppPoints}).`);
                 }
 
                 const puzzleRow = ensurePuzzleForDay(db, dayNumber, todayDay);
@@ -618,8 +634,8 @@ function createSudokuController(options = {}) {
                 if (!Number.isSafeInteger(dayNumber) || dayNumber < 1 || dayNumber > todayDay) {
                     return socket.emit('sudoku_error', 'No se puede enviar un sudoku futuro o inválido.');
                 }
-                if (isAnonymous) {
-                    return socket.emit('sudoku_error', 'Escribe tu nombre para registrar tu victoria y sumar puntos.');
+                if (isAnonymous || !isVerified) {
+                    return socket.emit('sudoku_error', GUEST_NOTE);
                 }
 
                 const puzzleRow = ensurePuzzleForDay(db, dayNumber, todayDay);
@@ -682,14 +698,21 @@ function createSudokuController(options = {}) {
                                 : `Sudoku Diario #${dayNumber} completado`
                     });
 
-                    return { totalAwarded, firstDailyBonus, pointsAwardRes };
+                    // Extra por rango (Habitual ×1.25, Whitelist ×1.5).
+                    const rankBonus = addRankBonus(db, {
+                        accountId, player: playerKey, basePoints: totalAwarded, room: 'sudoku'
+                    });
+                    if (rankBonus) pointsAwardRes.totalPoints += rankBonus.points;
+
+                    return { totalAwarded, firstDailyBonus, pointsAwardRes, rankBonus };
                 });
 
                 const claimed = tx.immediate();
                 if (!claimed) {
                     return socket.emit('sudoku_error', 'Ya habías completado este Sudoku anteriormente.');
                 }
-                const { totalAwarded, firstDailyBonus, pointsAwardRes } = claimed;
+                const { totalAwarded, firstDailyBonus, pointsAwardRes, rankBonus } = claimed;
+                if (rankBonus) publishRankBonus(getDefaultNotificationCenter(), rankBonus, { accountId, game: 'sudoku' });
                 if (io && typeof io.emit === 'function') {
                     io.emit('points:updated', {
                         player: playerKey,
@@ -705,15 +728,15 @@ function createSudokuController(options = {}) {
                         type: firstDailyBonus ? 'reward' : 'points',
                         summary: firstDailyBonus ? '🥇 1.º Sudoku' : '',
                         description: firstDailyBonus
-                            ? `Has resuelto el Sudoku Diario #${dayNumber} antes que nadie: ${COMPLETE_REWARD_POINTS} puntos por completarlo + ${FIRST_SOLVER_BONUS_POINTS} de bonificación = ${totalAwarded} puntos.`
-                            : `Has recibido ${totalAwarded} puntos por completar el Sudoku Diario #${dayNumber}${isPastDay ? ' (día pasado)' : ''}.`
+                            ? `Has resuelto el Sudoku Diario #${dayNumber} antes que nadie: ${COMPLETE_REWARD_POINTS} xarcoins por completarlo + ${FIRST_SOLVER_BONUS_POINTS} de bonificación = ${totalAwarded} xarcoins.`
+                            : `Has recibido ${totalAwarded} xarcoins por completar el Sudoku Diario #${dayNumber}${isPastDay ? ' (día pasado)' : ''}.`
                     });
                 } catch (_) {}
                 const archive = buildArchiveList(db, playerKey, todayDay);
 
                 return socket.emit('sudoku_complete_result', {
                     dayNumber,
-                    pointsAwarded: totalAwarded,
+                    pointsAwarded: totalAwarded + (rankBonus ? rankBonus.points : 0),
                     firstDailyBonus,
                     pastDay: isPastDay,
                     playerPoints: pointsAwardRes.totalPoints,
@@ -769,6 +792,7 @@ module.exports = {
     createSudokuController,
     ensureSudokuSchema,
     generateDailySudoku,
+    generateSeededSudoku,
     pickHintCell,
     getTodayDayNumber,
     getDateStrForDayNumber,

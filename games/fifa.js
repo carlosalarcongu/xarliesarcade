@@ -7,7 +7,7 @@ const {
     getSocketRank,
     RANK_POLICIES
 } = require('../lib/socketAuthorization');
-const FIFA_ADMINS = new Set(['fifero', 'xarlie', 'administrador m']);
+const FIFA_ADMINS = new Set(['fifero', 'xarlie']);
 
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const FEEDBACK_FILE = path.join(__dirname, '../feedback_log.txt');

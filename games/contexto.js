@@ -23,6 +23,7 @@ const { randomUUID } = require('crypto');
 const Database = require('better-sqlite3');
 const { isSocketAdmin } = require('../lib/socketAuthorization');
 const { ensurePlayerPointsTable } = require('../lib/playerPoints');
+const { addRankBonus, publishRankBonus, consumeFreeHint, freeHintsLeft } = require('../lib/rankPerks');
 const {
     ensureAccountPointsSchema,
     getAccountPointsTotal,
@@ -411,7 +412,11 @@ function createContexto(options = {}) {
                     `Contexto #${gameId}: ${position === 1 ? 'primer' : 'segundo'} acertante del día`));
             }
 
-            return { position, base: SOLVE_REWARD, bonus, total: SOLVE_REWARD + bonus, entries };
+            const rankBonus = addRankBonus(database, {
+                accountId: identity.accountId, player: identity.player, basePoints: SOLVE_REWARD + bonus, room: 'contexto'
+            });
+            if (rankBonus) entries.push(rankBonus);
+            return { position, base: SOLVE_REWARD, bonus, total: SOLVE_REWARD + bonus, rankBonus, entries };
         });
         return tx.immediate();
     }
@@ -432,7 +437,11 @@ function createContexto(options = {}) {
                 INSERT INTO contexto_past_solves (game_id, player_key, account_id, points, points_entry_id, solved_at)
                 VALUES (?, ?, ?, ?, ?, ?)
             `).run(gameId, identity.key, identity.accountId, PAST_SOLVE_REWARD, entry.id, new Date().toISOString());
-            return { position: null, base: PAST_SOLVE_REWARD, bonus: 0, total: PAST_SOLVE_REWARD, entries: [entry], past: true };
+            const rankBonus = addRankBonus(database, {
+                accountId: identity.accountId, player: identity.player, basePoints: PAST_SOLVE_REWARD, room: 'contexto'
+            });
+            const entries = rankBonus ? [entry, rankBonus] : [entry];
+            return { position: null, base: PAST_SOLVE_REWARD, bonus: 0, total: PAST_SOLVE_REWARD, rankBonus, entries, past: true };
         });
         return tx.immediate();
     }
@@ -440,6 +449,7 @@ function createContexto(options = {}) {
     function notifySolve(identity, gameId, reward) {
         const notifier = center();
         if (!notifier) return;
+        if (reward.rankBonus) publishRankBonus(notifier, reward.rankBonus, { accountId: identity.accountId, game: 'contexto' });
         if (reward.past) {
             notifier.publishGeneral({
                 id: `contexto:past:${gameId}:${identity.key}`,
@@ -447,14 +457,14 @@ function createContexto(options = {}) {
                 player: identity.player,
                 type: 'points',
                 game: 'contexto',
-                summary: `+${PAST_SOLVE_REWARD} pts Contexto`,
-                description: `Has adivinado la palabra del Contexto #${gameId} (reto pasado): ${PAST_SOLVE_REWARD} puntos.`
+                summary: `+${PAST_SOLVE_REWARD} & Contexto`,
+                description: `Has adivinado la palabra del Contexto #${gameId} (reto pasado): ${PAST_SOLVE_REWARD} xarcoins.`
             });
             return;
         }
         const breakdown = reward.bonus
-            ? `${SOLVE_REWARD} por acertar + ${reward.bonus} por ser el ${reward.position === 1 ? 'primero' : 'segundo'} del día = ${reward.total} puntos.`
-            : `${SOLVE_REWARD} puntos por acertar.`;
+            ? `${SOLVE_REWARD} por acertar + ${reward.bonus} por ser el ${reward.position === 1 ? 'primero' : 'segundo'} del día = ${reward.total} xarcoins.`
+            : `${SOLVE_REWARD} xarcoins por acertar.`;
 
         notifier.publishGeneral({
             id: `contexto:solve:${gameId}:${identity.key}`,
@@ -462,7 +472,7 @@ function createContexto(options = {}) {
             player: identity.player,
             type: 'points',
             game: 'contexto',
-            summary: `+${SOLVE_REWARD} pts Contexto`,
+            summary: `+${SOLVE_REWARD} & Contexto`,
             description: `Has adivinado la palabra del Contexto #${gameId}. Recompensa: ${breakdown}`
         });
 
@@ -475,7 +485,7 @@ function createContexto(options = {}) {
                 game: 'contexto',
                 summary: reward.position === 1 ? '🥇 1.º Contexto' : '🥈 2.º Contexto',
                 description: `Eres el ${reward.position === 1 ? 'primer' : 'segundo'} jugador en adivinar el Contexto #${gameId}: ` +
-                    `+${reward.bonus} puntos extra. Desglose: ${breakdown}`
+                    `+${reward.bonus} xarcoins extra. Desglose: ${breakdown}`
             });
         }
     }
@@ -535,7 +545,8 @@ function createContexto(options = {}) {
             else if (distance <= 300) points = 20;
             else if (distance <= 3000) points = 5;
             else points = 1;
-            if (points > 0) addRankingPoints(cleanPlayerName, points);
+            // Los invitados no entran en el ranking (solo cuentas verificadas).
+            if (points > 0 && verifiedName) addRankingPoints(cleanPlayerName, points);
         }
 
         let reward = null;
@@ -551,7 +562,7 @@ function createContexto(options = {}) {
                 if (distance === 0) {
                     const todayGameId = getTodayGameId(now());
                     if (normalizedGameId > todayGameId) {
-                        rewardNote = 'Los retos futuros no dan puntos del Arcade.';
+                        rewardNote = 'Los retos futuros no dan xarcoins.';
                     } else {
                         const claimed = normalizedGameId === todayGameId
                             ? claimDailySolve(database, identity, normalizedGameId)
@@ -564,7 +575,8 @@ function createContexto(options = {}) {
                                 position: claimed.position,
                                 base: claimed.base,
                                 bonus: claimed.bonus,
-                                total: claimed.total,
+                                total: claimed.total + (claimed.rankBonus ? claimed.rankBonus.points : 0),
+                                rankBonus: claimed.rankBonus ? claimed.rankBonus.points : 0,
                                 past: Boolean(claimed.past),
                                 balance
                             };
@@ -574,7 +586,7 @@ function createContexto(options = {}) {
                     }
                 }
             } else if (distance === 0) {
-                rewardNote = 'Inicia sesión con tu cuenta para ganar puntos del Arcade.';
+                rewardNote = 'Regístrate o inicia sesión para guardar tus xarcoins y aparecer en el ranking.';
             }
         } catch (error) {
             console.error('[Contexto] Error registrando el intento:', error);
@@ -639,11 +651,14 @@ function createContexto(options = {}) {
                 return reply({ success: false, error: 'Ya has adivinado esta palabra.' });
             }
 
+            // Pistas gratis del día por rango (Habitual 1, Whitelist 2).
+            const dayKey = madridDateString(now());
+            const freeAvailable = freeHintsLeft(database, identity.accountId, 'contexto', dayKey) > 0;
             const balance = balanceOf(database, identity);
-            if (balance < HINT_COST) {
+            if (!freeAvailable && balance < HINT_COST) {
                 return reply({
                     success: false, insufficient: true, balance,
-                    error: `Necesitas ${HINT_COST} puntos para una pista (tienes ${balance}).`
+                    error: `Necesitas ${HINT_COST} xarcoins para una pista (tienes ${balance}).`
                 });
             }
 
@@ -660,23 +675,26 @@ function createContexto(options = {}) {
             // Cargo y registro en una sola transacción; el saldo se vuelve a
             // comprobar dentro para que nada se cuele entre medias.
             const charge = database.transaction(() => {
+                const free = consumeFreeHint(database, identity.accountId, 'contexto', dayKey);
                 const current = balanceOf(database, identity);
-                if (current < HINT_COST) {
-                    const error = new Error(`Necesitas ${HINT_COST} puntos para una pista (tienes ${current}).`);
+                if (!free && current < HINT_COST) {
+                    const error = new Error(`Necesitas ${HINT_COST} xarcoins para una pista (tienes ${current}).`);
                     error.insufficient = true;
                     throw error;
                 }
-                const entry = insertLedgerEntry(database, identity, -HINT_COST, 'tienda',
+                const entry = free
+                    ? { id: 'free_' + randomUUID().slice(0, 12), createdAt: new Date().toISOString() }
+                    : insertLedgerEntry(database, identity, -HINT_COST, 'tienda',
                     `Pista de Contexto #${gameId}`);
                 database.prepare(`
                     INSERT INTO contexto_hints
                         (id, player_key, account_id, game_id, lemma, distance, cost, request_id, points_entry_id, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 `).run('hint_' + randomUUID(), identity.key, identity.accountId, gameId, hint.lemma,
-                    hint.distance, HINT_COST, requestId, entry.id, entry.createdAt);
+                    hint.distance, free ? 0 : HINT_COST, requestId, entry.id, entry.createdAt);
                 rememberPlayerWord(database, identity, gameId, hint.lemma, hint.distance, 'hint');
                 rememberWord(database, gameId, hint.lemma, hint.distance);
-                return { entry, balance: balanceOf(database, identity) };
+                return { entry, free, balance: balanceOf(database, identity) };
             });
 
             let charged;
@@ -690,9 +708,10 @@ function createContexto(options = {}) {
                 return reply({ success: false, error: 'No se pudo completar la pista. No se te ha cobrado nada.' });
             }
 
-            emitBalance(io, identity, charged.entry, charged.balance);
+            if (!charged.free) emitBalance(io, identity, charged.entry, charged.balance);
             return reply({
-                success: true, charged: true, cost: HINT_COST, gameId,
+                success: true, charged: !charged.free, free: charged.free,
+                cost: charged.free ? 0 : HINT_COST, gameId,
                 hint: { word: hint.lemma, distance: hint.distance },
                 balance: charged.balance
             });
@@ -704,12 +723,14 @@ function createContexto(options = {}) {
     function handleState(socket, reply) {
         const todayGameId = getTodayGameId(now());
         let balance = null;
+        let freeHints = 0;
         let solved = null;
         try {
             const database = getDb();
             const identity = resolveIdentity(database, socket);
             if (identity) {
                 balance = balanceOf(database, identity);
+                freeHints = freeHintsLeft(database, identity.accountId, 'contexto', madridDateString(now()));
                 solved = database.prepare(`
                     SELECT position, base_points + bonus_points AS total
                     FROM contexto_daily_solves WHERE game_id = ? AND player_key = ?
@@ -718,7 +739,7 @@ function createContexto(options = {}) {
         } catch (error) {
             console.error('[Contexto] Error leyendo el estado:', error);
         }
-        reply({ success: true, todayGameId, hintCost: HINT_COST, balance, solvedToday: solved });
+        reply({ success: true, todayGameId, hintCost: HINT_COST, freeHints, balance, solvedToday: solved });
     }
 
     // Progreso guardado de un reto: solo las palabras verdes (#0 a #300) que
@@ -788,6 +809,7 @@ module.exports = {
     createContexto,
     escapeHtml,
     getTodayGameId,
+    fetchWordDistance,
     hintTargetDistance,
     buildRankingView,
     ensureContextoSchema,

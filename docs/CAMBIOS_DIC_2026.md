@@ -83,3 +83,66 @@
 - **Contexto:** cuentan todos los retos históricos de contexto.me (decisión del usuario: unos 1200 retos × 5 = hasta ~6000 puntos).
 - **Versión en la página:** el hub muestra `appVersion` (de `version.json`, ahora 1.2.1.0) en vez de un texto fijo.
 - **Tests:** `test/wordle.test.js`, `test/contextoRewards.test.js` y `test/sudoku.test.js` actualizados.
+
+### Amigos (9 dic 2026)
+
+- **Píldora «👥 Amigos · N | 🟢 N online» bajo el título del hub** (con globo rojo si hay solicitudes). «Amigos» abre los amigos conectados (las solicitudes se aceptan desde la ficha propia); «online» sigue abriendo la lista de conexiones solo para administradores.
+- **Mi ficha (tocar tu monigote):** buscador de usuarios, lista completa de amigos por puntos (con «En línea» o día de la última conexión y la última sala) y, justo debajo, las solicitudes recibidas para aceptarlas o rechazarlas; después, las enviadas. En la ficha de cualquier otro jugador aparece «➕ Solicitar amistad», que pasa a «Solicitud de amistad enviada» al pulsarlo.
+- **Una solicitud por pareja y sentido** (`friend_request_log`): no se puede repetir ni volver a enviar tras un rechazo o una cancelación; solo se olvida si llegan a ser amigos y luego se quitan. La otra cuenta sí puede pedirla.
+- **Desde el monigote:** la ficha de cualquier jugador (sala, ranking, clasificación) muestra «➕ Solicitar amistad», «Aceptar/Rechazar», «Cancelar solicitud» o «Quitar amigo».
+- **+20 puntos para los dos** al aceptarse una amistad, una sola vez por pareja (`friend_rewards`): borrar y volver a añadir no paga. Si los dos se piden amistad, se acepta sola.
+- **Aviso «amigo conectado»:** único aviso de amigos; en directo, solo si no tenía otra pestaña abierta y como mucho cada 30 min por amigo (tipo `friend` en `arcadeNotifyCore.js`).
+- **Salas de amigos:** al entrar en un juego, las salas creadas por un amigo salen primero, con el estilo de su tarjeta de perfil (verde si es la clásica) y el rótulo «👥 Sala de tu amigo …». El servidor añade `ownerName` (cuenta verificada que la creó) a cada sala.
+- **Servidor:** `lib/friends.js` (tablas `friend_requests`, `friendships`, `friend_rewards`, `user_presence`; todo por `account_id`, sobrevive a los cambios de nombre). Última sala desde `joinedSuccess` y `registerRoomVisit`; última conexión al iniciar sesión y al desconectar.
+- **Tests:** `test/friends.test.js`.
+
+### Único administrador (9 dic 2026)
+
+- **xarlie es el único administrador de la página.** Fuera musero, japa, administrador m, administrador g y administrador de mus de todas las listas de admin (rango ADMIN en `lib/socketAuthorization.js`, panel de cuentas `AUTH_MANAGERS`, Feedback, Analytics, Tier List, Beber, Torneos, Mus, rankings de Contexto/Wordle/Sudoku y cliente Vue de Mus). `fifero` sigue como admin propio de FIFA.
+- Esas cuentas ya no entran con la contraseña de administrador: solo con una cuenta normal en `users` (musero mantiene su contraseña propia, sin rango admin). Sus nombres quedan reservados en el alta para que nadie los suplante.
+
+### Xarcoins (9 dic 2026)
+
+- **Los puntos del Arcade pasan a llamarse xarcoins.** Saldo, precios de la tienda de monigotes, pistas, cambio de nombre, ranking general, historial, panel de admin, avisos legales y mensajes de error dicen «xarcoins».
+- **Las ganancias usan el símbolo &**: «+20 &» en avisos (`notifyPointsAwarded`, visita, bonus de conectados, Wordle, Contexto, Sudoku, Guerra 7, amistades) y en el historial de movimientos.
+- Se mantienen como «pts» las puntuaciones propias de cada juego (ranking semanal de Wordle y Contexto, Tabú, El MÁS…, Anécdotas, Torneos, FIFA, Mus, Beber). Internamente nada cambia de nombre (`player_points`, `points`).
+
+### Rango Habitual (9 dic 2026)
+
+- **Nuevo rango `HABITUAL`** entre Registrado y Whitelist (niveles: Invitado 0, Registrado 1, Habitual 2, Whitelist 3, Admin 4). Solo lo da o lo quita el administrador desde *Usuarios registrados y rangos* (`setHabitualRank`, tabla `habitual_users`, migrada en los cambios de nombre).
+- **Permisos:** todo lo de Registrado y consulta de las estadísticas de Mus (`canViewMusStats`; el servidor solo le responde a `getData`). Sin Tier List ni estadísticas de FIFA. En Mus ve «👁️ Modo consulta» y no aparecen los botones de crear sala, partida o jugador.
+- **Whitelist sin referencias a Mus:** «⭐ Whitelist» en vez de «VIP Mus», «PASAPORTE VIP», caja del panel «⭐ Whitelist». Mantiene acceso completo a Mus, Tier List y todas las estadísticas.
+
+### Ventajas por rango (9 dic 2026)
+
+Todo sale de `lib/rankPerks.js` (tabla única) y se valida en el servidor.
+
+| | Invitado | Registrado | Habitual | Whitelist / Admin |
+|---|---|---|---|---|
+| Xarcoins jugando | — | ×1 | ×1,25 | ×1,5 |
+| Visita | — | +5 & | +8 & | +10 & |
+| Pistas gratis Wordle/Contexto | — | 0 | 1/día y juego | 2/día y juego |
+| Tienda | — | precio normal | −10 % | −20 % y exclusivos (carta Diamante VIP, fondo de palabras) |
+| Amigos | — | 50 | 100 | 200 |
+| Torneos al día | — | 1 | 2 | 3 (Admin: sin límite) |
+| Aspecto | nombre gris | ✔ verde | 🎖️ y brillo violeta | ⭐ animada y marco en las tarjetas (Admin: 👑 y marco dorado) |
+
+- El multiplicador se apunta aparte como «Bonus de rango …» en la misma transacción (aviso «+N & rango»). Se aplica a lo ganado jugando (activityRewards, Wordle, Contexto, Sudoku), no a la visita, regalos del admin, amistades ni bonus de conectados.
+- **Progreso hacia Habitual** (orientativo, el rango sigue siendo manual): 15 días activos en 30 y 30 partidas con premio. Se ve en el pasaporte de Registrado y junto a cada cuenta en el panel de admin («🎖️ Candidato»).
+- **Juegos en beta**: desde *Juegos visibles* el admin marca un juego como 🧪 Beta; solo Whitelist y Admin lo ven y pueden entrar (`gameVisibility.canEnter`).
+- **Invitados**: no entran en los rankings semanales de Wordle y Contexto, no usan pistas ni guardan victorias del Sudoku, y ven «Regístrate o inicia sesión para guardar tus xarcoins y aparecer en el ranking».
+- **Mus**: los datos (`mus_data`) solo se envían a quien puede verlos (Admin, Whitelist o Habitual); antes cualquier cambio se difundía a todos los conectados.
+- Rango público de cada cuenta: evento `ranks:update` (`UserAvatar.rankOf`).
+
+### Torneos con premio y contrarreloj (9 dic 2026)
+
+- **Cupo diario por rango**: Registrado 1, Habitual 2, Whitelist 3, Admin sin límite (`tournament_create_log`; borrar no devuelve el cupo).
+- **Programa de juegos**: cada enfrentamiento tiene las iteraciones que quiera el creador (máx. 12). Hay dos tipos de torneo:
+  - *Resultados anotados*: juegos del Arcade (Mus, FIFA, Tabú…) que se juegan en sus salas; el resultado lo anota el organizador o los editores.
+  - *Contrarreloj*: Sudoku, Wordle y Contexto dentro del torneo (`lib/tournamentChallenges.js`). Cada ronda tiene retos aleatorios iguales para todos (semilla del torneo + ronda + prueba). El crono arranca al abrir la prueba; gana cada prueba quien la resuelve antes y el servidor anota solo el enfrentamiento (empate a pruebas: más resueltas y luego menos tiempo). Las soluciones no salen del servidor hasta acabar. Estas partidas no dan xarcoins ni cuentan en los rankings diarios.
+- **Premio**: hasta 100 xarcoins que pone el servidor, para el campeón, los dos primeros (60/40) o los tres primeros (50/30/20). Se paga una sola vez al pulsar «🏁 Cerrar y repartir premios», solo a cuentas registradas (movimiento `torneos` y aviso «+N & torneo»).
+  - Con premio, los participantes deben ser usuarios registrados y más que los puestos premiados.
+  - Con premio y resultados anotados a mano, el organizador no puede participar y solo él (y el admin) anota.
+  - En contrarreloj el organizador solo puede resolver empates o abandonos del cuadro, nunca en un enfrentamiento propio; no se puede volver a sortear el cuadro ni cerrar los grupos con pruebas a medias. Una liguilla contrarreloj se cierra cuando todos han jugado o 24 h después de crearla.
+- **Formato modificable**: el creador puede pasar entre eliminatorias, liguilla y grupos + eliminatorias mientras no haya resultados.
+- **PDF**: botón «📄 PDF» con el cuadro (apaisado), los grupos o la clasificación, el programa y el premio (`torneos_pdf`, pdfkit).

@@ -37,7 +37,7 @@ test('Tabú room admin cannot be claimed by choosing the name admin', () => {
     assert.equal(impersonator.latest('updateTabuState').players.find(player => player.name === 'admin').isAdmin, false);
 
     const verified = io.connect('tabu-verified');
-    markSocketAuthenticated(verified, 'musero', true);
+    markSocketAuthenticated(verified, 'xarlie', true);
     tabu.handleJoin(verified, 'Verified', roomId);
     assert.equal(verified.latest('updateTabuState').players.find(player => player.name === 'Verified').isAdmin, true);
 });

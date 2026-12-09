@@ -11,7 +11,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS beber_records (id TEXT PRIMARY KEY, user TEXT, drink TEXT, date TEXT);
 `);
 
-const ADMIN_USERS = new Set(['administrador m', 'xarlie']);
+const ADMIN_USERS = new Set(['xarlie']);
 
 // Función auxiliar: lee la base de datos SQL y la empaqueta como la esperaba tu frontend
 const getFullData = () => {

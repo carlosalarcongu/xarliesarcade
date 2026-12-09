@@ -78,7 +78,9 @@ app.contexto = {
         if (message) {
             wallet.textContent = message;
         } else if (Number.isFinite(app.contexto.balance)) {
-            wallet.textContent = `Saldo: ${app.contexto.balance} pts · 💡 Pista: ${app.contexto.hintCost} pts`;
+            wallet.textContent = app.contexto.freeHints > 0
+                ? `Saldo: ${app.contexto.balance} xarcoins · 💡 Pistas gratis hoy: ${app.contexto.freeHints}`
+                : `Saldo: ${app.contexto.balance} xarcoins · 💡 Pista: ${app.contexto.hintCost} xarcoins`;
         } else {
             wallet.textContent = '';
         }
@@ -161,6 +163,7 @@ app.contexto = {
         socket.emit('contexto_action', { type: 'getState' }, (res) => {
             if (!res || !res.success) return;
             app.contexto.hintCost = Number(res.hintCost) || 2;
+            app.contexto.freeHints = Math.max(0, Number(res.freeHints) || 0);
             app.contexto.balance = Number.isFinite(res.balance) ? res.balance : null;
             if (Number.isSafeInteger(res.todayGameId)) {
                 app.contexto.todayGameId = res.todayGameId;
@@ -261,9 +264,12 @@ app.contexto = {
             if (!app.contexto.guesses.find(g => g.word === hint.word)) app.contexto.guesses.push(hint);
             app.contexto.saveLocal(res.gameId, hint);
             app.contexto.render(hint);
-            app.contexto.setWallet(res.charged
-                ? `💡 Pista: «${hint.word}» (#${hint.distance}) · −${res.cost} pts · Saldo: ${app.contexto.balance} pts`
-                : `💡 Pista: «${hint.word}» (#${hint.distance}) · ya estaba pagada`);
+            if (res.free) app.contexto.freeHints = Math.max(0, (app.contexto.freeHints || 0) - 1);
+            app.contexto.setWallet(res.free
+                ? `💡 Pista: «${hint.word}» (#${hint.distance}) · gratis por tu rango`
+                : res.charged
+                    ? `💡 Pista: «${hint.word}» (#${hint.distance}) · −${res.cost} xarcoins · Saldo: ${app.contexto.balance} xarcoins`
+                    : `💡 Pista: «${hint.word}» (#${hint.distance}) · ya estaba pagada`);
         });
     },
 
@@ -306,7 +312,7 @@ socket.on('contexto_result', (data) => {
         let text = `¡ENCONTRADO! Ranking semanal: +${Number(data.points) || 0} pts.`;
         if (data.reward) {
             const r = data.reward;
-            text += ` Arcade: +${r.total} pts`;
+            text += ` Arcade: +${r.total} &`;
             if (r.bonus) text += ` (${r.base} + ${r.bonus} por ser el ${r.position === 1 ? '1.º' : '2.º'} del día)`;
             if (r.past) text += ' (reto pasado)';
             text += '.';
@@ -335,7 +341,7 @@ socket.on('contextoRankingData', (list) => {
     });
 
     if (app.isAuthenticatedUser && app.myPlayerName &&
-        ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'].includes(app.myPlayerName.toLowerCase())) {
+        ['xarlie'].includes(app.myPlayerName.toLowerCase())) {
         document.getElementById('btnWipeRanking')?.classList.remove('hidden');
     }
 });

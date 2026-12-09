@@ -119,7 +119,7 @@ app.sudoku = {
         if (conflicts.size > 0) return;
 
         if (!app.myPlayerName || app.myPlayerName.trim().toLowerCase() === 'anónimo') {
-            alert('¡Has rellenado el Sudoku! Ponte un nombre para guardar tu victoria y sumar puntos (20 el de hoy, 5 los de días pasados).');
+            alert('¡Has rellenado el Sudoku! Regístrate o inicia sesión para guardar tu victoria, sumar xarcoins (+20 & el de hoy, +5 & los de días pasados) y aparecer en el ranking.');
             return;
         }
 
@@ -255,7 +255,7 @@ app.sudoku = {
             bannerEl.classList.toggle('hidden', !app.sudoku.completed);
             const earned = Number(app.sudoku.pointsEarned) || 0;
             bannerEl.textContent = earned > 0
-                ? `🎉 ¡Sudoku completado! +${earned} puntos añadidos.`
+                ? `🎉 ¡Sudoku completado! +${earned} &`
                 : '🎉 ¡Sudoku completado!';
         }
         if (hintBtn) hintBtn.disabled = app.sudoku.completed;
@@ -429,7 +429,7 @@ socket.on('sudokuRankingData', (list) => {
     });
 
     if (app.isAuthenticatedUser && app.myPlayerName &&
-        ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'].includes(app.myPlayerName.toLowerCase())) {
+        ['xarlie'].includes(app.myPlayerName.toLowerCase())) {
         document.getElementById('btnWipeSudokuRanking')?.classList.remove('hidden');
     }
 });

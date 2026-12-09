@@ -1,7 +1,7 @@
 const path = require('path');
 const Database = require('better-sqlite3');
 const { isSocketAdmin } = require('../lib/socketAuthorization');
-const ADMIN_USERS = new Set(['administrador m', 'xarlie', 'musero', 'japa', 'administrador g']);
+const ADMIN_USERS = new Set(['xarlie']);
 const db = new Database(path.join(__dirname, '../arcade.db'));
 
 const getTierlistData = () => {

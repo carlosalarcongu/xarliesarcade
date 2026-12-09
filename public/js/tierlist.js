@@ -69,7 +69,7 @@ window.app.tierlist = {
     render: () => {
         const tiers = { 'SG': [], 'S': [], 'A': [], 'B': [], 'C': [], 'F': [], 'SS': [], 'UNRATED': [] };
         const lowerName = app.myPlayerName.toLowerCase();
-        const isAdmin = ['administrador m', 'xarlie', 'musero', 'japa', 'administrador g'].includes(lowerName);
+        const isAdmin = ['xarlie'].includes(lowerName);
 
         const adminControlsWrapper = document.getElementById('tierlistAdminControls');
         const deleteCheckbox = document.getElementById('tierlistEnableDelete');

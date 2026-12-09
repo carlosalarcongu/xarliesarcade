@@ -10,7 +10,7 @@
             <button type="button" data-admin-go="aprobaciones">🛡️ Aprobaciones <span class="admin-tab-badge" data-admin-badge="aprobaciones" hidden></span></button>
             <button type="button" data-admin-go="salas">📡 Salas</button>
             <button type="button" data-admin-go="juegos">🎮 Juegos</button>
-            <button type="button" data-admin-go="puntos">📋 Puntos y registros</button>
+            <button type="button" data-admin-go="puntos">📋 Xarcoins y registros</button>
             <button type="button" data-admin-go="novedades">📢 Novedades</button>
             <button type="button" data-admin-go="guerra7">⚔️ Guerra 7</button>
             <button type="button" data-admin-go="bd">🗄️ Base de datos</button>
@@ -103,22 +103,22 @@
             </summary>
             <div class="admin-section-body">
                 <p class="admin-help-text">
-                    Filtra y gestiona registros de estadísticas, salas y puntos de jugadores.
+                    Filtra y gestiona registros de estadísticas, salas y xarcoins de jugadores.
                 </p>
 
 
                 <div class="admin-inline-editor" style="border-color: rgba(34, 197, 94, 0.55); margin-bottom: 14px;">
                     <div class="admin-inline-editor-head">
-                        <strong style="color:#4ade80;">🎁 +10 pts a todos los conectados</strong>
+                        <strong style="color:#4ade80;">🎁 +10 &amp; a todos los conectados</strong>
                         <span style="font-size:0.74rem; color:#94a3b8;">Solo cuentas con sesión iniciada, una vez por cuenta</span>
                     </div>
-                    <button type="button" id="ptsBonusOnlineBtn" onclick="app.adminPanel.bonusOnline()" style="width:100%; margin:6px 0 0;">🎁 Dar 10 puntos a los conectados</button>
+                    <button type="button" id="ptsBonusOnlineBtn" onclick="app.adminPanel.bonusOnline()" style="width:100%; margin:6px 0 0;">🎁 Dar 10 xarcoins a los conectados</button>
                     <div id="ptsBonusOnlineStatus" style="font-size:0.8rem; color:#94a3b8; margin-top:6px;"></div>
                 </div>
 
                 <div class="admin-inline-editor" style="border-color: rgba(241, 196, 15, 0.55); margin-bottom: 14px;">
                     <div class="admin-inline-editor-head">
-                        <strong style="color:#facc15;">🏅 Asignar / Ajustar Puntos a Jugador</strong>
+                        <strong style="color:#facc15;">🏅 Asignar / Ajustar Xarcoins a Jugador</strong>
                         <span style="font-size:0.74rem; color:#94a3b8;">Negativo para restar</span>
                     </div>
                     <div class="admin-filters-grid" style="margin-bottom:8px;">
@@ -127,7 +127,7 @@
                             <input type="text" id="ptsAdminPlayerInput" list="pointsKnownPlayersList" placeholder="Nombre del jugador...">
                         </div>
                         <div class="admin-filter-field">
-                            <label for="ptsAdminAmountInput">Puntos (+/-)</label>
+                            <label for="ptsAdminAmountInput">Xarcoins (+/-)</label>
                             <input type="number" id="ptsAdminAmountInput" step="1" placeholder="Ej: 15 o -5">
                         </div>
                         <div class="admin-filter-field">
@@ -147,7 +147,7 @@
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <input type="text" id="ptsAdminReasonInput" placeholder="Motivo del movimiento..." style="flex:1; min-width:170px; box-sizing:border-box; padding:8px 10px; border-radius:9px; border:1px solid rgba(148,163,184,0.35); background:#f8fafc; color:#0f172a; font-size:0.84rem; font-weight:600;">
-                        <button type="button" class="admin-btn-gold" onclick="app.points && app.points.submitFromAdmin()">➕ Registrar puntos</button>
+                        <button type="button" class="admin-btn-gold" onclick="app.points && app.points.submitFromAdmin()">➕ Registrar xarcoins</button>
                     </div>
                 </div>
 
@@ -159,7 +159,7 @@
                             <option value="games">Juegos (Stats y Salas)</option>
                             <option value="stats">Estadísticas</option>
                             <option value="rooms">Salas</option>
-                            <option value="points">Puntos</option>
+                            <option value="points">Xarcoins</option>
                         </select>
                     </div>
 
@@ -173,7 +173,7 @@
                             <option value="tierlist">Tier List</option>
                             <option value="salas">Salas (Accesos)</option>
                             <option value="torneos">Torneos</option>
-                            <option value="puntos">Puntos</option>
+                            <option value="puntos">Xarcoins</option>
                         </select>
                     </div>
 
@@ -189,7 +189,7 @@
                             <option value="mus_rooms">Salas de Mus</option>
                             <option value="fifa_rooms">Salas de FIFA</option>
                             <option value="torneos">Torneos</option>
-                            <option value="player_points">Puntos Jugadores</option>
+                            <option value="player_points">Xarcoins Jugadores</option>
                         </select>
                     </div>
 

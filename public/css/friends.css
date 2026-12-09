@@ -1,0 +1,189 @@
+/* Amigos (public/js/friends.js): botón del hub, ventana, ficha y salas. */
+
+/* Píldora del hub bajo el título: Amigos | N online. */
+#hubScreen .header-wrapper { flex-direction: column; gap: 6px; }
+.hub-presence-pill {
+    display: inline-flex;
+    align-items: stretch;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    background: rgba(15, 23, 42, 0.82);
+    overflow: hidden;
+    font-size: 0.78rem;
+    line-height: 1.1;
+}
+.hub-presence-seg {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 5px;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 5px 11px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #e2e8f0 !important;
+    font-size: 1em !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    box-shadow: none !important;
+    white-space: nowrap;
+    cursor: default;
+}
+.hub-presence-friends { cursor: pointer; padding-right: 4px !important; }
+.hub-presence-online { padding-left: 4px !important; }
+.hub-presence-friends:hover { background: rgba(56, 189, 248, 0.16) !important; }
+#hubPresencePill #hubOnlineBadge.is-admin-online-btn {
+    border: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+#hubPresencePill #hubOnlineBadge.is-admin-online-btn:hover { background: rgba(20, 83, 45, 0.75) !important; }
+.hub-presence-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2ed573;
+    box-shadow: 0 0 6px #2ed573;
+    flex-shrink: 0;
+}
+.hub-presence-count { color: #4ade80; }
+.hub-presence-count.hidden { display: none; }
+
+.fr-badge {
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 0.9em;
+    line-height: 16px;
+    text-align: center;
+}
+.fr-badge.hidden { display: none; }
+
+/* Ventana (bajo la ficha del jugador, que usa z-index 10050). */
+.fr-modal { z-index: 10040; }
+.fr-card {
+    position: relative;
+    width: 94%;
+    max-width: 460px;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 18px 16px 16px;
+    border-radius: 18px;
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    color: #f8fafc;
+    text-align: left;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+.fr-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 30px !important;
+    height: 30px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(148, 163, 184, 0.35) !important;
+    background: rgba(30, 41, 59, 0.9) !important;
+    color: #e2e8f0 !important;
+    font-weight: 900;
+}
+.fr-title { margin: 0 0 4px; font-size: 1.3rem; color: #f8fafc; }
+.fr-hint { margin: 0 0 12px; font-size: 0.78rem; color: #94a3b8; }
+
+.fr-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 8px !important;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+    border: 1px solid #475569 !important;
+    background: #0f172a !important;
+    color: #f8fafc !important;
+    font-size: 0.95rem !important;
+}
+.fr-results:not(:empty) { margin-bottom: 10px; }
+
+.fr-section { margin-top: 14px; }
+.fr-section-title {
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    color: #cbd5e1;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    padding-bottom: 4px;
+}
+.fr-empty { margin: 6px 0; font-size: 0.85rem; color: #94a3b8; font-style: italic; }
+
+.fr-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    background: rgba(30, 41, 59, 0.75);
+}
+.fr-avatar { flex: 0 0 auto; display: inline-flex; cursor: pointer; }
+.fr-info { flex: 1 1 auto; min-width: 0; }
+.fr-name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-detail { font-size: 0.75rem; color: #94a3b8; }
+.fr-actions { display: flex; gap: 6px; flex: 0 0 auto; align-items: center; }
+
+.fr-btn {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 6px 10px !important;
+    border-radius: 10px !important;
+    border: 0 !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+.fr-btn.is-primary { background: #22c55e !important; color: #052e16 !important; }
+.fr-btn.is-sent { background: #1e3a5f !important; color: #93c5fd !important; cursor: default; opacity: 1 !important; }
+.fr-btn.is-muted { background: #334155 !important; color: #e2e8f0 !important; }
+.fr-tag { font-size: 0.78rem; font-weight: 800; color: #4ade80; }
+.fr-btn.is-wide { width: 100% !important; margin-top: 12px !important; padding: 9px 12px !important; background: #0ea5e9 !important; color: #082f49 !important; }
+
+/* Mi ficha: gestor completo de amigos. */
+.fr-manager { width: 100%; text-align: left; }
+.fr-manager .fr-title { font-size: 1.05rem; }
+.fr-login-hint { margin: 0; font-size: 0.8rem; color: #94a3b8; }
+
+/* Ficha del jugador: botón de amistad bajo las estadísticas. */
+.fr-profile-box:not(:empty) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+/* Salas creadas por un amigo: estilo de su tarjeta de perfil. */
+.hub-card.friend-room { border-width: 2px !important; border-style: solid !important; }
+/* Tarjeta clásica (sin estilo comprado): verde de amigo. */
+.hub-card.friend-room.ua-card-clasica {
+    border-color: #22c55e !important;
+    box-shadow: 0 0 16px rgba(34, 197, 94, 0.45) !important;
+}
+.hub-card.friend-room.is-dark .friend-room-text,
+.hub-card.friend-room.is-dark .friend-room-label { color: #f8fafc !important; }
+.friend-room-label {
+    width: 100%;
+    margin-bottom: 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #16a34a;
+    text-align: left;
+}

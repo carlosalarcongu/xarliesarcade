@@ -144,7 +144,7 @@ test('acertar el reto del día da 20 + 20 al primero y 20 + 10 al segundo, una v
     assert.equal(again.success, false);
     assert.equal(balance(db, 'acc-ana'), 40);
 
-    assert.ok(notifications.some(n => n.summary === '+20 pts Wordle' && n.accountId === 'acc-ana'));
+    assert.ok(notifications.some(n => n.summary === '+20 & Wordle' && n.accountId === 'acc-ana'));
     assert.ok(notifications.some(n => n.summary === '🥇 1.º Wordle'));
     assert.ok(notifications.some(n => n.summary === '🥈 2.º Wordle'));
     assert.ok(notifications.every(n => n.summary.split(/\s+/).length <= 3));
@@ -237,7 +237,8 @@ test('sin sesión verificada ni saldo no hay pistas, y el ranking usa el nombre 
 
     const anonWin = await anon.action({ type: 'guess', word: 'playa', gameId: TODAY_ID, playerName: 'invitado' });
     assert.equal(anonWin.reward, null);
-    assert.match(anonWin.rewardNote, /Inicia sesión/);
+    assert.match(anonWin.rewardNote, /Regístrate o inicia sesión/);
+    assert.equal(rankingData.invitado, undefined, 'los invitados no entran en el ranking');
 });
 
 test('solo un admin verificado puede borrar el ranking', async () => {

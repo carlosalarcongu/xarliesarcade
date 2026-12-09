@@ -335,7 +335,7 @@
     <!-- Sudoku elegido y puntos (el día se cambia con ◀ ▶ arriba) -->
     <div class="sudoku-day-status">
         <span id="sudokuCurrentSummary">📅 Sudoku #1 · Hoy</span>
-        <span>🏅 <strong id="sudokuMyPoints">0</strong> pts</span>
+        <span>🏅 <strong id="sudokuMyPoints">0</strong> xarcoins</span>
     </div>
 
     <!-- Banner de estado / victoria -->
@@ -352,7 +352,7 @@
     <div class="sudoku-actions-row">
         <button id="sudokuNotesBtn" type="button" onclick="app.sudoku.toggleNotes()" class="sudoku-action-btn" style="background:#2f3542; color:#fff; border:1px solid #57606f;">✏️ Notas: OFF</button>
         <button type="button" onclick="app.sudoku.eraseCell()" class="sudoku-action-btn" style="background:#57606f; color:#fff;">⌫ Borrar</button>
-        <button id="sudokuHintBtn" type="button" onclick="app.sudoku.requestHint()" class="sudoku-action-btn" style="background:#3742fa; color:#fff;">💡 Pista (-2 pts)</button>
+        <button id="sudokuHintBtn" type="button" onclick="app.sudoku.requestHint()" class="sudoku-action-btn" style="background:#3742fa; color:#fff;">💡 Pista (-2 xarcoins)</button>
     </div>
 
     <!-- Teclado numérico 1-9 -->
@@ -374,9 +374,9 @@
             <li>Rellena el tablero para que cada fila, cada columna y cada caja 3×3 tengan los números del 1 al 9 sin repetir.</li>
             <li>Toca una casilla y elige el número en el teclado. Con <b>✏️ Notas</b> apuntas candidatos y con <b>⌫ Borrar</b> vacías la casilla.</li>
             <li>El tablero se comprueba solo al completarlo.</li>
-            <li>💡 Una pista cuesta <b>2 puntos</b>: rellena una casilla de la caja 3×3 menos poblada.</li>
-            <li>✅ Completar el Sudoku de hoy da <b>+20 puntos</b>. El primero en resolverlo gana <b>+20</b> extra.</li>
-            <li>Con ◀ ▶ puedes jugar los Sudokus de días anteriores (nunca los futuros): completarlos da <b>+5 puntos</b>.</li>
+            <li>💡 Una pista cuesta <b>2 xarcoins</b>: rellena una casilla de la caja 3×3 menos poblada.</li>
+            <li>✅ Completar el Sudoku de hoy da <b>+20 &amp;</b>. El primero en resolverlo gana <b>+20 &amp;</b> extra.</li>
+            <li>Con ◀ ▶ puedes jugar los Sudokus de días anteriores (nunca los futuros): completarlos da <b>+5 &amp;</b>.</li>
         </ul>
         <button type="button" onclick="app.sudoku.closeHelp()" class="ctx-modal-close">Entendido</button>
     </div>
@@ -387,8 +387,8 @@
     <div class="card sudoku-ranking-card">
         <h2 style="color:#f39c12; margin-top:0;">🏆 Ranking Sudoku</h2>
         <div style="text-align:left; font-size:0.82em; margin-bottom:12px; padding:8px 10px; border-radius:8px; background:rgba(243, 156, 18, 0.12); border:1px solid rgba(243, 156, 18, 0.35);">
-            ✅ Completar el Sudoku de hoy: <strong>+20 pts</strong> · de días pasados: <strong>+5 pts</strong><br>
-            💡 Pista (caja 3×3 menos poblada): <strong>-2 pts</strong>
+            ✅ Completar el Sudoku de hoy: <strong>+20 &amp;</strong> · de días pasados: <strong>+5 &amp;</strong><br>
+            💡 Pista (caja 3×3 menos poblada): <strong>-2 xarcoins</strong>
         </div>
         <div id="sudokuRankingList" style="text-align:left;">Cargando...</div>
 

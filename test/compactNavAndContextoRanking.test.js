@@ -245,7 +245,7 @@ test('Sudoku usa la misma fila superior que Contexto', () => {
     assert.match(css, /#sudokuScreen \.ctx-help-btn,\s*#sudokuScreen \.ctx-ranking-btn \{/);
     assert.match(js, /nextDay: \(\) => \{[\s\S]*?dayNumber >= app\.sudoku\.todayDayNumber\) return;/, 'nunca un Sudoku futuro');
     assert.match(read('views/partials/head.ejs'), /contexto\.css\?v=20261208-ctx8/);
-    assert.match(read('views/partials/scripts.ejs'), /sudoku\.js\?v=20261208-ctx2/);
+    assert.match(read('views/partials/scripts.ejs'), /sudoku\.js\?v=20261209-rangos1/);
 });
 
 test('Sudoku no tiene el desplegable de días', () => {
