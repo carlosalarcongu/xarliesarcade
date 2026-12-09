@@ -11,6 +11,7 @@ feedback_log.txt
 *.sqlite3
 mus_database_backup*.json
 ranking_contexto.json
+ranking_wordle.json
 *.deb
 hacer_backup.js
 dump_project.sh

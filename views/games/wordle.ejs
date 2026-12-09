@@ -1,0 +1,60 @@
+<div id="wordleScreen" class="hidden ctx-screen wordle-screen">
+        <!-- Fila superior: cómo jugar · número de reto · ranking (como Contexto) -->
+        <div class="ctx-topbar">
+            <button type="button" class="ctx-help-btn" onclick="app.wordle.showHelp()" aria-label="Wordle: Cómo jugar" title="Cómo jugar"><span aria-hidden="true">📖</span><span class="ctx-btn-short"> Cómo jugar</span><span class="ctx-btn-label"> Wordle: Cómo jugar</span></button>
+
+            <div class="ctx-day-picker" role="group" aria-label="Número de partida">
+                <button type="button" class="ctx-step-btn" onclick="app.wordle.stepGameId(-1)" aria-label="Partida anterior">◀</button>
+                <input type="number" id="wordleGameId" class="ctx-day-input" min="1" inputmode="numeric" aria-label="Número de partida" onchange="app.wordle.changeGameId()">
+                <button type="button" class="ctx-step-btn" onclick="app.wordle.stepGameId(1)" aria-label="Partida siguiente">▶</button>
+            </div>
+
+            <button type="button" class="ctx-ranking-btn" onclick="app.wordle.showRanking()" aria-label="Wordle: Ranking" title="Ranking"><span aria-hidden="true">🏆</span><span class="ctx-btn-short"> Ranking</span><span class="ctx-btn-label"> Wordle: Ranking</span></button>
+        </div>
+
+        <!-- Tablero: 6 filas de 5 casillas -->
+        <div id="wordleBoard" class="wordle-board" aria-live="polite"></div>
+
+        <div class="ctx-panel wordle-panel">
+            <div class="ctx-input-row">
+                <button type="button" id="wordleHintBtn" class="ctx-hint-btn" onclick="app.wordle.requestHint()" aria-label="Pedir una pista (2 puntos)" title="Pista: 2 puntos">💡</button>
+                <input type="text" id="wordleInput" class="ctx-input wordle-input" placeholder="Palabra de 5 letras" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" enterkeyhint="send">
+                <button type="button" id="wordleSendBtn" class="ctx-send-btn" onclick="app.wordle.submit()" aria-label="Enviar palabra">➜</button>
+            </div>
+            <div id="wordleMessage" class="wordle-message" role="status"></div>
+            <div id="wordleWinner" class="hidden ctx-winner" role="status"></div>
+            <div id="wordleWallet" class="ctx-wallet" aria-live="polite"></div>
+        </div>
+
+        <!-- Teclado en pantalla con el color de cada letra -->
+        <div id="wordleKeyboard" class="wordle-keyboard" aria-label="Teclado"></div>
+    </div>
+
+<div id="wordleHelpModal" class="hidden modal-overlay ctx-modal" onclick="if(event.target===this) app.wordle.closeHelp()">
+        <div class="ctx-modal-card" role="dialog" aria-labelledby="wordleHelpTitle">
+            <h2 id="wordleHelpTitle">📖 Cómo jugar a Wordle</h2>
+            <ul class="ctx-help-list">
+                <li>Adivina la palabra secreta de <b>5 letras</b> en <b>6 intentos</b>. Cada intento debe ser una palabra del diccionario.</li>
+                <li>🟩 La letra está en la palabra y en su sitio · 🟨 está en la palabra, pero en otro sitio · ⬛ no está.</li>
+                <li>Las tildes no cuentan; la Ñ es una letra distinta de la N.</li>
+                <li>💡 Una pista cuesta <b>2 puntos</b> de tu saldo: descubre una letra en su sitio. Nunca descubre la última que te falta.</li>
+                <li>🏆 Adivinar el reto del día da <b>+20 puntos</b>. El primer acertante gana <b>+20</b> extra y el segundo <b>+10</b>.</li>
+                <li>Con ◀ ▶ puedes jugar retos anteriores (no dan puntos del Arcade).</li>
+                <li>Ranking semanal: al acertar sumas 60 puntos en el 1.er intento, 50 en el 2.º… y 10 en el 6.º.</li>
+            </ul>
+            <button type="button" onclick="app.wordle.closeHelp()" class="ctx-modal-close">Entendido</button>
+        </div>
+    </div>
+
+<div id="wordleRankingModal" class="hidden modal-overlay ctx-modal" onclick="if(event.target===this) app.wordle.closeRanking()">
+        <div class="ctx-modal-card">
+            <h2>🏆 Ranking semanal</h2>
+            <div class="ctx-ranking-legend">
+                Acierto en el 1.er intento: +60 pts · 2.º: +50 · … · 6.º: +10
+            </div>
+            <div id="wordleRankingList" class="ctx-ranking-list">Cargando...</div>
+
+            <button id="btnWipeWordleRanking" onclick="app.wordle.resetRanking()" class="kick-btn hidden" style="margin-top:20px; font-size:0.8em;">🗑️ Borrar Todo (Admin)</button>
+            <button type="button" onclick="app.wordle.closeRanking()" class="ctx-modal-close">Cerrar</button>
+        </div>
+    </div>
