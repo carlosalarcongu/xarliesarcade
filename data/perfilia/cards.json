@@ -1,0 +1,1605 @@
+{
+ "version": 1,
+ "description": "PERFILIA · mazo inicial de dilemas originales (dic 2026).",
+ "cards": [
+  {
+   "id": "pc-001",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "amistad",
+   "prompt": "Tu mejor amigo te regala por tu cumpleaños un jersey horrible y te pide una foto llevándolo.",
+   "answers": {
+    "A": "Me hago la foto con una sonrisa y el jersey vuelve al armario para siempre",
+    "B": "Le digo con cariño que no es mi estilo y le pregunto si tiene el ticket",
+    "C": "Lo llevo con orgullo una semana entera, como si fuera alta costura",
+    "D": "Le regalo yo uno todavía peor en su cumpleaños"
+   }
+  },
+  {
+   "id": "pc-002",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "trabajo",
+   "prompt": "En una videollamada de trabajo descubres que llevas diez minutos con la cámara encendida mientras desayunabas en pijama.",
+   "answers": {
+    "A": "Apago la cámara sin decir nada y rezo para que nadie lo comente",
+    "B": "Lo reconozco riéndome: «Así empieza un lunes de verdad»",
+    "C": "Sigo como si nada, con toda la dignidad del mundo",
+    "D": "Me invento que es un pijama corporativo de un nuevo programa de bienestar"
+   }
+  },
+  {
+   "id": "pc-003",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "familia",
+   "prompt": "En la comida familiar, tu tía anuncia delante de todos que te ha apuntado a una web de citas.",
+   "answers": {
+    "A": "Me río y le pido la contraseña para borrar el perfil luego",
+    "B": "Le pregunto en voz alta qué foto ha puesto y qué ha escrito sobre mí",
+    "C": "Le doy las gracias y le digo que ya me ha salido una cita... con su vecino",
+    "D": "Me levanto, me sirvo más postre y cambio de tema como un profesional"
+   }
+  },
+  {
+   "id": "pc-004",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "vacaciones",
+   "prompt": "Llegas al hotel de tus vacaciones y la habitación no se parece en nada a la de las fotos.",
+   "answers": {
+    "A": "Bajo a recepción y no me muevo de allí hasta que me cambien",
+    "B": "Hago fotos, lo dejo por escrito y reclamo a la vuelta",
+    "C": "Me adapto: total, solo vengo a dormir",
+    "D": "Lo convierto en un hilo épico en redes, con fotos comparativas"
+   }
+  },
+  {
+   "id": "pc-005",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "dinero",
+   "prompt": "Encuentras un billete de 50 euros en el suelo de un bar lleno de gente.",
+   "answers": {
+    "A": "Se lo doy al camarero por si alguien lo reclama",
+    "B": "Pregunto en voz alta si a alguien se le ha caído dinero, sin decir cuánto",
+    "C": "Me lo quedo: la suerte también existe",
+    "D": "Invito a una ronda a todo el bar y que el universo decida"
+   }
+  },
+  {
+   "id": "pc-006",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "situaciones sociales",
+   "prompt": "Saludas efusivamente a alguien por la calle y, cuando ya es tarde, te das cuenta de que no le conoces de nada.",
+   "answers": {
+    "A": "Disimulo y finjo que saludaba a alguien que estaba detrás",
+    "B": "Me disculpo, me río y sigo mi camino",
+    "C": "Ya que estoy, mantengo una conversación de cinco minutos como si nada",
+    "D": "Le pregunto si quiere ser mi amigo, porque ya hemos pasado lo más difícil"
+   }
+  },
+  {
+   "id": "pc-007",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "mentiras y secretos",
+   "prompt": "Un amigo te pregunta si has visto la serie que te recomendó hace meses. No has visto ni el primer capítulo.",
+   "answers": {
+    "A": "Le digo la verdad y le prometo que este fin de semana la empiezo",
+    "B": "Le digo que la estoy viendo poco a poco, para ganar tiempo",
+    "C": "Me leo el resumen en internet y opino como un experto",
+    "D": "Le confieso que no la veré nunca y le recomiendo otra para compensar"
+   }
+  },
+  {
+   "id": "pc-008",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "absurdas",
+   "prompt": "Un mago callejero te elige como voluntario y su truco sale fatal delante de cien personas.",
+   "answers": {
+    "A": "Le sigo el juego y aplaudo como si hubiera salido perfecto",
+    "B": "Le ayudo a disimular improvisando un final",
+    "C": "Me río con el público: era imposible no hacerlo",
+    "D": "Le pido que lo repita hasta que salga, aunque estemos aquí toda la tarde"
+   }
+  },
+  {
+   "id": "pc-009",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "relaciones",
+   "prompt": "Tu pareja quiere ver por quinta vez la misma película y tú no la soportas.",
+   "answers": {
+    "A": "La veo otra vez: si le hace feliz, me vale",
+    "B": "Negocio: esta noche su peli y mañana elijo yo",
+    "C": "Me quedo dormido estratégicamente a los diez minutos",
+    "D": "Me aprendo los diálogos y los recito antes que los actores"
+   }
+  },
+  {
+   "id": "pc-010",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "trabajo",
+   "prompt": "Tu jefe te felicita en público por una idea que en realidad fue de un compañero.",
+   "answers": {
+    "A": "Lo aclaro en ese mismo momento delante de todos",
+    "B": "Acepto las felicitaciones y luego hablo en privado con el jefe",
+    "C": "Se lo cuento a mi compañero y dejamos que lo aclare él",
+    "D": "Agradezco el aplauso y digo que trabajamos en equipo, sin dar nombres"
+   }
+  },
+  {
+   "id": "pc-011",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "amistad",
+   "prompt": "Un amigo te pide que le ayudes a mudarse un sábado a las 8 de la mañana a un quinto sin ascensor.",
+   "answers": {
+    "A": "Allí estoy a las 8, con guantes y furgoneta si hace falta",
+    "B": "Voy, pero llego a las 11 con desayuno para todos",
+    "C": "Le pongo una excusa creíble y le ayudo a montar muebles otro día",
+    "D": "Le regalo el contacto de una empresa de mudanzas y le pago la mitad"
+   }
+  },
+  {
+   "id": "pc-012",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "familia",
+   "prompt": "Tu madre descubre tu cuenta secreta de redes sociales y empieza a comentar todas tus fotos.",
+   "answers": {
+    "A": "La bloqueo con todo el dolor de mi corazón",
+    "B": "Le pido con cariño que comente por WhatsApp, no en público",
+    "C": "Lo acepto: ahora es mi mayor fan",
+    "D": "Empiezo a subir fotos solo para ver qué me comenta"
+   }
+  },
+  {
+   "id": "pc-013",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "situaciones sociales",
+   "prompt": "En una boda te toca en una mesa donde no conoces a absolutamente nadie.",
+   "answers": {
+    "A": "Me presento a todos y en media hora soy el alma de la mesa",
+    "B": "Hablo lo justo y me centro en la comida",
+    "C": "Busco a alguien conocido en otra mesa y me cambio",
+    "D": "Me invento una historia distinta sobre quién soy para cada persona"
+   }
+  },
+  {
+   "id": "pc-014",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "dinero",
+   "prompt": "Te devuelven 20 euros de más en el cambio de una tienda pequeña.",
+   "answers": {
+    "A": "Lo devuelvo en el momento, sin pensarlo",
+    "B": "Me doy cuenta en la calle y vuelvo a devolverlo",
+    "C": "Me lo quedo, pero me siento culpable el resto del día",
+    "D": "Lo dejo como propina para el siguiente cliente sin decir nada"
+   }
+  },
+  {
+   "id": "pc-015",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "absurdas",
+   "prompt": "Te quedas encerrado en un ascensor con tu vecino más pesado durante una hora.",
+   "answers": {
+    "A": "Aprovecho para conocerle de verdad: igual me sorprende",
+    "B": "Me pongo los cascos con la excusa de una llamada importante",
+    "C": "Organizo un plan de rescate como si fuera una película",
+    "D": "Le propongo jugar a algo para que se nos pase el tiempo"
+   }
+  },
+  {
+   "id": "pc-016",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "vacaciones",
+   "prompt": "Tus amigos proponen unas vacaciones de aventura con acampada y sin cobertura.",
+   "answers": {
+    "A": "Me apunto el primero: necesito desconectar",
+    "B": "Voy, pero me llevo una batería externa por si acaso",
+    "C": "Les digo que me apunto al viaje, pero duermo en un hotel cercano",
+    "D": "Propongo un plan alternativo con piscina y cócteles"
+   }
+  },
+  {
+   "id": "pc-017",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "relaciones",
+   "prompt": "En la primera cita, la otra persona pide lo más caro de la carta y propone pagar a medias.",
+   "answers": {
+    "A": "Pago a medias y no le doy más vueltas",
+    "B": "Lo comento con humor y vemos qué responde",
+    "C": "Pago a medias, pero no habrá segunda cita",
+    "D": "Pido yo también lo más caro para equilibrar"
+   }
+  },
+  {
+   "id": "pc-018",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "mentiras y secretos",
+   "prompt": "Rompes una taza de la colección de tu compañero de piso. Nadie te ha visto.",
+   "answers": {
+    "A": "Se lo cuento enseguida y le compro otra",
+    "B": "Busco una idéntica por internet y la cambio sin decir nada",
+    "C": "Espero a que se dé cuenta y entonces lo confieso",
+    "D": "Culpo al gato. Aunque no tengamos gato"
+   }
+  },
+  {
+   "id": "pc-019",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "trabajo",
+   "prompt": "Te mandan por error un correo con los sueldos de toda la empresa.",
+   "answers": {
+    "A": "Lo borro sin abrir el adjunto y aviso a quien lo envió",
+    "B": "Lo miro, solo un momento, y luego lo borro",
+    "C": "Lo leo con calma y me guardo la información para la próxima negociación",
+    "D": "Respondo a todos preguntando si es una broma"
+   }
+  },
+  {
+   "id": "pc-020",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "amistad",
+   "prompt": "Tu grupo de amigos organiza un viaje y no te han invitado. Te enteras por las fotos.",
+   "answers": {
+    "A": "Les pregunto directamente qué ha pasado",
+    "B": "No digo nada, pero me distancio un poco",
+    "C": "Comento las fotos con mucho humor para que se note",
+    "D": "Organizo yo otro viaje mejor y les invito a todos"
+   }
+  },
+  {
+   "id": "pc-021",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "familia",
+   "prompt": "Tu hermano pequeño te pide dinero prestado por tercera vez este mes.",
+   "answers": {
+    "A": "Se lo dejo, es familia",
+    "B": "Se lo dejo, pero apuntado en una libreta con fecha",
+    "C": "Le digo que no hasta que me devuelva lo anterior",
+    "D": "Le ofrezco trabajo: limpiar mi coche a cambio del dinero"
+   }
+  },
+  {
+   "id": "pc-022",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "situaciones sociales",
+   "prompt": "En un karaoke, tus amigos te apuntan sin preguntar a cantar una balada dificilísima.",
+   "answers": {
+    "A": "Salgo y lo doy todo, desafinado pero con alma",
+    "B": "Canto bajito mirando la pantalla y deseando que acabe",
+    "C": "Me escapo al baño justo cuando dicen mi nombre",
+    "D": "Convierto la balada en un rap sin avisar"
+   }
+  },
+  {
+   "id": "pc-023",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "absurdas",
+   "prompt": "Te despiertas y descubres que puedes entender lo que dicen las palomas.",
+   "answers": {
+    "A": "Lo mantengo en secreto: nadie me creería",
+    "B": "Lo cuento a mis amigos y les hago una demostración",
+    "C": "Intento monetizarlo cuanto antes",
+    "D": "Me hago su portavoz oficial y defiendo sus derechos"
+   }
+  },
+  {
+   "id": "pc-024",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "dinero",
+   "prompt": "Te toca un premio de 1.000 euros en un rasca y gana.",
+   "answers": {
+    "A": "Lo guardo en el banco y aquí no ha pasado nada",
+    "B": "Me doy un capricho que llevaba tiempo queriendo",
+    "C": "Invito a cenar a mis amigos a lo grande",
+    "D": "Lo invierto todo en más rascas, que estoy en racha"
+   }
+  },
+  {
+   "id": "pc-025",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "vacaciones",
+   "prompt": "En el avión, el pasajero de al lado quiere hablar contigo las ocho horas de vuelo.",
+   "answers": {
+    "A": "Le doy conversación: quién sabe, igual es interesante",
+    "B": "Le sigo un rato y luego finjo dormir",
+    "C": "Me pongo los auriculares nada más despegar",
+    "D": "Le cuento mi vida con tanto detalle que es él quien acaba durmiendo"
+   }
+  },
+  {
+   "id": "pc-026",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "relaciones",
+   "prompt": "Tu pareja te pide la contraseña de tu móvil como prueba de confianza.",
+   "answers": {
+    "A": "Se la doy sin problema: no tengo nada que ocultar",
+    "B": "Se la doy, pero le pido la suya también",
+    "C": "Le digo que la confianza no se demuestra así",
+    "D": "Le doy una contraseña falsa para ver qué hace"
+   }
+  },
+  {
+   "id": "pc-027",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "mentiras y secretos",
+   "prompt": "Un compañero te cuenta un secreto y al día siguiente lo sabe toda la oficina, pero no has sido tú.",
+   "answers": {
+    "A": "Le busco para decirle que yo no he sido",
+    "B": "Investigo quién ha sido como un detective",
+    "C": "No digo nada: si piensa que he sido yo, es su problema",
+    "D": "Me invento un secreto falso para descubrir quién lo filtra"
+   }
+  },
+  {
+   "id": "pc-028",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "trabajo",
+   "prompt": "Te ofrecen un ascenso, pero implica trabajar con la persona que peor te cae.",
+   "answers": {
+    "A": "Lo acepto: es mi carrera, no mi club de amigos",
+    "B": "Lo acepto y hablo con esa persona para empezar de cero",
+    "C": "Lo rechazo: la paz mental no tiene precio",
+    "D": "Lo acepto y en tres meses consigo que la trasladen"
+   }
+  },
+  {
+   "id": "pc-029",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "amistad",
+   "prompt": "Tu amigo te pregunta qué te parece su nueva pareja, que te cae fatal.",
+   "answers": {
+    "A": "Le digo la verdad, con tacto",
+    "B": "Le digo que todavía no la conozco lo suficiente",
+    "C": "Le digo que me encanta y que sea feliz",
+    "D": "Le pregunto qué le parece a él, para ganar tiempo"
+   }
+  },
+  {
+   "id": "pc-030",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "familia",
+   "prompt": "Tus padres anuncian que se van a vivir un año a otro país y te dejan a cargo de su casa y de sus tres perros.",
+   "answers": {
+    "A": "Acepto encantado, es una gran responsabilidad",
+    "B": "Acepto, pero contrato a alguien para ayudarme",
+    "C": "Les convenzo de que se lleven a los perros",
+    "D": "Organizo una fiesta de inauguración la primera semana"
+   }
+  },
+  {
+   "id": "pc-031",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "situaciones sociales",
+   "prompt": "Llegas a una fiesta de disfraces y eres el único disfrazado.",
+   "answers": {
+    "A": "Me lo quito y me quedo en ropa normal",
+    "B": "Lo llevo con orgullo toda la noche",
+    "C": "Me voy a casa a cambiarme y vuelvo",
+    "D": "Digo que la fiesta de disfraces es la mía y que los demás van disfrazados de gente normal"
+   }
+  },
+  {
+   "id": "pc-032",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "absurdas",
+   "prompt": "Un desconocido te ofrece 500 euros por tu bocadillo a medio comer.",
+   "answers": {
+    "A": "Acepto sin pensarlo: es el mejor negocio de mi vida",
+    "B": "Sospecho y me niego",
+    "C": "Le pregunto por qué antes de decidir",
+    "D": "Subo el precio: si vale 500, vale 1.000"
+   }
+  },
+  {
+   "id": "pc-033",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "dinero",
+   "prompt": "Un amigo te debe 100 euros desde hace un año y acaba de comprarse un móvil de 1.200.",
+   "answers": {
+    "A": "Se lo recuerdo directamente esa misma tarde",
+    "B": "Le lanzo una indirecta sobre su móvil nuevo",
+    "C": "Lo doy por perdido y aprendo la lección",
+    "D": "Le pido el móvil viejo como pago"
+   }
+  },
+  {
+   "id": "pc-034",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "vacaciones",
+   "prompt": "Pierdes el último tren de vuelta de tus vacaciones y no hay otro hasta mañana.",
+   "answers": {
+    "A": "Busco un hotel cerca y me lo tomo como un día extra",
+    "B": "Busco cualquier alternativa, aunque cueste el triple",
+    "C": "Duermo en la estación como un aventurero",
+    "D": "Llamo a alguien de casa para que venga a buscarme, cueste lo que cueste"
+   }
+  },
+  {
+   "id": "pc-035",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "relaciones",
+   "prompt": "Tu ex te escribe a las 3 de la mañana: «¿Estás despierto?»",
+   "answers": {
+    "A": "No contesto y lo leo al día siguiente",
+    "B": "Contesto por curiosidad",
+    "C": "Le respondo con un audio de cinco minutos sobre la importancia de dormir",
+    "D": "Le hago una captura y la mando al grupo de amigos"
+   }
+  },
+  {
+   "id": "pc-036",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "mentiras y secretos",
+   "prompt": "Te pillan cantando a pleno pulmón en el coche parado en un semáforo.",
+   "answers": {
+    "A": "Sigo cantando como si diera un concierto",
+    "B": "Paro en seco y miro al frente como si nada",
+    "C": "Bajo la ventanilla y le pido que me haga los coros",
+    "D": "Finjo que estoy hablando por teléfono con manos libres"
+   }
+  },
+  {
+   "id": "pc-037",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "trabajo",
+   "prompt": "El último día antes de vacaciones, tu jefe te pide una tarea «urgente» a las 17:55.",
+   "answers": {
+    "A": "La hago, aunque salga tarde",
+    "B": "Le digo que la dejo para la vuelta con fecha concreta",
+    "C": "Hago lo mínimo imprescindible y me voy",
+    "D": "Ya no estoy: llevo puesto el correo de fuera de la oficina desde las 17:50"
+   }
+  },
+  {
+   "id": "pc-038",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "amistad",
+   "prompt": "Un amigo te pide que seas su testigo de boda, pero hace años que no tenéis mucha relación.",
+   "answers": {
+    "A": "Acepto encantado: me hace ilusión",
+    "B": "Acepto, aunque me sorprende",
+    "C": "Le pregunto por qué yo, con sinceridad",
+    "D": "Acepto y preparo el discurso más emotivo de la historia"
+   }
+  },
+  {
+   "id": "pc-039",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "familia",
+   "prompt": "Tu abuela te pide que le enseñes a usar el móvil por décima vez.",
+   "answers": {
+    "A": "Le enseño con toda la paciencia del mundo",
+    "B": "Le hago una chuleta en papel con los pasos",
+    "C": "Le configuro el móvil para que solo tenga tres botones",
+    "D": "Le enseño tan bien que ahora me manda memes a las 6 de la mañana"
+   }
+  },
+  {
+   "id": "pc-040",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "situaciones sociales",
+   "prompt": "Te das cuenta en mitad de una reunión importante de que llevas la camiseta del revés.",
+   "answers": {
+    "A": "No digo nada y espero a que acabe",
+    "B": "Lo comento con humor y sigo",
+    "C": "Me escapo al baño con una excusa y la arreglo",
+    "D": "Digo que es la nueva tendencia y que la llevo así a propósito"
+   }
+  },
+  {
+   "id": "pc-041",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "absurdas",
+   "prompt": "Puedes elegir un superpoder, pero solo funciona los martes.",
+   "answers": {
+    "A": "Volar: los martes seré el más rápido del mundo",
+    "B": "Ser invisible: un día a la semana es suficiente",
+    "C": "Teletransportarme: me ahorro un día de atascos",
+    "D": "Detener el tiempo: los martes durarán una eternidad"
+   }
+  },
+  {
+   "id": "pc-042",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "dinero",
+   "prompt": "Tienes que elegir: un trabajo que te encanta con un sueldo justo o uno aburrido con el doble de sueldo.",
+   "answers": {
+    "A": "El que me encanta: el dinero no lo es todo",
+    "B": "El aburrido: ya disfrutaré el fin de semana",
+    "C": "El aburrido unos años, ahorro y luego cambio",
+    "D": "Pido el trabajo que me encanta con el sueldo del aburrido"
+   }
+  },
+  {
+   "id": "pc-043",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "vacaciones",
+   "prompt": "Tu grupo de amigos no se pone de acuerdo sobre el destino del viaje.",
+   "answers": {
+    "A": "Propongo una votación y acepto el resultado",
+    "B": "Me encargo yo de organizarlo todo y que decidan sobre hecho",
+    "C": "Me adapto a lo que digan",
+    "D": "Escribimos los destinos en papelitos y que decida el azar"
+   }
+  },
+  {
+   "id": "pc-044",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "relaciones",
+   "prompt": "Te enteras de que tu pareja te ha organizado una fiesta sorpresa.",
+   "answers": {
+    "A": "Hago como que no sé nada y actúo como un profesional el día de la fiesta",
+    "B": "Se lo digo para que no se agobie organizándolo",
+    "C": "Me presento disfrazado para sorprender yo a los invitados",
+    "D": "Me preparo un discurso de agradecimiento por si acaso"
+   }
+  },
+  {
+   "id": "pc-045",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "mentiras y secretos",
+   "prompt": "Tu amiga te enseña la tarta que ha hecho y que tienes que probar delante de ella. Está malísima.",
+   "answers": {
+    "A": "Le digo que está buenísima y me como el trozo entero",
+    "B": "Le digo con cariño que el próximo intento le saldrá mejor",
+    "C": "Doy un mordisco y digo que estoy a dieta",
+    "D": "Le pido la receta para «hacerla en casa»"
+   }
+  },
+  {
+   "id": "pc-046",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "trabajo",
+   "prompt": "Un compañero calienta pescado en el microondas de la oficina todos los días.",
+   "answers": {
+    "A": "Hablo con él directamente",
+    "B": "Pongo un cartel anónimo en el microondas",
+    "C": "Me aguanto y como en otra parte",
+    "D": "Empiezo a calentar algo todavía más oloroso a la misma hora"
+   }
+  },
+  {
+   "id": "pc-047",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "amistad",
+   "prompt": "Te enteras de que dos de tus mejores amigos están saliendo juntos a escondidas.",
+   "answers": {
+    "A": "Les digo que lo sé y que me alegro",
+    "B": "Espero a que me lo cuenten ellos",
+    "C": "Les dejo caer indirectas hasta que lo confiesen",
+    "D": "Organizo una cena para los tres y les pongo en un compromiso"
+   }
+  },
+  {
+   "id": "pc-048",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "familia",
+   "prompt": "Tu familia te pide que des tú el discurso en las bodas de oro de tus abuelos.",
+   "answers": {
+    "A": "Acepto y preparo algo emotivo",
+    "B": "Acepto, pero lo hago corto",
+    "C": "Propongo que lo dé otro primo con más labia",
+    "D": "Hago una presentación de diapositivas con fotos de los años 70"
+   }
+  },
+  {
+   "id": "pc-049",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "situaciones sociales",
+   "prompt": "En una cena con gente nueva, te preguntan a qué te dedicas y tu trabajo es dificilísimo de explicar.",
+   "answers": {
+    "A": "Lo explico con todo detalle",
+    "B": "Lo resumo en una frase y cambio de tema",
+    "C": "Me invento un trabajo más fácil de explicar",
+    "D": "Les digo que es confidencial y que no puedo hablar de ello"
+   }
+  },
+  {
+   "id": "pc-050",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "absurdas",
+   "prompt": "Un pato te sigue por la calle durante tres manzanas y no se va.",
+   "answers": {
+    "A": "Le ignoro y sigo mi camino",
+    "B": "Busco a alguien que sepa qué hacer con él",
+    "C": "Le pongo nombre y me lo llevo a casa",
+    "D": "Me grabo y lo convierto en viral"
+   }
+  },
+  {
+   "id": "pc-051",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "dinero",
+   "prompt": "Un amigo te propone invertir juntos en un negocio de su invención: un paraguas para perros.",
+   "answers": {
+    "A": "Le digo que no, con cariño",
+    "B": "Le pido un plan de negocio antes de decidir",
+    "C": "Le apoyo con una pequeña cantidad, por amistad",
+    "D": "Me apunto con todo: es tan absurdo que puede funcionar"
+   }
+  },
+  {
+   "id": "pc-052",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "vacaciones",
+   "prompt": "En la playa, alguien pone música a todo volumen justo a tu lado.",
+   "answers": {
+    "A": "Le pido educadamente que la baje",
+    "B": "Me cambio de sitio",
+    "C": "Me aguanto y me pongo los cascos",
+    "D": "Me pongo a bailar delante de él hasta que la apague de vergüenza"
+   }
+  },
+  {
+   "id": "pc-053",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "relaciones",
+   "prompt": "Tu pareja te pregunta si su nuevo corte de pelo le queda bien. No le queda bien.",
+   "answers": {
+    "A": "Le digo la verdad con cariño",
+    "B": "Le digo que es diferente y que me tengo que acostumbrar",
+    "C": "Le digo que le queda genial",
+    "D": "Le digo que el pelo crece y que lo importante es el interior"
+   }
+  },
+  {
+   "id": "pc-054",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "mentiras y secretos",
+   "prompt": "Te encuentras el diario de tu hermano abierto encima de la mesa.",
+   "answers": {
+    "A": "No lo leo y lo cierro",
+    "B": "Leo solo la página que está abierta",
+    "C": "Lo leo entero: lo ha dejado ahí",
+    "D": "Escribo una frase misteriosa en la última página"
+   }
+  },
+  {
+   "id": "pc-055",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "trabajo",
+   "prompt": "Te ofrecen trabajar desde casa para siempre, pero sin ver a tus compañeros.",
+   "answers": {
+    "A": "Acepto encantado",
+    "B": "Acepto, pero quedo con mis compañeros de vez en cuando",
+    "C": "Lo rechazo: necesito la oficina",
+    "D": "Lo acepto y me mudo a una playa"
+   }
+  },
+  {
+   "id": "pc-056",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "situaciones sociales",
+   "prompt": "Te equivocas de chat y mandas a tu jefe un audio quejándote del lunes.",
+   "answers": {
+    "A": "Le pido disculpas y le digo que no era para él",
+    "B": "Lo borro para todos y rezo para que no lo haya escuchado",
+    "C": "Le digo que era una prueba de un podcast",
+    "D": "No hago nada y espero que no le dé importancia"
+   }
+  },
+  {
+   "id": "pc-057",
+   "category": "casual",
+   "intensity": 1,
+   "theme": "absurdas",
+   "prompt": "Te ofrecen ser la primera persona en vivir un año en una estación espacial, sin poder volver antes.",
+   "answers": {
+    "A": "Acepto sin pensarlo",
+    "B": "Me lo pienso mucho y acepto si puedo hablar con mi familia",
+    "C": "Lo rechazo: estoy bien en la Tierra",
+    "D": "Acepto si me dejan llevar a mi mascota"
+   }
+  },
+  {
+   "id": "pc-058",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "relaciones",
+   "prompt": "En una cena con amigos, tu pareja cuenta una anécdota tuya muy vergonzosa que le contaste en confianza.",
+   "answers": {
+    "A": "Me río con todos, aunque luego hablamos en casa",
+    "B": "Le corto en ese mismo momento",
+    "C": "Cuento yo otra suya todavía peor",
+    "D": "Me levanto y me voy un rato a tomar el aire"
+   }
+  },
+  {
+   "id": "pc-059",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "amistad",
+   "prompt": "Tu mejor amigo te pide que le cubras ante su pareja diciendo que esa noche estuvo contigo.",
+   "answers": {
+    "A": "Le digo que no me meta en eso",
+    "B": "Le cubro esta vez, pero le pido explicaciones",
+    "C": "Le cubro sin preguntar: los amigos son así",
+    "D": "Acepto, pero le pongo condiciones bastante caras"
+   }
+  },
+  {
+   "id": "pc-060",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "trabajo",
+   "prompt": "Ves a un compañero llevarse material de la oficina a casa todas las semanas.",
+   "answers": {
+    "A": "Hablo con él en privado",
+    "B": "Lo comunico a recursos humanos",
+    "C": "No digo nada: no es asunto mío",
+    "D": "Le pido que me traiga a mí también"
+   }
+  },
+  {
+   "id": "pc-061",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "familia",
+   "prompt": "En Nochebuena, tu primo empieza a hablar de política y la mesa se divide en dos bandos.",
+   "answers": {
+    "A": "Me meto a defender mis ideas sin miedo",
+    "B": "Intento calmar los ánimos y cambiar de tema",
+    "C": "Me voy a la cocina a fregar platos hasta que pase la tormenta",
+    "D": "Saco el juego de mesa más largo que tengamos"
+   }
+  },
+  {
+   "id": "pc-062",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "mentiras y secretos",
+   "prompt": "Descubres que tu amiga ha mentido en su currículum y acaba de conseguir el trabajo de sus sueños.",
+   "answers": {
+    "A": "Se lo digo a ella y que decida",
+    "B": "No digo nada: es su vida",
+    "C": "Le pido que lo corrija antes de que la pillen",
+    "D": "La felicito y le pido que me ayude con mi currículum"
+   }
+  },
+  {
+   "id": "pc-063",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "dinero",
+   "prompt": "Tu jefe te pide que firmes que has trabajado unas horas extra que en realidad no has hecho, para justificar un presupuesto.",
+   "answers": {
+    "A": "Me niego en redondo",
+    "B": "Firmo, pero dejo constancia por escrito de que me lo ha pedido",
+    "C": "Firmo sin hacer preguntas",
+    "D": "Firmo si me paga esas horas"
+   }
+  },
+  {
+   "id": "pc-064",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "relaciones",
+   "prompt": "Ves a la pareja de tu amigo en una app de citas.",
+   "answers": {
+    "A": "Se lo digo a mi amigo de inmediato",
+    "B": "Hablo primero con su pareja",
+    "C": "No digo nada: igual tienen un acuerdo",
+    "D": "Le doy «me gusta» para ver qué pasa"
+   }
+  },
+  {
+   "id": "pc-065",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "situaciones sociales",
+   "prompt": "En una reunión, alguien cuenta un chiste ofensivo y todos se ríen menos tú.",
+   "answers": {
+    "A": "Digo que no me ha hecho gracia y por qué",
+    "B": "Me quedo en silencio, muy serio",
+    "C": "Me río por compromiso",
+    "D": "Cuento un chiste peor para que se dé cuenta de lo que ha hecho"
+   }
+  },
+  {
+   "id": "pc-066",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "amistad",
+   "prompt": "Tu amigo te pide un préstamo importante para pagar una deuda, pero sabes que tiene un problema con las apuestas.",
+   "answers": {
+    "A": "Le digo que no y le ofrezco ayuda para salir de eso",
+    "B": "Le pago yo la deuda directamente, sin darle el dinero",
+    "C": "Le presto el dinero: confío en él",
+    "D": "Hablo con su familia antes de decidir"
+   }
+  },
+  {
+   "id": "pc-067",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "trabajo",
+   "prompt": "Te enteras de que un compañero cobra bastante más que tú por el mismo trabajo.",
+   "answers": {
+    "A": "Pido una reunión con mi jefe para negociar",
+    "B": "Empiezo a buscar otro trabajo",
+    "C": "Lo hablo con el compañero para saber cómo lo consiguió",
+    "D": "Bajo mi rendimiento hasta igualar el sueldo"
+   }
+  },
+  {
+   "id": "pc-068",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "familia",
+   "prompt": "Tus padres te piden que vuelvas a vivir con ellos para cuidarles, pero acabas de empezar una vida nueva lejos.",
+   "answers": {
+    "A": "Vuelvo: es mi familia",
+    "B": "Busco una solución intermedia, como ir cada fin de semana",
+    "C": "Les ayudo a pagar a alguien que les cuide",
+    "D": "Les propongo que se vengan ellos a vivir cerca de mí"
+   }
+  },
+  {
+   "id": "pc-069",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "mentiras y secretos",
+   "prompt": "Descubres que tu pareja ha leído tus mensajes mientras dormías.",
+   "answers": {
+    "A": "Lo hablo con calma al día siguiente",
+    "B": "Me enfado muchísimo y se lo digo en el momento",
+    "C": "No digo nada, pero cambio la contraseña",
+    "D": "Leo yo los suyos para estar en igualdad"
+   }
+  },
+  {
+   "id": "pc-070",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "dinero",
+   "prompt": "Heredas la casa de tu abuela junto a tus hermanos. Ellos quieren venderla; tú quieres quedártela.",
+   "answers": {
+    "A": "Les compro su parte, aunque me endeude",
+    "B": "Acepto vender: no merece la pena pelear",
+    "C": "Les convenzo de alquilarla y repartir el dinero",
+    "D": "Me encierro dentro y no me muevo de allí"
+   }
+  },
+  {
+   "id": "pc-071",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "situaciones sociales",
+   "prompt": "En la boda de tu amigo, te piden un discurso improvisado y vas con alguna copa de más.",
+   "answers": {
+    "A": "Lo doy todo, pase lo que pase",
+    "B": "Digo dos frases y brindo rápido",
+    "C": "Paso el micrófono a otra persona",
+    "D": "Canto en lugar de hablar"
+   }
+  },
+  {
+   "id": "pc-072",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "relaciones",
+   "prompt": "Tu pareja quiere irse a vivir a otra ciudad por trabajo y tú no quieres moverte.",
+   "answers": {
+    "A": "Me voy con ella: el amor es lo primero",
+    "B": "Probamos la relación a distancia",
+    "C": "Le pido que no se vaya",
+    "D": "Le propongo irnos a una tercera ciudad que nos guste a los dos"
+   }
+  },
+  {
+   "id": "pc-073",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "amistad",
+   "prompt": "Tu amigo te pide tu opinión sincera sobre la novela que lleva años escribiendo. Es muy mala.",
+   "answers": {
+    "A": "Le doy una crítica sincera y constructiva",
+    "B": "Le digo lo bueno y me guardo lo malo",
+    "C": "Le digo que es una obra maestra",
+    "D": "Le digo que no soy buen lector y que se la pase a otra persona"
+   }
+  },
+  {
+   "id": "pc-074",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "trabajo",
+   "prompt": "Tu jefe te pide que despidas a un compañero que además es tu amigo.",
+   "answers": {
+    "A": "Lo hago yo, con todo el cuidado posible",
+    "B": "Me niego y que lo haga él",
+    "C": "Aviso a mi amigo antes para que se prepare",
+    "D": "Dimito en solidaridad"
+   }
+  },
+  {
+   "id": "pc-075",
+   "category": "casual",
+   "intensity": 2,
+   "theme": "familia",
+   "prompt": "En una comida familiar te enteras de que tus padres tienen un hermano tuyo del que nunca te habían hablado.",
+   "answers": {
+    "A": "Pido explicaciones en ese mismo momento",
+    "B": "Lo hablo con ellos después, a solas",
+    "C": "Busco a ese hermano por mi cuenta",
+    "D": "Hago como si no lo hubiera oído y sigo comiendo"
+   }
+  },
+  {
+   "id": "px-001",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "secretos familiares",
+   "prompt": "Descubres en un cajón cartas que demuestran que tu padre tuvo otra familia antes de conocer a tu madre. Ella no lo sabe.",
+   "answers": {
+    "A": "Se lo cuento a mi madre: tiene derecho a saberlo",
+    "B": "Hablo primero con mi padre y le doy un plazo para contárselo",
+    "C": "Lo vuelvo a guardar y me lo llevo a la tumba",
+    "D": "Busco a esa otra familia antes de decir nada"
+   }
+  },
+  {
+   "id": "px-002",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "traiciones",
+   "prompt": "Tu mejor amigo y tú os presentáis al mismo puesto de trabajo. Te enteras de que ha hablado mal de ti en la entrevista.",
+   "answers": {
+    "A": "Le planto cara y rompo la amistad",
+    "B": "Hablo con la empresa para aclarar lo que ha dicho",
+    "C": "No digo nada y me demuestro mejor en el trabajo",
+    "D": "Le doy las gracias: ahora sé quién es de verdad"
+   }
+  },
+  {
+   "id": "px-003",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "dilemas éticos",
+   "prompt": "Encuentras una cartera con 2.000 euros en efectivo y el DNI de una persona muy rica y conocida por estafar a sus clientes.",
+   "answers": {
+    "A": "La devuelvo entera: el dinero no es mío",
+    "B": "La devuelvo, pero me quedo una «recompensa»",
+    "C": "Dono el dinero a sus víctimas y devuelvo el DNI",
+    "D": "Me lo quedo todo: es justicia poética"
+   }
+  },
+  {
+   "id": "px-004",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "conflictos de amistad",
+   "prompt": "Tu grupo de amigos te pide que elijas: o ellos, o tu nueva pareja, a la que no soportan.",
+   "answers": {
+    "A": "Elijo a mi pareja",
+    "B": "Elijo a mis amigos",
+    "C": "Me niego a elegir y me alejo de los que me lo exigen",
+    "D": "Organizo una cena con todos para resolverlo, aunque acabe en guerra"
+   }
+  },
+  {
+   "id": "px-005",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "decisiones irreversibles",
+   "prompt": "Te ofrecen el trabajo de tu vida en la otra punta del mundo. Tienes 24 horas para decidir y no podrás volver en cinco años.",
+   "answers": {
+    "A": "Acepto: estas oportunidades solo pasan una vez",
+    "B": "Lo rechazo: mi vida está aquí",
+    "C": "Pido más tiempo aunque pierda la oferta",
+    "D": "Acepto y convenzo a alguien querido para que se venga conmigo"
+   }
+  },
+  {
+   "id": "px-006",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "situaciones fuera de control",
+   "prompt": "Organizas una fiesta pequeña en casa y aparecen cincuenta desconocidos porque alguien la ha publicado en redes.",
+   "answers": {
+    "A": "Paro la música y echo a todo el mundo",
+    "B": "Llamo a la policía antes de que se descontrole",
+    "C": "Me rindo y la disfruto: ya no hay vuelta atrás",
+    "D": "Cobro entrada en la puerta"
+   }
+  },
+  {
+   "id": "px-007",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "situaciones comprometidas",
+   "prompt": "En una cena de empresa, tu jefe se emborracha y te cuenta que van a despedir a la mitad del equipo, incluido tu mejor amigo del trabajo.",
+   "answers": {
+    "A": "Aviso a mi amigo esa misma noche",
+    "B": "Me lo callo: no me corresponde contarlo",
+    "C": "Le pregunto a mi jefe si hay algo que se pueda hacer",
+    "D": "Empiezo a buscar trabajo para los dos"
+   }
+  },
+  {
+   "id": "px-008",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "secretos familiares",
+   "prompt": "Tu hermana te confiesa que no quiere seguir con la carrera que tus padres le están pagando y quiere dejarla.",
+   "answers": {
+    "A": "La apoyo y la acompaño a decírselo",
+    "B": "Le pido que la acabe y luego haga lo que quiera",
+    "C": "Le guardo el secreto hasta que ella esté preparada",
+    "D": "Se lo digo yo a mis padres para que no lo haga sola"
+   }
+  },
+  {
+   "id": "px-009",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "traiciones",
+   "prompt": "Te enteras de que tu pareja le ha contado a su mejor amigo un secreto muy íntimo tuyo.",
+   "answers": {
+    "A": "Lo dejo: la confianza no se recupera",
+    "B": "Hablamos muy en serio y le doy otra oportunidad",
+    "C": "Le cuento un secreto suyo a mi mejor amigo para estar en paz",
+    "D": "Hablo directamente con ese amigo para pedirle discreción"
+   }
+  },
+  {
+   "id": "px-010",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "dilemas éticos",
+   "prompt": "Un examen decisivo: te llega por un grupo de mensajería una foto con todas las respuestas la noche antes.",
+   "answers": {
+    "A": "Ni la abro",
+    "B": "La abro solo para comprobar si es real",
+    "C": "La uso: todo el mundo lo hará",
+    "D": "La reenvío al profesor para que cambie el examen"
+   }
+  },
+  {
+   "id": "px-011",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "conflictos de amistad",
+   "prompt": "Tu amigo se va a casar con alguien que sabes que le ha sido infiel. La boda es mañana.",
+   "answers": {
+    "A": "Se lo cuento hoy, aunque arruine la boda",
+    "B": "Hablo con su pareja y le doy hasta esta noche",
+    "C": "No digo nada: no me toca",
+    "D": "Lo digo en voz alta cuando pregunten si alguien se opone"
+   }
+  },
+  {
+   "id": "px-012",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "decisiones irreversibles",
+   "prompt": "Puedes saber la fecha exacta de tu muerte. Una vez la sepas, no hay vuelta atrás.",
+   "answers": {
+    "A": "Quiero saberla: así aprovecho cada día",
+    "B": "No quiero saberla de ninguna manera",
+    "C": "Que la sepa otra persona de confianza y me avise si hace falta",
+    "D": "Solo si puedo intentar cambiarla"
+   }
+  },
+  {
+   "id": "px-013",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "situaciones fuera de control",
+   "prompt": "Te equivocas y mandas al grupo de la familia un mensaje en el que criticas a tu cuñado.",
+   "answers": {
+    "A": "Pido perdón a todos y a él en particular",
+    "B": "Lo borro y hago como si nada",
+    "C": "Me reafirmo: ya está dicho",
+    "D": "Digo que me han hackeado el móvil"
+   }
+  },
+  {
+   "id": "px-014",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "situaciones comprometidas",
+   "prompt": "Tu suegra te pregunta, delante de toda la familia, si te gusta la comida que lleva horas cocinando. Es lo peor que has probado.",
+   "answers": {
+    "A": "Digo que está buenísima y repito plato",
+    "B": "Digo que está rica y como despacito",
+    "C": "Digo con mucho cariño que no es mi plato favorito",
+    "D": "Le pido la receta para ganar tiempo mientras el perro se come mi plato"
+   }
+  },
+  {
+   "id": "px-015",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "secretos familiares",
+   "prompt": "Encuentras una prueba de ADN en casa de tus padres. El sobre está cerrado y lleva tu nombre.",
+   "answers": {
+    "A": "Lo abro: es sobre mí",
+    "B": "Lo dejo donde estaba y pregunto a mis padres",
+    "C": "Lo dejo donde estaba y no pregunto nunca",
+    "D": "Hago mi propia prueba en secreto"
+   }
+  },
+  {
+   "id": "px-016",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "traiciones",
+   "prompt": "Un compañero de trabajo te pide que le recomiendes para un puesto. Sabes que es tan bueno que podría quitarte el tuyo.",
+   "answers": {
+    "A": "Le recomiendo con sinceridad",
+    "B": "Le recomiendo, pero sin mucho entusiasmo",
+    "C": "No le recomiendo y le pongo una excusa",
+    "D": "Le recomiendo para un puesto en otra empresa"
+   }
+  },
+  {
+   "id": "px-017",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "dilemas éticos",
+   "prompt": "Atropellas sin querer el retrovisor de un coche aparcado. No hay nadie en la calle.",
+   "answers": {
+    "A": "Dejo una nota con mi teléfono",
+    "B": "Espero a que vuelva el dueño",
+    "C": "Me voy sin decir nada",
+    "D": "Le dejo una nota con el teléfono de otra persona"
+   }
+  },
+  {
+   "id": "px-018",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "conflictos de amistad",
+   "prompt": "Dos amigos tuyos se pelean a muerte y ambos te piden que les des la razón.",
+   "answers": {
+    "A": "Le doy la razón a quien la tenga, aunque pierda a uno",
+    "B": "Me mantengo neutral y no me meto",
+    "C": "Los encierro en una habitación hasta que lo arreglen",
+    "D": "Le doy la razón a cada uno por separado"
+   }
+  },
+  {
+   "id": "px-019",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "decisiones irreversibles",
+   "prompt": "Te ofrecen borrar de tu memoria el peor recuerdo de tu vida, pero también lo que aprendiste de él.",
+   "answers": {
+    "A": "Lo borro sin dudar",
+    "B": "No lo borro: me ha hecho quien soy",
+    "C": "Lo borro solo si me dejan una nota explicándome qué aprendí",
+    "D": "Me ofrezco a borrar el recuerdo de otra persona en mi lugar"
+   }
+  },
+  {
+   "id": "px-020",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "situaciones fuera de control",
+   "prompt": "En una excursión, el guía se pierde y el grupo de veinte personas empieza a discutir a gritos.",
+   "answers": {
+    "A": "Tomo el mando y organizo al grupo",
+    "B": "Llamo a emergencias y espero",
+    "C": "Sigo a quien parezca saber más",
+    "D": "Me separo con los dos más tranquilos y busco el camino por mi cuenta"
+   }
+  },
+  {
+   "id": "px-021",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "situaciones comprometidas",
+   "prompt": "Te invitan a la boda de tu ex con tu antiguo mejor amigo.",
+   "answers": {
+    "A": "Voy con la cabeza bien alta",
+    "B": "No voy y no doy explicaciones",
+    "C": "Voy, pero me voy después del banquete",
+    "D": "Voy acompañado de alguien espectacular"
+   }
+  },
+  {
+   "id": "px-022",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "secretos familiares",
+   "prompt": "Tu abuelo te confiesa en el hospital que el dinero de la familia se ganó de una forma poco honrada.",
+   "answers": {
+    "A": "Se lo cuento al resto de la familia",
+    "B": "Me lo guardo: ya no se puede cambiar",
+    "C": "Investigo para devolver algo a quien se perjudicó",
+    "D": "Le pido que me lo cuente todo con detalle y lo escribo"
+   }
+  },
+  {
+   "id": "px-023",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "traiciones",
+   "prompt": "Tu socio te propone dejar fuera del negocio al tercer socio, que es amigo de los dos.",
+   "answers": {
+    "A": "Me niego y aviso a nuestro amigo",
+    "B": "Me niego, pero no aviso a nadie",
+    "C": "Escucho sus motivos antes de decidir",
+    "D": "Acepto si me quedo con su parte"
+   }
+  },
+  {
+   "id": "px-024",
+   "category": "extreme",
+   "intensity": 2,
+   "theme": "dilemas éticos",
+   "prompt": "Tu empresa vende un producto que sabes que no funciona como promete. Hablar puede costarte el puesto.",
+   "answers": {
+    "A": "Lo denuncio, me cueste lo que me cueste",
+    "B": "Lo hablo internamente y doy un plazo",
+    "C": "Me busco otro trabajo y me voy en silencio",
+    "D": "Me callo: tengo facturas que pagar"
+   }
+  },
+  {
+   "id": "px-025",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "secretos familiares",
+   "prompt": "Descubres que tu hermano ha estado sacando dinero de la cuenta de tus padres mayores durante años.",
+   "answers": {
+    "A": "Se lo digo a mis padres de inmediato",
+    "B": "Le doy a mi hermano un mes para devolverlo todo",
+    "C": "Lo denuncio",
+    "D": "Hablo con un abogado antes de mover ficha"
+   }
+  },
+  {
+   "id": "px-026",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "traiciones",
+   "prompt": "Tu mejor amigo te confiesa que lleva meses viéndose a escondidas con tu pareja. Te pide perdón.",
+   "answers": {
+    "A": "Rompo con los dos",
+    "B": "Rompo con mi pareja, pero perdono a mi amigo con el tiempo",
+    "C": "Perdono a mi pareja, pero no a mi amigo",
+    "D": "Desaparezco una temporada y no hablo con ninguno"
+   }
+  },
+  {
+   "id": "px-027",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "dilemas éticos",
+   "prompt": "Puedes salvar a cinco desconocidos desviando un peligro hacia una persona que conoces y aprecias.",
+   "answers": {
+    "A": "Salvo a los cinco, aunque me rompa por dentro",
+    "B": "No hago nada: no puedo elegir quién vive",
+    "C": "Salvo a la persona que conozco",
+    "D": "Busco una tercera opción aunque sea casi imposible"
+   }
+  },
+  {
+   "id": "px-028",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "decisiones irreversibles",
+   "prompt": "Te ofrecen diez millones de euros a cambio de no volver a hablar nunca con tu familia.",
+   "answers": {
+    "A": "No, ni por todo el dinero del mundo",
+    "B": "Acepto y les dejo la mitad del dinero",
+    "C": "Acepto: hay relaciones que se pueden reconstruir de otra forma",
+    "D": "Pregunto si las cartas cuentan como hablar"
+   }
+  },
+  {
+   "id": "px-029",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "situaciones fuera de control",
+   "prompt": "Un vídeo tuyo muy vergonzoso se ha hecho viral y te reconoce todo el mundo por la calle.",
+   "answers": {
+    "A": "Me escondo hasta que pase",
+    "B": "Lo abrazo y lo convierto en mi marca personal",
+    "C": "Pido que lo retiren por todos los medios",
+    "D": "Grabo una segunda parte todavía más vergonzosa"
+   }
+  },
+  {
+   "id": "px-030",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "conflictos de amistad",
+   "prompt": "Tu mejor amigo te pide que mientas a la policía para darle una coartada. Jura que es inocente.",
+   "answers": {
+    "A": "Me niego, por mucho que le quiera",
+    "B": "Le digo que diré la verdad, sea cual sea",
+    "C": "Miento: confío en él",
+    "D": "Le acompaño a buscar un buen abogado en vez de mentir"
+   }
+  },
+  {
+   "id": "px-031",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "situaciones comprometidas",
+   "prompt": "En la cena de Navidad, tu madre lee en voz alta un mensaje privado tuyo que le ha llegado por error.",
+   "answers": {
+    "A": "Me río y lo asumo delante de todos",
+    "B": "Me levanto y me voy",
+    "C": "Le quito el móvil antes de que termine",
+    "D": "Leo yo en voz alta un mensaje suyo para estar en paz"
+   }
+  },
+  {
+   "id": "px-032",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "secretos familiares",
+   "prompt": "Tu padre te pide que le ayudes a esconder a tu madre que se ha quedado sin trabajo y sin ahorros.",
+   "answers": {
+    "A": "Me niego: mi madre debe saberlo",
+    "B": "Le ayudo un tiempo mientras busca solución",
+    "C": "Se lo cuento yo a mi madre",
+    "D": "Les siento a los dos y hago de mediador"
+   }
+  },
+  {
+   "id": "px-033",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "traiciones",
+   "prompt": "Descubres que tu jefe y tu mejor amigo del trabajo han planeado echarte para colocar a otra persona.",
+   "answers": {
+    "A": "Me voy antes de que me echen, con todo lo que sé",
+    "B": "Hablo con recursos humanos y lo denuncio",
+    "C": "Hago como que no sé nada y me preparo",
+    "D": "Me enfrento a los dos en la próxima reunión"
+   }
+  },
+  {
+   "id": "px-034",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "dilemas éticos",
+   "prompt": "Puedes conseguir el trabajo de tus sueños si delatas un error grave de un compañero que nadie más conoce.",
+   "answers": {
+    "A": "No lo delato: no subo así",
+    "B": "Lo delato: el error es suyo",
+    "C": "Hablo con el compañero para que lo confiese él",
+    "D": "Lo arreglo yo en secreto y no gano nada"
+   }
+  },
+  {
+   "id": "px-035",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "decisiones irreversibles",
+   "prompt": "Puedes volver diez años atrás con todos tus recuerdos, pero perderías a todas las personas que has conocido desde entonces.",
+   "answers": {
+    "A": "Me quedo donde estoy",
+    "B": "Vuelvo: ahora sé lo que no tengo que hacer",
+    "C": "Vuelvo solo si puedo encontrar otra vez a las personas importantes",
+    "D": "Vuelvo para evitar un error concreto y luego vivo como sea"
+   }
+  },
+  {
+   "id": "px-036",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "situaciones fuera de control",
+   "prompt": "En plena boda de tu hermano, la novia le deja en el altar delante de doscientas personas.",
+   "answers": {
+    "A": "Me llevo a mi hermano a un sitio tranquilo",
+    "B": "Me encargo de los invitados y de la comida",
+    "C": "Voy a hablar con la novia",
+    "D": "Convierto el banquete en una fiesta de «aquí no ha pasado nada»"
+   }
+  },
+  {
+   "id": "px-037",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "conflictos de amistad",
+   "prompt": "Tu amigo de toda la vida ha cambiado de ideas y ahora defiende cosas que te parecen inaceptables.",
+   "answers": {
+    "A": "Dejo de verle",
+    "B": "Sigo siendo su amigo, pero evitamos esos temas",
+    "C": "Discuto con él cada vez que nos vemos",
+    "D": "Intento entender qué le ha pasado"
+   }
+  },
+  {
+   "id": "px-038",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "situaciones comprometidas",
+   "prompt": "Te piden que des el discurso en el funeral de alguien que te hizo mucho daño.",
+   "answers": {
+    "A": "Me niego con educación",
+    "B": "Lo doy y me centro en lo bueno",
+    "C": "Lo doy y digo la verdad con delicadeza",
+    "D": "Acepto, pero solo leo un poema"
+   }
+  },
+  {
+   "id": "px-039",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "secretos familiares",
+   "prompt": "Descubres que tus padres no son tus padres biológicos. Ellos no saben que lo sabes.",
+   "answers": {
+    "A": "Les pregunto directamente",
+    "B": "Busco a mis padres biológicos en secreto",
+    "C": "No digo nada: mis padres son ellos",
+    "D": "Espero a que me lo cuenten ellos, aunque tarden años"
+   }
+  },
+  {
+   "id": "px-040",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "traiciones",
+   "prompt": "Tu pareja ha usado tus ahorros para ayudar a su familia sin decírtelo.",
+   "answers": {
+    "A": "Rompo la relación",
+    "B": "Lo hablamos y le pido que lo devuelva poco a poco",
+    "C": "Lo entiendo: yo habría hecho lo mismo",
+    "D": "Separo las cuentas desde hoy y no hablamos más de ello"
+   }
+  },
+  {
+   "id": "px-041",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "dilemas éticos",
+   "prompt": "Una investigación médica podría salvar a miles de personas, pero necesita usar sin permiso datos privados tuyos.",
+   "answers": {
+    "A": "Los cedo encantado",
+    "B": "Los cedo solo si me lo piden primero",
+    "C": "Me niego: mis datos son míos",
+    "D": "Los cedo a cambio de que sean públicos los resultados"
+   }
+  },
+  {
+   "id": "px-042",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "decisiones irreversibles",
+   "prompt": "Puedes cambiar un único rasgo de tu personalidad para siempre.",
+   "answers": {
+    "A": "Me quito el miedo",
+    "B": "Me quito el mal genio",
+    "C": "Me quito la timidez",
+    "D": "No cambiaría nada de mí"
+   }
+  },
+  {
+   "id": "px-043",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "situaciones fuera de control",
+   "prompt": "Tus amigos te sorprenden con un viaje en paracaídas y ya estás en el avión.",
+   "answers": {
+    "A": "Salto: si ellos pueden, yo también",
+    "B": "Me niego en redondo y espero en el avión",
+    "C": "Salto con un instructor y con los ojos cerrados",
+    "D": "Les convenzo de bajar todos en el avión"
+   }
+  },
+  {
+   "id": "px-044",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "conflictos de amistad",
+   "prompt": "Tu amigo te pide que seas el padrino de su hijo, pero no te llevas bien con su pareja.",
+   "answers": {
+    "A": "Acepto: es por el niño",
+    "B": "Lo rechazo con educación",
+    "C": "Acepto y hablo con su pareja para empezar de cero",
+    "D": "Acepto con la condición de que su pareja me pida perdón"
+   }
+  },
+  {
+   "id": "px-045",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "situaciones comprometidas",
+   "prompt": "En una entrevista en directo te preguntan por una opinión tuya muy polémica de hace años.",
+   "answers": {
+    "A": "Me reafirmo en lo que dije",
+    "B": "Reconozco que he cambiado de opinión",
+    "C": "Esquivo la pregunta con elegancia",
+    "D": "Pido una pausa publicitaria"
+   }
+  },
+  {
+   "id": "px-046",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "traiciones",
+   "prompt": "Te enteras de que la persona que te ha criticado anónimamente durante años es tu propio hermano.",
+   "answers": {
+    "A": "Me enfrento a él delante de la familia",
+    "B": "Hablo con él a solas",
+    "C": "No digo nada, pero le retiro la palabra",
+    "D": "Le escribo yo anónimamente para que vea lo que se siente"
+   }
+  },
+  {
+   "id": "px-047",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "dilemas éticos",
+   "prompt": "Puedes evitar que tu mejor amigo cometa un error terrible, pero solo si le traicionas contándole su secreto a su familia.",
+   "answers": {
+    "A": "Lo cuento: es por su bien",
+    "B": "No lo cuento: es su vida",
+    "C": "Le doy un ultimátum antes de contarlo",
+    "D": "Busco a un profesional que me oriente"
+   }
+  },
+  {
+   "id": "px-048",
+   "category": "extreme",
+   "intensity": 3,
+   "theme": "decisiones irreversibles",
+   "prompt": "Te ofrecen vivir cien años con buena salud, pero sin volver a enamorarte.",
+   "answers": {
+    "A": "Acepto: la salud es lo primero",
+    "B": "Lo rechazo: prefiero amar",
+    "C": "Acepto si mantengo a mis amigos",
+    "D": "Lo rechazo: cien años sin amor serían eternos"
+   }
+  }
+ ]
+}

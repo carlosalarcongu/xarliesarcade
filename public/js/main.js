@@ -9,6 +9,7 @@ const socket = window.socket;
 if (window.UserAvatar && typeof window.UserAvatar.attachSocket === 'function') window.UserAvatar.attachSocket(socket);
 
 const GAME_RULES = {
+    perfilia: `💥 PERFILIA\n--------------------------------\n🎯 OBJETIVO\nLlegar el primero a la META. No gana quien toma las mejores decisiones, sino quien mejor conoce a los demás.\n\n🕹️ CADA RONDA\n1. Un protagonista (por turnos) recibe un dilema con 4 respuestas: A, B, C y D.\n2. Elige en secreto lo que haría DE VERDAD. Los demás intentan adivinarlo.\n3. Nadie ve las respuestas hasta la revelación.\n\n🏁 AVANCES\n- Aciertas la predicción: +2 casillas (+3 en un dilema extremo).\n- Eres el único que acierta: +1 más.\n- Protagonista: +1 por cada jugador que le acierta (máximo 3) y +1 si es un dilema extremo.\n- Cuanto más avanza el protagonista, más extremos se vuelven sus dilemas.\n\n🚧 LA LÍNEA ROJA\nHacia el 60 % del recorrido. Tu ficha se detiene al llegar y solo la cruzas acertando una predicción. Cada fallo te hace retroceder 1 casilla; al segundo fallo pasas igualmente.\n\n🧱 EL LADRILLO\nUno por jugador. Se lanza entre rondas desde la ronda 3. Quien lo recibe entra en MODO EXPLOSIVO: en su próximo turno tendrá un dilema extremo; si le aciertan gana el doble (máx. 6), si nadie acierta retrocede 2. El lanzador apuesta: +2 si le acierta, −2 si falla. Si no tenías ladrillo y te lanzan uno, recuperas el tuyo.\n\n🃏 COMODÍN\nEl protagonista puede cambiar la tarjeta una vez por partida.\n\n⏱️ FINAL\nGana quien cruza la META. Si nadie llega en 30 rondas, gana quien vaya primero.`,
     impostor: `🕵️ EL IMPOSTOR\n--------------------------------\n🎯 OBJETIVO\n- Civiles: Descubrir quién es el impostor.\n- Impostor: Descubrir la palabra secreta o sobrevivir sin ser detectado.\n\n🕹️ DINÁMICA\n1. Configuración: El admin elige número de impostores, categoría (ej. Comida) y si hay Pistas o no.\n\n2. Roles:\n   - Toca tu tarjeta para ver tu rol.\n   - Civiles ven la "Palabra Secreta" (ej. "Pizza").\n   - El Impostor ve "IMPOSTOR" (y una pista vaga si están activas).\n\n3. Descripción:\n   - Por turnos, cada jugador dice UNA sola palabra relacionada con la secreta.\n   - Civiles: Sed vagos para que el impostor no sepa la palabra, pero claros para que sepan que sois ciudadanos.\n   - Impostor: Escucha, deduce y miente para encajar.\n   \n4. Votación:\n   - Pulsad los nombres en la pantalla para votar al sospechoso.\n\n5. Resolución:\n   - Si se expulsa a todos los impostores: Ganan Civiles.\n   - Si el número de impostores es el mismo al de ciudadanos: Gana los Impostores.\n   - Si el Impostor es pillado, tiene una última oportunidad: ¡Adivinar la palabra! Si acierta, gana él.`,
     lobo: `🐺 EL LOBO (Werewolf)\n--------------------------------\n🎯 OBJETIVO\n- Pueblo: Eliminar a todos los Lobos.\n- Lobos: Eliminar al Pueblo hasta igualarlos en número.\n\n🕹️ DINÁMICA\n(Una persona que no esté en la sala actúa como Narrador y guía las fases de viva voz)\n(En el futuro se desarrollará un modo en el que cada jugador interactúe con la pantalla)\n\n1. Roles Especiales:\n   - 🔮 Vidente: Ve el rol de un jugador cada noche.\n   - 👧 Niña: Puede abrir los ojos con cuidado (si la pillan, muere).\n   - 💘 Cupido: Enamora a dos (si uno muere, el otro también).\n   - 🔫 Cazador: Si muere, mata a otro inmediatamente.\n\n2. La Noche (Ojos cerrados):\n   - El Admin despierta a los Lobos. Ellos miran su móvil (ven a sus compañeros) y eligen víctima en silencio.\n   - El Admin despierta a los roles especiales para sus acciones secuencialmente.\n\n3. El Día (Ojos abiertos):\n   - Se anuncia quién murió. Debate y acusaciones.\n   - Votación: Usad la interfaz para linchar a un sospechoso.\n   - El más votado muere y revela rol.`,
     anecdotas: `📜 ANÉCDOTAS\n--------------------------------\n🎯 OBJETIVO\nAdivinar de quién es la anécdota leída y ganar puntos.\n\n🕹️ DINÁMICA\n1. Escritura:\n   - Escribe una anécdota breve, secreto o historia (real o inventada).\n   - Pulsa "Listo".\n\n2. Lectura:\n   - El juego muestra una anécdota anónima en pantalla grande.\n   - Alguien la lee en voz alta.\n\n3. Votación:\n   - Vota en tu móvil quién crees que es el autor.\n   - No puedes votarte a ti mismo.\n\n4. Puntos:\n   - Ganas puntos si adivinas el autor.\n   - El autor gana puntos sial menos una persona acierta y al menos otra persona falla .`,
@@ -27,7 +28,7 @@ const GAME_RULES = {
 const ROOM_EMOJIS = {
     impostor: "🕵️", lobo: "🐺", anecdotas: "📜", elmas: "🏆", tabu: "🚫",
     pinturilloImp: "🎨", cifrasyletras: "🔣", feedback: "💌", orden: "🎌", 
-    guerra7: "⚔️", wordle: "🟩", consejo: "🦉", fiesta: "🎉", torres: "🗼", darkstories: "📖", beber: "🍻", analytics: "📈"
+    guerra7: "⚔️", wordle: "🟩", consejo: "🦉", fiesta: "🎉", torres: "🗼", darkstories: "📖", beber: "🍻", analytics: "📈", perfilia: "💥"
 };
 
 window.app = {
@@ -1459,7 +1460,7 @@ window.app = {
             'giveScreen', 'musScreen',
             'contextoScreen', 'wordleScreen', 'sudokuScreen', 'consejoScreen',
             'fiestaScreen', 'statsSelectionScreen',
-            'fifaScreen', 'torresLobby', 'torresGame',
+            'fifaScreen', 'torresLobby', 'torresGame', 'perfiliaScreen',
             'darkstoriesScreen', 'beberScreen', 'beberStatsScreen',
             'analyticsScreen', 'authAdminScreen', 'tierlistScreen', 'profileScreen', 'pointsScreen',
             'torneosLobby', 'torneosViewScreen',
@@ -1537,7 +1538,8 @@ window.app = {
                 const roomDisplayNames = {
                     'impostor': 'El Impostor', 'tabu': 'Tabú', 'elmas': 'El MÁS...',
                     'orden': 'Orden', 'anecdotas': 'Anécdotas', 'cifrasyletras': 'Cifras y Letras',
-                    'pinturilloImp': 'El Falso Artista', 'torres': 'Torres', 'trivial': 'Trivial'
+                    'pinturilloImp': 'El Falso Artista', 'torres': 'Torres', 'trivial': 'Trivial',
+                    'perfilia': 'PERFILIA'
                 };
                 
                 const roomName = roomDisplayNames[app.currentRoom] || app.currentRoom;
@@ -1575,7 +1577,7 @@ window.app = {
     },
 
     findActiveSession: () => {
-        const rooms = ['impostor', 'lobo', 'anecdotas', 'elmas', 'tabu', 'pinturilloImp', 'cifrasyletras', 'orden', 'torres', 'guerra7'];
+        const rooms = ['impostor', 'lobo', 'anecdotas', 'elmas', 'tabu', 'pinturilloImp', 'cifrasyletras', 'orden', 'torres', 'guerra7', 'perfilia'];
         for (let r of rooms) {
             if (localStorage.getItem(r + '_playerId') && localStorage.getItem(r + '_roomId')) return r;
         }
@@ -1693,7 +1695,7 @@ window.app = {
     renderLoginScreen: (room) => {
         const titleEl = document.getElementById('loginTitle');
         const emoji = (room && ROOM_EMOJIS[room]) ? ROOM_EMOJIS[room] : "👤";
-        const DISPLAY_NAMES = { guerra7: "Guerra 7", impostor: "El Impostor", elmas: "El MÁS...", tabu: "Tabú", anecdotas: "Anécdotas", cifrasyletras: "Cifras y Letras", pinturilloImp: "Falso Artista" };
+        const DISPLAY_NAMES = { perfilia: "PERFILIA", guerra7: "Guerra 7", impostor: "El Impostor", elmas: "El MÁS...", tabu: "Tabú", anecdotas: "Anécdotas", cifrasyletras: "Cifras y Letras", pinturilloImp: "Falso Artista" };
         const roomName = room ? (DISPLAY_NAMES[room] || (room.charAt(0).toUpperCase() + room.slice(1))) : "Perfil";
         
         if(titleEl) {
@@ -3829,6 +3831,7 @@ const renderHubActiveRooms = (rooms) => {
         orden: '/img/games/orden.png',
         pinturilloImp: '/img/games/pinturilloImp.png',
         torres: '/img/games/torres.png',
+        perfilia: '/img/games/perfilia.png',
         fiesta: '/img/games/fiesta.jpg',
         trivial: '/img/games/cards.png'
     };
@@ -4073,6 +4076,10 @@ socket.on('joinedSuccess', (data) => {
     else if (data.room === 'orden') app.showScreen('ordenLobby');
     else if (data.room === 'consejo') app.showScreen('consejoScreen');
     else if (data.room === 'torres') app.showScreen('torresLobby');
+    else if (data.room === 'perfilia') {
+        app.showScreen('perfiliaScreen');
+        app.perfilia?.init?.();
+    }
     else if (data.room === 'fiesta') {
         app.showScreen('fiestaScreen');
         app.forceFiestaStyles();
@@ -4222,6 +4229,7 @@ app.liveAdmin = {
         cifrasyletras: 'Cifras y Letras',
         orden: 'Orden',
         torres: 'Torres',
+        perfilia: 'PERFILIA',
         trivial: 'Trivial',
         fiesta: 'Fiesta'
     },
@@ -4247,6 +4255,7 @@ app.liveAdmin = {
         pintuGame: 'Partida · Falso Artista',
         torresLobby: 'Lobby · Torres',
         torresGame: 'Partida · Torres',
+        perfiliaScreen: 'PERFILIA',
         musScreen: 'Mus',
         fifaScreen: 'FIFA',
         contextoScreen: 'Contexto',

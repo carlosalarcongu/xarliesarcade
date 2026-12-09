@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { createGameVisibility, DEFAULT_DISABLED, GAMES, VISIBILITY_EVENT } = require('../lib/gameVisibility');
+const { createGameVisibility, DEFAULT_DISABLED, DEFAULT_BETA, GAMES, VISIBILITY_EVENT } = require('../lib/gameVisibility');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -46,7 +46,7 @@ test('al conectar, cada cliente recibe la lista de juegos ocultos', () => {
     const { visibility } = setup();
     const socket = new FakeSocket(false);
     visibility.attachSocket(socket);
-    assert.deepEqual(socket.sent[0], { event: VISIBILITY_EVENT, payload: { disabled: [...DEFAULT_DISABLED], beta: [] } });
+    assert.deepEqual(socket.sent[0], { event: VISIBILITY_EVENT, payload: { disabled: [...DEFAULT_DISABLED], beta: [...DEFAULT_BETA] } });
 });
 
 test('un admin verificado desactiva y reactiva un juego, y se avisa a todos', async () => {
@@ -115,7 +115,7 @@ test('modo beta: solo Whitelist y Admin ven y entran; el resto no', async () => 
     visibility.attachSocket(admin);
     const on = await admin.call('admin:setGameBeta', { game: 'tabu', beta: true });
     assert.equal(on.success, true);
-    assert.deepEqual(on.beta, ['tabu']);
+    assert.deepEqual(on.beta, ['tabu', ...DEFAULT_BETA]);
     assert.equal(visibility.isBeta('tabu'), true);
     const normal = new FakeSocket(false);
     assert.equal(visibility.canEnter('tabu', normal), false);
@@ -125,5 +125,23 @@ test('modo beta: solo Whitelist y Admin ven y entran; el resto no', async () => 
     visibility.attachSocket(normal);
     assert.equal((await normal.call('admin:setGameBeta', { game: 'tabu', beta: false })).success, false);
     const off = await admin.call('admin:setGameBeta', { game: 'tabu', beta: false });
-    assert.deepEqual(off.beta, []);
+    assert.deepEqual(off.beta, [...DEFAULT_BETA]);
+});
+
+test('PERFILIA empieza en beta y lo conserva al desactivarlo y reactivarlo', async () => {
+    const { visibility } = setup();
+    assert.deepEqual([...DEFAULT_BETA], ['perfilia']);
+    assert.equal(visibility.isBeta('perfilia'), true);
+    const normal = new FakeSocket(false);
+    assert.equal(visibility.canEnter('perfilia', normal), false);
+    assert.equal(visibility.canEnter('perfilia', new FakeSocket(true)), true);
+
+    visibility.setEnabled('perfilia', false, 'xarlie');
+    assert.equal(visibility.isEnabled('perfilia'), false);
+    visibility.setEnabled('perfilia', true, 'xarlie');
+    assert.equal(visibility.isBeta('perfilia'), true, 'reactivarlo no lo abre a todos');
+
+    visibility.setBeta('perfilia', false, 'xarlie');
+    assert.equal(visibility.isBeta('perfilia'), false);
+    assert.equal(visibility.canEnter('perfilia', normal), true);
 });

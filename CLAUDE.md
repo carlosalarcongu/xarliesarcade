@@ -79,6 +79,7 @@ Todos los juegos tienen tres piezas: backend `games/<clave>.js`, vista `views/ga
 | Fiesta | `fiesta` (+ `fiesta_data.js`) | Retos grupales de fiesta | ✅ |
 | Beber | `beber` | Registro de consumiciones con su propia whitelist (`beber_whitelist`) | Registro |
 | Sudoku | `sudoku` | Sudoku diario; bonus de +20 pts para el primero | ❌ |
+| PERFILIA | `perfilia` + `lib/perfilia/` + `perfilia-view.js` | Dilemas: un protagonista elige en secreto y los demás predicen; carrera con LA LÍNEA ROJA, ladrillo/MODO EXPLOSIVO y comodín; mazo en `data/perfilia/cards.json`; empieza en beta (Whitelist) | ✅ |
 | Guerra 7 | `guerra7` + `lib/guerra7/` + `guerra7*.js` cliente | Estrategia por clanes: lobby, campaña de 10 min sobre mapa (volcánico por defecto o «El Cráter», elegido por el anfitrión) y batallas en tiempo real; usa `guerra7_*.json`, `volcanic_provinces.*` y `data/guerra7/crater/` | ✅ |
 | Mus | `mus` + `mus-frontend/` | Gestor de estadísticas (WR/ELO), simulador de lances, oráculo y torneos con PDF; requiere `WHITELIST` | Gestión |
 | Torneos | `torneos` (+ `lib/tournamentChallenges.js`) | Eliminatorias, liguillas y grupos; contrarreloj de Sudoku/Wordle/Contexto, premio en xarcoins y acta en PDF | Gestión |

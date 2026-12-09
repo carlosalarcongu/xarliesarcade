@@ -1,0 +1,30 @@
+<div id="perfiliaScreen" class="hidden perfilia" data-screen="none">
+    <div id="pfBrickLayer" class="pf-brick-layer" aria-hidden="true"></div>
+
+    <header class="pf-header">
+        <button type="button" class="pf-icon-btn pf-exit" onclick="if (confirm('¿Salir de PERFILIA? Si la partida ha empezado, tu ficha se queda en la clasificación.')) app.goBackToHub(true)" title="Salir">✕</button>
+        <div class="pf-logo" aria-label="PERFILIA">
+            <span class="pf-logo__text">PERFILIA</span>
+            <span class="pf-logo__tagline">¿Cuánto conoces a los demás?</span>
+        </div>
+        <div class="pf-header__tools">
+            <span id="pfRoomTag" class="pf-room-tag"></span>
+            <button type="button" id="pfVibrationToggle" class="pf-icon-btn" onclick="app.perfilia.toggleVibration()" title="Vibración">📳</button>
+            <button type="button" class="pf-icon-btn" onclick="app.showRules()" title="Reglas">?</button>
+        </div>
+    </header>
+    <div class="pf-hazard" aria-hidden="true"></div>
+
+    <div class="pf-layout">
+        <div class="pf-side">
+            <div id="pfBoardWrap" class="pf-board-wrap hidden"></div>
+            <div id="pfPlayersWrap" class="hidden"></div>
+        </div>
+        <div class="pf-content">
+            <div id="pfMain"></div>
+            <div id="pfBreak" class="hidden"></div>
+        </div>
+    </div>
+
+    <div id="pfToasts" class="pf-toasts" role="status" aria-live="polite"></div>
+</div>

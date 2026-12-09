@@ -115,3 +115,26 @@ Al iniciar sesión (`initSession`, `verifyPassword` correcto) el servidor reenv�
 - Tras escribir, `fifa_data` solo se envía a los sockets que pueden consultar.
 
 `contextoRankingData` envía como máximo 6 filas `{ name, pts, rank, isMe }`: el top 5 y, si el usuario verificado está fuera, su fila.
+
+## PERFILIA
+
+Entrada con `joinRoom { room: 'perfilia', name, roomId }` (`'NEW'` crea sala) y reconexión con `rejoin { savedRoom: 'perfilia', savedId, savedRoomId, resumeToken }`, igual que en Guerra 7: `joinedSuccess` incluye `resumeToken` (el servidor solo guarda su hash y lo rota en cada entrada) y `sessionExpired { game, reason }` usa `ROOM_NOT_FOUND`, `INVALID_SESSION`, `ACCOUNT_MISMATCH` o `KICKED`. Una cuenta verificada recupera su plaza sin token. La sala y la plaza se deducen del socket, nunca del mensaje.
+
+| Evento | Dirección | Payload |
+| :--- | :--- | :--- |
+| `perfilia:action` | cliente → servidor (ack `{ ok, code?, error? }`) | `{ type, ... }` (tabla siguiente) |
+| `perfilia:sync` | cliente → servidor (ack) | — ; reenvía `perfilia:state` |
+| `perfilia:state` | servidor → cada jugador | `{ roomId, phase: LOBBY/PLAYING/FINISHED, serverNow, me, hostPlayerId, settings, players[], breakEndsAt, waiting, game }`. `game` es la vista del motor para ese jugador: durante la ronda no incluye la elección del protagonista ni las predicciones ajenas, solo `hasAnswered` y `myAnswer` |
+| `perfilia:brick` | servidor → sala | `{ throwerId, targetId, round }` |
+| `perfilia:replaced` | servidor → socket anterior | la plaza se ha abierto en otra conexión |
+
+| `type` | Quién | Payload |
+| :--- | :--- | :--- |
+| `settings` | anfitrión, fuera de partida | `{ settings: { intensity, track, answerSeconds, categories: { casual, extreme } } }` (se normaliza a valores permitidos) |
+| `start` | anfitrión | — ; de 3 a 8 conectados. Tras una partida, juegan quienes aceptaron la revancha y el anfitrión |
+| `answer` | jugador de la partida | `{ option: 'A'..'D' }`; el servidor decide si es la elección del protagonista o una predicción |
+| `joker` | protagonista antes de responder | — ; una vez por partida |
+| `brick` | jugador, entre rondas, desde la ronda 3 | `{ targetId }` |
+| `ready` | jugador, entre rondas | — ; la pausa termina cuando todos los conectados están listos o pasa `PERFILIA_REVEAL_MS` (20 s) |
+| `rematch` | cualquiera, al terminar | `{ accept?: boolean }` |
+| `kick` | anfitrión, fuera de partida | `{ playerId }` |

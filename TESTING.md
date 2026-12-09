@@ -48,6 +48,7 @@ The focused suites currently exercise ISO & ITIL Challenge, Trivial, Orden, and 
 - Impostor/El MÁS/Falso Artista: creator/admin assignment, reserved-name spoof rejection, verified platform admin, and null-action rejection after joining.
 - Consejo: room/name validation, malformed input, name bounds, topic setup, and a static regression check for safe text rendering.
 - Other legacy modules: module import and event registration only.
+- PERFILIA (`npm run test:game -- perfilia`): engine, deck and scoring (`perfiliaEngine`); board, red line, brick, explosive mode, joker and the 30-round limit (`perfiliaBoard`); rooms over a real Socket.IO server with an isolated SQLite (`perfiliaMultiplayer`: hidden answers, timeouts, reconnection with rotating hashed token, manipulation, rewards once, rematch); view and client controller with hostile names (`perfiliaClient`); hub/server registration and default beta (`perfiliaIntegration`).
 - Latest complete run: `npm test` reported 150 passing tests and 0 failures; `npm run test:contracts` reported 86 passing tests and 0 failures.
 - No real-browser visual tests, production traffic tests, or external-service tests are configured.
 - Isolated engine smoke sample: 80 rooms × 10 players took 44.21–61.92 ms and used 2.03–2.23 MB observed heap delta over five runs. Runtime variation is material; this is an engine-only sample, not a capacity claim or a reliable optimization baseline.

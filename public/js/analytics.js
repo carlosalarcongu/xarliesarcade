@@ -23,7 +23,8 @@ window.app = window.app || {};
         torres: 'Torres', contexto: 'Contexto', wordle: 'Wordle', sudoku: 'Sudoku', fiesta: 'Fiesta',
         darkstories: 'Dark Stories', trivial: 'Trivial', consejo: 'Consejo', torneos: 'Torneos',
         give: 'Give XP', feedback: 'Feedback', mus: 'Mus', fifa: 'FIFA', beber: 'Beber',
-        tierlist: 'Tier List', lobo: 'El Lobo', points: 'Xarcoins', analytics: 'Analytics'
+        tierlist: 'Tier List', lobo: 'El Lobo', points: 'Xarcoins', analytics: 'Analytics',
+        perfilia: 'PERFILIA'
     };
     const roomLabel = room => ROOM_LABELS[room] || room;
 
