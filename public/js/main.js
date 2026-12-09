@@ -1996,7 +1996,7 @@ window.app = {
         let visas = guestVisas;
         let passportBannerHtml = `<div class="pp-access-banner is-guest">
             <div class="pp-banner-checks"><span>⚠️</span></div>
-            <div><strong>Invitado:</strong> Límite de <strong>1 sala activa</strong> simultánea. Regístrate gratis para salas ilimitadas y visados completos.</div>
+            <div><strong>Invitado:</strong> 1 sala activa. Regístrate gratis para tener más.</div>
         </div>`;
 
         if (rank.code === 'REGISTERED') {
@@ -2014,7 +2014,7 @@ window.app = {
             visas = baseVisas;
             passportBannerHtml = `<div class="pp-access-banner">
                 <div class="pp-banner-checks"><span>✅</span><span>✅</span></div>
-                <div><strong>Registrado:</strong> Creación ilimitada de salas activas, personalización de monigote y torneos.</div>
+                <div><strong>Registrado:</strong> salas ilimitadas, monigote y torneos.</div>
             </div>`;
             mrzHtml = `<div class="pp-mrz-box">P&lt;ARCADE&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>`;
         } else if (rank.code === 'WHITELIST') {
@@ -2032,7 +2032,7 @@ window.app = {
             visas = [...baseVisas, ...vipExtraVisas];
             passportBannerHtml = `<div class="pp-access-banner is-vip">
                 <div class="pp-banner-checks"><span>⭐</span><span>✅</span></div>
-                <div><strong>VIP Mus (Whitelist):</strong> Salas ilimitadas y acceso completo a las mesas oficiales de Mus y Tier List.</div>
+                <div><strong>VIP:</strong> salas ilimitadas, Mus y Tier List.</div>
             </div>`;
             mrzHtml = `<div class="pp-mrz-box is-vip">
                 <div>P&lt;ARCVIP&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
@@ -2053,7 +2053,7 @@ window.app = {
             visas = [...baseVisas, ...vipExtraVisas, ...adminExtraVisas];
             passportBannerHtml = `<div class="pp-access-banner is-admin">
                 <div class="pp-banner-checks"><span>👑</span><span>⚡</span></div>
-                <div><strong>Super Admin:</strong> Autoridad total del Arcade, salas ilimitadas, gestión de cuentas, base de datos y moderación.</div>
+                <div><strong>Super Admin:</strong> autoridad total del Arcade.</div>
             </div>`;
             mrzHtml = `<div class="pp-mrz-box is-admin">
                 <div>P&lt;ARCADM&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
@@ -2760,6 +2760,50 @@ window.app = {
                     z-index: 1;
                 }
 
+                /* PASAPORTE RESUMIDO: sin portada, MRZ ni subtítulos; visados en chips */
+                #profileScreen .passport-book.is-summary {
+                    flex-direction: column !important;
+                    border-radius: 16px;
+                    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+                }
+                #profileScreen .passport-book.is-summary .passport-page {
+                    padding: 10px 10px 11px 10px;
+                }
+                #profileScreen .passport-book.is-summary .pp-access-banner {
+                    padding: 6px 9px;
+                    margin-bottom: 8px;
+                }
+                #profileScreen .passport-book.is-summary .pp-visas-grid {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 5px;
+                }
+                #profileScreen .passport-book.is-summary .pp-stamp {
+                    gap: 4px;
+                    padding: 5px 5px !important;
+                    border-radius: 8px !important;
+                    box-shadow: none !important;
+                }
+                #profileScreen .passport-book.is-summary .pp-stamp-icon svg {
+                    width: 15px;
+                    height: 15px;
+                }
+                #profileScreen .passport-book.is-summary .pp-stamp-title {
+                    flex: 1 1 0%;
+                    min-width: 0;
+                    font-size: 0.64em;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                #profileScreen .passport-book.is-summary .pp-stamp-lock {
+                    padding-left: 0;
+                    border-left: 0;
+                }
+                #profileScreen .passport-book.is-summary .pp-stamp-lock svg {
+                    width: 12px;
+                    height: 14px;
+                }
+
                 #profileScreen .dni-purchases-card {
                     width: 100%;
                     margin: 0 auto 14px auto !important;
@@ -2937,70 +2981,38 @@ window.app = {
                     </div>
                 </div>
 
-                <div class="passport-book ${passportTierClass}">
-                    <span class="passport-corner tl"></span>
-                    <span class="passport-corner tr"></span>
-                    <span class="passport-corner bl"></span>
-                    <span class="passport-corner br"></span>
-
-                    <div class="passport-cover">
-                        <div style="display:flex; flex-direction:column; align-items:center; gap:2px;">
-                            ${laurelGamepadSvg}
-                            <div class="passport-cover-title">${coverTitle}</div>
-                            <div class="passport-cover-sub">${coverSub}</div>
-                        </div>
-
-                        <svg width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" style="margin:5px 0; opacity:0.85;">
-                            <circle cx="32" cy="32" r="24"/>
-                            <ellipse cx="32" cy="32" rx="11" ry="24"/>
-                            <path d="M8 32h48M12 20h40M12 44h40"/>
-                        </svg>
-
-                        <div style="width:100%;">
-                            <div style="font-size:0.62em; letter-spacing:1.4px; margin-bottom:4px;">${coverFooter}</div>
-                            <div style="height:10px; width:72%; margin:0 auto; background:repeating-linear-gradient(90deg, currentColor 0px, currentColor 2px, transparent 2px, transparent 5px); opacity:0.8;"></div>
-                        </div>
-                    </div>
-
+                <div class="passport-book is-summary ${passportTierClass}">
                     <div class="passport-page">
                         <div class="passport-page-head">
-                            <span class="passport-page-title">${pageTitle}</span>
+                            <span class="passport-page-title">🪪 ${coverTitle}</span>
                             <span class="passport-page-tag">${pageTag}</span>
                         </div>
 
-                        ${metaChipsHtml}
                         ${passportBannerHtml}
 
                         <div class="pp-visas-grid">
                             ${visas.map(v => `
-                                <button type="button" class="pp-stamp pp-stamp-${v.theme}" onclick="${v.onclick}">
-                                    <div class="pp-stamp-left">
-                                        <span class="pp-stamp-icon">${v.icon}</span>
-                                        <div class="pp-stamp-text">
-                                            <div class="pp-stamp-title">${v.title}</div>
-                                            <div class="pp-stamp-sub">${v.sub}</div>
-                                        </div>
-                                    </div>
+                                <button type="button" class="pp-stamp pp-stamp-${v.theme}" onclick="${v.onclick}" title="${v.title} · ${v.sub}">
+                                    <span class="pp-stamp-icon">${v.icon}</span>
+                                    <span class="pp-stamp-title">${v.title}</span>
                                     <span class="pp-stamp-lock">${v.unlocked ? unlockedPadlockSvg : lockedPadlockSvg}</span>
                                 </button>
                             `).join('')}
                         </div>
-
-                        ${mrzHtml}
-
-                        <svg class="passport-watermark" width="70" height="70" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <circle cx="40" cy="40" r="34"/>
-                            <circle cx="40" cy="40" r="26" stroke-dasharray="3 3"/>
-                            <ellipse cx="40" cy="40" rx="11" ry="26"/>
-                            <path d="M14 40h52M18 29h44M18 51h44"/>
-                        </svg>
                     </div>
                 </div>
 
                 <div class="card dni-purchases-card">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-                        <span style="font-weight:900; font-size:0.8em; color:#f59e0b; text-transform:uppercase;">🧾 Últimas 10 compras</span>
+                        <span style="font-weight:900; font-size:0.8em; color:#4ade80; text-transform:uppercase;">📈 Últimas 3 ganancias</span>
                         <a href="javascript:void(0)" onclick="app.selectRoom('points')" style="font-size:0.74em; color:#38bdf8; font-weight:800; white-space:nowrap;">Ranking pts ➜</a>
+                    </div>
+                    <div id="profileEarningsList" style="font-size:0.79em; opacity:0.9;">Cargando ganancias...</div>
+                </div>
+
+                <div class="card dni-purchases-card">
+                    <div style="margin-bottom:8px;">
+                        <span style="font-weight:900; font-size:0.8em; color:#f59e0b; text-transform:uppercase;">🧾 Últimos 3 gastos</span>
                     </div>
                     <div id="profilePurchasesList" style="font-size:0.79em; opacity:0.9;">Cargando compras...</div>
                 </div>
@@ -3143,8 +3155,31 @@ window.app = {
                     }
                 }
 
+                const earningsEl = document.getElementById('profileEarningsList');
+                if (earningsEl) {
+                    const gains = (Array.isArray(prof.recentEarnings) ? prof.recentEarnings : []).slice(0, 3);
+                    if (gains.length === 0) {
+                        earningsEl.innerHTML = '<div style="opacity:0.78; padding:4px 0;">Aún no has ganado puntos.</div>';
+                    } else {
+                        earningsEl.innerHTML = gains.map(item => {
+                            const d = item.createdAt ? new Date(item.createdAt) : null;
+                            const dateTxt = d && !Number.isNaN(d.getTime())
+                                ? d.toLocaleDateString('es-ES') + ' ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+                                : '';
+                            const label = item.reason || item.room || 'Puntos';
+                            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.22);">
+                                <div style="min-width:0;">
+                                    <div style="font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${window.escapeHtml(label)}</div>
+                                    <div style="font-size:0.82em; opacity:0.75;">${window.escapeHtml(dateTxt)}</div>
+                                </div>
+                                <strong style="color:#22c55e; flex-shrink:0;">+${Number(item.points) || 0} pts</strong>
+                            </div>`;
+                        }).join('');
+                    }
+                }
+
                 if (purchasesEl) {
-                    const list = Array.isArray(prof.recentPurchases) ? prof.recentPurchases : [];
+                    const list = (Array.isArray(prof.recentPurchases) ? prof.recentPurchases : []).slice(0, 3);
                     if (list.length === 0) {
                         purchasesEl.innerHTML = '<div style="opacity:0.78; padding:4px 0;">Aún no has comprado artículos en la tienda de personalización.</div>';
                     } else {
@@ -3170,6 +3205,8 @@ window.app = {
             if (ptsEl) ptsEl.textContent = '0 pts';
             if (favEl) favEl.textContent = 'Sin partidas aún';
             if (purchasesEl) purchasesEl.textContent = 'Regístrate para comprar y guardar personalizaciones.';
+            const earningsEl = document.getElementById('profileEarningsList');
+            if (earningsEl) earningsEl.textContent = 'Regístrate para ganar puntos y ver tu historial.';
         }
     },
 

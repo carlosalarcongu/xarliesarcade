@@ -113,6 +113,37 @@
         root.socket.emit('admin:getGameVisibility', renderGames);
     }
 
+    // +10 pts a todas las cuentas conectadas. Un requestId por pulsación:
+    // si no llega respuesta y se vuelve a pulsar, el servidor no paga dos veces.
+    let pendingBonusId = null;
+    function bonusOnline() {
+        const btn = doc.getElementById('ptsBonusOnlineBtn');
+        const status = doc.getElementById('ptsBonusOnlineStatus');
+        if (!root.socket || (btn && btn.disabled)) return;
+        if (!pendingBonusId && !root.confirm?.('¿Dar 10 puntos a todas las cuentas conectadas ahora mismo?')) return;
+        pendingBonusId = pendingBonusId || (root.crypto?.randomUUID
+            ? root.crypto.randomUUID().replace(/-/g, '')
+            : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+        if (btn) btn.disabled = true;
+        if (status) status.textContent = 'Repartiendo puntos…';
+        const sessionToken = root.localStorage?.getItem('arcade_session_token') || root.app?.sessionToken || '';
+        root.socket.emit('points:bonusOnline', { requestId: pendingBonusId, sessionToken }, reply => {
+            if (btn) btn.disabled = false;
+            if (!reply || !reply.success) {
+                if (status) status.textContent = reply?.error || 'No se pudieron dar los puntos.';
+                return;
+            }
+            pendingBonusId = null;
+            if (status) {
+                status.textContent = reply.duplicate
+                    ? 'Esa bonificación ya estaba hecha.'
+                    : (reply.count
+                        ? `🎁 +10 pts para ${reply.count} ${reply.count === 1 ? 'cuenta' : 'cuentas'}: ${reply.recipients.join(', ')}`
+                        : 'No hay ninguna cuenta con sesión iniciada conectada.');
+            }
+        });
+    }
+
     function bind() {
         const container = wrap();
         if (!container) return;
@@ -123,7 +154,7 @@
     }
 
     root.app = root.app || {};
-    root.app.adminPanel = { showTab, setBadge, loadGames };
+    root.app.adminPanel = { showTab, setBadge, loadGames, bonusOnline };
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', bind, { once: true });
     else bind();

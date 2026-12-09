@@ -17,12 +17,15 @@ app.wordle = {
     answer: null,
     pendingHint: null,
     sending: false,
+    // Letras escritas en la fila actual (una por casilla) y casilla activa.
+    typed: ['', '', '', '', ''],
+    cursor: 0,
 
     KEY_ROWS: ['qwertyuiop', 'asdfghjklñ', '⏎zxcvbnm⌫'],
 
     // Número de reto calculado en local solo hasta que responde el servidor.
     localTodayId: () => {
-        const refDate = new Date('2026-12-09T00:00:00');
+        const refDate = new Date('2026-11-25T00:00:00');
         const diffDays = Math.floor((new Date() - refDate) / 86400000);
         return Math.max(1, 1 + diffDays);
     },
@@ -42,7 +45,7 @@ app.wordle = {
         const board = document.getElementById('wordleBoard');
         if (!board) return;
         const w = app.wordle;
-        const typed = w.normalize(document.getElementById('wordleInput')?.value).slice(0, w.wordLength);
+        const typed = w.typed;
         const hintAt = new Map(w.hints.map(h => [h.position, h.letter]));
         const rows = [];
 
@@ -65,6 +68,15 @@ app.wordle = {
                         tile.textContent = hintAt.get(c).toUpperCase();
                         tile.classList.add('is-hint');
                     }
+                    // Fila activa: se escribe directamente en las casillas.
+                    tile.classList.add('is-editable');
+                    if (c === w.cursor && !w.sending) tile.classList.add('is-cursor');
+                    tile.setAttribute('role', 'button');
+                    tile.setAttribute('aria-label', `Casilla ${c + 1}${typed[c] ? ': ' + typed[c].toUpperCase() : ''}`);
+                    tile.addEventListener('click', () => {
+                        w.cursor = c;
+                        w.renderBoard();
+                    });
                 }
                 row.appendChild(tile);
             }
@@ -112,6 +124,7 @@ app.wordle = {
                     button.textContent = key.toUpperCase();
                     const state = states[key];
                     if (state) button.classList.add({ g: 'is-correct', y: 'is-present', x: 'is-absent' }[state]);
+                    if (state === 'x') button.setAttribute('aria-label', `${key.toUpperCase()}: no está en la palabra`);
                     button.addEventListener('click', () => app.wordle.typeKey(key));
                 }
                 row.appendChild(button);
@@ -124,20 +137,31 @@ app.wordle = {
         app.wordle.renderBoard();
         app.wordle.renderKeyboard();
         const w = app.wordle;
-        const input = document.getElementById('wordleInput');
         const hintBtn = document.getElementById('wordleHintBtn');
-        const sendBtn = document.getElementById('wordleSendBtn');
-        if (input) input.disabled = w.finished || w.sending;
-        if (sendBtn) sendBtn.disabled = w.finished || w.sending;
         if (hintBtn) hintBtn.disabled = w.finished;
     },
 
+    // Escribe en la casilla activa y avanza; «back» borra la casilla activa
+    // (o la anterior si ya estaba vacía).
     typeKey: (key) => {
-        const input = document.getElementById('wordleInput');
-        if (!input || input.disabled) return;
-        const value = app.wordle.normalize(input.value);
-        input.value = key === 'back' ? value.slice(0, -1) : (value + key).slice(0, app.wordle.wordLength);
-        app.wordle.renderBoard();
+        const w = app.wordle;
+        if (w.finished || w.sending) return;
+        const last = w.wordLength - 1;
+        if (key === 'back') {
+            if (!w.typed[w.cursor] && w.cursor > 0) w.cursor--;
+            w.typed[w.cursor] = '';
+        } else {
+            const letter = w.normalize(key).slice(0, 1);
+            if (!letter) return;
+            w.typed[w.cursor] = letter;
+            if (w.cursor < last) w.cursor++;
+        }
+        w.renderBoard();
+    },
+
+    clearTyped: () => {
+        app.wordle.typed = Array(app.wordle.wordLength).fill('');
+        app.wordle.cursor = 0;
     },
 
     setMessage: (text) => {
@@ -173,8 +197,7 @@ app.wordle = {
         w.finished = false;
         w.answer = null;
         w.pendingHint = null;
-        const input = document.getElementById('wordleInput');
-        if (input) input.value = '';
+        w.clearTyped();
         document.getElementById('wordleWinner')?.classList.add('hidden');
         w.setMessage('');
         w.setWallet();
@@ -254,8 +277,9 @@ app.wordle = {
     submit: () => {
         const w = app.wordle;
         if (w.finished || w.sending) return;
-        const input = document.getElementById('wordleInput');
-        const word = w.normalize(input.value);
+        // Las casillas vacías con una pista ya pagada usan la letra de la pista.
+        const hintAt = new Map(w.hints.map(h => [h.position, h.letter]));
+        const word = w.typed.map((letter, i) => letter || hintAt.get(i) || '').join('');
         if (word.length !== w.wordLength) return w.setMessage(`Escribe una palabra de ${w.wordLength} letras.`);
 
         const gameId = w.currentGameId;
@@ -272,7 +296,7 @@ app.wordle = {
             }
 
             w.guesses.push({ word: res.word, pattern: res.pattern });
-            input.value = '';
+            w.clearTyped();
             w.setMessage('');
             if (res.reward && Number.isFinite(res.reward.balance)) {
                 w.balance = res.reward.balance;
@@ -299,7 +323,6 @@ app.wordle = {
                 w.showEnd(`Se acabaron los intentos. La palabra era «${String(res.answer || '').toUpperCase()}».`);
             }
             w.render();
-            if (!w.finished) input.focus();
         });
     },
 
@@ -308,6 +331,26 @@ app.wordle = {
             return window.crypto.randomUUID().replace(/-/g, '');
         }
         return Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    },
+
+    // Antes de cobrar, un cuadro pide confirmar el gasto de puntos.
+    askHint: () => {
+        const w = app.wordle;
+        if (!w.currentGameId || w.finished) return;
+        if (w.pendingHint && w.pendingHint.inFlight) return;
+        const text = document.getElementById('wordleHintConfirmText');
+        if (text) {
+            const amount = document.createElement('b');
+            amount.textContent = `${Number(w.hintCost) || 2} puntos`;
+            text.replaceChildren('¿Gastar ', amount, ' en una pista?');
+        }
+        document.getElementById('wordleHintConfirm')?.classList.remove('hidden');
+        document.querySelector('#wordleHintConfirm .wordle-confirm-yes')?.focus();
+    },
+    closeHintConfirm: () => document.getElementById('wordleHintConfirm')?.classList.add('hidden'),
+    confirmHint: () => {
+        app.wordle.closeHintConfirm();
+        app.wordle.requestHint();
     },
 
     // Una sola petición a la vez. Si no llega respuesta, el siguiente intento
@@ -390,29 +433,34 @@ app.wordle = {
     }
 };
 
-document.addEventListener('input', (e) => {
-    if (e.target && e.target.id === 'wordleInput') {
-        e.target.value = app.wordle.normalize(e.target.value).slice(0, app.wordle.wordLength);
-        app.wordle.renderBoard();
-    }
-});
-
 document.addEventListener('keydown', (e) => {
     const screen = document.getElementById('wordleScreen');
     if (!screen || screen.classList.contains('hidden')) return;
+    const confirmBox = document.getElementById('wordleHintConfirm');
+    if (confirmBox && !confirmBox.classList.contains('hidden')) {
+        if (e.key === 'Escape') { e.preventDefault(); app.wordle.closeHintConfirm(); }
+        return;
+    }
     if (document.querySelector('#wordleHelpModal:not(.hidden), #wordleRankingModal:not(.hidden)')) return;
     if (e.target && e.target.id === 'wordleGameId') {
         if (e.key === 'Enter') app.wordle.changeGameId();
         return;
     }
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const w = app.wordle;
     if (e.key === 'Enter') {
         e.preventDefault();
-        app.wordle.submit();
-        return;
+        w.submit();
+    } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        w.typeKey('back');
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        w.cursor = Math.min(w.wordLength - 1, Math.max(0, w.cursor + (e.key === 'ArrowLeft' ? -1 : 1)));
+        w.renderBoard();
+    } else if (/^[a-zñA-ZÑáéíóúüÁÉÍÓÚÜ]$/.test(e.key)) {
+        e.preventDefault();
+        w.typeKey(e.key.toLowerCase());
     }
-    // Teclado físico sin el campo enfocado: se escribe igualmente.
-    if (e.target && e.target.id === 'wordleInput') return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Backspace') app.wordle.typeKey('back');
-    else if (/^[a-zñA-ZÑ]$/.test(e.key)) app.wordle.typeKey(e.key.toLowerCase());
 });

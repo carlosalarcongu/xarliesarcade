@@ -41,6 +41,8 @@ const {
     getPointsLeaderboard
 } = require('./lib/playerPoints');
 const { createEmailNotifications } = require('./lib/emailNotifications');
+const { grantVisitReward } = require('./lib/visitReward');
+const { grantOnlineBonus } = require('./lib/onlineBonus');
 const {
     createNotificationCenter,
     setDefaultNotificationCenter,
@@ -678,6 +680,27 @@ io.on('connection', (socket) => {
         }
     });
 
+    // Admin: +10 pts a todas las cuentas verificadas conectadas ahora mismo.
+    socket.on("points:bonusOnline", (data, callback) => {
+        const reply = typeof callback === "function" ? callback : () => {};
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+            return reply({ success: false, error: "Solicitud no válida." });
+        }
+        if (!isAuthorizedAdminSocket(socket, db, data.sessionToken)) {
+            return reply({ success: false, error: "Acceso denegado. Solo los Super Administradores pueden dar puntos." });
+        }
+        try {
+            reply(grantOnlineBonus(db, io, {
+                requestId: data.requestId,
+                actor: socket.data?.authenticatedUsername || "admin",
+                center: arcadeNotifications
+            }));
+        } catch (err) {
+            console.error("[Bonus conectados] Error:", err);
+            reply({ success: false, error: "No se pudieron dar los puntos." });
+        }
+    });
+
     // =========================================================================
     // ================= MANEJADOR DE REGISTROS (STATS, SALAS, PUNTOS) =========
     // =========================================================================
@@ -861,6 +884,15 @@ io.on('connection', (socket) => {
 
     socket.setMaxListeners(30); 
 
+    // +5 pts por abrir el Arcade con la sesión verificada (máx. 1 vez por hora).
+    function rewardVisit(username) {
+        try {
+            grantVisitReward(db, username, { io, center: arcadeNotifications });
+        } catch (err) {
+            console.error('[Visita] Error dando la recompensa:', err.message);
+        }
+    }
+
     socket.on('initSession', (token, callback) => {
         if (typeof token !== 'string' || token.length < 8 || token.length > 128) {
             if (typeof callback === 'function') callback({ success: false });
@@ -880,6 +912,7 @@ io.on('connection', (socket) => {
                 callback({ success: true, session: { username: cleanUser, is_authenticated: 1 } });
             }
             try { arcadeNotifications.replayPending(socket); } catch (_) {}
+            rewardVisit(cleanUser);
         } else {
             if (typeof callback === 'function') callback({ success: false });
         }
@@ -1131,6 +1164,7 @@ io.on('connection', (socket) => {
         if (typeof callback === 'function') callback({ success: isValid });
         if (isValid) {
             try { arcadeNotifications.replayPending(socket); } catch (_) {}
+            rewardVisit(lowerName);
         }
     });
     socket.on('checkUsernameAvailability', (name, callback) => {

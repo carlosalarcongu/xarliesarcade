@@ -108,10 +108,11 @@ test('normalizeWord quita tildes, conserva la ñ y el diccionario local trae sol
     assert.equal(await source.getAnswer(1), first, 'el mismo reto da siempre la misma palabra');
 });
 
-test('el número de reto empieza en #1 el 09-12-2026 (Madrid)', () => {
-    assert.equal(getTodayGameId(new Date('2026-12-09T10:00:00Z')), 1);
-    assert.equal(getTodayGameId(new Date('2026-12-10T10:00:00Z')), 2);
-    assert.equal(TODAY_ID, 4);
+test('el número de reto empieza en #1 el 25-11-2026 (Madrid)', () => {
+    assert.equal(getTodayGameId(new Date('2026-11-25T10:00:00Z')), 1);
+    assert.equal(getTodayGameId(new Date('2026-11-26T10:00:00Z')), 2);
+    assert.equal(getTodayGameId(new Date('2026-12-09T10:00:00Z')), 15);
+    assert.equal(TODAY_ID, 18);
 });
 
 test('acertar el reto del día da 20 + 20 al primero y 20 + 10 al segundo, una vez y con aviso', async () => {
@@ -254,4 +255,66 @@ test('Wordle está registrado como juego y su cliente escapa el texto', () => {
     assert.match(fs.readFileSync(path.join(root, 'views/partials/hub.ejs'), 'utf8'), /data-game="wordle"/);
     const client = fs.readFileSync(path.join(root, 'public/js/wordle.js'), 'utf8');
     assert.doesNotMatch(client, /innerHTML/, 'el cliente pinta con textContent');
+});
+
+test('la base de datos de Wordle tiene 1000 palabras y el 09-12-2026 conserva su palabra', async () => {
+    const { createDbWordSource } = require('../lib/wordle/wordSource');
+    const db = new Database(':memory:');
+    const source = createDbWordSource({ getDb: () => db });
+    const local = createLocalWordSource();
+    // Antes, el 09-12-2026 era el reto #1; ahora es el #15.
+    assert.equal(await source.getAnswer(15), await local.getAnswer(1), 'el reto del 09-12 conserva su palabra');
+    const rows = db.prepare('SELECT word FROM wordle_words ORDER BY id').all();
+    assert.equal(rows.length, 1000);
+    assert.equal(new Set(rows.map(r => r.word)).size, 1000);
+    for (const { word } of rows) {
+        assert.match(word, /^[a-zñ]{5}$/);
+        assert.equal(await source.isValidWord(word), true);
+    }
+    assert.equal(await source.getAnswer(1001), await source.getAnswer(1), 'tras 1000 retos vuelve a empezar');
+    assert.equal(await source.isValidWord('zzzzz'), false);
+});
+
+test('una tabla con la lista antigua de 100 palabras se vuelve a llenar con las 1000', async () => {
+    const { createDbWordSource, ensureWordleWordsTable } = require('../lib/wordle/wordSource');
+    const db = new Database(':memory:');
+    db.exec('CREATE TABLE wordle_words (id INTEGER PRIMARY KEY, word TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)');
+    db.prepare("INSERT INTO wordle_words VALUES (1, 'cabra', 'x'), (2, 'mente', 'x')").run();
+    ensureWordleWordsTable(db);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM wordle_words').get().c, 1000);
+    const source = createDbWordSource({ getDb: () => db });
+    assert.equal(await source.getAnswer(15), 'cabra');
+});
+
+test('los retos guardados con la numeración antigua (#1 = 09-12) pasan a la nueva (+14)', () => {
+    const { ensureWordleSchema } = require('../games/wordle');
+    const db = setupDb();
+    db.exec(`
+        CREATE TABLE wordle_player_guesses (player_key TEXT NOT NULL, game_id INTEGER NOT NULL, attempt INTEGER NOT NULL,
+            word TEXT NOT NULL, pattern TEXT NOT NULL, created_at TEXT NOT NULL,
+            PRIMARY KEY (player_key, game_id, attempt), UNIQUE (player_key, game_id, word));
+        INSERT INTO wordle_player_guesses VALUES ('account:acc-ana', 1, 1, 'pasta', 'xxxxx', 'x');
+        INSERT INTO wordle_player_guesses VALUES ('account:acc-ana', 15, 1, 'nieve', 'xxxxx', 'x');
+    `);
+    ensureWordleSchema(db);
+    const ids = db.prepare('SELECT game_id FROM wordle_player_guesses ORDER BY game_id').all().map(r => r.game_id);
+    assert.deepEqual(ids, [15, 29]);
+    ensureWordleSchema(db);
+    const again = db.prepare('SELECT game_id FROM wordle_player_guesses ORDER BY game_id').all().map(r => r.game_id);
+    assert.deepEqual(again, [15, 29], 'la migración solo se hace una vez');
+});
+
+test('el cliente escribe directamente en las casillas, sin cuadro de texto', () => {
+    const view = fs.readFileSync(path.join(__dirname, '../views/games/wordle.ejs'), 'utf8');
+    const client = fs.readFileSync(path.join(__dirname, '../public/js/wordle.js'), 'utf8');
+    assert.doesNotMatch(view, /id="wordleInput"/);
+    assert.doesNotMatch(client, /wordleInput/);
+    assert.match(client, /is-cursor/);
+});
+
+test('el teclado tacha con una cruz roja las letras que no están', () => {
+    const css = fs.readFileSync(path.join(__dirname, '../public/css/wordle.css'), 'utf8');
+    assert.match(css, /\.wordle-key\.is-absent::before/);
+    assert.match(css, /\.wordle-key\.is-absent::after/);
+    assert.match(css, /line-through/);
 });

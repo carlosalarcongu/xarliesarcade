@@ -13,14 +13,9 @@
         </div>
 
         <!-- Tablero: 6 filas de 5 casillas -->
-        <div id="wordleBoard" class="wordle-board" aria-live="polite"></div>
+        <div id="wordleBoard" class="wordle-board" aria-live="polite" aria-label="Tablero: escribe directamente en las casillas"></div>
 
         <div class="ctx-panel wordle-panel">
-            <div class="ctx-input-row">
-                <button type="button" id="wordleHintBtn" class="ctx-hint-btn" onclick="app.wordle.requestHint()" aria-label="Pedir una pista (2 puntos)" title="Pista: 2 puntos">💡</button>
-                <input type="text" id="wordleInput" class="ctx-input wordle-input" placeholder="Palabra de 5 letras" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" enterkeyhint="send">
-                <button type="button" id="wordleSendBtn" class="ctx-send-btn" onclick="app.wordle.submit()" aria-label="Enviar palabra">➜</button>
-            </div>
             <div id="wordleMessage" class="wordle-message" role="status"></div>
             <div id="wordleWinner" class="hidden ctx-winner" role="status"></div>
             <div id="wordleWallet" class="ctx-wallet" aria-live="polite"></div>
@@ -28,6 +23,21 @@
 
         <!-- Teclado en pantalla con el color de cada letra -->
         <div id="wordleKeyboard" class="wordle-keyboard" aria-label="Teclado"></div>
+
+        <!-- Pista: botón pequeño abajo a la izquierda del teclado; pide confirmación -->
+        <div class="wordle-actions">
+            <button type="button" id="wordleHintBtn" class="wordle-hint-mini" onclick="app.wordle.askHint()" aria-label="Pedir una pista (2 puntos)" title="Pista: 2 puntos">💡 Pista</button>
+        </div>
+    </div>
+
+<div id="wordleHintConfirm" class="hidden modal-overlay ctx-modal" onclick="if(event.target===this) app.wordle.closeHintConfirm()">
+        <div class="ctx-modal-card wordle-confirm-card" role="alertdialog" aria-labelledby="wordleHintConfirmText">
+            <p id="wordleHintConfirmText">¿Gastar <b>2 puntos</b> en una pista?</p>
+            <div class="wordle-confirm-actions">
+                <button type="button" class="wordle-confirm-no" onclick="app.wordle.closeHintConfirm()">Cancelar</button>
+                <button type="button" class="wordle-confirm-yes" onclick="app.wordle.confirmHint()">Sí, gastar</button>
+            </div>
+        </div>
     </div>
 
 <div id="wordleHelpModal" class="hidden modal-overlay ctx-modal" onclick="if(event.target===this) app.wordle.closeHelp()">
@@ -35,7 +45,9 @@
             <h2 id="wordleHelpTitle">📖 Cómo jugar a Wordle</h2>
             <ul class="ctx-help-list">
                 <li>Adivina la palabra secreta de <b>5 letras</b> en <b>6 intentos</b>. Cada intento debe ser una palabra del diccionario.</li>
-                <li>🟩 La letra está en la palabra y en su sitio · 🟨 está en la palabra, pero en otro sitio · ⬛ no está.</li>
+                <li>✍️ Escribe directamente en las 5 casillas con el teclado; toca una casilla para corregirla y pulsa <b>ENVIAR</b>.</li>
+                <li>🟩 La letra está en la palabra y en su sitio · 🟨 está en la palabra, pero en otro sitio · ⬛ no está (en el teclado aparece tachada con una cruz roja).</li>
+                <li>Hay un reto por día desde el 25 de noviembre de 2026 (1000 palabras); puedes jugar todos hasta el de hoy y tu progreso en cada uno se guarda en tu cuenta.</li>
                 <li>Las tildes no cuentan; la Ñ es una letra distinta de la N.</li>
                 <li>💡 Una pista cuesta <b>2 puntos</b> de tu saldo: descubre una letra en su sitio. Nunca descubre la última que te falta.</li>
                 <li>🏆 Adivinar el reto del día da <b>+20 puntos</b>. El primer acertante gana <b>+20</b> extra y el segundo <b>+10</b>.</li>

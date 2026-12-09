@@ -46,3 +46,32 @@
 - **Aviso de puntos tapado:** el aviso llega al terminar la partida, pero la ventana de resultados (`.modal-overlay`, z-index 100000) tapaba el widget (99999). Mientras hay aviso, el widget sube a 100002.
 - **Barra vertical eliminada:** el aviso ya no lleva barra vertical (`border-left`); solo queda la barra horizontal que se acorta.
 - **Test:** `test/podiumAndNotifyLayer.test.js`.
+
+### Puntos por visita y Wordle con base de datos (9 dic 2026)
+
+- **+5 pts por visita:** cada cuenta verificada suma 5 puntos al abrir el Arcade (al restaurar la sesión o al iniciar sesión), como máximo una vez cada hora (ventana móvil de 60 minutos desde la última). `lib/visitReward.js`, tabla `visit_rewards`; el apunte va a `player_points` (fuente `bonus`, sala `arcade`) en una transacción inmediata, con `points:updated` y la notificación «+5 pts visita». Los anónimos no suman.
+- **Wordle con 100 palabras en la BD:** tabla `wordle_words` (id, palabra), que se llena la primera vez con `data/wordle/palabras100.json`. El reto N usa la palabra `((N - 1) mod 100) + 1`; el #1 conserva la palabra de antes, así el progreso ya guardado sigue cuadrando. Los intentos se siguen validando con el diccionario local. El progreso (intentos y pistas) se guarda por cuenta y por reto en `wordle_player_guesses` y `wordle_hints`.
+- **Wordle, letras descartadas:** en el teclado, las letras usadas que no están en la palabra aparecen tachadas con una cruz roja.
+- **Tests:** `test/visitReward.test.js` y dos casos nuevos en `test/wordle.test.js`.
+
+### Perfil: pasaporte resumido e historial de puntos (9 dic 2026)
+
+- **Pasaporte resumido:** sin portada, franja de distintivos, código MRZ ni marca de agua. Queda una cabecera (tipo de pasaporte y nivel), un aviso de una línea con lo que permite el rango y los visados en chips de 3 columnas (icono, nombre y candado; el subtítulo pasa al `title`). Estilos en el bloque «PASAPORTE RESUMIDO» del `<style>` del perfil (`public/js/main.js`).
+- **Últimas 3 ganancias:** nueva tarjeta con los 3 últimos apuntes positivos del libro de puntos (motivo, fecha y hora, +N pts). El servidor los envía en `recentEarnings` (`lib/playerRoomStats.js`).
+- **Últimos 3 gastos:** la lista de compras pasa de 10 a 3 (`recentPurchases`, `LIMIT 3`).
+- **Test:** `test/profileHistory.test.js`.
+
+### Wordle de 1000 palabras, escritura en las casillas y bonificación a los conectados (9 dic 2026)
+
+- **Wordle, 1000 palabras desde el 25-11-2026:** `wordle_words` pasa a 1000 palabras (`data/wordle/palabras1000.json`: las 606 soluciones comunes y 394 palabras comunes más, todas en el diccionario; sustituye a `palabras100.json`). El reto #1 es el del 25-11-2026 y se pueden jugar todos hasta el de hoy. La palabra del 09-12-2026 (ahora #15) es la misma que tenía ese día. `wordle_meta.words_seed` indica qué lista hay cargada; si no coincide, la tabla se vuelve a llenar.
+- **Migración de la numeración:** los retos guardados con la numeración antigua (#1 = 09-12-2026) en `wordle_player_guesses`, `wordle_hints` y `wordle_daily_solves` se desplazan +14 una sola vez (`wordle_meta.epoch`).
+- **Wordle sin cuadro de texto:** se escribe directamente en las 5 casillas de la fila activa (teclado en pantalla o físico). La casilla activa se resalta; al tocar una casilla se puede corregir. ⌫ borra, ← y → mueven, Intro o ENVIAR comprueban. Las casillas vacías con una pista pagada usan la letra de la pista. El botón de pista pasa a una píldora «💡 Pista · 2 pts» (en v1.2.1.0, botón pequeño bajo el teclado con confirmación).
+- **Admin, +10 pts a los conectados:** en «Puntos y registros», el botón «🎁 Dar 10 puntos a los conectados» da 10 puntos a cada cuenta con sesión verificada conectada en ese momento, una vez por cuenta aunque tenga varias pestañas (`lib/onlineBonus.js`, evento `points:bonusOnline`, solo super admins). Cada pulsación lleva un `requestId` (tabla `online_bonus_events`): un reintento no vuelve a pagar. Aviso «🎁 +10 pts» a cada uno.
+- **Puntos por visita:** el código estaba listo, pero el servidor no se había reiniciado desde el cambio; empiezan a contar al reiniciar PM2.
+- **Tests:** `test/onlineBonus.test.js` y nuevos casos en `test/wordle.test.js`.
+
+### Wordle: pista compacta con confirmación · v1.2.1.0 (9 dic 2026)
+
+- **Botón de pista pequeño:** «💡 Pista» pasa a un botón diminuto abajo a la izquierda del teclado en pantalla (`.wordle-hint-mini`); desaparece la píldora grande del panel.
+- **Confirmación:** al pulsarlo se abre un cuadro «¿Gastar 2 puntos en una pista?» con «Cancelar» / «Sí, gastar» (`#wordleHintConfirm`, `app.wordle.askHint`). Solo se cobra al confirmar; Escape o tocar fuera lo cierra.
+- **Versión:** `package.json` → 1.2.1.0.

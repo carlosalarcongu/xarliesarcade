@@ -3,10 +3,10 @@
 // Wordle: adivinar la palabra de 5 letras del día en 6 intentos.
 //
 // Funciona igual que Contexto (games/contexto.js):
-// - Reto diario numerado (#1 = 09-12-2026, hora de Madrid); se puede jugar
+// - Reto diario numerado (#1 = 25-11-2026, hora de Madrid); se puede jugar
 //   cualquier reto anterior con el selector ◀ nº ▶, pero solo el del día da
 //   puntos del Arcade.
-// - Las palabras las da un proveedor tipo API (lib/wordle/wordSource.js): la
+// - Las palabras salen de la tabla wordle_words (1000 palabras, lib/wordle/wordSource.js): la
 //   solución nunca sale del servidor hasta que la partida termina.
 // - Pistas de pago (HINT_COST = 2 puntos del saldo): descubren una letra en
 //   su sitio que aún no conocías. Nunca descubren la última letra que falta.
@@ -36,7 +36,7 @@ const {
     WORD_LENGTH,
     normalizeWord,
     isWellFormed,
-    createLocalWordSource
+    createDbWordSource
 } = require('../lib/wordle/wordSource');
 
 const RANKING_FILE = path.join(__dirname, '../ranking_wordle.json');
@@ -48,8 +48,11 @@ const SOLVE_REWARD = 20;
 const POSITION_BONUS = Object.freeze({ 1: 20, 2: 10 });
 const TIME_ZONE = 'Europe/Madrid';
 
-const REFERENCE_DATE = '2026-12-09';
+const REFERENCE_DATE = '2026-11-25';
 const REFERENCE_GAME_ID = 1;
+// Hasta el 09-12-2026 el #1 era ese mismo día. Los retos guardados con la
+// numeración antigua se desplazan una vez (+14) al crear el esquema.
+const LEGACY_REFERENCE_DATE = '2026-12-09';
 
 // --- Día y número de reto ---------------------------------------------------
 
@@ -187,7 +190,31 @@ function ensureWordleSchema(db) {
             PRIMARY KEY (game_id, player_key),
             UNIQUE (game_id, position)
         );
+        CREATE TABLE IF NOT EXISTS wordle_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
     `);
+    migrateGameNumbering(db);
+}
+
+// Pasa los retos guardados con #1 = 09-12-2026 a #1 = 25-11-2026, una vez.
+// En dos pasos (negativo y luego positivo) para no chocar con las claves
+// únicas mientras se actualiza fila a fila.
+function migrateGameNumbering(db) {
+    const done = db.prepare("SELECT value FROM wordle_meta WHERE key = 'epoch'").get();
+    if (done && done.value === REFERENCE_DATE) return;
+    const shift = Math.round((utcMidnight(LEGACY_REFERENCE_DATE) - utcMidnight(REFERENCE_DATE)) / 86400000);
+    db.transaction(() => {
+        for (const table of ['wordle_player_guesses', 'wordle_hints', 'wordle_daily_solves']) {
+            db.prepare(`UPDATE ${table} SET game_id = -(game_id + ?) WHERE game_id > 0`).run(shift);
+            db.prepare(`UPDATE ${table} SET game_id = -game_id WHERE game_id < 0`).run();
+        }
+        db.prepare(`
+            INSERT INTO wordle_meta (key, value) VALUES ('epoch', ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        `).run(REFERENCE_DATE);
+    }).immediate();
 }
 
 function hasUsersAccountColumn(db) {
@@ -241,11 +268,13 @@ function insertLedgerEntry(db, identity, points, source, reason) {
 }
 
 function createWordle(options = {}) {
-    const wordSource = options.wordSource || createLocalWordSource();
     const now = options.now || (() => new Date());
     const ranking = options.ranking || createJsonRanking(options.rankingFile);
     const notificationCenter = options.notificationCenter || null;
     let db = options.db || null;
+    // Palabras: tabla wordle_words de la BD (100 palabras), salvo que se
+    // inyecte otro proveedor.
+    const wordSource = options.wordSource || createDbWordSource({ getDb: () => getDb() });
 
     function getDb() {
         if (!db) {
