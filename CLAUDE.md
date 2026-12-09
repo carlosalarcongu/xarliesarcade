@@ -52,7 +52,7 @@ No hay linter ni build para el servidor ni para `public/js/`.
 - **Rangos** (`lib/socketAuthorization.js`): `ANONYMOUS`(0), `REGISTERED`(1), `WHITELIST`(2, incluido en `mus_whitelist`) y `ADMIN`(3, lista fija de super admins). Se derivan solo de la verificación de contraseña en el servidor.
 - **Puntos y rankings:** economía de puntos/recompensas (`lib/playerPoints.js`, `accountPoints.js`, `activityRewards.js`), tienda de cosméticos, estadísticas por sala, ranking de Contexto, ELO/WR de Mus y clasificación de campaña de Guerra 7.
 - **Salas y websockets:** casi toda la lógica va por Socket.IO, con salas en memoria. `lib/socketEventGuard.js` limita los paquetes a 256 KiB y aplica un token bucket por conexión. El hub en vivo permite monitorizar y cerrar salas.
-- **API HTTP (mínima):** `/` (SPA), `/api/guerra7/{scenario,world,battles}` y `/api/maps/volcanic`.
+- **API HTTP (mínima):** `/` (SPA), `/api/guerra7/{scenario,world,battles}`, `/api/maps/volcanic` y `/api/guerra7/maps[/:mapId/{geometry,world,scenario}]`.
 - **Panel de administración** (`views/partials/admin.ejs` + handlers en `server.js`): aprobación de cuentas, BD, analytics, whitelist de Mus, desbloqueo de artículos y anuncios.
 - **Avatares** (`public/js/avatar.js`, `lib/userAvatars.js`): solo para `REGISTERED` o superior.
 - **Versión:** `version.json` (`temporada.juegos.misc.fixes`), igual que en `package.json`. Los commits de release siguen el formato `Release vX.Y.Z.W`.
@@ -79,7 +79,7 @@ Todos los juegos tienen tres piezas: backend `games/<clave>.js`, vista `views/ga
 | Fiesta | `fiesta` (+ `fiesta_data.js`) | Retos grupales de fiesta | ✅ |
 | Beber | `beber` | Registro de consumiciones con su propia whitelist (`beber_whitelist`) | Registro |
 | Sudoku | `sudoku` | Sudoku diario; bonus de +20 pts para el primero | ❌ |
-| Guerra 7 | `guerra7` + `lib/guerra7/` + `guerra7*.js` cliente | Estrategia por clanes: lobby, campaña de 10 min sobre mapa (volcánico/hielo) y batallas en tiempo real; usa `guerra7_*.json` y `volcanic_provinces.*` | ✅ |
+| Guerra 7 | `guerra7` + `lib/guerra7/` + `guerra7*.js` cliente | Estrategia por clanes: lobby, campaña de 10 min sobre mapa (volcánico por defecto o «El Cráter», elegido por el anfitrión) y batallas en tiempo real; usa `guerra7_*.json`, `volcanic_provinces.*` y `data/guerra7/crater/` | ✅ |
 | Mus | `mus` + `mus-frontend/` | Gestor de estadísticas (WR/ELO), simulador de lances, oráculo y torneos con PDF; requiere `WHITELIST` | Gestión |
 | Torneos | `torneos` (+ `lib/tournamentChallenges.js`) | Eliminatorias, liguillas y grupos; contrarreloj de Sudoku/Wordle/Contexto, premio en xarcoins y acta en PDF | Gestión |
 | FIFA | `fifa` | Registro de salas, jugadores y marcadores | Gestión |

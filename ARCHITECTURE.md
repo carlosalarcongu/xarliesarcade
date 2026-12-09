@@ -27,12 +27,15 @@ Server (authoritative, one in-memory room per campaign):
 - `lib/guerra7/combatSimulator.js` (+ `combatEngine`, `combatAttacks`, `combatAbilities`) — deterministic 50 ms simulation shared by the single-player REST simulation and campaign battles. Simultaneous melee resolution keeps both sides symmetric.
 - `lib/guerra7/battleWire.js` — compact battle snapshots sent over Socket.IO.
 - `lib/guerra7/balanceLab.js` + `scripts/balance/guerra7-balance.js` — offline balance batteries (`npm run balance:g7`).
+- `lib/guerra7/mapRegistry.js` — registered maps (`volcanic`, default: root `volcanic_provinces.json` / `guerra7_*.json`; `crater`: `data/guerra7/crater/*.json`). Each room has `room.mapId`; nations, provinces, neighbours and `maxHumanPlayers` come from its map.
+- `lib/guerra7/mapValidation.js` — pure validation of a map bundle (counts, capitals, reciprocal neighbours, connectivity, exact shared borders, overlaps, palette). CLI: `npm run validate:g7-maps`.
+- `scripts/guerra7/crater-map/` — seeded generator of the «El Cráter» map (`npm run map:g7-crater`): geometry, world, scenario, SVG backdrop/overlay and PNG preview. See `docs/guerra7/mapa-crater/README.md`.
 
 Client (`public/js`, loaded in this order from `views/partials/scripts.ejs`):
 
 - `guerra7-events.js` — pure diff of campaign states into player-facing events.
 - `guerra7-feedback.js` — toasts, synthesized sounds, vibration, preferences and tutorial tips.
-- `guerra7.js` — territorial SVG map.
+- `guerra7.js` — territorial SVG map; loads the room's map (`activateMap`) when `setCampaignState` receives another `mapId`.
 - `guerra7-combat-sprites.js` — pure SVG markup for units and portraits.
 - `guerra7-combat-view.js` — pure presentation helpers (time, names, geometry, melee contact position).
 - `guerra7-combat.js` — battle screen orchestration: state, polling, interpolation, controls, campaign adapter.

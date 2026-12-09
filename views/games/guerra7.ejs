@@ -86,6 +86,16 @@
                         </button>
                     </div>
 
+                    <div class="g7-campaign-map-choice-block hidden">
+                        <div class="g7-campaign-card-heading">
+                            <div>
+                                <span class="g7-section-kicker">CARTOGRAFÍA</span>
+                                <h3>Mapa de la guerra</h3>
+                            </div>
+                        </div>
+                        <div id="g7CampaignMapChoice" class="g7-campaign-map-choice"></div>
+                    </div>
+
 
                 </section>
 
@@ -139,7 +149,7 @@
                     <div>
                         <h3 id="g7CampaignWarTitle">Distribución inicial</h3>
                         <p id="g7CampaignWarDescription">
-                            Preparando las seis naciones y sus dieciséis provincias.
+                            Preparando las naciones y sus provincias.
                         </p>
                     </div>
                     <div class="g7-campaign-clock">
@@ -165,7 +175,7 @@
                     id="g7CampaignTeams"
                     class="g7-campaign-teams hidden"
                     hidden
-                    aria-label="Estado de los seis países"
+                    aria-label="Estado de los países"
                 ></div>
 
                 <div
@@ -310,7 +320,7 @@
         <section class="g7-map-panel" aria-label="Mapa territorial">
 
             <div class="g7-map-frame">
-                <div class="g7-map-ribbon">ATLAS DE ELDORIA · MAPA VOLCÁNICO</div>
+                <div class="g7-map-ribbon" id="g7MapRibbon">ATLAS DE ELDORIA · MAPA VOLCÁNICO</div>
 
                 <div class="g7-map-viewport" id="g7MapViewport">
                     <svg
@@ -320,13 +330,27 @@
                         aria-label="Mapa interactivo con dieciséis provincias"
                         xmlns="http://www.w3.org/2000/svg"
                     >
+                        <defs>
+                            <pattern id="g7NeutralHatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                                <line x1="0" y1="0" x2="0" y2="10" stroke="#e8d5a6" stroke-opacity="0.24" stroke-width="2.2"/>
+                            </pattern>
+                        </defs>
                         <image
+                            id="g7MapImage"
                             href="/img/games/volcanicMap.png"
                             x="0" y="0" width="1086" height="1449"
                             preserveAspectRatio="none"
                             pointer-events="none"
                         />
                         <g id="g7ProvinceLayer"></g>
+                        <g id="g7NeutralHatchLayer" pointer-events="none"></g>
+                        <image
+                            id="g7MapOverlay"
+                            x="0" y="0" width="1086" height="1449"
+                            preserveAspectRatio="none"
+                            pointer-events="none"
+                            display="none"
+                        />
                         <g id="g7LabelLayer" pointer-events="none"></g>
                         <g id="g7CapitalLayer" pointer-events="none"></g>
                         <g id="g7CampaignActionLayer"></g>

@@ -1,7 +1,6 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 const Utils = require('./utils');
@@ -22,7 +21,6 @@ const rooms = Object.create(null);
 const GAME_KEY = 'guerra7';
 const ROOM_PREFIX = 'guerra7_';
 
-const MAX_HUMAN_PLAYERS = 4;
 const DEFAULT_CAMPAIGN_DURATION_MS = 10 * 60 * 1000;
 
 // Se lee al iniciar cada guerra; configurable solo para los tests de
@@ -50,113 +48,15 @@ const CAMPAIGN_ARCADE_POINTS = Object.freeze({
 const CAMPAIGN_BATTLE_BROADCAST_MS = 100;
 const { BATTLE_PACE } = require('../lib/guerra7/combatSimulator');
 
-const SCENARIO_PATH = path.join(__dirname, '../guerra7_scenario.json');
+// Mapas disponibles (volcánico por defecto y el Cráter). Cada sala guarda
+// su room.mapId; los datos se validan al cargar lib/guerra7/mapRegistry.
+const MapRegistry = require('../lib/guerra7/mapRegistry');
 
-const SCENARIO = JSON.parse(
-    fs.readFileSync(SCENARIO_PATH, 'utf8')
-);
+// Las salas se nombran con las capitales del mapa predeterminado.
+const DEFAULT_MAP = MapRegistry.getMap(MapRegistry.DEFAULT_MAP_ID);
 
-if (
-    !SCENARIO ||
-    !Array.isArray(SCENARIO.countryStates) ||
-    !Array.isArray(SCENARIO.provinceStates) ||
-    !Array.isArray(SCENARIO.countryConnections)
-) {
-    throw new Error('[Guerra 7] El escenario territorial no tiene una estructura válida.');
-}
-
-if (
-    SCENARIO.countryStates.length !== 6 ||
-    SCENARIO.provinceStates.length !== 16
-) {
-    throw new Error('[Guerra 7] La campaña inicial requiere seis países y dieciséis provincias.');
-}
-
-const NATIONS = Object.freeze(
-    SCENARIO.countryStates.map(country => {
-        if (
-            !country ||
-            typeof country.countryId !== 'string' ||
-            typeof country.formalName !== 'string' ||
-            !['player', 'neutral'].includes(country.type) ||
-            !Array.isArray(country.provinceIds) ||
-            typeof country.capitalProvinceId !== 'string'
-        ) {
-            throw new Error('[Guerra 7] Hay una nación con datos incompletos.');
-        }
-
-        const id = country.formalName
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '');
-
-        if (!country.provinceIds.includes(country.capitalProvinceId)) {
-            throw new Error(
-                `[Guerra 7] La capital de ${country.formalName} no pertenece a su territorio.`
-            );
-        }
-
-        return Object.freeze({
-            id,
-            name: country.formalName,
-            zoneId: country.countryId,
-            capitalProvinceId: country.capitalProvinceId,
-            provinceIds: Object.freeze(country.provinceIds.slice()),
-            provinceCount: country.provinceCount,
-            playable: country.type === 'player',
-            type: country.type
-        });
-    })
-);
-
-const SCENARIO_PROVINCES = Object.freeze(
-    SCENARIO.provinceStates.map(province => Object.freeze({
-        id: province.provinceId,
-        name: province.name,
-        homeCountryId: province.homeCountryId,
-        initialControllerCountryId: province.initialControllerCountryId,
-        initialStatus: province.initialStatus,
-        capital: Boolean(province.capital)
-    }))
-);
-
-const PLAYABLE_NATIONS = NATIONS.filter(nation => nation.playable);
-const NEUTRAL_NATIONS = NATIONS.filter(nation => !nation.playable);
-
-const PLAYABLE_NATION_IDS = new Set(
-    PLAYABLE_NATIONS.map(nation => nation.id)
-);
-
-if (
-    PLAYABLE_NATIONS.length !== 4 ||
-    NEUTRAL_NATIONS.length !== 2 ||
-    SCENARIO_PROVINCES.filter(province => province.capital).length !== 6
-) {
-    throw new Error('[Guerra 7] La distribución política inicial no coincide con el diseño.');
-}
-
-const SCENARIO_PROVINCE_IDS = new Set(
-    SCENARIO_PROVINCES.map(province => province.id)
-);
-
-for (const nation of NATIONS) {
-    if (
-        nation.provinceIds.length !== nation.provinceCount ||
-        !nation.provinceIds.every(id => SCENARIO_PROVINCE_IDS.has(id))
-    ) {
-        throw new Error(
-            `[Guerra 7] Las provincias de ${nation.name} no coinciden con el escenario.`
-        );
-    }
-
-    const capital = SCENARIO_PROVINCES.find(
-        province => province.id === nation.capitalProvinceId
-    );
-
-    if (!capital || !capital.capital) {
-        throw new Error(`[Guerra 7] No se encuentra la capital de ${nation.name}.`);
-    }
+function roomMap(room) {
+    return MapRegistry.getRoomMap(room);
 }
 
 
@@ -203,8 +103,8 @@ function normalizeCapitalRoomId(value) {
 }
 
 function getCapitalRoomOptions() {
-    return NATIONS.map(nation => {
-        const province = SCENARIO_PROVINCES.find(
+    return DEFAULT_MAP.nations.map(nation => {
+        const province = DEFAULT_MAP.provinces.find(
             item => item.id === nation.capitalProvinceId
         );
 
@@ -281,8 +181,8 @@ function clearRoomTimer(room, key) {
     }
 }
 
-function createInitialProvinces() {
-    return SCENARIO_PROVINCES.map(province => ({
+function createInitialProvinces(map = DEFAULT_MAP) {
+    return map.provinces.map(province => ({
         ...province,
         ownerCountryId: province.initialControllerCountryId,
         previousOwnerCountryId: null,
@@ -302,6 +202,7 @@ function createRoom(roomId) {
         hostPlayerId: null,
         createdAt: Date.now(),
         phase: 'LOBBY',
+        mapId: MapRegistry.DEFAULT_MAP_ID,
         selectionMode: 'manual',
         selectionOrder: [],
         teams: [],
@@ -453,6 +354,7 @@ function markPlayerDisconnected(io, room, player) {
 
 
 function getPublicState(room, viewerId = null) {
+    const map = roomMap(room);
     const players = room.players.map(player => ({
         id: player.id,
         name: player.name,
@@ -541,11 +443,14 @@ function getPublicState(room, viewerId = null) {
             }
             : null,
         finishReason: room.finishReason || null,
-        nations: NATIONS,
+        mapId: map.id,
+        mapName: map.name,
+        mapOptions: MapRegistry.listMapOptions(),
+        nations: map.nations,
         provinces: room.provinces,
-        countryConnections: SCENARIO.countryConnections,
-        playableNationIds: Array.from(PLAYABLE_NATION_IDS),
-        maxHumanPlayers: MAX_HUMAN_PLAYERS,
+        countryConnections: map.countryConnections,
+        playableNationIds: Array.from(map.playableNationIds),
+        maxHumanPlayers: map.maxHumanPlayers,
         campaignDurationMs: room.campaignDurationMs || getCampaignDurationMs(),
         allocationDurationMs: ALLOCATION_DURATION_MS,
         campaignStartedAt: room.campaignStartedAt,
@@ -830,7 +735,7 @@ function resetRoomForRematch(io, room) {
     room.finishReason = null;
     room.finishWinnerNationId = null;
     room.eliminationSequence = 0;
-    room.provinces = createInitialProvinces();
+    room.provinces = createInitialProvinces(roomMap(room));
 
     if (room.selectionMode === 'random') {
         room.players.forEach(player => { player.nationId = null; });
@@ -1039,12 +944,19 @@ function handleJoin(socket, nameRaw, targetRoomId, data = {}) {
         return { success: true, roomId: room.id, roomName: room.roomName, created: false, recovered: true };
     }
 
+    const maxHumanPlayers = roomMap(room).maxHumanPlayers;
+
     if (
         room.players.filter(player => !player.abandoned).length
-        >= MAX_HUMAN_PLAYERS
+        >= maxHumanPlayers
     ) {
         if (newRoom) destroyRoom(room.id);
-        return socket.emit('joinError', 'La sala ya tiene cuatro participantes.');
+        return socket.emit(
+            'joinError',
+            maxHumanPlayers === 4
+                ? 'La sala ya tiene cuatro participantes.'
+                : `La sala ya tiene ${maxHumanPlayers} participantes.`
+        );
     }
 
     if (duplicate) {
@@ -1256,6 +1168,7 @@ function shuffle(items) {
 
 
 function assignTeams(room) {
+    const map = roomMap(room);
     const humans = room.players.filter(player => !player.abandoned);
 
     if (humans.length === 0) {
@@ -1281,11 +1194,11 @@ function assignTeams(room) {
             throw new Error('Dos jugadores no pueden elegir la misma nación.');
         }
 
-        if (chosen.some(id => !PLAYABLE_NATION_IDS.has(id))) {
+        if (chosen.some(id => !map.playableNationIds.has(id))) {
             throw new Error('Hay una nación seleccionada no válida.');
         }
     } else {
-        const available = shuffle(PLAYABLE_NATIONS);
+        const available = shuffle(map.playableNations);
 
         for (const player of humans) {
             const nation = available.shift();
@@ -1302,7 +1215,7 @@ function assignTeams(room) {
         humans.map(player => [player.nationId, player])
     );
 
-    return NATIONS.map(nation => {
+    return map.nations.map(nation => {
         const player = nation.playable
             ? playerByNation.get(nation.id) || null
             : null;
@@ -1437,7 +1350,7 @@ function handleCampaignAction(io, socket, action) {
                 throw new Error('La asignación de naciones es aleatoria.');
             }
 
-            if (!PLAYABLE_NATION_IDS.has(action.nationId)) {
+            if (!roomMap(room).playableNationIds.has(action.nationId)) {
                 throw new Error('Nación no disponible para jugadores.');
             }
 
@@ -1483,6 +1396,37 @@ function handleCampaignAction(io, socket, action) {
                     item.nationId = null;
                 });
             }
+        } else if (action.type === 'setMap') {
+            if (player.id !== room.hostPlayerId) {
+                throw new Error('Solo el anfitrión puede cambiar el mapa.');
+            }
+
+            if (room.phase !== 'LOBBY') {
+                throw new Error('La configuración ya está cerrada.');
+            }
+
+            if (!MapRegistry.isValidMapId(action.mapId)) {
+                throw new Error('Mapa no disponible.');
+            }
+
+            const nextMap = MapRegistry.getMap(action.mapId);
+            const participants = room.players.filter(item => !item.abandoned).length;
+
+            if (participants > nextMap.maxHumanPlayers) {
+                throw new Error(
+                    `${nextMap.shortName} admite como máximo ${nextMap.maxHumanPlayers} participantes.`
+                );
+            }
+
+            if (room.mapId !== nextMap.id) {
+                room.mapId = nextMap.id;
+                room.provinces = createInitialProvinces(nextMap);
+
+                // Las naciones elegidas pertenecen al mapa anterior.
+                room.players.forEach(item => {
+                    item.nationId = null;
+                });
+            }
         } else if (action.type === 'startWar') {
             if (player.id !== room.hostPlayerId) {
                 throw new Error('Solo el anfitrión puede iniciar la guerra.');
@@ -1510,7 +1454,7 @@ function handleCampaignAction(io, socket, action) {
                 throw new Error('Ya tienes una nación asignada.');
             }
 
-            const nation = NATIONS.find(
+            const nation = roomMap(room).nations.find(
                 item => item.id === action.nationId && item.playable
             );
 

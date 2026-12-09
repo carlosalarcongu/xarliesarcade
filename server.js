@@ -232,6 +232,23 @@ app.get('/api/maps/volcanic', (req, res) => {
     res.sendFile(path.join(__dirname, 'volcanic_provinces.json'));
 });
 
+// Mapas de Guerra 7 por identificador (volcanic, crater). Solo se sirven
+// los archivos registrados en lib/guerra7/mapRegistry.js.
+const guerra7MapRegistry = require('./lib/guerra7/mapRegistry');
+
+app.get('/api/guerra7/maps', (req, res) => {
+    res.json({
+        defaultMapId: guerra7MapRegistry.DEFAULT_MAP_ID,
+        maps: guerra7MapRegistry.listMapOptions()
+    });
+});
+
+app.get('/api/guerra7/maps/:mapId/:kind', (req, res) => {
+    const file = guerra7MapRegistry.getMapFilePath(req.params.mapId, req.params.kind);
+    if (!file) return res.status(404).json({ error: 'Mapa no encontrado.' });
+    res.sendFile(file);
+});
+
 app.get('/', (req, res) => {
     res.render('index', { appVersion: getAppVersion() }); // Renderiza views/index.ejs
 });

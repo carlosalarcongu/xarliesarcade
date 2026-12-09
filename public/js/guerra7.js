@@ -2,8 +2,18 @@
     'use strict';
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
-    const MAP_WIDTH = 1086;
-    const MAP_HEIGHT = 1449;
+    // Dimensiones del mapa activo (cambian con el mapa de la sala).
+    let MAP_WIDTH = 1086;
+    let MAP_HEIGHT = 1449;
+
+    const DEFAULT_MAP_ID = 'volcanic';
+    const DEFAULT_RIBBON = 'ATLAS DE ELDORIA · MAPA VOLCÁNICO';
+
+    // mapId → promesa con { mapData, worldData, scenarioData }.
+    const mapBundles = new Map();
+    let currentMapId = null;
+    let requestedMapId = null;
+    let pendingCampaignArgs = null;
 
     const ZONES = {
         zone_01: { name: 'Rojo', color: '#cf514b' },
@@ -26,6 +36,7 @@
     let campaignState = null;
     let campaignBattles = [];
     let campaignSelectionHandler = null;
+    const hatchById = new Map();
 
     // Fase 4: propietario anterior de cada provincia, para destacar los
     // cambios de dueño durante unos segundos.
@@ -319,6 +330,15 @@
             polygon.setAttribute('fill', displayZone.color);
             polygon.dataset.ownerZoneId = ownerZoneId;
 
+            // Rayado de territorio neutral (mapas con style.neutralHatch).
+            const hatch = hatchById.get(province.id);
+            if (hatch) {
+                hatch.setAttribute(
+                    'display',
+                    countryById(ownerZoneId)?.type === 'neutral' ? 'inline' : 'none'
+                );
+            }
+
             const ownerTeam = campaignState?.teams?.find(team => team.zoneId === ownerZoneId);
             const inWar = ['ACTIVE', 'FINISHED'].includes(campaignState?.phase);
 
@@ -461,6 +481,26 @@
 
 
     function setCampaignState(next, battles, onProvinceSelected, refreshSelection = true) {
+        // La sala usa otro mapa: se carga y después se aplica el estado.
+        const nextMapId = next && typeof next.mapId === 'string' ? next.mapId : null;
+
+        if (nextMapId && nextMapId !== currentMapId) {
+            pendingCampaignArgs = [next, battles, onProvinceSelected, refreshSelection];
+
+            activateMap(nextMapId)
+                .then(applied => {
+                    if (!applied || !pendingCampaignArgs) return;
+                    const args = pendingCampaignArgs;
+                    pendingCampaignArgs = null;
+                    if (args[0]?.mapId === currentMapId) setCampaignState(...args);
+                })
+                .catch(error => {
+                    console.error('[Guerra 7] No se pudo cargar el mapa de la sala:', error);
+                });
+            return;
+        }
+
+        pendingCampaignArgs = null;
         campaignState = next && typeof next === 'object' ? next : null;
         campaignBattles = Array.isArray(battles) ? battles : [];
 
@@ -506,6 +546,11 @@
         labelLayer.replaceChildren();
         capitalLayer.replaceChildren();
 
+        const hatchLayer = get('g7NeutralHatchLayer');
+        hatchLayer?.replaceChildren();
+        hatchById.clear();
+        const useHatch = Boolean(mapData.style?.neutralHatch && hatchLayer);
+
         for (const province of mapData.provinces) {
             const zone = zoneFor(province);
             const points = province.polygon
@@ -546,6 +591,18 @@
             });
 
             provinceLayer.appendChild(polygon);
+
+            if (useHatch) {
+                const hatch = createSvgElement('polygon', {
+                    points,
+                    class: 'g7-neutral-hatch',
+                    fill: 'url(#g7NeutralHatch)',
+                    display: province.neutral ? 'inline' : 'none',
+                    'data-province-id': province.id
+                });
+                hatchLayer.appendChild(hatch);
+                hatchById.set(province.id, hatch);
+            }
 
             const labelPoint = province.labelPoint || province.centroid;
             if (labelPoint) {
@@ -1029,115 +1086,212 @@
         svg.addEventListener('lostpointercapture', endPointer);
     }
 
+    async function fetchJson(url, label) {
+        const response = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (!response.ok) {
+            throw new Error(`Error cargando ${label}: HTTP ${response.status}`);
+        }
+        return response.json();
+    }
+
+    // Mapa volcánico: rutas y comprobaciones de siempre.
+    async function fetchVolcanicBundle() {
+        const [payload, politicalPayload, scenarioPayload] = await Promise.all([
+            fetchJson('/api/maps/volcanic', 'geometría'),
+            fetchJson('/api/guerra7/world', 'modelo político'),
+            fetchJson('/api/guerra7/scenario', 'escenario')
+        ]);
+
+        if (!Array.isArray(payload.provinces) || payload.provinces.length !== 16) {
+            throw new Error('El mapa no contiene las 16 provincias esperadas.');
+        }
+
+        if (
+            politicalPayload.mapId !== 'volcanic' ||
+            !Array.isArray(politicalPayload.countries) ||
+            politicalPayload.countries.length !== 6
+        ) {
+            throw new Error('El modelo político no contiene los seis países esperados.');
+        }
+
+        if (
+            scenarioPayload.mapId !== 'volcanic' ||
+            scenarioPayload.scenarioId !== 'eldoria-origin' ||
+            scenarioPayload.enabled !== false ||
+            scenarioPayload.campaignStarted !== false ||
+            !Array.isArray(scenarioPayload.provinceStates) ||
+            scenarioPayload.provinceStates.length !== 16
+        ) {
+            throw new Error('El escenario inicial no es válido o está activado inesperadamente.');
+        }
+
+        checkBundleCoherence(payload, politicalPayload, scenarioPayload);
+
+        return { mapData: payload, worldData: politicalPayload, scenarioData: scenarioPayload };
+    }
+
+    // Otros mapas registrados en el servidor (/api/guerra7/maps/:id/...).
+    async function fetchRegisteredBundle(mapId) {
+        if (!/^[a-z0-9_-]+$/.test(mapId)) throw new Error('Mapa no válido.');
+
+        const base = `/api/guerra7/maps/${mapId}`;
+        const [payload, politicalPayload, scenarioPayload] = await Promise.all([
+            fetchJson(`${base}/geometry`, 'geometría'),
+            fetchJson(`${base}/world`, 'modelo político'),
+            fetchJson(`${base}/scenario`, 'escenario')
+        ]);
+
+        if (
+            payload.mapId !== mapId ||
+            politicalPayload.mapId !== mapId ||
+            scenarioPayload.mapId !== mapId ||
+            !Array.isArray(payload.provinces) ||
+            payload.provinces.length !== payload.provinceCount ||
+            payload.provinces.length !== scenarioPayload.metadata?.provinceCount ||
+            !Array.isArray(politicalPayload.countries) ||
+            politicalPayload.countries.length !== scenarioPayload.metadata?.countryCount ||
+            !Array.isArray(scenarioPayload.provinceStates) ||
+            scenarioPayload.provinceStates.length !== payload.provinces.length
+        ) {
+            throw new Error('Los datos del mapa no son coherentes.');
+        }
+
+        checkBundleCoherence(payload, politicalPayload, scenarioPayload);
+
+        return { mapData: payload, worldData: politicalPayload, scenarioData: scenarioPayload };
+    }
+
+    function checkBundleCoherence(payload, politicalPayload, scenarioPayload) {
+        const provinceIds = new Set(payload.provinces.map(province => province.id));
+        const scenarioProvinces = new Map(
+            scenarioPayload.provinceStates.map(province => [province.provinceId, province])
+        );
+
+        if (scenarioProvinces.size !== payload.provinces.length) {
+            throw new Error('Hay identificadores duplicados en el escenario.');
+        }
+
+        for (const province of payload.provinces) {
+            const state = scenarioProvinces.get(province.id);
+
+            if (
+                !state ||
+                state.homeCountryId !== province.zoneId ||
+                state.initialControllerCountryId !== province.zoneId
+            ) {
+                throw new Error(`Situación inicial incoherente en ${province.name}.`);
+            }
+        }
+
+        for (const country of politicalPayload.countries) {
+            if (!country.provinceIds.every(id => provinceIds.has(id))) {
+                throw new Error(`Hay referencias a provincias inexistentes en ${country.id}.`);
+            }
+
+            if (!provinceIds.has(country.capitalProvinceId)) {
+                throw new Error(`La capital de ${country.id} no existe en el mapa.`);
+            }
+        }
+    }
+
+    function fetchMapBundle(mapId) {
+        if (!mapBundles.has(mapId)) {
+            const promise = (mapId === DEFAULT_MAP_ID
+                ? fetchVolcanicBundle()
+                : fetchRegisteredBundle(mapId)
+            ).catch(error => {
+                mapBundles.delete(mapId);
+                throw error;
+            });
+
+            mapBundles.set(mapId, promise);
+        }
+
+        return mapBundles.get(mapId);
+    }
+
+    // Ajusta el SVG (tamaño, fondo, capa superior, rótulo) al mapa activo.
+    function applyMapPresentation() {
+        const image = mapData.image || {};
+        MAP_WIDTH = Number(image.width) > 0 ? Number(image.width) : 1086;
+        MAP_HEIGHT = Number(image.height) > 0 ? Number(image.height) : 1449;
+        currentView = { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT };
+
+        const svg = get('g7MapSvg');
+        if (svg) {
+            svg.setAttribute('aria-label', `Mapa interactivo con ${mapData.provinces.length} provincias`);
+            svg.dataset.mapId = currentMapId;
+            svg.classList.toggle('g7-map-theme-crater', mapData.style?.theme === 'crater');
+        }
+
+        const viewport = get('g7MapViewport');
+        if (viewport?.style) {
+            viewport.style.aspectRatio = `${MAP_WIDTH} / ${MAP_HEIGHT}`;
+        }
+
+        const backdrop = get('g7MapImage');
+        if (backdrop) {
+            backdrop.setAttribute('href', `/img/games/${image.file || 'volcanicMap.png'}`);
+            backdrop.setAttribute('width', MAP_WIDTH);
+            backdrop.setAttribute('height', MAP_HEIGHT);
+        }
+
+        const overlay = get('g7MapOverlay');
+        if (overlay) {
+            if (mapData.overlay?.file) {
+                overlay.setAttribute('href', `/img/games/${mapData.overlay.file}`);
+                overlay.setAttribute('width', MAP_WIDTH);
+                overlay.setAttribute('height', MAP_HEIGHT);
+                overlay.setAttribute('display', 'inline');
+            } else {
+                overlay.setAttribute('display', 'none');
+            }
+        }
+
+        const ribbon = get('g7MapRibbon');
+        if (ribbon) ribbon.textContent = mapData.style?.ribbon || DEFAULT_RIBBON;
+    }
+
+    // Activa un mapa. Devuelve false si mientras cargaba se pidió otro.
+    async function activateMap(mapId) {
+        requestedMapId = mapId;
+        const bundle = await fetchMapBundle(mapId);
+
+        if (requestedMapId !== mapId) return false;
+        if (currentMapId === mapId && mapData) return true;
+
+        currentMapId = mapId;
+        mapData = bundle.mapData;
+        worldData = bundle.worldData;
+        scenarioData = bundle.scenarioData;
+        selectedProvinceId = null;
+        selectedZoneId = null;
+        previousOwnerByProvince = new Map();
+
+        applyMapPresentation();
+        renderMap();
+
+        const scenarioStatus = get('g7ScenarioStatus');
+        if (scenarioStatus) {
+            scenarioStatus.textContent =
+                `Escenario en preparación: ${scenarioData.metadata.countryCount} naciones, ` +
+                `${scenarioData.metadata.provinceCount} provincias y ` +
+                `${scenarioData.metadata.countryConnectionCount} conexiones. ` +
+                'No hay jugadores asignados ni campaña activa.';
+        }
+
+        installMapControls();
+        renderEmptyInfo();
+        return true;
+    }
+
     async function init() {
         if (mapData && worldData && scenarioData) return;
 
         renderEmptyInfo('Cargando cartografía…');
 
         try {
-            const [mapResponse, worldResponse, scenarioResponse] = await Promise.all([
-                fetch('/api/maps/volcanic', {
-                    headers: { Accept: 'application/json' }
-                }),
-                fetch('/api/guerra7/world', {
-                    headers: { Accept: 'application/json' }
-                }),
-                fetch('/api/guerra7/scenario', {
-                    headers: { Accept: 'application/json' }
-                })
-            ]);
-
-            if (!mapResponse.ok) {
-                throw new Error(`Error cargando geometría: HTTP ${mapResponse.status}`);
-            }
-
-            if (!worldResponse.ok) {
-                throw new Error(`Error cargando modelo político: HTTP ${worldResponse.status}`);
-            }
-
-            if (!scenarioResponse.ok) {
-                throw new Error(`Error cargando escenario: HTTP ${scenarioResponse.status}`);
-            }
-
-            const [payload, politicalPayload, scenarioPayload] = await Promise.all([
-                mapResponse.json(),
-                worldResponse.json(),
-                scenarioResponse.json()
-            ]);
-
-            if (!Array.isArray(payload.provinces) || payload.provinces.length !== 16) {
-                throw new Error('El mapa no contiene las 16 provincias esperadas.');
-            }
-
-            if (
-                politicalPayload.mapId !== 'volcanic' ||
-                !Array.isArray(politicalPayload.countries) ||
-                politicalPayload.countries.length !== 6
-            ) {
-                throw new Error('El modelo político no contiene los seis países esperados.');
-            }
-
-            if (
-                scenarioPayload.mapId !== 'volcanic' ||
-                scenarioPayload.scenarioId !== 'eldoria-origin' ||
-                scenarioPayload.enabled !== false ||
-                scenarioPayload.campaignStarted !== false ||
-                !Array.isArray(scenarioPayload.provinceStates) ||
-                scenarioPayload.provinceStates.length !== 16
-            ) {
-                throw new Error('El escenario inicial no es válido o está activado inesperadamente.');
-            }
-
-            const provinceIds = new Set(payload.provinces.map(province => province.id));
-            const scenarioProvinces = new Map(
-                scenarioPayload.provinceStates.map(province => [province.provinceId, province])
-            );
-
-            if (scenarioProvinces.size !== 16) {
-                throw new Error('Hay identificadores duplicados en el escenario.');
-            }
-
-            for (const province of payload.provinces) {
-                const state = scenarioProvinces.get(province.id);
-
-                if (
-                    !state ||
-                    state.homeCountryId !== province.zoneId ||
-                    state.initialControllerCountryId !== province.zoneId
-                ) {
-                    throw new Error(`Situación inicial incoherente en ${province.name}.`);
-                }
-            }
-
-
-
-            for (const country of politicalPayload.countries) {
-                if (!country.provinceIds.every(id => provinceIds.has(id))) {
-                    throw new Error(`Hay referencias a provincias inexistentes en ${country.id}.`);
-                }
-
-                if (!provinceIds.has(country.capitalProvinceId)) {
-                    throw new Error(`La capital de ${country.id} no existe en el mapa.`);
-                }
-            }
-
-            mapData = payload;
-            worldData = politicalPayload;
-            scenarioData = scenarioPayload;
-
-            renderMap();
-
-            const scenarioStatus = get('g7ScenarioStatus');
-            if (scenarioStatus) {
-                scenarioStatus.textContent =
-                    `Escenario en preparación: ${scenarioData.metadata.countryCount} naciones, ` +
-                    `${scenarioData.metadata.provinceCount} provincias y ` +
-                    `${scenarioData.metadata.countryConnectionCount} conexiones. ` +
-                    'No hay jugadores asignados ni campaña activa.';
-            }
-
-            installMapControls();
-            renderEmptyInfo();
+            await activateMap(requestedMapId || DEFAULT_MAP_ID);
         } catch (error) {
             console.error('[Guerra 7] No se pudo cargar el mundo:', error);
             renderEmptyInfo('No se pudo cargar el mundo');
@@ -1146,6 +1300,10 @@
                 `<p class="g7-no-neighbors">${escapeHtml(error.message)}</p>`
             );
         }
+    }
+
+    function getActiveMapId() {
+        return currentMapId;
     }
 
     function open() {
@@ -1169,6 +1327,8 @@
         setZoom,
         resetView,
         setCampaignState,
-        clearCampaignState
+        clearCampaignState,
+        activateMap,
+        getActiveMapId
     };
 })();

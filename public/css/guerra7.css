@@ -9518,3 +9518,100 @@ html body #guerra7Screen .g7-map-panel #g7ArcadepediaToggle.is-on::before {
 html body #guerra7Screen #g7CampaignTerritoryInfo.g7-arcadepedia-off {
     display: none !important;
 }
+
+/* ==========================================================================
+   MAPA «EL CRÁTER» (40 provincias, forma de X)
+   Colores oscuros con fronteras claras; solo afecta al SVG con la clase
+   g7-map-theme-crater, que pone el cliente al cargar ese mapa.
+   ========================================================================== */
+
+#guerra7Screen #g7MapSvg.g7-map-theme-crater .g7-province {
+    stroke: #e8d5a6;
+    stroke-width: 2.2;
+    fill-opacity: .86;
+}
+
+#guerra7Screen #g7MapSvg.g7-map-theme-crater .g7-province:hover,
+#guerra7Screen #g7MapSvg.g7-map-theme-crater .g7-province:focus {
+    stroke: #fff6da;
+    stroke-width: 3.6;
+    fill-opacity: 1;
+}
+
+#guerra7Screen #g7MapSvg.g7-map-theme-crater .g7-province.g7-country-highlight {
+    stroke: #f3dfae;
+    stroke-width: 3.4;
+    fill-opacity: .95;
+}
+
+#guerra7Screen #g7MapSvg.g7-map-theme-crater .g7-province.g7-selected {
+    stroke: #fff8e2;
+    stroke-width: 6;
+    fill-opacity: 1;
+}
+
+/* En campaña los neutrales siguen viéndose con su color (el rayado ya los
+   distingue). */
+#guerra7Screen #g7MapSvg.g7-map-theme-crater .g7-province.g7-campaign-neutral {
+    fill-opacity: .72;
+    stroke: rgba(232, 213, 166, .8);
+}
+
+#guerra7Screen #g7MapSvg.g7-map-theme-crater .g7-province.g7-campaign-enemy {
+    fill-opacity: .74;
+}
+
+#guerra7Screen #g7MapSvg.g7-map-theme-crater .g7-map-label {
+    font-size: 15px;
+}
+
+.g7-neutral-hatch {
+    pointer-events: none;
+}
+
+.g7-campaign-map-choice-block {
+    margin-top: 14px;
+}
+
+.g7-campaign-map-choice {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+}
+
+.g7-campaign-map-button {
+    display: grid;
+    gap: 3px;
+    min-height: 52px;
+    padding: 9px 12px;
+    color: #d3c4ad;
+    text-align: left;
+    border: 1px solid rgba(195, 164, 120, .25);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .045);
+    cursor: pointer;
+}
+
+.g7-campaign-map-button strong {
+    font-size: 12px;
+    letter-spacing: .06em;
+}
+
+.g7-campaign-map-button small {
+    color: #a99c86;
+    font-size: 10.5px;
+}
+
+.g7-campaign-map-button.is-active {
+    color: #f2d5a5;
+    border-color: rgba(221, 175, 107, .72);
+    background: rgba(166, 119, 58, .2);
+}
+
+.g7-campaign-map-button:disabled {
+    cursor: default;
+}
+
+.g7-campaign-map-button:disabled:not(.is-active) {
+    opacity: .55;
+}

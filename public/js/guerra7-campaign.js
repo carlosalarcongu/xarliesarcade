@@ -9,6 +9,8 @@
     let state = null;
     let catalog = null;
     let world = null;
+    // Modelo político de cada mapa (mapId → world.json). `world` es el volcánico.
+    const worldsByMap = new Map();
     let initialized = false;
     let timerInterval = null;
     let loadingSources = null;
@@ -138,6 +140,37 @@
 
             catalog = catalogData;
             world = worldData;
+            worldsByMap.set('volcanic', worldData);
+
+            // Resto de mapas (el Cráter): si fallan, el volcánico sigue
+            // funcionando y la sala usa colores neutros.
+            try {
+                const mapsResponse = await fetch('/api/guerra7/maps', {
+                    headers: { Accept: 'application/json' },
+                    cache: 'no-store'
+                });
+                const mapsData = mapsResponse.ok ? await mapsResponse.json() : null;
+
+                for (const option of mapsData?.maps || []) {
+                    if (option.id === 'volcanic' || !/^[a-z0-9_-]+$/.test(option.id)) continue;
+
+                    const response = await fetch(`/api/guerra7/maps/${option.id}/world`, {
+                        headers: { Accept: 'application/json' },
+                        cache: 'no-store'
+                    });
+                    const data = response.ok ? await response.json() : null;
+
+                    if (
+                        data?.mapId === option.id &&
+                        Array.isArray(data.countries) &&
+                        data.countries.length === option.countryCount
+                    ) {
+                        worldsByMap.set(option.id, data);
+                    }
+                }
+            } catch (error) {
+                console.warn('[Guerra 7] No se pudieron cargar los demás mapas:', error);
+            }
         })();
 
         try {
@@ -160,8 +193,12 @@
             null;
     }
 
+    function currentWorld() {
+        return worldsByMap.get(state?.mapId) || world;
+    }
+
     function nationWorldData(nation) {
-        return world?.countries?.find(country => country.id === nation.zoneId) || null;
+        return currentWorld()?.countries?.find(country => country.id === nation.zoneId) || null;
     }
 
     function nationColor(nation) {
@@ -391,6 +428,37 @@
             button.disabled = !host || !lobby;
             button.setAttribute('aria-pressed', String(active));
         });
+
+        renderMapChoice(host, lobby);
+    }
+
+    // Selector de mapa (solo el anfitrión, en el lobby). El volcánico es el
+    // predeterminado; cambiar de mapa borra las naciones elegidas.
+    function renderMapChoice(host, lobby) {
+        const container = get('g7CampaignMapChoice');
+        if (!container || !state) return;
+
+        const options = Array.isArray(state.mapOptions) ? state.mapOptions : [];
+        container.closest('.g7-campaign-map-choice-block')?.classList.toggle('hidden', options.length < 2);
+        container.replaceChildren();
+
+        const participants = (state.players || []).filter(player => !player.abandoned).length;
+
+        for (const option of options) {
+            const active = option.id === state.mapId;
+            const button = element('button', 'g7-campaign-map-button');
+            button.type = 'button';
+            button.dataset.g7Action = 'set-map';
+            button.dataset.mapId = option.id;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', String(active));
+            button.disabled = !host || !lobby || active || participants > option.maxHumanPlayers;
+            button.append(
+                element('strong', '', option.shortName || option.name),
+                element('small', '', option.description || '')
+            );
+            container.append(button);
+        }
     }
 
     function renderNations() {
@@ -533,7 +601,7 @@
                 ? 'Todos deben elegir una nación diferente.'
                 : 'Falta completar la selección.';
         } else {
-            hint.textContent = 'Los cuatro equipos están preparados. Puedes iniciar la guerra.';
+            hint.textContent = 'Todos los participantes están preparados. Puedes iniciar la guerra.';
         }
     }
 
@@ -1398,6 +1466,11 @@
 
                 if (action === 'copy-room') {
                     copyRoom();
+                } else if (action === 'set-map') {
+                    send({
+                        type: 'setMap',
+                        mapId: button.dataset.mapId
+                    });
                 } else if (action === 'set-mode') {
                     send({
                         type: 'setSelectionMode',

@@ -1,0 +1,681 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "eldoria-crater",
+  "name": "Eldoria: el Cráter",
+  "mapId": "crater",
+  "status": "REVIEW",
+  "enabled": false,
+  "campaignStarted": false,
+  "maxHumanPlayers": 6,
+  "participation": {
+    "playableCountryCount": 8,
+    "neutralCountryCount": 4,
+    "maxHumanPlayers": 6,
+    "assignments": [],
+    "assignmentStatus": "pending_design"
+  },
+  "countryStates": [
+    {
+      "countryId": "cr_zone_01",
+      "formalName": "Azurmar",
+      "type": "player",
+      "capitalProvinceId": "cr_azurmar_1",
+      "provinceIds": [
+        "cr_azurmar_1",
+        "cr_azurmar_2",
+        "cr_azurmar_3",
+        "cr_azurmar_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "cr_zone_01",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_02",
+      "formalName": "Ascaria",
+      "type": "player",
+      "capitalProvinceId": "cr_ascaria_2",
+      "provinceIds": [
+        "cr_ascaria_1",
+        "cr_ascaria_2",
+        "cr_ascaria_3",
+        "cr_ascaria_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "cr_zone_02",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_03",
+      "formalName": "Silvania",
+      "type": "player",
+      "capitalProvinceId": "cr_silvania_3",
+      "provinceIds": [
+        "cr_silvania_1",
+        "cr_silvania_2",
+        "cr_silvania_3",
+        "cr_silvania_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "cr_zone_03",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_04",
+      "formalName": "Carmesia",
+      "type": "player",
+      "capitalProvinceId": "cr_carmesia_1",
+      "provinceIds": [
+        "cr_carmesia_1",
+        "cr_carmesia_2",
+        "cr_carmesia_3",
+        "cr_carmesia_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "cr_zone_04",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_05",
+      "formalName": "Ocrelia",
+      "type": "player",
+      "capitalProvinceId": "cr_ocrelia_4",
+      "provinceIds": [
+        "cr_ocrelia_1",
+        "cr_ocrelia_2",
+        "cr_ocrelia_3",
+        "cr_ocrelia_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "cr_zone_05",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_06",
+      "formalName": "Umbravia",
+      "type": "player",
+      "capitalProvinceId": "cr_umbravia_3",
+      "provinceIds": [
+        "cr_umbravia_1",
+        "cr_umbravia_2",
+        "cr_umbravia_3",
+        "cr_umbravia_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "cr_zone_06",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_07",
+      "formalName": "Tethyra",
+      "type": "player",
+      "capitalProvinceId": "cr_tethyra_1",
+      "provinceIds": [
+        "cr_tethyra_1",
+        "cr_tethyra_2",
+        "cr_tethyra_3",
+        "cr_tethyra_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "cr_zone_07",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_08",
+      "formalName": "Granatia",
+      "type": "player",
+      "capitalProvinceId": "cr_granatia_1",
+      "provinceIds": [
+        "cr_granatia_1",
+        "cr_granatia_2",
+        "cr_granatia_3",
+        "cr_granatia_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "cr_zone_08",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_09",
+      "formalName": "Olvera",
+      "type": "neutral",
+      "capitalProvinceId": "cr_olvera_2",
+      "provinceIds": [
+        "cr_olvera_1",
+        "cr_olvera_2"
+      ],
+      "provinceCount": 2,
+      "initialControllerCountryId": "cr_zone_09",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_10",
+      "formalName": "Cinérea",
+      "type": "neutral",
+      "capitalProvinceId": "cr_cinerea_1",
+      "provinceIds": [
+        "cr_cinerea_1",
+        "cr_cinerea_2"
+      ],
+      "provinceCount": 2,
+      "initialControllerCountryId": "cr_zone_10",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_11",
+      "formalName": "Petrolia",
+      "type": "neutral",
+      "capitalProvinceId": "cr_petrolia_1",
+      "provinceIds": [
+        "cr_petrolia_1",
+        "cr_petrolia_2"
+      ],
+      "provinceCount": 2,
+      "initialControllerCountryId": "cr_zone_11",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "cr_zone_12",
+      "formalName": "Pizarria",
+      "type": "neutral",
+      "capitalProvinceId": "cr_pizarria_2",
+      "provinceIds": [
+        "cr_pizarria_1",
+        "cr_pizarria_2"
+      ],
+      "provinceCount": 2,
+      "initialControllerCountryId": "cr_zone_12",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    }
+  ],
+  "provinceStates": [
+    {
+      "provinceId": "cr_azurmar_1",
+      "name": "Marazul",
+      "homeCountryId": "cr_zone_01",
+      "initialControllerCountryId": "cr_zone_01",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_azurmar_2",
+      "name": "Brumalta",
+      "homeCountryId": "cr_zone_01",
+      "initialControllerCountryId": "cr_zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_azurmar_3",
+      "name": "Cobaltia",
+      "homeCountryId": "cr_zone_01",
+      "initialControllerCountryId": "cr_zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_azurmar_4",
+      "name": "Ondanoche",
+      "homeCountryId": "cr_zone_01",
+      "initialControllerCountryId": "cr_zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_ascaria_1",
+      "name": "Ascuas",
+      "homeCountryId": "cr_zone_02",
+      "initialControllerCountryId": "cr_zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_ascaria_2",
+      "name": "Brasalia",
+      "homeCountryId": "cr_zone_02",
+      "initialControllerCountryId": "cr_zone_02",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_ascaria_3",
+      "name": "Ceniciel",
+      "homeCountryId": "cr_zone_02",
+      "initialControllerCountryId": "cr_zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_ascaria_4",
+      "name": "Fraguahonda",
+      "homeCountryId": "cr_zone_02",
+      "initialControllerCountryId": "cr_zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_silvania_1",
+      "name": "Robledal",
+      "homeCountryId": "cr_zone_03",
+      "initialControllerCountryId": "cr_zone_03",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_silvania_2",
+      "name": "Hojaverde",
+      "homeCountryId": "cr_zone_03",
+      "initialControllerCountryId": "cr_zone_03",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_silvania_3",
+      "name": "Pinarcia",
+      "homeCountryId": "cr_zone_03",
+      "initialControllerCountryId": "cr_zone_03",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_silvania_4",
+      "name": "Musgania",
+      "homeCountryId": "cr_zone_03",
+      "initialControllerCountryId": "cr_zone_03",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_carmesia_1",
+      "name": "Carmín",
+      "homeCountryId": "cr_zone_04",
+      "initialControllerCountryId": "cr_zone_04",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_carmesia_2",
+      "name": "Rosanegra",
+      "homeCountryId": "cr_zone_04",
+      "initialControllerCountryId": "cr_zone_04",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_carmesia_3",
+      "name": "Fucsalia",
+      "homeCountryId": "cr_zone_04",
+      "initialControllerCountryId": "cr_zone_04",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_carmesia_4",
+      "name": "Magentia",
+      "homeCountryId": "cr_zone_04",
+      "initialControllerCountryId": "cr_zone_04",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_ocrelia_1",
+      "name": "Ocrena",
+      "homeCountryId": "cr_zone_05",
+      "initialControllerCountryId": "cr_zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_ocrelia_2",
+      "name": "Doraldía",
+      "homeCountryId": "cr_zone_05",
+      "initialControllerCountryId": "cr_zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_ocrelia_3",
+      "name": "Arenalto",
+      "homeCountryId": "cr_zone_05",
+      "initialControllerCountryId": "cr_zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_ocrelia_4",
+      "name": "Mieladar",
+      "homeCountryId": "cr_zone_05",
+      "initialControllerCountryId": "cr_zone_05",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_umbravia_1",
+      "name": "Sombrael",
+      "homeCountryId": "cr_zone_06",
+      "initialControllerCountryId": "cr_zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_umbravia_2",
+      "name": "Lirioscuro",
+      "homeCountryId": "cr_zone_06",
+      "initialControllerCountryId": "cr_zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_umbravia_3",
+      "name": "Amatista",
+      "homeCountryId": "cr_zone_06",
+      "initialControllerCountryId": "cr_zone_06",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_umbravia_4",
+      "name": "Nocturna",
+      "homeCountryId": "cr_zone_06",
+      "initialControllerCountryId": "cr_zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_tethyra_1",
+      "name": "Mareahonda",
+      "homeCountryId": "cr_zone_07",
+      "initialControllerCountryId": "cr_zone_07",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_tethyra_2",
+      "name": "Turquesina",
+      "homeCountryId": "cr_zone_07",
+      "initialControllerCountryId": "cr_zone_07",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_tethyra_3",
+      "name": "Coralis",
+      "homeCountryId": "cr_zone_07",
+      "initialControllerCountryId": "cr_zone_07",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_tethyra_4",
+      "name": "Aguaviva",
+      "homeCountryId": "cr_zone_07",
+      "initialControllerCountryId": "cr_zone_07",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_granatia_1",
+      "name": "Granalia",
+      "homeCountryId": "cr_zone_08",
+      "initialControllerCountryId": "cr_zone_08",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_granatia_2",
+      "name": "Rojavera",
+      "homeCountryId": "cr_zone_08",
+      "initialControllerCountryId": "cr_zone_08",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_granatia_3",
+      "name": "Cárdena",
+      "homeCountryId": "cr_zone_08",
+      "initialControllerCountryId": "cr_zone_08",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_granatia_4",
+      "name": "Bermejal",
+      "homeCountryId": "cr_zone_08",
+      "initialControllerCountryId": "cr_zone_08",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_olvera_1",
+      "name": "Olivar",
+      "homeCountryId": "cr_zone_09",
+      "initialControllerCountryId": "cr_zone_09",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_olvera_2",
+      "name": "Cañaseca",
+      "homeCountryId": "cr_zone_09",
+      "initialControllerCountryId": "cr_zone_09",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_cinerea_1",
+      "name": "Escoria",
+      "homeCountryId": "cr_zone_10",
+      "initialControllerCountryId": "cr_zone_10",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_cinerea_2",
+      "name": "Basaltia",
+      "homeCountryId": "cr_zone_10",
+      "initialControllerCountryId": "cr_zone_10",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_petrolia_1",
+      "name": "Pozohondo",
+      "homeCountryId": "cr_zone_11",
+      "initialControllerCountryId": "cr_zone_11",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "cr_petrolia_2",
+      "name": "Estigia",
+      "homeCountryId": "cr_zone_11",
+      "initialControllerCountryId": "cr_zone_11",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_pizarria_1",
+      "name": "Lajaroca",
+      "homeCountryId": "cr_zone_12",
+      "initialControllerCountryId": "cr_zone_12",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "cr_pizarria_2",
+      "name": "Grisalia",
+      "homeCountryId": "cr_zone_12",
+      "initialControllerCountryId": "cr_zone_12",
+      "initialStatus": "homeland",
+      "capital": true
+    }
+  ],
+  "countryConnections": [
+    {
+      "countryA": "cr_zone_01",
+      "countryB": "cr_zone_02",
+      "provinceAId": "cr_azurmar_2",
+      "provinceBId": "cr_ascaria_1"
+    },
+    {
+      "countryA": "cr_zone_01",
+      "countryB": "cr_zone_08",
+      "provinceAId": "cr_azurmar_1",
+      "provinceBId": "cr_granatia_1"
+    },
+    {
+      "countryA": "cr_zone_01",
+      "countryB": "cr_zone_09",
+      "provinceAId": "cr_azurmar_1",
+      "provinceBId": "cr_olvera_1"
+    },
+    {
+      "countryA": "cr_zone_02",
+      "countryB": "cr_zone_03",
+      "provinceAId": "cr_ascaria_1",
+      "provinceBId": "cr_silvania_1"
+    },
+    {
+      "countryA": "cr_zone_02",
+      "countryB": "cr_zone_09",
+      "provinceAId": "cr_ascaria_1",
+      "provinceBId": "cr_olvera_2"
+    },
+    {
+      "countryA": "cr_zone_03",
+      "countryB": "cr_zone_04",
+      "provinceAId": "cr_silvania_2",
+      "provinceBId": "cr_carmesia_1"
+    },
+    {
+      "countryA": "cr_zone_03",
+      "countryB": "cr_zone_10",
+      "provinceAId": "cr_silvania_1",
+      "provinceBId": "cr_cinerea_1"
+    },
+    {
+      "countryA": "cr_zone_04",
+      "countryB": "cr_zone_05",
+      "provinceAId": "cr_carmesia_1",
+      "provinceBId": "cr_ocrelia_1"
+    },
+    {
+      "countryA": "cr_zone_04",
+      "countryB": "cr_zone_10",
+      "provinceAId": "cr_carmesia_1",
+      "provinceBId": "cr_cinerea_2"
+    },
+    {
+      "countryA": "cr_zone_05",
+      "countryB": "cr_zone_06",
+      "provinceAId": "cr_ocrelia_2",
+      "provinceBId": "cr_umbravia_1"
+    },
+    {
+      "countryA": "cr_zone_05",
+      "countryB": "cr_zone_11",
+      "provinceAId": "cr_ocrelia_1",
+      "provinceBId": "cr_petrolia_1"
+    },
+    {
+      "countryA": "cr_zone_06",
+      "countryB": "cr_zone_07",
+      "provinceAId": "cr_umbravia_1",
+      "provinceBId": "cr_tethyra_1"
+    },
+    {
+      "countryA": "cr_zone_06",
+      "countryB": "cr_zone_11",
+      "provinceAId": "cr_umbravia_1",
+      "provinceBId": "cr_petrolia_2"
+    },
+    {
+      "countryA": "cr_zone_07",
+      "countryB": "cr_zone_08",
+      "provinceAId": "cr_tethyra_2",
+      "provinceBId": "cr_granatia_1"
+    },
+    {
+      "countryA": "cr_zone_07",
+      "countryB": "cr_zone_12",
+      "provinceAId": "cr_tethyra_1",
+      "provinceBId": "cr_pizarria_1"
+    },
+    {
+      "countryA": "cr_zone_08",
+      "countryB": "cr_zone_12",
+      "provinceAId": "cr_granatia_1",
+      "provinceBId": "cr_pizarria_2"
+    }
+  ],
+  "rules": {
+    "ownership": "same_as_volcanic",
+    "conquest": "same_as_volcanic",
+    "playerAssignment": "same_as_volcanic",
+    "neutralBehavior": "same_as_volcanic",
+    "victoryConditions": "same_as_volcanic",
+    "crater": "decorative_impassable"
+  },
+  "metadata": {
+    "provinceCount": 40,
+    "countryCount": 12,
+    "capitalCount": 12,
+    "playableCountryCount": 8,
+    "neutralCountryCount": 4,
+    "countryConnectionCount": 16,
+    "provinceConnectionCount": 72,
+    "maxHumanPlayers": 6
+  },
+  "notes": [
+    "Generado automáticamente por scripts/guerra7/crater-map/generate.js; no editar a mano.",
+    "Las capitales se sortean con capitalSeed y quedan fijadas en este archivo."
+  ]
+}
