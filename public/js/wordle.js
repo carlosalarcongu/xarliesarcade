@@ -172,13 +172,9 @@ app.wordle = {
     setWallet: (message) => {
         const wallet = document.getElementById('wordleWallet');
         if (!wallet) return;
-        if (message) {
-            wallet.textContent = message;
-        } else if (Number.isFinite(app.wordle.balance)) {
-            wallet.textContent = `Saldo: ${app.wordle.balance} pts · 💡 Pista: ${app.wordle.hintCost} pts`;
-        } else {
-            wallet.textContent = '';
-        }
+        // Sin mensaje no se muestra nada (el saldo ya no se enseña aquí):
+        // el cuadro solo aparece para avisos de la pista.
+        wallet.textContent = message || '';
     },
 
     showEnd: (text) => {

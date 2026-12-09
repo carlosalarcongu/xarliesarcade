@@ -622,3 +622,7 @@ body:has(#wordleScreen:not(.hidden)) {
 @media (prefers-color-scheme: dark) {
     #wordleHintConfirm .wordle-confirm-no { background: #334155 !important; color: #f8fafc !important; }
 }
+
+/* El panel bajo el tablero solo se ve cuando hay algo que decir
+   (error, aviso de pista o final de partida). */
+#wordleScreen .wordle-panel:not(:has(> :not(:empty):not(.hidden))) { display: none; }
