@@ -105,11 +105,11 @@ test('Guerra 7: la selección manual del carril persiste en los lanzamientos aut
     assert.equal(team.selectedLaneIndex, 0);
 
     assert.equal(
-        simulator.setSelectedLane(battle, 'red', 5),
-        5
+        simulator.setSelectedLane(battle, 'red', 3),
+        3
     );
 
-    assert.equal(team.selectedLaneIndex, 5);
+    assert.equal(team.selectedLaneIndex, 3);
 
     simulator.advanceBattle(battle, 2500);
 
@@ -118,14 +118,14 @@ test('Guerra 7: la selección manual del carril persiste en los lanzamientos aut
     );
 
     assert.ok(
-        playerUnits.some(unit => unit.laneIndex === 5),
+        playerUnits.some(unit => unit.laneIndex === 3),
         'El lanzamiento automático debe utilizar el carril elegido.'
     );
 
-    assert.equal(team.selectedLaneIndex, 5);
+    assert.equal(team.selectedLaneIndex, 3);
 
     assert.throws(
-        () => simulator.setSelectedLane(battle, 'red', 8),
+        () => simulator.setSelectedLane(battle, 'red', 4),
         /laneIndex/
     );
 });
@@ -147,7 +147,7 @@ test('Guerra 7: rechaza equipos, franjas y parámetros geométricos inválidos',
     const battle = makeBattle();
 
     assert.throws(
-        () => simulator.launchUnit(battle, 'red', { laneIndex: 8 }),
+        () => simulator.launchUnit(battle, 'red', { laneIndex: 4 }),
         /laneIndex/
     );
 });
@@ -371,10 +371,10 @@ test('Guerra 7: Espartaco proporciona dos cargas separadas por sesenta segundos'
     const first = simulator.activateSpartacus(battle, 'red');
 
     assert.equal(first.activated, true);
-    assert.equal(first.units.length, 8);
+    assert.equal(first.units.length, 4);
     assert.deepEqual(
         first.units.map(unit => unit.laneIndex),
-        [0, 1, 2, 3, 4, 5, 6, 7]
+        [0, 1, 2, 3]
     );
 
     assert.equal(team.spartacus.chargesRemaining, 1);
@@ -393,7 +393,7 @@ test('Guerra 7: Espartaco proporciona dos cargas separadas por sesenta segundos'
     const second = simulator.activateSpartacus(battle, 'red');
 
     assert.equal(second.activated, true);
-    assert.equal(second.units.length, 8);
+    assert.equal(second.units.length, 4);
     assert.equal(team.spartacus.chargesRemaining, 0);
     assert.equal(team.stats.spartacusActivations, 2);
 

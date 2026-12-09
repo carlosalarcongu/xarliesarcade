@@ -46,13 +46,13 @@ test('defiende el carril por el que avanza el rival', () => {
     const battle = createBattle();
     const ai = BattleAi.createBattleAi({ difficulty: 'normal' });
 
-    push(battle, 5);
+    push(battle, 3);
 
     const decision = ai.decide(battle, 'defender');
 
     assert.equal(decision.mode, 'defend');
-    assert.equal(decision.laneIndex, 5);
-    assert.equal(cpu(battle).selectedLaneIndex, 5);
+    assert.equal(decision.laneIndex, 3);
+    assert.equal(cpu(battle).selectedLaneIndex, 3);
 });
 
 test('sin amenazas, ataca por un carril libre con la tropa que antes puntúa', () => {
@@ -96,7 +96,7 @@ test('deja de actuar cuando un jugador asume el ejército', () => {
     const ai = BattleAi.createBattleAi();
 
     cpu(battle).isCpu = false;
-    push(battle, 6);
+    push(battle, 2);
 
     assert.equal(ai.decide(battle, 'defender'), null);
     assert.equal(cpu(battle).selectedLaneIndex ?? 0, 0);
@@ -154,10 +154,10 @@ test('en campaña, la CPU defensora cambia de carril cuando el atacante empuja',
     const battle = record.engineBattle;
 
     // Al crearse, el atacante ya lanza su primera tropa en automático:
-    // se espera a la recarga antes de empujar por el carril 4.
+    // se espera a la recarga antes de empujar por el carril 3.
     Simulator.setAutoLaunch(battle, 'attacker', false);
     Simulator.advanceBattle(battle, 1600);
-    assert.equal(Simulator.launchUnit(battle, 'attacker', { laneIndex: 4 }).launched, true);
+    assert.equal(Simulator.launchUnit(battle, 'attacker', { laneIndex: 3 }).launched, true);
 
     let now = Date.now();
     for (let i = 0; i < 12; i++) {
@@ -165,11 +165,11 @@ test('en campaña, la CPU defensora cambia de carril cuando el atacante empuja',
         manager.advanceRoom(room, 250, now);
     }
 
-    // La CPU manda una tropa a frenar el carril 4 (después puede volver a
+    // La CPU manda una tropa a frenar el carril 3 (después puede volver a
     // atacar por un carril libre si considera la amenaza cubierta).
     assert.ok(
-        battle.units.some(unit => unit.teamId === 'defender' && unit.laneIndex === 4),
-        'la CPU ha defendido el carril 4'
+        battle.units.some(unit => unit.teamId === 'defender' && unit.laneIndex === 3),
+        'la CPU ha defendido el carril 3'
     );
     assert.ok(record.cpuAi?.defender, 'la IA queda asociada a la batalla');
 });

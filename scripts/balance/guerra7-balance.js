@@ -228,7 +228,7 @@ push(
     `# Guerra 7 — Informe de equilibrio (${date})`,
     '',
     `Generado con \`npm run balance:g7\` (${battleCount} batallas deterministas, ${Math.round((Date.now() - started) / 1000)} s). ` +
-    'Cada batalla usa el simulador real de campaña (`autoRotateLaunch: false`, 8 carriles, 180 s máximo). ' +
+    `Cada batalla usa el simulador real de campaña (\`autoRotateLaunch: false\`, ${RULES.battlefield.laneCount} carriles, 180 s máximo). ` +
     `Las políticas deciden cada ${Lab.DECISION_MS} ms. "Atacante" es el equipo humano que inicia la batalla; ` +
     'la CPU usa la recarga ×1,1 de las reglas actuales.',
     '',

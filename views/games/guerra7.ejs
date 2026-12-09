@@ -4,13 +4,13 @@
 
     <header class="g7-header" aria-label="Guerra 7">
         <div class="g7-header-top g7-landing-top">
-            <button type="button" class="g7-back-button g7-back-icon" aria-label="Volver al hub" title="Volver al hub"
+            <button type="button" class="g7-back-button g7-exit-button"
                 onclick="window.guerra7Campaign ? window.guerra7Campaign.leave() : app.showScreen('hubScreen')">
-                <span aria-hidden="true">←</span>
+                Salir de Sala
             </button>
 
             <div class="g7-landing-summary">
-                <h1 id="g7Title">GUERRA 7</h1>
+                <h1 id="g7Title" class="g7-title-card">GUERRA 7</h1>
             </div>
         </div>
     </header>
@@ -32,32 +32,22 @@
         aria-label="Campaña multijugador de Eldoria"
     >
         <div class="g7-campaign-shell">
-            <header class="g7-campaign-heading g7-campaign-heading-compact">
-                <div class="g7-campaign-duration">
-                    <strong>10:00</strong>
-                    <span>DURACIÓN</span>
-                </div>
-            </header>
-
+            <!-- Sala, fase, duración y copiar en una sola franja. -->
             <div class="g7-campaign-room-bar">
                 <div>
                     <span class="g7-section-kicker">SALA MULTIJUGADOR</span>
                     <strong id="g7CampaignRoomCode">Conectando...</strong>
                 </div>
+                <span id="g7CampaignPhase" class="g7-campaign-phase">CARGANDO SALA</span>
+                <span class="g7-campaign-duration-chip" title="Duración de la campaña">⏱ 10:00</span>
                 <button type="button" data-g7-action="copy-room" id="g7CampaignCopyRoom">
                     COPIAR SALA
                 </button>
-                <span id="g7CampaignPhase" class="g7-campaign-phase">CARGANDO SALA</span>
+                <button type="button" id="g7TutorialReset" class="g7-campaign-tutorial-button">Consejos</button>
             </div>
 
             <div id="g7CampaignFeedback" class="g7-campaign-feedback" role="status" aria-live="polite">
 
-            </div>
-
-            <div class="g7-experience-controls" aria-label="Preferencias de la partida">
-                <button type="button" id="g7ToggleSound" class="g7-experience-toggle" aria-pressed="true">🔊 Sonido</button>
-                <button type="button" id="g7ToggleVibration" class="g7-experience-toggle" aria-pressed="true" hidden>📳 Vibración</button>
-                <button type="button" id="g7TutorialReset" class="g7-experience-toggle">❔ Ver tutorial</button>
             </div>
 
             <aside id="g7Tip" class="g7-tip hidden" hidden aria-live="polite">
@@ -147,7 +137,6 @@
             <section id="g7CampaignWar" class="g7-campaign-war hidden">
                 <div class="g7-campaign-war-heading">
                     <div>
-                        <span class="g7-section-kicker">CAMPAÑA MULTIJUGADOR · ELDORIA</span>
                         <h3 id="g7CampaignWarTitle">Distribución inicial</h3>
                         <p id="g7CampaignWarDescription">
                             Preparando las seis naciones y sus dieciséis provincias.
@@ -319,13 +308,6 @@
     <main id="g7CampaignMapLayout" class="g7-layout">
 
         <section class="g7-map-panel" aria-label="Mapa territorial">
-            <div class="g7-panel-heading">
-                <div>
-                    <span class="g7-section-kicker">TEATRO DE OPERACIONES</span>
-                    <h2>Territorios conocidos</h2>
-                </div>
-                <span class="g7-map-status"><i></i> CARTOGRAFÍA</span>
-            </div>
 
             <div class="g7-map-frame">
                 <div class="g7-map-ribbon">ATLAS DE ELDORIA · MAPA VOLCÁNICO</div>
@@ -357,14 +339,17 @@
                     <button type="button" onclick="window.guerra7.resetView()" aria-label="Restablecer vista">⌖</button>
                 </div>
 
-                <div class="g7-map-instruction">ARRASTRA PARA DESPLAZAR · RUEDA O BOTONES PARA ZOOM</div>
             </div>
 
-            <div class="g7-map-legend" aria-label="Leyenda">
-                <span><i class="g7-legend-capital">♜</i> Capital</span>
-                <span><i class="g7-legend-province"></i> Provincia</span>
-                <span><i class="g7-legend-neutral"></i> País neutral</span>
-            </div>
+            <!-- Arcadepedia: muestra u oculta el archivo cartográfico al tocar una provincia. -->
+            <button
+                type="button"
+                id="g7ArcadepediaToggle"
+                class="g7-arcadepedia-toggle"
+                aria-pressed="true"
+                aria-controls="g7CampaignTerritoryInfo"
+                title="Mostrar u ocultar la Arcadepedia al tocar una provincia"
+            >Arcadepedia</button>
         </section>
 
 
@@ -422,11 +407,14 @@
 
         <!-- CABECERA Y TIEMPO -->
         <div class="g7-arena-heading">
+            <!-- Volver al mapa, en la misma línea que el título. -->
+            <button type="button" id="g7ArenaBack" class="g7-arena-abandon">
+                ← ABANDONAR
+            </button>
             <div class="g7-arena-identity">
 
 
                 <div>
-                    <span class="g7-section-kicker">TEATRO DE OPERACIONES</span>
                     <h2 id="g7ArenaTitle">GUERRA <span>7</span></h2>
                 </div>
             </div>
@@ -434,12 +422,8 @@
 
         </div>
 
-        <!-- PAUSA Y VELOCIDAD -->
+        <!-- ABANDONAR Y PAUSA -->
         <div class="g7-arena-toolbar">
-            <button type="button" id="g7ArenaBack" class="g7-arena-abandon">
-                    ← ABANDONAR
-                </button>
-
             <button
                 type="button"
                 id="g7PauseBattle"
@@ -448,14 +432,6 @@
             >
                 Ⅱ PAUSAR
             </button>
-
-            <div class="g7-arena-speed">
-                <span>VELOCIDAD</span>
-                <div class="g7-speed-controls">
-                    <button type="button" data-g7-speed="1" class="is-active">×1</button>
-                    <button type="button" data-g7-speed="2">×2</button>
-                </div>
-            </div>
         </div>
 
         <!-- MARCADOR ATACANTE / DEFENSOR -->
@@ -465,11 +441,9 @@
                 <strong id="g7PlayerClanName">TU EJÉRCITO</strong>
                 <small class="g7-team-territory hidden" id="g7PlayerTerritory"></small>
                 <div class="g7-team-percentage" id="g7PlayerProgress">50%</div>
-                <small id="g7PlayerBattleStats">0 unidades desplegadas</small>
             </div>
-<div class="g7-arena-clock">
-                <span>TIEMPO RESTANTE</span>
-                <strong id="g7BattleTime">03:00</strong>
+<div class="g7-arena-clock" role="img" aria-label="Tiempo restante">
+                <!-- Solo el relleno indica el tiempo; sin números. -->
                 <small id="g7BattleStatus">BATALLA EN CURSO</small>
             </div>
 <div class="g7-battle-team g7-opponent-team">
@@ -477,7 +451,6 @@
                 <strong id="g7OpponentClanName">RIVAL CPU</strong>
                 <small class="g7-team-territory hidden" id="g7OpponentTerritory"></small>
                 <div class="g7-team-percentage" id="g7OpponentProgress">50%</div>
-                <small id="g7OpponentBattleStats">0 unidades desplegadas</small>
             </div>
 <div class="g7-progress-track" aria-label="Progreso de ambos ejércitos">
                 <div id="g7PlayerProgressBar" class="g7-player-progress-bar"></div>
@@ -488,16 +461,11 @@
 
         <!-- CAMPO VOLCÁNICO -->
         <div class="g7-battlefield-shell">
-            <div class="g7-battlefield-caption">
-                <span>⚔ CAMPO · 8 CARRILES</span>
-                <span>12 METROS</span>
-            </div>
-
             <div class="g7-battlefield-viewport">
                 <svg id="g7Battlefield"
                     viewBox="0 0 1600 760"
                     role="group" preserveAspectRatio="none"
-                    aria-label="Campo volcánico con ocho carriles y unidades enfrentadas">
+                    aria-label="Campo volcánico con cuatro carriles y unidades enfrentadas">
                     <text x="600" y="280" text-anchor="middle" fill="#aaa">
                         Esperando datos de batalla...
                     </text>
@@ -529,8 +497,9 @@
 
             <section class="g7-console-card g7-console-units">
                 <div class="g7-console-title">UNIDADES</div>
+                <!-- Nombre completo y stats de la tropa seleccionada, encima de los 6 slots. -->
+                <div id="g7SelectedUnitInfo" class="g7-selected-unit-info" aria-live="polite"></div>
                 <div id="g7BattleUnitControls" class="g7-battle-unit-controls"></div>
-                <div id="g7SelectedUnitInfo" class="g7-selected-unit-info"></div>
             </section>
 
             <section class="g7-console-card g7-console-auto">
@@ -560,9 +529,4 @@
 
     </section>
 
-    <footer class="g7-footer">
-        <span>GUERRA 7</span>
-        <span>ARCHIVO DE PROYECTO · XARLIE'S ARCADE</span>
-        <span>NO DISTRIBUIR</span>
-    </footer>
 </section>

@@ -402,7 +402,8 @@
         const me = myPlayer();
         const lobby = state.phase === 'LOBBY';
 
-        for (const nation of state.nations) {
+        // Solo se ofrecen las naciones jugables; las neutrales (IA) se omiten.
+        for (const nation of state.nations.filter(item => item.playable)) {
             const selectedBy = state.players.find(
                 player => !player.abandoned && player.nationId === nation.id
             );
@@ -1157,8 +1158,14 @@
             item => item.playerId === me?.id
         ) || null;
 
+        // Nombre del usuario que lleva cada nación (o «IA · nación»).
+        const playerNameOf = nationId =>
+            state?.teams?.find(item => item.nationId === nationId)?.playerName || '';
+
         return {
             ...battle,
+            attackerPlayerName: playerNameOf(battle.attackerNationId),
+            defenderPlayerName: playerNameOf(battle.defenderNationId),
             campaignTeam: team ? {
                 ...team,
                 unlockedUnitIds: [...(team.unlockedUnitIds || [])],
@@ -1225,19 +1232,19 @@
 
         panel.replaceChildren();
 
+        // Solo las batallas en curso: las terminadas no ofrecen «ver resultado».
         const available = (battles || []).filter(battle =>
             battle.viewerSide &&
-            ['ACTIVE', 'FINISHED'].includes(battle.status)
+            battle.status === 'ACTIVE'
         );
 
         panel.hidden = available.length === 0;
 
         for (const battle of available) {
-            const finished = battle.status === 'FINISHED';
             const button = element(
                 'button',
                 'g7-campaign-battle-resume',
-                `${finished ? 'VER RESULTADO' : 'RETOMAR BATALLA'} · ${battle.provinceName || 'PROVINCIA'}`
+                `RETOMAR BATALLA · ${battle.provinceName || 'PROVINCIA'}`
             );
 
             button.type = 'button';
@@ -1335,16 +1342,12 @@
         const playerId = window.app?.myPlayerId;
         const roomId = window.app?.currentRoomId;
 
-        if (
-            playerId &&
-            roomId &&
-            window.app.currentRoom === 'guerra7'
-        ) {
-            socket.emit('guerra7_campaign_detach', {
-                playerId,
-                roomId
-            });
-        }
+        // Siempre se avisa: el servidor identifica al jugador por su
+        // conexión, lo marca como desconectado y le guarda la plaza.
+        socket.emit('guerra7_campaign_detach', {
+            ...(playerId ? { playerId } : {}),
+            ...(roomId ? { roomId } : {})
+        });
 
         // Conservamos localStorage: permite recuperar la misma plaza
         // y el mismo país al volver a entrar.
@@ -1366,6 +1369,7 @@
         pendingCampaignBattleId = null;
         armySavePending = false;
 
+        window.guerra7Combat?.setCampaignRoom?.(false);
         window.guerra7Combat?.openMap?.();
         window.guerra7?.clearCampaignState?.();
 
@@ -1378,6 +1382,9 @@
     }
 
     function init() {
+        // Dentro de una sala se entra directo al lobby, no al entrenamiento.
+        window.guerra7Combat?.setCampaignRoom?.(true);
+
         if (!initialized) {
             initialized = true;
 
@@ -1472,7 +1479,8 @@
                     state = next;
                     armySavePending = false;
                     render();
-                    feedback('Sala sincronizada correctamente.');
+                    // Sin aviso de «sala sincronizada»: se limpia cualquier mensaje anterior.
+                    feedback('');
                 } catch (error) {
                     console.error('[Guerra 7] Error renderizando estado de campaña:', error);
                     feedback(
@@ -1527,7 +1535,7 @@
             socket.on('guerra7CampaignStarted', next => {
                 state = next;
                 render();
-                feedback('La guerra ha comenzado. ¡Defiende tu nación y conquista Eldoria!');
+                feedback('');
             });
 
             socket.on('guerra7CampaignRematch', next => {

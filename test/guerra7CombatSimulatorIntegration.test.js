@@ -227,7 +227,7 @@ test('Guerra 7: la victoria inmediata detiene los impactos adicionales del ciclo
             id: `victory-hare-${i}`,
             type: 'hare',
             team: 'red',
-            lane: i % 8,
+            lane: i % 4,
             x: 11.95,
             direction: 1
         }));

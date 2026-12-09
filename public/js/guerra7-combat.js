@@ -5,7 +5,7 @@
     const Sprites = window.guerra7CombatSprites;
     const View = window.guerra7CombatView;
     const FIELD_LENGTH_M = 12;
-    const LANE_COUNT = 8;
+    const LANE_COUNT = 4;
     const POLL_INTERVAL_MS = 200;
 
     let catalog = null;
@@ -61,6 +61,10 @@
     let featureEnabled = true;
     let gameMode = 'simulation';
     let campaignAdapter = null;
+    // Si el jugador está dentro de una sala de Guerra 7 se muestra siempre
+    // el lobby de la campaña, sea cual sea la modalidad global del panel
+    // (y también mientras se carga el catálogo, que arranca en simulación).
+    let inCampaignRoom = false;
 
     const ABILITY_DESCRIPTIONS = Object.freeze({
         shield_protection:
@@ -134,21 +138,24 @@
         }
 
         const isMap = view === 'map';
+        const showCampaign = inCampaignRoom || gameMode === 'campaign';
 
         setHidden(
             get('g7CombatEntry'),
-            !isMap || gameMode !== 'simulation'
+            !isMap || showCampaign || gameMode !== 'simulation'
         );
 
         setHidden(
             get('g7Encyclopedia'),
-            !isMap || gameMode !== 'simulation'
+            !isMap || showCampaign || gameMode !== 'simulation'
         );
 
         setHidden(
             get('g7CampaignEntry'),
-            !isMap || gameMode !== 'campaign'
+            !isMap || !showCampaign
         );
+
+        placeTerritoryInfo(showCampaign);
 
         setHidden(
             document.querySelector('#guerra7Screen .g7-layout'),
@@ -637,13 +644,33 @@
         return View.getTeamTerritoryLabel(team);
     }
 
+    // Atacante y defensor se muestran con el nombre del usuario: en campaña,
+    // el jugador de cada nación; en el entrenamiento, el propio jugador
+    // contra la CPU.
+    function battleUserName(team) {
+        const side = team?.id === 'defender' || team?.id === 'opponent' ? 'defender' : 'attacker';
+        if (campaignAdapter) {
+            return side === 'attacker'
+                ? campaignAdapter.attackerPlayerName
+                : campaignAdapter.defenderPlayerName;
+        }
+        return side === 'attacker'
+            ? (window.app?.myPlayerName || 'Tú')
+            : 'Rival CPU';
+    }
+
+    function withUserName(team) {
+        const name = typeof battleUserName(team) === 'string' ? battleUserName(team).trim() : '';
+        return name ? { ...team, playerDisplayName: name } : team;
+    }
+
     function renderTeamIdentity(nameId, territoryId, team, clan, fallback) {
         const nameElement = get(nameId);
         const territoryElement = get(territoryId);
 
         if (nameElement) {
             nameElement.textContent = getTeamDisplayName(
-                team,
+                withUserName(team),
                 clan,
                 fallback
             );
@@ -801,12 +828,6 @@
         get('g7OpponentProgress').textContent =
             `${defenderProgress.toFixed(1)}%`;
 
-        get('g7PlayerBattleStats').textContent =
-            `${Number(attacker.stats?.unitsLaunched) || 0} unidades desplegadas · ${Number(attacker.stats?.frontImpacts) || 0} impactos`;
-
-        get('g7OpponentBattleStats').textContent =
-            `${Number(defender.stats?.unitsLaunched) || 0} unidades desplegadas · ${Number(defender.stats?.frontImpacts) || 0} impactos`;
-
         if (lastScoreSnapshot !== snapshot) {
             const playerBar = get('g7PlayerProgressBar');
             const opponentBar = get('g7OpponentProgressBar');
@@ -894,7 +915,8 @@
     function renderUnitSprite(unit, x, y) {
         return Sprites.renderUnitSprite(unit, x, y, {
             type: findUnit(unit.unitTypeId),
-            attackMotion: getAttackMotion(unit)
+            attackMotion: getAttackMotion(unit),
+            scale: getBattlefieldGeometry().unitScale || 1
         });
     }
 
@@ -1214,7 +1236,10 @@
             } else {
                 node.setAttribute(
                     'transform',
-                    `translate(${px + facing * attackMotion.lunge} ${py})`
+                    `translate(${px + facing * attackMotion.lunge} ${py})` +
+                        (geometry.unitScale && geometry.unitScale !== 1
+                            ? ` scale(${geometry.unitScale})`
+                            : '')
                 );
                 const rects = node.querySelectorAll(':scope > rect');
                 if (rects.length >= 2) {
@@ -1249,6 +1274,9 @@
             top,
             laneHeight
         } = geometry;
+        const projectileScale = geometry.unitScale && geometry.unitScale !== 1
+            ? ` scale(${geometry.unitScale})`
+            : '';
 
         const usableWidth = width - left - right;
         const progress = getUnitInterpolationProgress();
@@ -1284,7 +1312,7 @@
             if (!node) {
                 const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
                 wrapper.innerHTML = `
-                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})"
+                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}"
                         filter="url(#g7ProjectileGlow)">
                         <path
                             d="M ${-direction * 11} 0
@@ -1306,7 +1334,7 @@
                     group.appendChild(created);
                 }
             } else {
-                node.setAttribute('transform', `translate(${x} ${y})`);
+                node.setAttribute('transform', `translate(${x} ${y})${projectileScale}`);
             }
         }
 
@@ -1788,13 +1816,7 @@
                                 >
                                     ${renderUnitPortrait(unit)}
                                 </span>
-
-                                <strong>${escapeHtml(getUnitShortName(unit))}</strong>
                             </button>
-
-                            <small class="g7-battle-unit-full-name">
-                                ${escapeHtml(unit.name)}
-                            </small>
                         </div>
                     `;
                 }
@@ -1849,9 +1871,18 @@
         const selected = findUnit(displayedUnitId);
         const infoEl = get('g7SelectedUnitInfo');
         if (infoEl) {
-            infoEl.textContent = selected
-                ? `${getUnitShortName(selected)}: ${selected.health} PV · ${selected.damage} daño · ${selected.speedMps} m/s`
-                : '';
+            const infoKey = selected ? selected.id : '';
+            if (infoEl.dataset.g7UnitKey !== infoKey) {
+                infoEl.dataset.g7UnitKey = infoKey;
+                infoEl.innerHTML = selected
+                    ? `
+                        <strong class="g7-selected-unit-name">${escapeHtml(selected.name)}</strong>
+                        <span class="g7-selected-unit-stats">
+                            ❤ ${escapeHtml(selected.health)} PV · ⚔ ${escapeHtml(selected.damage)} daño · ➜ ${escapeHtml(selected.speedMps)} m/s
+                        </span>
+                    `
+                    : '';
+            }
         }
 
         const autoButton = get('g7AutoLaunch');
@@ -1948,25 +1979,20 @@
         const statistics = campaignAdapter.result?.statistics || {};
         const rewards = campaignAdapter.result?.crownsAwarded || {};
 
+        // Solo los bandos enfrentados y las coronas que gana cada uno.
+        void statistics;
+        const winnerSide = snapshot.result?.winnerTeamId;
         details.innerHTML = ['attacker', 'defender'].map(side => {
             const team = snapshot.teams.find(item => item.id === side);
-            const stats = statistics[side] || {};
-
-            const percent = Number(
-                stats.maxVictoryPercent ??
-                snapshot.progressByTeam?.[side] ??
-                0
-            );
-
             const crowns = Number(rewards[side]) || 0;
+            const user = battleUserName(team || { id: side });
 
             return `
-                <article class="g7-campaign-result-side">
-                    <strong>${escapeHtml(team?.name || side)}</strong>
-                    <span>${Number(stats.frontImpacts) || 0} impactos en el frente</span>
-                    <span>${Number(stats.unitsLaunched) || 0} tropas desplegadas</span>
-                    <span>${percent.toFixed(1)} % máximo</span>
-                    <span>+${crowns} coronas</span>
+                <article class="g7-campaign-result-side${winnerSide === side ? ' is-winner' : ''}">
+                    <span class="g7-campaign-result-role">${side === 'attacker' ? 'ATACANTE' : 'DEFENSOR'}</span>
+                    <strong>${escapeHtml(user || team?.name || side)}</strong>
+                    ${user && team?.name ? `<small>${escapeHtml(team.name)}</small>` : ''}
+                    <span class="g7-campaign-result-crowns">+${crowns} 👑</span>
                 </article>
             `;
         }).join('');
@@ -1990,8 +2016,13 @@
             const claimedUnit = findUnit(reward.claimedUnitId);
             shop.innerHTML = `
                 <div class="g7-campaign-shop-heading">
-                    <strong>RECOMPENSA DE VICTORIA RECLAMADA</strong>
-                    <span>${escapeHtml(claimedUnit?.name || reward.claimedUnitId)} incorporada a tu nación (${escapeHtml(defeatedClanLabel)}).</span>
+                    <strong>TROPA INCORPORADA</strong>
+                </div>
+                <div class="g7-campaign-shop-units">
+                    <div class="g7-campaign-shop-unit is-claimed">
+                        ${claimedUnit ? `<span class="g7-campaign-shop-portrait">${renderUnitPortrait(claimedUnit)}</span>` : ''}
+                        <strong>${escapeHtml(claimedUnit?.name || reward.claimedUnitId)}</strong>
+                    </div>
                 </div>
             `;
             return;
@@ -2006,26 +2037,27 @@
         if (!rewardUnits.length) {
             shop.innerHTML = `
                 <div class="g7-campaign-shop-heading">
-                    <strong>RECOMPENSA DE VICTORIA</strong>
-                    <span>Ya dispones de todas las tropas exclusivas de ${escapeHtml(defeatedClanLabel)}.</span>
+                    <strong>Ya tienes todas las tropas de ${escapeHtml(defeatedClanLabel)}</strong>
                 </div>
             `;
             return;
         }
 
+        // Elección de la tropa a adquirir: imagen y nombre completo.
         shop.innerHTML = `
             <div class="g7-campaign-shop-heading">
-                <strong>RECOMPENSA DE VICTORIA · ${escapeHtml(defeatedClanLabel.toLocaleUpperCase('es-ES'))}</strong>
-                <span>Elige una tropa exclusiva del clan derrotado para incorporarla gratis a tu ejército.</span>
+                <strong>ELIGE UNA TROPA</strong>
             </div>
             <div class="g7-campaign-shop-units">
                 ${rewardUnits.map(unit => `
                     <button
                         type="button"
+                        class="g7-campaign-shop-unit"
                         data-g7-buy-unit="${escapeHtml(unit.id)}"
+                        aria-label="Elegir ${escapeHtml(unit.name)}"
                     >
+                        <span class="g7-campaign-shop-portrait">${renderUnitPortrait(unit)}</span>
                         <strong>${escapeHtml(unit.name)}</strong>
-                        <span>RECLAMAR GRATIS</span>
                     </button>
                 `).join('')}
             </div>
@@ -2049,28 +2081,27 @@
             team => team.id === winnerId
         );
 
+        // Resumen: el ganador y los bandos enfrentados (en campaña, los
+        // bandos con sus coronas los pinta renderCampaignBattleDetails).
+        const sideName = team => (team
+            ? (battleUserName(team) || team.name || findClan(team.clanId)?.name || '')
+            : '');
+        const attackerTeam = snapshot.teams.find(team => team.id === 'attacker' || team.id === 'player') || snapshot.teams[0];
+        const defenderTeam = snapshot.teams.find(team => team !== attackerTeam);
+        const sidesLine = campaignAdapter
+            ? ''
+            : `${sideName(attackerTeam)} vs ${sideName(defenderTeam)}`;
+
         if (winner) {
-            const winnerName = campaignAdapter
-                ? (winner.name || 'Ejército vencedor')
-                : (
-                    findClan(winner.clanId)?.name ||
-                    winner.name ||
-                    'Ejército vencedor'
-                );
-
-            const provinceName =
-                battleTerritory?.province?.name ||
-                'Territorio de Eldoria';
-
-            const countryName =
-                battleTerritory?.country?.displayName ||
-                'Eldoria';
+            const winnerName =
+                sideName(winner) ||
+                findClan(winner.clanId)?.name ||
+                'Ejército vencedor';
 
             get('g7BattleResultTitle').textContent =
-                `VICTORIA PARA ${winnerName.toLocaleUpperCase('es-ES')}`;
+                `🏆 VICTORIA PARA ${winnerName.toLocaleUpperCase('es-ES')}`;
 
-            get('g7BattleResultDescription').textContent =
-                `${provinceName} · ${countryName} · ${formatTime(snapshot.elapsedMs)}`;
+            get('g7BattleResultDescription').textContent = sidesLine;
 
             if (!campaignAdapter && !victoryStartedAt) {
                 createVictoryTroops();
@@ -2079,8 +2110,7 @@
         } else {
             get('g7BattleResultTitle').textContent = 'EMPATE';
 
-            get('g7BattleResultDescription').textContent =
-                `Ningún ejército ha vencido · ${formatTime(snapshot.elapsedMs)}`;
+            get('g7BattleResultDescription').textContent = sidesLine;
         }
 
         get('g7BattleStatus').textContent = 'BATALLA FINALIZADA';
@@ -2135,9 +2165,17 @@
         const arenaBack = get('g7ArenaBack');
         if (arenaBack) {
             arenaBack.textContent = campaignAdapter
-                ? '← VOLVER AL MAPA'
+                ? '← Mapa'
                 : '← ABANDONAR';
+            arenaBack.setAttribute(
+                'aria-label',
+                campaignAdapter ? 'Volver al mapa' : 'Abandonar la batalla'
+            );
         }
+
+        // En campaña no hay pausa: la barra solo tendría un botón desactivado.
+        document.querySelector('#g7CombatArena .g7-arena-toolbar')
+            ?.classList.toggle('hidden', Boolean(campaignAdapter));
 
         const resultBack = get('g7ResultBack');
         if (resultBack && campaignAdapter) {
@@ -2768,7 +2806,9 @@
             unitUnlockCost: Number.isFinite(Number(publicBattle.result?.unitUnlockCost)) ? Number(publicBattle.result.unitUnlockCost) : 0,
             provinceName: publicBattle.provinceName || 'Provincia',
             attackerName: publicBattle.attackerName || 'Atacante',
-            defenderName: publicBattle.defenderName || 'Defensor'
+            defenderName: publicBattle.defenderName || 'Defensor',
+            attackerPlayerName: publicBattle.attackerPlayerName || '',
+            defenderPlayerName: publicBattle.defenderPlayerName || ''
         };
 
         battleId = null;
@@ -3048,7 +3088,86 @@
         return featureEnabled;
     }
 
+    // La campaña avisa al entrar en una sala y al salir de ella.
+    // En las salas la enciclopedia no se muestra: la ficha territorial (país y
+    // provincia tocados en el mapa) pasa a ir junto al mapa y vuelve a su
+    // sitio al salir.
+    function placeTerritoryInfo(inRoom) {
+        const card = document.querySelector('#guerra7Screen .g7-info-card');
+        const layout = get('g7CampaignMapLayout');
+        if (!card || !layout) return;
+
+        let roomAside = get('g7CampaignTerritoryInfo');
+        if (inRoom) {
+            if (!roomAside) {
+                roomAside = document.createElement('aside');
+                roomAside.id = 'g7CampaignTerritoryInfo';
+                roomAside.className = 'g7-sidebar g7-campaign-territory-info';
+                layout.appendChild(roomAside);
+            }
+            if (card.parentNode !== roomAside) {
+                if (!card.__g7Home) card.__g7Home = card.parentNode;
+                roomAside.appendChild(card);
+            }
+        } else if (card.__g7Home && card.parentNode !== card.__g7Home) {
+            card.__g7Home.prepend(card);
+        }
+        updateTerritoryInfoVisibility();
+    }
+
+    // Arcadepedia: el archivo cartográfico sale al tocar una provincia si el
+    // selector de arriba a la izquierda del mapa está activado (por defecto,
+    // sí). La elección se recuerda en el navegador.
+    const ARCADEPEDIA_KEY = 'guerra7.arcadepedia';
+
+    function isArcadepediaOn() {
+        try {
+            return window.localStorage?.getItem(ARCADEPEDIA_KEY) !== '0';
+        } catch (_) {
+            return true;
+        }
+    }
+
+    function updateTerritoryInfoVisibility() {
+        const on = isArcadepediaOn();
+        const toggle = get('g7ArcadepediaToggle');
+        if (toggle) {
+            toggle.setAttribute('aria-pressed', String(on));
+            toggle.classList.toggle('is-on', on);
+        }
+
+        const aside = get('g7CampaignTerritoryInfo');
+        if (!aside) return;
+        // Sin provincia tocada (estado vacío) no hay nada que enseñar.
+        const selected = !get('g7ProvinceInfo')?.querySelector('.g7-empty-state');
+        aside.classList.toggle('g7-arcadepedia-off', !(on && selected));
+    }
+
+    function installArcadepedia() {
+        get('g7ArcadepediaToggle')?.addEventListener('click', () => {
+            try {
+                window.localStorage?.setItem(ARCADEPEDIA_KEY, isArcadepediaOn() ? '0' : '1');
+            } catch (_) {
+                // Sin almacenamiento: no se puede recordar la elección.
+            }
+            updateTerritoryInfoVisibility();
+        });
+
+        const info = get('g7ProvinceInfo');
+        if (info && typeof MutationObserver === 'function') {
+            new MutationObserver(updateTerritoryInfoVisibility)
+                .observe(info, { childList: true });
+        }
+        updateTerritoryInfoVisibility();
+    }
+
+    function setCampaignRoom(active) {
+        inCampaignRoom = Boolean(active);
+        if (currentView === 'map' || currentView == null) setView('map');
+    }
+
     function installControls() {
+        installArcadepedia();
         get('g7EncyclopediaToggle')?.addEventListener('click', () => {
             const button = get('g7EncyclopediaToggle');
             const panel = get('g7ClanEncyclopedia');
@@ -3245,36 +3364,20 @@
         setFeatureEnabled,
         setGameMode,
         isFeatureEnabled,
+        setCampaignRoom,
         openCampaignBattle,
         updateCampaignBattle
     };
 })();
 
 
-/* GUERRA 7 SCROLL AND CONSTRUCTION SEAL 1 */
+/* GUERRA 7 SCROLL SEAL 1 (sin cintas de obra) */
 (() => {
     const screen = document.getElementById('guerra7Screen');
 
-    if (
-        !screen ||
-        !screen.querySelector('.g7-landing-summary') ||
-        document.querySelector('.g7-works-tapes')
-    ) {
+    if (!screen || !screen.querySelector('.g7-landing-summary')) {
         return;
     }
-
-    const tapes = document.createElement('div');
-
-    tapes.className = 'g7-works-tapes';
-    tapes.setAttribute('aria-hidden', 'true');
-
-    tapes.innerHTML = `
-        <div class="g7-works-tape g7-works-tape-one"></div>
-        <div class="g7-works-tape g7-works-tape-two"></div>
-        <div class="g7-works-tape g7-works-tape-three"></div>
-    `;
-
-    document.body.appendChild(tapes);
 
     // Si se sale de Guerra 7 hacia el hub, se retiran las cintas.
     if (window.MutationObserver) {

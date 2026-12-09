@@ -182,27 +182,16 @@ function withStorage(initial = {}) {
     return values;
 }
 
-test('preferencias: sonido y vibración activados por defecto y persistentes', () => {
-    const values = withStorage();
-    const doc = fakeDom();
-    const vibrations = [];
-    const feedback = createFeedback({ document: doc, navigator: { vibrate: pattern => vibrations.push(pattern) } });
+test('sonido y vibración siempre activados, aunque se hubieran desactivado antes', () => {
+    withStorage({ 'guerra7.sound': '0', 'guerra7.vibration': '0' });
+    const feedback = createFeedback({ document: fakeDom(), navigator: {} });
 
     assert.deepEqual({ ...feedback.settings }, { sound: true, vibration: true });
-
-    feedback.bindControls();
-    doc.getElementById('g7ToggleSound').click();
-    assert.equal(values.get(STORAGE_KEYS.sound), '0');
-    assert.equal(doc.getElementById('g7ToggleSound').getAttribute('aria-pressed'), 'false');
-
-    doc.getElementById('g7ToggleVibration').click();
-    assert.equal(values.get(STORAGE_KEYS.vibration), '0');
-
-    const restored = createFeedback({ document: doc, navigator: {} });
-    assert.deepEqual({ ...restored.settings }, { sound: false, vibration: false });
+    assert.equal(Object.isFrozen(feedback.settings), true);
+    assert.equal(feedback.setSetting, undefined);
 });
 
-test('la vibración solo actúa en avisos importantes y si está activada', () => {
+test('la vibración solo actúa en avisos importantes', () => {
     withStorage();
     const vibrations = [];
     const feedback = createFeedback({ document: fakeDom(), navigator: { vibrate: pattern => vibrations.push(pattern) } });
@@ -212,17 +201,6 @@ test('la vibración solo actúa en avisos importantes y si está activada', () =
 
     feedback.notify([{ type: 'under_attack', priority: 'alert', message: 'x' }]);
     assert.equal(vibrations.length, 1);
-
-    feedback.setSetting('vibration', false);
-    feedback.notify([{ type: 'under_attack', priority: 'alert', message: 'x' }]);
-    assert.equal(vibrations.length, 1);
-});
-
-test('sin soporte de vibración, el botón se oculta', () => {
-    withStorage();
-    const doc = fakeDom();
-    createFeedback({ document: doc, navigator: {} }).bindControls();
-    assert.equal(doc.getElementById('g7ToggleVibration').hidden, true);
 });
 
 test('los avisos no se acumulan: como máximo tres y los informativos se agrupan', () => {
@@ -270,8 +248,11 @@ test('la vista incluye los controles y los scripts se cargan antes de la campañ
     const view = fs.readFileSync(path.join(__dirname, '..', 'views', 'games', 'guerra7.ejs'), 'utf8');
     const scripts = fs.readFileSync(path.join(__dirname, '..', 'views', 'partials', 'scripts.ejs'), 'utf8');
 
-    for (const id of ['g7Toasts', 'g7ToggleSound', 'g7ToggleVibration', 'g7TutorialReset', 'g7Tip', 'g7TipText', 'g7TipClose']) {
+    for (const id of ['g7Toasts', 'g7TutorialReset', 'g7Tip', 'g7TipText', 'g7TipClose']) {
         assert.ok(view.includes(`id="${id}"`), id);
+    }
+    for (const id of ['g7ToggleSound', 'g7ToggleVibration']) {
+        assert.ok(!view.includes(`id="${id}"`), `${id} ya no existe`);
     }
 
     assert.ok(!view.includes('\\n'), 'sin secuencias \\n literales en la vista');

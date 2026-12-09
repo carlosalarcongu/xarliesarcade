@@ -530,6 +530,13 @@
                     return;
                 }
                 selectProvince(province.id);
+
+                // En una sala, en el móvil la ficha va debajo del mapa: se
+                // desplaza lo justo para que se vea.
+                const roomInfo = document.getElementById('g7CampaignTerritoryInfo');
+                if (roomInfo && window.innerWidth < 900) {
+                    roomInfo.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
             });
             polygon.addEventListener('keydown', event => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -631,19 +638,39 @@
             .map(provinceById)
             .filter(Boolean);
 
-        const status = province.neutral ? 'País neutral' : 'País jugador';
         const capital = province.capital ? 'Capital del país' : 'Provincia';
 
+        // País al que pertenece ahora la provincia (en campaña, su dueño actual).
+        const ownerZoneId = campaignSelection?.ownerZoneId || province.zoneId;
+        const country = countryById(ownerZoneId) || countryById(province.zoneId);
+        const countryCapital = country ? provinceById(country.capitalProvinceId) : null;
+        const ownedCount = Array.isArray(campaignState?.provinces)
+            ? campaignState.provinces.filter(item => item.ownerCountryId === ownerZoneId).length
+            : country?.provinceCount;
+        const countryName = country?.displayName || campaignSelection?.ownerName || zone.name;
+        const countryType = (country ? country.type === 'neutral' : province.neutral)
+            ? 'País neutral'
+            : 'País jugable';
+
         get('g7ProvinceInfo').innerHTML = `
+            <span class="g7-section-kicker">PROVINCIA</span>
             <h3 class="g7-province-title">${escapeHtml(province.name)}</h3>
             <div class="g7-province-tags">
                 <span class="g7-tag">${escapeHtml(capital)}</span>
-                <span class="g7-tag">${escapeHtml(status)}</span>
             </div>
-            <div class="g7-country-line">
-                <i class="g7-country-swatch" style="background:${zone.color}"></i>
-                <span>País ${escapeHtml(zone.name)}</span>
-            </div>
+            <section class="g7-province-country">
+                <span class="g7-section-kicker">PAÍS</span>
+                <div class="g7-country-line">
+                    <i class="g7-country-swatch" style="background:${escapeHtml(zone.color)}"></i>
+                    <strong>${escapeHtml(country?.emblem || '')} ${escapeHtml(countryName)}</strong>
+                </div>
+                <div class="g7-province-tags">
+                    <span class="g7-tag">${escapeHtml(countryType)}</span>
+                    ${Number.isFinite(ownedCount) ? `<span class="g7-tag">${ownedCount} provincias</span>` : ''}
+                    ${countryCapital ? `<span class="g7-tag">Capital: ${escapeHtml(countryCapital.name)}</span>` : ''}
+                </div>
+                ${country?.motto ? `<p class="g7-province-country-motto">«${escapeHtml(country.motto)}»</p>` : ''}
+            </section>
             <div class="g7-neighbor-heading">PROVINCIAS CONECTADAS (${neighbors.length})</div>
             <div class="g7-neighbor-list">
                 ${
@@ -875,22 +902,78 @@
             zoomAt(event.deltaY < 0 ? .85 : 1.18, event.clientX, event.clientY);
         }, { passive: false });
 
-        // El desplazamiento puede comenzar incluso encima de una provincia.
-        svg.addEventListener('pointerdown', event => {
-            if (event.button !== 0) return;
+        // Arrastre con un dedo (o ratón) y pellizco con dos para el zoom. La
+        // captura del puntero solo se toma al empezar a arrastrar, para que
+        // un toque normal llegue a la provincia y muestre su información.
+        const pointers = new Map();
+        let pinch = null;
 
-            panStart = {
-                x: event.clientX,
-                y: event.clientY,
-                moved: false,
+        const startPinch = () => {
+            const [a, b] = [...pointers.values()];
+            pinch = {
+                distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+                mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
                 view: { ...currentView }
             };
+            panStart = null;
+            svg.classList.add('g7-panning');
+            for (const id of pointers.keys()) {
+                try { svg.setPointerCapture(id); } catch (_) {}
+            }
+        };
 
-            svg.setPointerCapture(event.pointerId);
+        svg.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+            if (pointers.size === 2) {
+                startPinch();
+                return;
+            }
+
+            if (pointers.size === 1) {
+                panStart = {
+                    x: event.clientX,
+                    y: event.clientY,
+                    moved: false,
+                    pointerId: event.pointerId,
+                    view: { ...currentView }
+                };
+            }
         });
 
         svg.addEventListener('pointermove', event => {
-            if (!panStart) return;
+            if (!pointers.has(event.pointerId)) return;
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+            const rect = svg.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            if (pinch && pointers.size >= 2) {
+                const [a, b] = [...pointers.values()];
+                const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+                const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+
+                // El punto del mapa que estaba bajo los dedos sigue bajo ellos.
+                const width = Math.max(260, Math.min(MAP_WIDTH, pinch.view.width * pinch.distance / distance));
+                const height = width * MAP_HEIGHT / MAP_WIDTH;
+                const anchorX = pinch.view.x + pinch.view.width * (pinch.mid.x - rect.left) / rect.width;
+                const anchorY = pinch.view.y + pinch.view.height * (pinch.mid.y - rect.top) / rect.height;
+
+                currentView = {
+                    x: anchorX - width * (mid.x - rect.left) / rect.width,
+                    y: anchorY - height * (mid.y - rect.top) / rect.height,
+                    width,
+                    height
+                };
+
+                clampView();
+                applyViewBox();
+                return;
+            }
+
+            if (!panStart || panStart.pointerId !== event.pointerId) return;
 
             const screenDx = event.clientX - panStart.x;
             const screenDy = event.clientY - panStart.y;
@@ -898,11 +981,11 @@
             if (!panStart.moved && Math.hypot(screenDx, screenDy) > 5) {
                 panStart.moved = true;
                 svg.classList.add('g7-panning');
+                try { svg.setPointerCapture(event.pointerId); } catch (_) {}
             }
 
             if (!panStart.moved) return;
 
-            const rect = svg.getBoundingClientRect();
             const dx = screenDx * panStart.view.width / rect.width;
             const dy = screenDy * panStart.view.height / rect.height;
 
@@ -916,18 +999,34 @@
             applyViewBox();
         });
 
-        const stopPan = () => {
-            if (panStart?.moved) {
-                suppressMapClickUntil = Date.now() + 350;
+        const endPointer = event => {
+            if (!pointers.has(event.pointerId)) return;
+            pointers.delete(event.pointerId);
+
+            if (pinch) {
+                // Tras un pellizco no se selecciona nada al levantar los dedos.
+                suppressMapClickUntil = Date.now() + 400;
+                if (pointers.size < 2) pinch = null;
+
+                if (pointers.size === 1) {
+                    const [[pointerId, point]] = [...pointers.entries()];
+                    panStart = { x: point.x, y: point.y, moved: true, pointerId, view: { ...currentView } };
+                    return;
+                }
             }
 
-            panStart = null;
-            svg.classList.remove('g7-panning');
+            if (pointers.size === 0) {
+                if (panStart?.moved) {
+                    suppressMapClickUntil = Date.now() + 350;
+                }
+                panStart = null;
+                svg.classList.remove('g7-panning');
+            }
         };
 
-        svg.addEventListener('pointerup', stopPan);
-        svg.addEventListener('pointercancel', stopPan);
-        svg.addEventListener('lostpointercapture', stopPan);
+        svg.addEventListener('pointerup', endPointer);
+        svg.addEventListener('pointercancel', endPointer);
+        svg.addEventListener('lostpointercapture', endPointer);
     }
 
     async function init() {

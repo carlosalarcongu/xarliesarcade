@@ -19,8 +19,6 @@
     else root.guerra7Feedback = api;
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
     const STORAGE_KEYS = Object.freeze({
-        sound: 'guerra7.sound',
-        vibration: 'guerra7.vibration',
         tutorial: 'guerra7.tutorialSeen'
     });
 
@@ -59,20 +57,21 @@
     // resumen de cinco palabras como máximo y tipo visual de cada evento.
     // La descripción es el mensaje completo de guerra7-events.js.
     const NOTIFY_FOR_EVENT = Object.freeze({
-        under_attack: { summary: 'Te están atacando', type: 'attack' },
-        province_lost: { summary: 'Tu provincia ha sido conquistada', type: 'loss' },
+        // Resúmenes de máx. 3 palabras; el detalle va en la descripción.
+        under_attack: { summary: '¡Te atacan!', type: 'attack' },
+        province_lost: { summary: 'Provincia perdida', type: 'loss' },
         province_conquered: { summary: 'Provincia conquistada', type: 'conquest' },
-        province_changed: { summary: 'Cambio en el mapa', type: 'info' },
-        defense_won: { summary: 'Defensa victoriosa', type: 'success' },
-        attack_failed: { summary: 'Tu ataque ha fracasado', type: 'battle' },
-        battle_finished: { summary: 'Una batalla ha terminado', type: 'battle' },
-        eliminated: { summary: 'Tu nación ha caído', type: 'loss' },
+        province_changed: { summary: 'Cambio en mapa', type: 'info' },
+        defense_won: { summary: 'Defensa ganada', type: 'success' },
+        attack_failed: { summary: 'Ataque fallido', type: 'battle' },
+        battle_finished: { summary: 'Batalla terminada', type: 'battle' },
+        eliminated: { summary: 'Nación caída', type: 'loss' },
         rival_eliminated: { summary: 'Nación eliminada', type: 'info' },
-        war_started: { summary: 'La guerra ha comenzado', type: 'info' },
-        campaign_finished: { summary: 'La campaña ha terminado', type: 'info' },
+        war_started: { summary: '¡Guerra iniciada!', type: 'info' },
+        campaign_finished: { summary: 'Campaña terminada', type: 'info' },
         campaign_result: { summary: 'Campaña decidida', type: 'info' },
-        victory: { summary: 'Has ganado la campaña', type: 'success' },
-        low_time: { summary: 'Queda menos de un minuto', type: 'attack' }
+        victory: { summary: '¡Victoria!', type: 'success' },
+        low_time: { summary: '<1 min', type: 'attack' }
     });
 
     // Consejos del tutorial, en el orden en que suelen aparecer.
@@ -89,19 +88,6 @@
             return root.localStorage || null;
         } catch (_) {
             return null;
-        }
-    }
-
-    function readFlag(key, fallback) {
-        const value = storage()?.getItem(key);
-        return value === null || value === undefined ? fallback : value === '1';
-    }
-
-    function writeFlag(key, value) {
-        try {
-            storage()?.setItem(key, value ? '1' : '0');
-        } catch (_) {
-            // Modo privado o almacenamiento lleno: la preferencia dura la sesión.
         }
     }
 
@@ -122,10 +108,12 @@
         const notifier = Object.hasOwn(options, 'notifier') ? options.notifier : root.ArcadeNotify;
         let notifySequence = 0;
 
-        const settings = {
-            sound: readFlag(STORAGE_KEYS.sound, true),
-            vibration: readFlag(STORAGE_KEYS.vibration, true)
-        };
+        // Sonido y vibración van siempre activados (no hay botones para
+        // quitarlos); se ignora lo que quedara guardado de antes.
+        const settings = Object.freeze({
+            sound: true,
+            vibration: true
+        });
 
         const seenTips = readSeenTips();
         let audioContext = null;
@@ -238,7 +226,7 @@
 
         function toGlobal(item, override = {}) {
             const meta = NOTIFY_FOR_EVENT[item.type] ||
-                { summary: 'Novedad en la guerra', type: item.priority === 'alert' ? 'attack' : 'info' };
+                { summary: 'Novedad G7', type: item.priority === 'alert' ? 'attack' : 'info' };
             return notifier.show({
                 // Los avisos ligados a una batalla tienen identificador estable:
                 // una reconexión que repite el suceso no duplica el aviso.
@@ -270,7 +258,7 @@
 
                 if (infoItems.length > 2) {
                     toGlobal(infoItems[0], {
-                        summary: 'Varias novedades en Eldoria',
+                        summary: `${infoItems.length} novedades G7`,
                         description: infoItems.map(item => item.message).join(' ')
                     });
                 } else {
@@ -288,30 +276,6 @@
                 showToast(`${info[0].message} (y ${info.length - 1} novedades más)`, 'info');
             } else {
                 for (const item of info) showToast(item.message, 'info');
-            }
-        }
-
-        function setSetting(name, value) {
-            if (!Object.hasOwn(settings, name)) return;
-            settings[name] = Boolean(value);
-            writeFlag(STORAGE_KEYS[name], settings[name]);
-            if (name === 'sound' && settings.sound) unlockAudio();
-            renderControls();
-        }
-
-        function renderControls() {
-            const sound = doc?.getElementById?.('g7ToggleSound');
-            const vibration = doc?.getElementById?.('g7ToggleVibration');
-
-            if (sound) {
-                sound.setAttribute('aria-pressed', String(settings.sound));
-                sound.textContent = settings.sound ? '🔊 Sonido' : '🔇 Sonido';
-            }
-
-            if (vibration) {
-                vibration.hidden = !canVibrate();
-                vibration.setAttribute('aria-pressed', String(settings.vibration));
-                vibration.textContent = settings.vibration ? '📳 Vibración' : '📴 Vibración';
             }
         }
 
@@ -361,21 +325,26 @@
         function bindControls() {
             const on = (id, handler) => doc?.getElementById?.(id)?.addEventListener('click', handler);
 
-            on('g7ToggleSound', () => setSetting('sound', !settings.sound));
-            on('g7ToggleVibration', () => {
-                setSetting('vibration', !settings.vibration);
-                if (settings.vibration) vibrate('under_attack');
-            });
             on('g7TipClose', dismissTip);
             on('g7TutorialReset', () => {
                 resetTutorial();
-                showToast('El tutorial se mostrará de nuevo.', 'info');
+                // Aviso en el widget, como el resto de notificaciones.
+                if (notifier && typeof notifier.show === 'function') {
+                    notifier.show({
+                        id: `g7:tutorial:${Date.now().toString(36)}`,
+                        scope: 'current',
+                        game: 'guerra7',
+                        type: 'info',
+                        summary: 'Consejos reactivados',
+                        description: 'Los consejos de Guerra 7 se mostrarán de nuevo, uno a uno.'
+                    });
+                } else {
+                    showToast('Los consejos se mostrarán de nuevo.', 'info');
+                }
             });
 
             // Primer gesto en la pantalla del juego: desbloquea el audio.
             doc?.getElementById?.('guerra7Screen')?.addEventListener('pointerdown', unlockAudio, { once: true });
-
-            renderControls();
         }
 
         return {
@@ -384,12 +353,10 @@
             showToast,
             playSound,
             vibrate,
-            setSetting,
             showTip,
             dismissTip,
             resetTutorial,
             bindControls,
-            renderControls,
             canVibrate,
             seenTips
         };

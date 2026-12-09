@@ -26,7 +26,7 @@ function unit(id, unitTypeId, teamId, laneIndex, x, direction, currentHealth) {
 }
 
 test('Guerra 7: el campo de batalla tiene ocho franjas de doce metros', () => {
-    assert.equal(LANE_COUNT, 8);
+    assert.equal(LANE_COUNT, 4);
     assert.equal(LANE_LENGTH_M, 12);
     assert.equal(STEP_M, 0.05);
 });

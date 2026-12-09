@@ -4,7 +4,7 @@
 //
 // Extraído de guerra7-combat.js sin cambios de comportamiento. Funciones
 // puras: reciben la unidad y devuelven el marcado; no leen estado global.
-// - renderUnitSprite(unit, x, y, { type, attackMotion }): figura en el
+// - renderUnitSprite(unit, x, y, { type, attackMotion, scale }): figura en el
 //   campo de batalla. `type` es la definición del catálogo y
 //   `attackMotion` el desplazamiento de la animación de ataque.
 // - renderUnitPortrait(unit): retrato del botón de tropa.
@@ -25,7 +25,7 @@
         })[char]);
     }
 
-    function renderUnitSprite(unit, x, y, { type = null, attackMotion = null } = {}) {
+    function renderUnitSprite(unit, x, y, { type = null, attackMotion = null, scale = 1 } = {}) {
         const player = unit.teamId === 'player' || unit.teamId === 'attacker';
 
         const profile = String(
@@ -253,7 +253,7 @@
                 class="g7-unit-sprite ${
                     player ? 'is-player' : 'is-opponent'
                 }"
-                transform="translate(${x + facing * attackMotion.lunge} ${y})"
+                transform="translate(${x + facing * attackMotion.lunge} ${y})${scale !== 1 ? ` scale(${scale})` : ''}"
             >
                 <title>${escapeHtml(title)}</title>
 

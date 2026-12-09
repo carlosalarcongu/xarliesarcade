@@ -284,7 +284,7 @@ test('Guerra 7 API: guarda el carril elegido y lo devuelve en el snapshot', asyn
         {
             method: 'POST',
             headers: authHeaders(created.accessToken),
-            body: JSON.stringify({ laneIndex: 6 })
+            body: JSON.stringify({ laneIndex: 2 })
         }
     );
 
@@ -293,15 +293,15 @@ test('Guerra 7 API: guarda el carril elegido y lo devuelve en el snapshot', asyn
     const payload = await response.json();
 
     assert.equal(payload.accepted, true);
-    assert.equal(payload.laneIndex, 6);
-    assert.equal(payload.snapshot.teams[0].selectedLaneIndex, 6);
+    assert.equal(payload.laneIndex, 2);
+    assert.equal(payload.snapshot.teams[0].selectedLaneIndex, 2);
 
     const invalid = await fetch(
         `${baseUrl}/${created.battleId}/lane`,
         {
             method: 'POST',
             headers: authHeaders(created.accessToken),
-            body: JSON.stringify({ laneIndex: 8 })
+            body: JSON.stringify({ laneIndex: 4 })
         }
     );
 

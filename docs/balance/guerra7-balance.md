@@ -1,6 +1,6 @@
 # Guerra 7 — Informe de equilibrio (2026-12-08)
 
-Generado con `npm run balance:g7` (2932 batallas deterministas, 239 s). Cada batalla usa el simulador real de campaña (`autoRotateLaunch: false`, 8 carriles, 180 s máximo). Las políticas deciden cada 250 ms. "Atacante" es el equipo humano que inicia la batalla; la CPU usa la recarga ×1,1 de las reglas actuales.
+Generado con `npm run balance:g7` (2932 batallas deterministas, 224 s). Cada batalla usa el simulador real de campaña (`autoRotateLaunch: false`, 4 carriles, 180 s máximo). Las políticas deciden cada 250 ms. "Atacante" es el equipo humano que inicia la batalla; la CPU usa la recarga ×1,1 de las reglas actuales.
 
 ## Políticas simuladas
 
@@ -45,10 +45,10 @@ Resultado del atacante humano (victoria·empate·derrota, %) contra la CPU defen
 | Política | CPU anterior | IA fácil | IA normal | Duración media (IA normal) |
 | --- | --- | --- | --- | --- |
 | auto | 76·0·24 | 76·24·0 | 0·0·100 | 93 s |
-| free_lane | 43·33·24 | 76·24·0 | 43·0·57 | 116 s |
-| blocking | 65·10·24 | 43·33·24 | 0·0·100 | 84 s |
-| rotation | 100·0·0 | 100·0·0 | 31·4·65 | 98 s |
-| tactical | 8·41·51 | 76·24·0 | 20·29·51 | 152 s |
+| free_lane | 43·33·24 | 100·0·0 | 24·0·76 | 99 s |
+| blocking | 47·29·24 | 76·0·24 | 0·0·100 | 90 s |
+| rotation | 100·0·0 | 100·0·0 | 31·2·67 | 98 s |
+| tactical | 0·16·84 | 78·22·0 | 20·22·57 | 152 s |
 
 ## E3 · Estrategia contra estrategia (dos humanos, todos los clanes)
 
@@ -57,10 +57,10 @@ Resultado de la política de la fila (atacante) contra la de la columna (defenso
 | Atacante \ Rival | auto | free_lane | blocking | rotation | tactical |
 | --- | --- | --- | --- | --- | --- |
 | **auto** | 24·51·24 | 24·51·24 | 24·51·24 | 0·0·100 | 92·8·0 |
-| **free_lane** | 24·51·24 | 24·51·24 | 24·76·0 | 92·8·0 | 92·8·0 |
-| **blocking** | 24·51·24 | 0·76·24 | 24·51·24 | 0·0·100 | 20·16·63 |
-| **rotation** | 100·0·0 | 0·8·92 | 100·0·0 | 39·22·39 | 24·51·24 |
-| **tactical** | 0·8·92 | 0·8·92 | 63·16·20 | 24·51·24 | 24·51·24 |
+| **free_lane** | 24·51·24 | 24·51·24 | 24·51·24 | 92·8·0 | 92·8·0 |
+| **blocking** | 24·51·24 | 24·51·24 | 24·51·24 | 0·0·100 | 20·0·80 |
+| **rotation** | 100·0·0 | 0·8·92 | 100·0·0 | 37·27·37 | 20·61·18 |
+| **tactical** | 0·8·92 | 0·8·92 | 80·0·20 | 16·61·22 | 18·63·18 |
 
 ## E4 · Equilibrio entre clanes con juego táctico
 
@@ -68,25 +68,25 @@ Ambos bandos humanos con la política táctica. En espejo (mismo clan), el ataca
 
 | Clan | Puntuación global (victorias + ½ empates) |
 | --- | --- |
-| Bosque | 79 % |
-| Ilusionista | 79 % |
-| Cazador | 64 % |
+| Ilusionista | 93 % |
+| Bosque | 57 % |
+| Cazador | 50 % |
 | Colosal | 43 % |
 | Cavernícola | 43 % |
-| Clero | 21 % |
-| Cielo | 21 % |
+| Clero | 36 % |
+| Cielo | 29 % |
 
 Resultado del clan de la fila como atacante (victoria·empate·derrota, %):
 
 | Atacante \ Defensor | Cazador | Colosal | Cavernícola | Clero | Bosque | Cielo | Ilusionista |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Cazador** | 0·100·0 | 0·100·0 | 0·100·0 | 100·0·0 | 0·100·0 | 100·0·0 | 0·100·0 |
-| **Colosal** | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 0·0·100 | 100·0·0 | 0·0·100 |
-| **Cavernícola** | 0·100·0 | 0·100·0 | 0·100·0 | 100·0·0 | 0·0·100 | 0·100·0 | 0·0·100 |
-| **Clero** | 0·0·100 | 0·100·0 | 0·0·100 | 0·100·0 | 0·0·100 | 0·100·0 | 0·0·100 |
-| **Bosque** | 0·100·0 | 100·0·0 | 100·0·0 | 100·0·0 | 0·100·0 | 100·0·0 | 0·100·0 |
-| **Cielo** | 0·0·100 | 0·0·100 | 0·100·0 | 0·100·0 | 0·0·100 | 0·100·0 | 0·0·100 |
-| **Ilusionista** | 0·100·0 | 100·0·0 | 100·0·0 | 100·0·0 | 0·100·0 | 100·0·0 | 0·100·0 |
+| **Cazador** | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 100·0·0 | 0·0·100 |
+| **Colosal** | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 0·0·100 |
+| **Cavernícola** | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 0·0·100 |
+| **Clero** | 0·100·0 | 0·100·0 | 0·100·0 | 0·100·0 | 0·0·100 | 0·100·0 | 0·0·100 |
+| **Bosque** | 0·100·0 | 0·100·0 | 0·100·0 | 100·0·0 | 0·100·0 | 100·0·0 | 0·0·100 |
+| **Cielo** | 0·0·100 | 0·100·0 | 0·100·0 | 0·100·0 | 0·0·100 | 0·100·0 | 0·0·100 |
+| **Ilusionista** | 100·0·0 | 100·0·0 | 100·0·0 | 100·0·0 | 100·0·0 | 100·0·0 | 0·100·0 |
 
 ### Eficacia por unidad (partidas tácticas de E4)
 
@@ -94,21 +94,21 @@ Resultado del clan de la fila como atacante (victoria·empate·derrota, %):
 | --- | --- | --- | --- |
 | Liebre | 912 | 0.0 | 1.00 |
 | Guerrero con caballo | 952 | 2.6 | 0.99 |
-| Paloma | 800 | 0.0 | 0.99 |
-| Arquero | 7036 | 0.0 | 0.91 |
-| Guerrero | 7160 | 8.4 | 0.90 |
-| Guerrero con aspecto de arquero | 1056 | 3.7 | 0.90 |
-| Paloma con aspecto de guerrero con caballo | 1488 | 0.0 | 0.87 |
-| Mago | 912 | 0.0 | 0.86 |
-| Escudero | 7420 | 0.0 | 0.84 |
-| Arquero con escudo | 1400 | 0.0 | 0.82 |
-| Arquero con caballo | 1400 | 0.0 | 0.82 |
-| Guerrero sin escudo | 1400 | 9.9 | 0.78 |
-| Escudero con clavos | 1400 | 0.0 | 0.77 |
-| Guerrero con maza | 1400 | 28.4 | 0.73 |
-| Curandero | 1312 | 0.0 | 0.63 |
-| Escudero pesado | 1304 | 0.0 | 0.52 |
-| Judas | 1624 | 0.0 | 0.16 |
+| Paloma | 792 | 0.0 | 0.99 |
+| Arquero | 6828 | 0.0 | 0.92 |
+| Guerrero con aspecto de arquero | 1060 | 3.7 | 0.91 |
+| Paloma con aspecto de guerrero con caballo | 1308 | 0.0 | 0.91 |
+| Guerrero | 6944 | 5.4 | 0.90 |
+| Escudero | 6980 | 0.0 | 0.89 |
+| Arquero con escudo | 1176 | 0.0 | 0.87 |
+| Arquero con caballo | 1176 | 0.0 | 0.87 |
+| Mago | 924 | 0.0 | 0.86 |
+| Guerrero sin escudo | 1176 | 6.2 | 0.85 |
+| Escudero con clavos | 1176 | 0.0 | 0.84 |
+| Curandero | 1096 | 0.0 | 0.73 |
+| Guerrero con maza | 1176 | 15.4 | 0.73 |
+| Escudero pesado | 1080 | 0.0 | 0.59 |
+| Judas | 1200 | 0.0 | 0.19 |
 
 ## E5 · Duelos de una sola unidad en el mismo carril
 

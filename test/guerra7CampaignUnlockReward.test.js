@@ -136,6 +136,6 @@ test('la interfaz de batalla muestra las tropas gratuitas del clan derrotado', (
     const client = fs.readFileSync('public/js/guerra7-combat.js', 'utf8');
 
     assert.ok(client.includes('campaignAdapter.result?.unitUnlock'));
-    assert.ok(client.includes('RECLAMAR GRATIS'));
+    assert.ok(client.includes('ELIGE UNA TROPA'));
     assert.ok(!client.includes('Cada unidad cuesta'));
 });

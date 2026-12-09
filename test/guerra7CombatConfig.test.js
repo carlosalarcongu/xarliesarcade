@@ -123,7 +123,7 @@ test('Guerra 7: las unidades ilusionistas conservan la identidad de combate orig
 });
 
 test('Guerra 7: movimiento, franjas y parámetros generales están definidos', () => {
-    assert.equal(RULES.battlefield.laneCount, 8);
+    assert.equal(RULES.battlefield.laneCount, 4);
     assert.equal(RULES.battlefield.laneLengthM, 12);
     assert.equal(RULES.battlefield.movementStepM, 0.05);
     assert.equal(RULES.battlefield.rangeToleranceM, 0.05);

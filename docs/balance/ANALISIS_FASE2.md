@@ -6,7 +6,7 @@ Basado en `docs/balance/guerra7-balance.md` (generado con `npm run balance:g7`,
 
 ## Cómo funciona hoy el combate de campaña
 
-- **8 carriles independientes.** Las unidades solo interactúan con enemigos de su
+- **4 carriles independientes** (eran 8 cuando se hizo este análisis; las cifras de abajo son de entonces). Las unidades solo interactúan con enemigos de su
   propio carril. Una unidad que llega al final suma un 2 % al frente; se gana al
   100 % o, a los 180 s, con al menos un 75 %. Si no, empate.
 - **Lanzar reinicia todas las recargas.** El ritmo de lanzamiento lo marca la

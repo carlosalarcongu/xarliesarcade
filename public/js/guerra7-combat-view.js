@@ -102,14 +102,17 @@
 
     function getBattlefieldGeometry({ compact = false } = {}) {
 
+        // Cuatro carriles que ocupan todo el alto del campo; las tropas se
+        // dibujan más grandes (unitScale) para llenar carriles más anchos.
         if (compact) {
             return {
                 width: 1000,
                 height: 1000,
                 left: 34,
                 right: 34,
-                top: 78,
-                laneHeight: 112
+                top: 127,
+                laneHeight: 228,
+                unitScale: 2.3
             };
         }
 
@@ -118,8 +121,9 @@
             height: 760,
             left: 55,
             right: 55,
-            top: 65,
-            laneHeight: 84
+            top: 102,
+            laneHeight: 171,
+            unitScale: 1.7
         };
     }
 
