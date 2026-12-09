@@ -146,3 +146,11 @@ Todo sale de `lib/rankPerks.js` (tabla única) y se valida en el servidor.
   - En contrarreloj el organizador solo puede resolver empates o abandonos del cuadro, nunca en un enfrentamiento propio; no se puede volver a sortear el cuadro ni cerrar los grupos con pruebas a medias. Una liguilla contrarreloj se cierra cuando todos han jugado o 24 h después de crearla.
 - **Formato modificable**: el creador puede pasar entre eliminatorias, liguilla y grupos + eliminatorias mientras no haya resultados.
 - **PDF**: botón «📄 PDF» con el cuadro (apaisado), los grupos o la clasificación, el programa y el premio (`torneos_pdf`, pdfkit).
+
+### Guerra 7: batalla más fluida (9 dic 2026)
+
+- **Sin tirones**: el servidor manda el estado de cada batalla cada 100 ms (antes 250 ms) y el cliente interpola durante todo el intervalo entre envíos, en vez de solo 65–145 ms.
+- **Sin atravesar enemigos**: dos unidades que se acercan se movían usando la posición anterior de la otra y, si eran rápidas (caballería), se cruzaban. Ahora cada una solo cubre la mitad del hueco (`combatEngine.advanceUnit`). La liebre y las palomas siguen atravesando por diseño (`passesThroughEnemyUnits`).
+- **Sin barra de vida** en el campo (ni en el texto emergente).
+- **Animaciones**: andar (balanceo), atacar (golpe hacia delante, también al disparar arqueros y magos), recibir un golpe (destello) y morir (cae y se desvanece). Respetan «reducir movimiento».
+- **Algo más lenta**: `RULES.speed.battlePace = 0.9` (1 s real = 0,9 s de batalla) en campaña y en partidas sueltas; el reloj y las recargas del cliente lo tienen en cuenta.

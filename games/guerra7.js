@@ -48,6 +48,7 @@ const CAMPAIGN_ARCADE_POINTS = Object.freeze({
     second: 8
 });
 const CAMPAIGN_BATTLE_BROADCAST_MS = 100;
+const { BATTLE_PACE } = require('../lib/guerra7/combatSimulator');
 
 const SCENARIO_PATH = path.join(__dirname, '../guerra7_scenario.json');
 
@@ -651,7 +652,8 @@ function tickCampaignBattles(io, roomId) {
     room.lastBattleTickAt = now;
 
     if (deltaMs > 0) {
-        const result = CampaignBattles.advanceRoom(room, deltaMs, now);
+        // Ritmo base de la batalla (RULES.speed.battlePace, algo más lenta).
+        const result = CampaignBattles.advanceRoom(room, deltaMs * BATTLE_PACE, now);
 
         if (result.changed) {
             const lastBroadcast = room.lastBattleBroadcastAt || 0;

@@ -139,11 +139,11 @@
                                 ? "#22c55e" : "#ef4444";
 
                             return `
-                                <div class="card" style="margin:0; padding:12px 8px; border:1.5px solid ${borders[idx]}; text-align:center;">
+                                <div class="card" style="margin:0; padding:12px 6px; border:1.5px solid ${borders[idx]}; text-align:center; min-width:0; overflow:hidden;">
                                     <div style="font-size:1.35em; margin-bottom:4px;">${medals[idx]}</div>
                                     <div style="margin-bottom:6px;">${av}</div>
-                                    <div data-avatar-user="${window.escapeHtml(item.player)}" style="font-weight:800; font-size:0.9em; word-break:break-word; cursor:pointer;">${window.UserAvatar && typeof window.UserAvatar.renderName === "function" ? window.UserAvatar.renderName(item.player) : window.escapeHtml(item.player)}</div>
-                                    <div style="font-weight:900; font-size:1.15em; color:${ptsColor}; margin-top:3px;">${item.totalPoints} xarcoins</div>
+                                    <div data-avatar-user="${window.escapeHtml(item.player)}" style="font-weight:800; font-size:0.9em; overflow-wrap:anywhere; cursor:pointer;">${window.UserAvatar && typeof window.UserAvatar.renderName === "function" ? window.UserAvatar.renderName(item.player) : window.escapeHtml(item.player)}</div>
+                                    <div style="font-weight:900; font-size:1.15em; line-height:1.15; color:${ptsColor}; margin-top:3px; overflow-wrap:anywhere;">${item.totalPoints}<div style="font-size:0.62em; font-weight:800; opacity:0.85;">xarcoins</div></div>
                                 </div>
                             `;
                         }).join("") +
@@ -178,15 +178,15 @@
 
                 return `
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 10px; border-radius:10px; margin-bottom:6px; background:${isMe ? "rgba(241,196,15,0.14)" : "rgba(255,255,255,0.04)"}; border:1px solid ${isMe ? "rgba(241,196,15,0.45)" : "rgba(148,163,184,0.14)"};">
-                        <div style="display:flex; align-items:center; gap:9px; min-width:0;">
-                            <span style="font-weight:900; min-width:30px; text-align:center; color:#f1c40f;">${posBadge}</span>
+                        <div style="display:flex; align-items:center; gap:9px; flex:1 1 auto; min-width:0;">
+                            <span style="font-weight:900; min-width:30px; flex-shrink:0; text-align:center; color:#f1c40f;">${posBadge}</span>
                             ${av}
                             <div data-avatar-user="${window.escapeHtml(row.player)}" style="min-width:0; font-weight:800; font-size:0.92em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer;">
                                 ${window.UserAvatar && typeof window.UserAvatar.renderName === "function" ? window.UserAvatar.renderName(row.player) : window.escapeHtml(row.player)}
                             </div>
                         </div>
-                        <div style="font-weight:900; font-size:1.05em; color:${ptsColor}; flex-shrink:0;">
-                            ${row.totalPoints} xarcoins
+                        <div style="font-weight:900; font-size:1.05em; color:${ptsColor}; flex-shrink:0; white-space:nowrap;">
+                            ${row.totalPoints} <span style="font-size:0.72em; font-weight:800;">xarcoins</span>
                         </div>
                     </div>`;
             }).join("");

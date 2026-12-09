@@ -159,7 +159,7 @@ test('el snapshot de campaña es compacto y se calcula una vez por batalla', () 
         }
 
         for (const event of snapshot.recentEvents) {
-            assert.equal(event.type, 'melee_attack');
+            assert.ok(['melee_attack', 'projectile_launched'].includes(event.type));
             assert.ok(event.atMs >= snapshot.elapsedMs - WIRE_EVENT_WINDOW_MS);
         }
 

@@ -79,3 +79,16 @@ test('el cliente de combate delega el dibujo y carga el módulo antes', () => {
     assert.ok(scripts.indexOf('guerra7-combat-sprites.js') >= 0);
     assert.ok(scripts.indexOf('guerra7-combat-sprites.js') < scripts.indexOf('guerra7-combat.js?'));
 });
+
+test('las tropas no muestran la vida en el campo y tienen cuerpo animable', () => {
+    for (const definition of Object.values(UNITS)) {
+        const markup = Sprites.renderUnitSprite(
+            { id: 'u', unitTypeId: definition.id, teamId: 'attacker', currentHealth: 1, maxHealth: definition.health, laneIndex: 0, x: 1 },
+            50, 50, { type: definition, attackMotion: { lunge: 0, swing: 0 } }
+        );
+        assert.equal(/<rect/.test(markup), false, `${definition.id}: barra de vida`);
+        assert.equal(/PV/.test(markup), false, `${definition.id}: vida en el título`);
+        assert.match(markup, /class="g7-unit-body"/);
+        assert.match(markup, /class="g7-unit-shadow"/);
+    }
+});

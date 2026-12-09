@@ -22,6 +22,13 @@
     let lastSnapshotReceivedAt = 0;
     let unitInterpolation = [];
     let projectileInterpolation = [];
+    // Animaciones del campo (dic 2026): bajas y llegadas al frente del último
+    // snapshot, y última vez que cada unidad se movió (para la animación de
+    // andar sin parpadeos entre snapshots).
+    let deadUnitIds = new Set();
+    let advancedUnitIds = new Set();
+    const unitLastMovedAt = new Map();
+    const DEATH_ANIMATION_MS = 750;
 
     let unitInterpolationStartedAt = 0;
     let unitInterpolationDurationMs = 0;
@@ -694,7 +701,8 @@
             ? battleClockBaseElapsedMs
             : battleClockBaseElapsedMs +
                 Math.max(0, now - battleClockStartedAt) *
-                    (Number(snapshot.speedMultiplier) || 1);
+                    (Number(snapshot.speedMultiplier) || 1) *
+                    (Number(snapshot.pace) || 1);
 
         const maximum = Math.max(
             1,
@@ -951,7 +959,8 @@
         const now = performance.now();
 
         for (const event of events) {
-            if (event.type !== 'melee_attack') continue;
+            // Arqueros y magos también tienen gesto de ataque al disparar.
+            if (event.type !== 'melee_attack' && event.type !== 'projectile_launched') continue;
 
             const key = [
                 event.atMs,
@@ -972,7 +981,7 @@
                 });
             }
 
-            if (event.targetId) {
+            if (event.targetId && event.type === 'melee_attack') {
                 attackAnimations.set(event.targetId, {
                     startedAt: now,
                     durationMs: 260,
@@ -1020,6 +1029,14 @@
             !unit.frontImpactCounted &&
             unit.status !== 'dead'
         );
+
+        for (const unit of nextSnapshot.units || []) {
+            const id = String(unit.id);
+            if (unit.frontImpactCounted || unit.status === 'advanced') advancedUnitIds.add(id);
+            else if (unit.status === 'dead' || unit.status === 'defeated' || Number(unit.currentHealth) <= 0) deadUnitIds.add(id);
+        }
+        if (deadUnitIds.size > 600) deadUnitIds = new Set([...deadUnitIds].slice(-300));
+        if (advancedUnitIds.size > 600) advancedUnitIds = new Set([...advancedUnitIds].slice(-300));
 
         unitInterpolation = activeUnits.map(unit => {
             const previousUnit = previousUnits.get(unit.id);
@@ -1101,7 +1118,7 @@
             ? now - lastSnapshotReceivedAt
             : defaultIntervalMs;
 
-        const clampedSample = Math.max(40, Math.min(220, rawElapsed));
+        const clampedSample = Math.max(40, Math.min(400, rawElapsed));
         window.__g7SnapshotEmaMs = window.__g7SnapshotEmaMs
             ? window.__g7SnapshotEmaMs * 0.72 + clampedSample * 0.28
             : defaultIntervalMs;
@@ -1109,8 +1126,10 @@
         lastSnapshotReceivedAt = now;
         unitInterpolationStartedAt = now;
 
-        const minInterpolationMs = campaignAdapter ? 65 : 95;
-        const maxInterpolationMs = campaignAdapter ? 145 : 190;
+        // La interpolación dura lo mismo que el intervalo entre snapshots: así
+        // las tropas no se quedan quietas esperando al siguiente (tirones).
+        const minInterpolationMs = 60;
+        const maxInterpolationMs = 400;
 
         unitInterpolationDurationMs =
             nextSnapshot.paused === true ||
@@ -1118,7 +1137,7 @@
                 ? 0
                 : Math.max(
                     minInterpolationMs,
-                    Math.min(maxInterpolationMs, window.__g7SnapshotEmaMs * 1.05)
+                    Math.min(maxInterpolationMs, window.__g7SnapshotEmaMs * 1.1)
                 );
     }
 
@@ -1213,14 +1232,17 @@
             const player = unit.teamId === 'player' || unit.teamId === 'attacker';
             const facing = player ? 1 : -1;
             const attackMotion = getAttackMotion(unit);
+            const visualKey = `${unit.unitTypeId}:${unit.teamId}`;
+            const now = performance.now();
 
-            const healthMax = Math.max(1, Number(unit.maxHealth) || 1);
-            const health = Math.max(0, Number(unit.currentHealth) || 0);
-            const healthRatio = Math.max(0, Math.min(1, health / healthMax));
-            const visualKey = `${unit.unitTypeId}:${unit.teamId}:${attackMotion.swing > 0 ? 1 : 0}`;
+            if (Math.abs(entry.toX - entry.fromX) > 0.001 && progress < 1) {
+                unitLastMovedAt.set(id, now);
+            }
+            const walking = now - (unitLastMovedAt.get(id) || 0) < 260;
+            const animation = attackAnimations.get(unit.id);
 
             let node = existingNodes.get(id);
-            if (!node || node.dataset.g7VisualKey !== visualKey) {
+            if (!node || node.dataset.g7VisualKey !== visualKey || node.classList.contains('is-dying')) {
                 const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
                 wrapper.innerHTML = renderUnitSprite(unit, px, py).trim();
                 const created = wrapper.firstElementChild;
@@ -1241,21 +1263,31 @@
                             ? ` scale(${geometry.unitScale})`
                             : '')
                 );
-                const rects = node.querySelectorAll(':scope > rect');
-                if (rects.length >= 2) {
-                    const bar = rects[1];
-                    bar.setAttribute('width', String(36 * healthRatio));
-                    bar.setAttribute(
-                        'fill',
-                        healthRatio > 0.6 ? '#7dd18b' : healthRatio > 0.3 ? '#e5c15d' : '#e35b4f'
-                    );
-                }
+                node.querySelector('.g7-melee-swing')
+                    ?.setAttribute('opacity', String(attackMotion.swing || 0));
             }
+
+            node.classList.toggle('is-walking', walking && !animation);
+            node.classList.toggle('is-attacking', animation?.kind === 'attacker');
+            node.classList.toggle('is-hit', animation?.kind === 'target');
         }
 
+        // Bajas: animación de muerte antes de quitarlas. Las que llegan al
+        // frente se retiran sin más.
+        const now = performance.now();
         for (const [id, node] of existingNodes) {
-            if (!activeIds.has(id)) {
+            if (activeIds.has(id)) continue;
+            if (!node.classList.contains('is-dying')) {
+                if (advancedUnitIds.has(id) || !deadUnitIds.has(id)) {
+                    node.remove();
+                    continue;
+                }
+                node.classList.remove('is-walking', 'is-attacking', 'is-hit');
+                node.classList.add('is-dying');
+                node.dataset.g7DyingAt = String(now);
+            } else if (now - Number(node.dataset.g7DyingAt || 0) > DEATH_ANIMATION_MS) {
                 node.remove();
+                unitLastMovedAt.delete(id);
             }
         }
 
@@ -1807,7 +1839,7 @@
                                     data-cooldown-remaining="${cooldown}"
                                     data-cooldown-max="${maximumCooldown}"
                                     data-cooldown-at="${cooldownCapturedAt}"
-                                    data-cooldown-speed="${snapshot.speedMultiplier || 1}"
+                                    data-cooldown-speed="${(snapshot.speedMultiplier || 1) * (Number(snapshot.pace) || 1)}"
                                     data-cooldown-running="${
                                         !paused && !finished ? 'true' : 'false'
                                     }"
@@ -1861,7 +1893,7 @@
                     }
 
                     wheel.dataset.cooldownMax = String(maximumCooldown);
-                    wheel.dataset.cooldownSpeed = String(snapshot.speedMultiplier || 1);
+                    wheel.dataset.cooldownSpeed = String((snapshot.speedMultiplier || 1) * (Number(snapshot.pace) || 1));
                     wheel.dataset.cooldownRunning = !paused && !finished ? 'true' : 'false';
                 }
             });

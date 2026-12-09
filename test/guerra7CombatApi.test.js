@@ -193,7 +193,9 @@ test('Guerra 7 API: permite desplegar una unidad y obtener el nuevo estado', asy
     const initialCooldown = player.launchCooldowns[player.selectedUnitId] || 0;
 
     if (initialCooldown > 0) {
-        await new Promise(resolve => setTimeout(resolve, initialCooldown + 75));
+        // La batalla avanza a RULES.speed.battlePace (0,9): la recarga tarda algo más en tiempo real.
+        const { BATTLE_PACE } = require('../lib/guerra7/combatSimulator');
+        await new Promise(resolve => setTimeout(resolve, Math.ceil(initialCooldown / BATTLE_PACE) + 75));
     }
 
     const refreshed = await fetch(`${baseUrl}/${created.battleId}`, {

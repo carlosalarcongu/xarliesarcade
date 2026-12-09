@@ -107,7 +107,9 @@ test('Guerra 7: el reloj avanza usando tiempo monotónico del servidor', () => {
         'client-a'
     );
 
-    assert.equal(battle.elapsedMs, 500);
+    // Ritmo base de la batalla (RULES.speed.battlePace = 0,9).
+    const { BATTLE_PACE } = require('../lib/guerra7/combatSimulator');
+    assert.equal(battle.elapsedMs, 500 * BATTLE_PACE);
 });
 
 test('Guerra 7: ambos equipos utilizan el despliegue automático inicial', () => {

@@ -2653,6 +2653,103 @@
     filter: drop-shadow(0 0 4px rgba(255,205,120,.7));
 }
 
+/* Animaciones de las tropas (dic 2026): andar, atacar, recibir y morir.
+   Solo se anima .g7-unit-body; el <g> exterior lleva la posición. */
+.g7-unit-sprite .g7-unit-body {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+}
+
+.g7-unit-sprite.is-walking .g7-unit-body {
+    animation: g7UnitWalk .46s ease-in-out infinite;
+}
+
+.g7-unit-sprite.is-walking .g7-unit-shadow {
+    animation: g7UnitShadow .46s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+}
+
+.g7-unit-sprite.is-player.is-attacking .g7-unit-body {
+    animation: g7UnitStrikeRight .43s ease-out;
+}
+
+.g7-unit-sprite.is-opponent.is-attacking .g7-unit-body {
+    animation: g7UnitStrikeLeft .43s ease-out;
+}
+
+.g7-unit-sprite.is-hit .g7-unit-body {
+    animation: g7UnitHit .26s ease-out;
+}
+
+.g7-unit-sprite.is-player.is-dying .g7-unit-body {
+    animation: g7UnitDieRight .75s ease-in forwards;
+}
+
+.g7-unit-sprite.is-opponent.is-dying .g7-unit-body {
+    animation: g7UnitDieLeft .75s ease-in forwards;
+}
+
+.g7-unit-sprite.is-dying .g7-unit-shadow {
+    animation: g7UnitFade .75s ease-in forwards;
+}
+
+@keyframes g7UnitWalk {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-2.6px) rotate(-3deg); }
+    50% { transform: translateY(0) rotate(0deg); }
+    75% { transform: translateY(-2.6px) rotate(3deg); }
+}
+
+@keyframes g7UnitShadow {
+    0%, 50%, 100% { transform: scaleX(1); }
+    25%, 75% { transform: scaleX(.86); }
+}
+
+@keyframes g7UnitStrikeRight {
+    0% { transform: rotate(0deg); }
+    30% { transform: rotate(-9deg) translateY(-1px); }
+    55% { transform: rotate(12deg); }
+    100% { transform: rotate(0deg); }
+}
+
+@keyframes g7UnitStrikeLeft {
+    0% { transform: rotate(0deg); }
+    30% { transform: rotate(9deg) translateY(-1px); }
+    55% { transform: rotate(-12deg); }
+    100% { transform: rotate(0deg); }
+}
+
+@keyframes g7UnitHit {
+    0%, 100% { filter: none; }
+    35% { filter: brightness(2.1) saturate(.4); }
+}
+
+@keyframes g7UnitDieRight {
+    0% { transform: rotate(0deg); opacity: 1; }
+    15% { transform: rotate(8deg) translateY(-3px); opacity: 1; filter: brightness(1.8); }
+    60% { transform: rotate(-82deg) translateY(4px); opacity: .9; filter: grayscale(.6); }
+    100% { transform: rotate(-90deg) translateY(6px); opacity: 0; filter: grayscale(1); }
+}
+
+@keyframes g7UnitDieLeft {
+    0% { transform: rotate(0deg); opacity: 1; }
+    15% { transform: rotate(-8deg) translateY(-3px); opacity: 1; filter: brightness(1.8); }
+    60% { transform: rotate(82deg) translateY(4px); opacity: .9; filter: grayscale(.6); }
+    100% { transform: rotate(90deg) translateY(6px); opacity: 0; filter: grayscale(1); }
+}
+
+@keyframes g7UnitFade {
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .g7-unit-sprite.is-walking .g7-unit-body,
+    .g7-unit-sprite.is-walking .g7-unit-shadow,
+    .g7-unit-sprite.is-attacking .g7-unit-body,
+    .g7-unit-sprite.is-hit .g7-unit-body { animation: none; }
+}
+
 /* ==========================================================
    GUERRA 7 · PANTALLA ÚNICA
    ========================================================== */

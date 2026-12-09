@@ -54,16 +54,6 @@
         const hasSpikes = profile.includes('spiked');
         const isHeavy = profile.includes('heavy');
 
-        const healthMax = Math.max(1, Number(unit.maxHealth) || 1);
-        const health = Math.max(0, Number(unit.currentHealth) || 0);
-        const healthRatio = Math.max(0, Math.min(1, health / healthMax));
-
-        const healthColor = healthRatio > .6
-            ? '#7dd18b'
-            : healthRatio > .3
-                ? '#e5c15d'
-                : '#e35b4f';
-
         let figure = '';
 
         if (isDove) {
@@ -245,47 +235,42 @@
             `;
         }
 
+        // Sin barra de vida (dic 2026): la salud no se muestra en el campo.
         const label = type?.name || unit.unitTypeId;
-        const title = `${label} · ${player ? 'Atacante' : 'Defensor'} · ${health}/${healthMax} PV`;
+        const title = `${label} · ${player ? 'Atacante' : 'Defensor'}`;
+        const swing = Math.max(0, Math.min(1, Number(attackMotion?.swing) || 0));
+        const lunge = Number(attackMotion?.lunge) || 0;
 
+        // .g7-unit-body lleva las animaciones CSS (andar, atacar, recibir y
+        // morir); el <g> exterior solo la posición. El tajo siempre existe y
+        // se muestra con su opacidad.
         return `
             <g
                 class="g7-unit-sprite ${
                     player ? 'is-player' : 'is-opponent'
                 }"
-                transform="translate(${x + facing * attackMotion.lunge} ${y})${scale !== 1 ? ` scale(${scale})` : ''}"
+                transform="translate(${x + facing * lunge} ${y})${scale !== 1 ? ` scale(${scale})` : ''}"
             >
                 <title>${escapeHtml(title)}</title>
 
-                <ellipse cx="0" cy="19" rx="17" ry="3.5"
+                <ellipse class="g7-unit-shadow" cx="0" cy="19" rx="17" ry="3.5"
                     fill="#000" fill-opacity=".52"/>
 
-                <g transform="scale(${facing} 1.08)">
-                    ${figure}
+                <g class="g7-unit-body">
+                    <g transform="scale(${facing} 1.08)">
+                        ${figure}
 
-                    ${
-                        attackMotion.swing > 0
-                            ? `
-                                <path
-                                    class="g7-melee-swing"
-                                    d="M 8 -25 Q 33 -13 23 7"
-                                    fill="none"
-                                    stroke="#fff0b5"
-                                    stroke-width="3"
-                                    stroke-linecap="round"
-                                    opacity="${attackMotion.swing}"
-                                    filter="url(#g7ProjectileGlow)"/>
-                              `
-                            : ''
-                    }
+                        <path
+                            class="g7-melee-swing"
+                            d="M 8 -25 Q 33 -13 23 7"
+                            fill="none"
+                            stroke="#fff0b5"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                            opacity="${swing}"
+                            filter="url(#g7ProjectileGlow)"/>
+                    </g>
                 </g>
-
-                <rect x="-19" y="25" width="38" height="4"
-                    rx="2" fill="#100d0b"
-                    stroke="#d3a77d" stroke-width=".6"/>
-
-                <rect x="-18" y="26" width="${36 * healthRatio}" height="2"
-                    rx="1" fill="${healthColor}"/>
             </g>
         `;
     }
