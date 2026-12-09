@@ -74,6 +74,12 @@
         if (widget) widget.classList.toggle('has-notification', widgetVisible && !tray.hidden);
     }
 
+    // Velocidad del texto (perfil → Ajustes, public/js/settings.js).
+    function notifyTiming() {
+        const timing = root.ArcadeSettings?.notifyTiming?.();
+        return timing && timing.ms > 0 ? timing : { ms: Core.COMPACT_MS, pxPerSecond: 25 };
+    }
+
     // Si el resumen no cabe en el widget, se desliza lentamente (≈ 25 px/s)
     // para leerlo entero dentro de sus cinco segundos.
     function fitSummary(chip) {
@@ -83,7 +89,8 @@
         const overflow = text.scrollWidth - viewport.clientWidth;
         if (overflow > 2) {
             text.style.setProperty('--notify-scroll', `${-overflow}px`);
-            text.style.animationDuration = `${Math.max(3, Math.min(Core.COMPACT_MS / 1000, overflow / 25 + 1.5))}s`;
+            const timing = notifyTiming();
+            text.style.animationDuration = `${Math.max(2, Math.min(timing.ms / 1000, overflow / timing.pxPerSecond + 1.5))}s`;
             text.classList.add('is-scrolling');
         }
     }
@@ -143,7 +150,7 @@
 
         const bar = doc.createElement('span');
         bar.className = 'arcade-notify-timer';
-        bar.style.animationDuration = `${Core.COMPACT_MS}ms`;
+        bar.style.animationDuration = `${notifyTiming().ms}ms`;
         // La barra continúa donde iba aunque la bandeja se vuelva a pintar.
         bar.style.animationDelay = `-${Math.max(0, Date.now() - (item.shownAt || Date.now()))}ms`;
 
@@ -255,6 +262,7 @@
     const queue = Core.createNotifyQueue({
         // En el widget cabe un aviso: el resto espera su turno.
         maxVisible: 1,
+        compactMs: () => notifyTiming().ms,
         seenIds: readSeen(),
         onChange: state => {
             render(state);

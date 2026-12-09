@@ -2926,6 +2926,17 @@ window.app = {
                     border-color: #c084fc !important;
                     color: #faf5ff !important;
                 }
+                #profileScreen .dni-action-btn.is-settings {
+                    background: rgba(51, 65, 85, 0.5) !important;
+                    border-color: #94a3b8 !important;
+                    color: #f8fafc !important;
+                }
+                body.light-mode #profileScreen .dni-action-btn.is-settings,
+                [data-theme="light"] #profileScreen .dni-action-btn.is-settings {
+                    background: #f1f5f9 !important;
+                    border-color: #64748b !important;
+                    color: #0f172a !important;
+                }
                 #profileScreen .dni-action-btn.is-rename {
                     background: rgba(30, 58, 138, 0.42) !important;
                     border-color: #60a5fa !important;
@@ -3094,6 +3105,16 @@ window.app = {
                 </div>
 
                 <div class="dni-actions-box">
+                    <button type="button" onclick="window.ArcadeSettingsPanel && window.ArcadeSettingsPanel.open()" class="dni-action-btn is-settings">
+                        <span class="dni-action-left">
+                            <span class="dni-action-ico" aria-hidden="true">⚙️</span>
+                            <span class="dni-action-txt">
+                                <strong>Ajustes</strong>
+                                <small>Color, sonido, vibración, avisos y conexión</small>
+                            </span>
+                        </span>
+                        <span class="dni-action-arrow" aria-hidden="true">➜</span>
+                    </button>
                     ${storeBtnHtml}
                     <button type="button" onclick="app.changeName()" class="dni-action-btn is-rename">
                         <span class="dni-action-left">

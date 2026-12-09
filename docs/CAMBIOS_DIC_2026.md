@@ -155,3 +155,14 @@ Todo sale de `lib/rankPerks.js` (tabla única) y se valida en el servidor.
 - **Animaciones**: andar (balanceo), atacar (golpe hacia delante, también al disparar arqueros y magos), recibir un golpe (destello) y morir (cae y se desvanece). Respetan «reducir movimiento».
 - **Algo más lenta**: `RULES.speed.battlePace = 0.9` (1 s real = 0,9 s de batalla) en campaña y en partidas sueltas; el reloj y las recargas del cliente lo tienen en cuenta.
 - **Cuerpo a cuerpo contra liebres y palomas**: un soldado cuerpo a cuerpo con un enemigo a su alcance se queda quieto hasta poder atacar, aunque esté recargando (antes seguía andando y las atravesaba). También alcanza al enemigo que acaba de pasarle por un paso (`battlefield.meleeReachBehindM = 0.15`), para que una liebre no salte de delante a detrás sin recibir el golpe. Las liebres siguen pudiendo pasar si llegan mientras el guerrero recarga (1 s).
+
+## Ajustes del perfil y accesibilidad en el ordenador
+
+- **Perfil → ⚙️ Ajustes** (`public/js/settingsPanel.js`), guardados en el navegador por `public/js/settings.js` (`localStorage` `arcade_settings_v1`), que se carga en el `<head>` tras las hojas de estilo:
+  - **Color de la aplicación:** según sistema, claro u oscuro. Manda sobre el modo del móvil: reescribe las reglas `@media (prefers-color-scheme)` de todas las hojas (también las que se añaden luego) y `window.matchMedia`.
+  - **Sonido:** apagado, `HTMLMediaElement.play()` no suena y los `AudioContext` se suspenden.
+  - **Vibración:** apagada, `navigator.vibrate` no hace nada.
+  - **Velocidad del texto de las notificaciones:** lenta (8 s), normal (5 s) o rápida (3 s), con botón «Probar aviso».
+  - **Mostrar que estoy conectado** (solo cuentas): se guarda en el servidor (`user_presence.hide_online`, eventos `settings:presence` y `settings:setPresence` en `lib/friends.js`). Oculto, los amigos te ven desconectado, sin última conexión ni sala, y no reciben el aviso de conexión.
+  - **Reducir animaciones.**
+- **Accesibilidad** (`public/js/a11y.js`, `public/css/settings.css`): las tarjetas `<div onclick>` se alcanzan con Tab y se pulsan con Intro o Espacio; foco visible con teclado; Esc cierra la ventana superpuesta; enlace «Saltar al contenido»; el foco pasa a la pantalla nueva si el botón pulsado desaparece; nombres accesibles para botones de solo icono y `alt` en imágenes.

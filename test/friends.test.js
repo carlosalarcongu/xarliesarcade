@@ -229,3 +229,42 @@ test('solo se puede pedir amistad una vez a la misma cuenta', async () => {
     await ana.call('friends:remove', { username: 'bea' });
     assert.equal((await ana.call('friends:request', { username: 'bea' })).success, true);
 });
+
+test('ajuste «mostrar que estoy conectado»: oculto aparece desconectado y no avisa', async () => {
+    const { friends, connect, published } = setup();
+    const ana = connect('s1', 'ana');
+    const bea = connect('s2', 'bea');
+    await ana.call('friends:request', { username: 'bea' });
+    await bea.call('friends:respond', { username: 'ana', accept: true });
+    friends.recordRoom(bea, 'tabu');
+
+    assert.equal((await bea.call('settings:presence', {})).showOnline, true);
+    let listed = (await ana.call('friends:list', {})).friends.find(f => f.name === 'bea');
+    assert.equal(listed.online, true);
+    assert.equal(listed.lastRoom, 'tabu');
+
+    const saved = await bea.call('settings:setPresence', { showOnline: false });
+    assert.equal(saved.showOnline, false);
+    assert.ok(ana.emitted.some(e => e.event === 'friends:changed'));
+    listed = (await ana.call('friends:list', {})).friends.find(f => f.name === 'bea');
+    assert.equal(listed.online, false);
+    assert.equal(listed.lastSeenAt, null);
+    assert.equal(listed.lastRoom, null);
+
+    // Al volver a conectarse oculta no se avisa a sus amigos.
+    const before = published.length;
+    const bea2 = connect('s3', 'bea');
+    friends.onLogin(bea2);
+    assert.equal(published.length, before);
+
+    await bea.call('settings:setPresence', { showOnline: true });
+    listed = (await ana.call('friends:list', {})).friends.find(f => f.name === 'bea');
+    assert.equal(listed.online, true);
+});
+
+test('ajustes de presencia: un invitado no puede cambiarlos', async () => {
+    const { connect } = setup();
+    const guest = connect('g1', null);
+    const res = await guest.call('settings:setPresence', { showOnline: false });
+    assert.equal(res.success, false);
+});

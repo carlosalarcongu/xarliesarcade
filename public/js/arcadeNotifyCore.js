@@ -126,7 +126,11 @@
         const schedule = options.setTimeout || ((fn, ms) => setTimeout(fn, ms));
         const cancel = options.clearTimeout || (id => clearTimeout(id));
         const onChange = typeof options.onChange === 'function' ? options.onChange : () => {};
-        const compactMs = Number(options.compactMs) > 0 ? Number(options.compactMs) : COMPACT_MS;
+        // compactMs puede ser una función (ajuste «velocidad del texto»).
+        const compactMsOf = () => {
+            const value = typeof options.compactMs === 'function' ? options.compactMs() : options.compactMs;
+            return Number(value) > 0 ? Number(value) : COMPACT_MS;
+        };
         const maxVisible = Number(options.maxVisible) > 0 ? Number(options.maxVisible) : MAX_VISIBLE;
 
         const seen = new Set(Array.isArray(options.seenIds) ? options.seenIds.slice(-MAX_SEEN_IDS) : []);
@@ -154,7 +158,7 @@
             item.timer = schedule(() => {
                 item.timer = null;
                 remove(item.data.id);
-            }, compactMs);
+            }, compactMsOf());
         }
 
         function promote() {

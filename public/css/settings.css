@@ -1,0 +1,271 @@
+/* public/css/settings.css
+   Ventana «⚙️ Ajustes» del perfil (public/js/settingsPanel.js) y estilos de
+   accesibilidad comunes (public/js/a11y.js): foco visible con teclado,
+   «Saltar al contenido» y «Reducir animaciones». */
+
+/* --- Foco visible con teclado (no con el ratón ni el dedo) ----------------- */
+:where(a, button, input, select, textarea, summary, [tabindex], [role="button"]):focus-visible {
+    outline: 3px solid #f59e0b !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 5px rgba(15, 23, 42, 0.55) !important;
+}
+
+/* Pantallas y títulos que reciben el foco al cambiar de pantalla. */
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+[role="button"][tabindex="0"] {
+    cursor: pointer;
+}
+
+.arcade-skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 100000;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #0f172a;
+    color: #fff !important;
+    font-weight: 800;
+    text-decoration: none;
+    transform: translateY(-200%);
+    transition: transform 0.15s ease;
+}
+
+.arcade-skip-link:focus,
+.arcade-skip-link:focus-visible {
+    transform: none;
+}
+
+/* --- Reducir animaciones ------------------------------------------------------- */
+html.arcade-reduce-motion *,
+html.arcade-reduce-motion *::before,
+html.arcade-reduce-motion *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* El texto largo de los avisos se sigue desplazando: si no, no se leería. */
+html.arcade-reduce-motion .arcade-notify-summary.is-scrolling,
+html.arcade-reduce-motion .arcade-notify-timer {
+    animation-duration: revert !important;
+}
+
+/* --- Ventana de ajustes ---------------------------------------------------------- */
+.arcade-settings-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10080;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: rgba(5, 10, 18, 0.8);
+    backdrop-filter: blur(3px);
+}
+
+.arcade-settings {
+    width: min(440px, 100%);
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 16px 18px 18px;
+    border-radius: 14px;
+    border: 2px solid var(--border-card, #404856);
+    background: var(--modal-card, #2f3542);
+    color: var(--text-main, #fff);
+    font-family: 'Poppins', system-ui, sans-serif;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.arcade-settings-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.arcade-settings-head h2 {
+    margin: 0;
+    font-size: 1.2em;
+}
+
+.arcade-settings-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border-input, #57606f);
+    background: transparent;
+    color: inherit;
+    font-size: 1em;
+    cursor: pointer;
+}
+
+.arcade-settings-group {
+    margin: 12px 0 4px;
+    padding: 0;
+    border: 0;
+}
+
+.arcade-settings-group legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-weight: 800;
+    font-size: 0.92em;
+}
+
+.arcade-settings-choices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.arcade-settings-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 2px solid var(--border-input, #57606f);
+    text-align: center;
+    font-size: 0.85em;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.arcade-settings-choice input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.arcade-settings-choice:has(input:checked) {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.16);
+}
+
+.arcade-settings-choice:has(input:focus-visible) {
+    outline: 3px solid #f59e0b;
+    outline-offset: 2px;
+}
+
+.arcade-settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border-card, #404856);
+    margin-top: 10px;
+}
+
+.arcade-settings-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+}
+
+.arcade-settings-label strong {
+    font-size: 0.92em;
+}
+
+.arcade-settings-label small,
+.arcade-settings-note {
+    color: var(--text-muted, #a4b0be);
+    font-size: 0.78em;
+    line-height: 1.35;
+}
+
+.arcade-settings-note {
+    margin: 6px 0 0;
+}
+
+.arcade-settings-switch {
+    position: relative;
+    flex: 0 0 auto;
+    width: 48px;
+    height: 28px;
+}
+
+.arcade-settings-switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.arcade-settings-switch span {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #64748b;
+    transition: background 0.15s ease;
+}
+
+.arcade-settings-switch span::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+}
+
+.arcade-settings-switch input:checked + span {
+    background: #16a34a;
+}
+
+.arcade-settings-switch input:checked + span::after {
+    transform: translateX(20px);
+}
+
+.arcade-settings-switch input:disabled {
+    cursor: not-allowed;
+}
+
+.arcade-settings-switch input:disabled + span {
+    opacity: 0.45;
+}
+
+.arcade-settings-switch input:focus-visible + span {
+    outline: 3px solid #f59e0b;
+    outline-offset: 2px;
+}
+
+.arcade-settings-test {
+    margin-top: 8px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-input, #57606f);
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+    font-size: 0.82em;
+    cursor: pointer;
+}
+
+.arcade-settings-live {
+    min-height: 1.2em;
+    margin: 10px 0 0;
+    font-size: 0.8em;
+    font-weight: 700;
+    color: #16a34a;
+}
