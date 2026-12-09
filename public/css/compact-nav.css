@@ -1,18 +1,17 @@
 /* Barras de navegación compactas (app.compactBackNavs en main.js).
-   Los botones de volver/salir/reglas pasan a ser iconos pequeños
-   incrustados en la esquina superior izquierda de cada sala, sin ocupar
-   una fila propia. El widget flotante sigue en la esquina derecha. */
-
-.has-compact-nav {
-    position: relative;
-}
+   Los botones de volver/salir/reglas pasan a ser iconos pequeños fijos en
+   la esquina superior izquierda, a la misma altura que el widget del
+   usuario (esquina derecha). No ocupan una fila propia: comparten la franja
+   superior con el widget, y el título de la sala va centrado debajo. */
 
 html body .back-nav.nav-compact {
-    position: absolute !important;
-    top: 0;
-    left: 0;
-    z-index: 30;
+    position: fixed !important;
+    top: 10px;
+    left: 10px;
+    z-index: 99990; /* bajo el widget (99999) y los modales (100000) */
     display: flex !important;
+    flex-direction: column !important; /* en vertical: el título cabe en la misma línea */
+    align-items: flex-start !important;
     justify-content: flex-start !important;
     gap: 6px;
     width: auto !important;
@@ -24,30 +23,41 @@ html body .back-nav.nav-compact {
     box-shadow: none !important;
 }
 
+html body .back-nav.nav-compact button.nav-btn-exit {
+    order: -1;
+}
+
+/* Con una ventana abierta (clasificaciones, reglas...) los iconos no se
+   ven: los modales tienen fondo translúcido y se transparentaban. */
+html body:has(.modal-overlay:not(.hidden)) .back-nav.nav-compact {
+    visibility: hidden;
+}
+
 html body .back-nav button.nav-btn-icon {
-    flex: 0 0 36px !important;
-    width: 36px !important;
-    min-width: 36px !important;
-    max-width: 36px !important;
-    height: 36px !important;
-    min-height: 36px !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
     margin: 0 !important;
     padding: 0 !important;
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
     border-radius: 12px !important;
-    font-size: 1.05rem !important;
+    font-size: 1.1rem !important;
     line-height: 1 !important;
     letter-spacing: 0 !important;
     transform: none;
+    align-self: flex-start !important;
 }
 
 /* Botones sin icono (p. ej. un texto suelto): compactos pero legibles. */
 html body .back-nav.nav-compact button.nav-btn-text {
     flex: 0 0 auto !important;
     width: auto !important;
-    height: 36px !important;
+    height: 40px !important;
     margin: 0 !important;
     padding: 0 12px !important;
     font-size: 0.8rem !important;
@@ -60,28 +70,96 @@ html body .back-nav.nav-inline-compact {
     align-items: center;
 }
 
-/* Lo primero visible tras la barra. Un título comparte la línea con los
-   iconos (izquierda) y el widget del usuario (derecha). */
+/* El título de la sala va arriba del todo, a la altura de los iconos y
+   del widget, centrado en la pantalla (mismo hueco a ambos lados, el del
+   widget). La franja mide al menos lo que la columna de iconos para que
+   nada de debajo quede tapado. */
 html body .nav-follow-heading {
-    min-height: 36px;
     margin-top: 0 !important;
-    padding-left: var(--nav-space, 48px) !important;
-    padding-right: max(var(--nav-space, 48px), 118px) !important;
-    padding-top: 4px !important;
+    margin-bottom: 8px !important;
+    min-height: var(--nav-stack, 48px);
+    padding: 2px 124px 0 !important; /* widget del usuario: 10 + ~113 */
     width: 100%;
     box-sizing: border-box;
-    text-align: center;
+    display: flex !important;
+    align-items: flex-start;
+    justify-content: center;
+    text-align: center !important;
+    align-self: center !important;
+    font-size: clamp(1.2rem, 4.9vw, 2.1rem) !important;
+    line-height: 1.05 !important;
+    text-wrap: balance;
 }
 
-/* Un bloque a lo ancho (marcadores, barras de herramientas) baja lo justo. */
+/* Salas multijugador: el nombre va dentro de una tarjeta en una sola
+   línea, arriba del todo y centrada (mismo margen a ambos lados). La
+   tarjeta se ajusta a la altura de la letra; main.js ajusta el tamaño para
+   que el nombre quepa y el margen inferior para no quedar bajo los iconos.
+   El widget del usuario es independiente y desplazable: queda por encima.
+   Cada juego usa los colores de su carta (public/img/games): fondo oscuro
+   teñido y un acento vivo para el borde y el texto. */
+html body .nav-follow-heading.nav-title-card {
+    --g-bg: #1e293b;
+    --g-accent: #f8fafc;
+    display: block !important;
+    width: auto !important;
+    height: auto;
+    min-height: 0;
+    margin: 0 64px 16px !important; /* 78 px del borde (la pantalla ya tiene 14) */
+    padding: 7px 14px 5px !important;
+    box-sizing: border-box;
+    align-self: stretch !important;
+    border-radius: 14px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--g-bg) 78%, #ffffff 22%) 0%, var(--g-bg) 70%) !important;
+    border: 2px solid var(--g-accent) !important;
+    color: var(--g-accent) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    /* Fuente de cartel, alta y estrecha. */
+    font-family: 'Bebas Neue', 'Oswald', 'Poppins', sans-serif !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.06em;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.05 !important;
+    text-align: center !important;
+    text-wrap: nowrap;
+}
+
+html body .nav-title-card[data-game="impostor"] { --g-bg: #3d321a; --g-accent: #e4b24d; }
+html body .nav-title-card[data-game="lobo"] { --g-bg: #08403f; --g-accent: #2dd4bf; }
+html body .nav-title-card[data-game="anecdotas"] { --g-bg: #401527; --g-accent: #f05a70; }
+html body .nav-title-card[data-game="elmas"] { --g-bg: #3b3016; --g-accent: #f2c033; }
+html body .nav-title-card[data-game="tabu"] { --g-bg: #4a1424; --g-accent: #f0525b; }
+html body .nav-title-card[data-game="cifrasyletras"] { --g-bg: #0e2c46; --g-accent: #6fb8e8; }
+html body .nav-title-card[data-game="orden"] { --g-bg: #553a20; --g-accent: #e8ab5f; }
+html body .nav-title-card[data-game="pinturilloImp"] { --g-bg: #2c1840; --g-accent: #c08af5; }
+html body .nav-title-card[data-game="torres"] { --g-bg: #48131e; --g-accent: #f2556a; }
+html body .nav-title-card[data-game="fiesta"] { --g-bg: #3b3013; --g-accent: #f5cd52; }
+html body .nav-title-card[data-game="consejo"] { --g-bg: #0f3357; --g-accent: #64b2ee; }
+html body .nav-title-card[data-game="trivial"] { --g-bg: #08403f; --g-accent: #2dd4bf; }
+html body .nav-title-card[data-game="guerra7"] { --g-bg: #3b2a08; --g-accent: #e0a526; }
+
+@media (min-width: 820px) {
+    html body .nav-follow-heading.nav-title-card {
+        margin: 0 auto 16px !important;
+        max-width: 560px;
+        width: 100% !important;
+    }
+}
+
+/* Un bloque (marcador, barra de herramientas) baja lo justo para no
+   quedar bajo la columna de iconos. */
 html body .nav-follow-block {
-    margin-top: 44px !important;
+    margin-top: var(--nav-stack, 48px) !important;
 }
 
-/* En pantallas anchas el widget queda fuera de la columna de la sala. */
+/* En pantallas anchas los iconos y el widget quedan fuera de la columna. */
 @media (min-width: 820px) {
     html body .nav-follow-heading {
-        padding-right: var(--nav-space, 48px) !important;
+        padding: 0 !important;
+        font-size: 2.2rem !important;
     }
 }
 

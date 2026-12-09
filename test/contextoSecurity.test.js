@@ -43,6 +43,11 @@ test('Contexto guess handler rejects malformed words and IDs before network acce
 
 test('Contexto ranking UI creates text nodes instead of interpolating stored names', () => {
     const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'contexto.js'), 'utf8');
-    assert.match(source, /name\.textContent\s*=\s*`\$\{rank\}\. \$\{player\.name\}/);
+    assert.match(source, /window\.ArcadeRankingCards\.render\(container, list,/);
+    const cards = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'rankingCards.js'), 'utf8');
+    // El nombre solo entra como HTML a través de UserAvatar.renderName (que lo escapa).
+    assert.match(cards, /nameEl\.innerHTML = api\.renderName\(name\)/);
+    assert.match(cards, /else nameEl\.textContent = name;/);
+    assert.doesNotMatch(cards, /innerHTML\s*=\s*`/);
     assert.doesNotMatch(source, /contextoRankingList[\s\S]{0,250}\.innerHTML\s*=/);
 });

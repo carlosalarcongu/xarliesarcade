@@ -208,6 +208,10 @@ const arcadeNotifications = createNotificationCenter({ io, db });
 setDefaultNotificationCenter(arcadeNotifications);
 try { arcadeNotifications.purgeOld(); } catch (_) {}
 
+// Juegos visibles en el hub (lib/gameVisibility.js): los decide un admin.
+const { createGameVisibility } = require('./lib/gameVisibility');
+const gameVisibility = createGameVisibility({ db, io, isAdmin: s => isSocketAdmin(s) });
+
 if (!db.pragma('table_info("users")').some(c => c.name === 'bio')) {
     db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''");
 }
@@ -282,6 +286,7 @@ const gamesModules = {
     give: require('./games/give'),
     orden: require('./games/orden'),
     contexto: require('./games/contexto'),
+    wordle: require('./games/wordle'),
     sudoku: require('./games/sudoku'),
     consejo: require('./games/consejo'),
     fiesta: require('./games/fiesta'),
@@ -459,6 +464,7 @@ io.on('connection', (socket) => {
 
     socket.use(createIncomingEventGuard());
     arcadeNotifications.attachSocket(socket);
+    gameVisibility.attachSocket(socket);
     socket.on('error', (error) => {
         if (!error || !['invalid_payload', 'payload_too_large', 'event_rate_limited'].includes(error.message)) {
             console.error('[Socket.IO] Error de evento entrante:', error);
@@ -661,7 +667,7 @@ io.on('connection', (socket) => {
                     entry: result.entry,
                     accountId: data.accountId || targetAcc?.account_id || null,
                     type: 'bonus',
-                    summary: 'Bonificación especial recibida',
+                    summary: `🎁 +${result.entry.points} pts`,
                     description: `Un administrador te ha concedido ${result.entry.points} puntos` +
                         (result.entry.reason ? `. Motivo: ${result.entry.reason}.` : '.')
                 });
@@ -1874,6 +1880,12 @@ io.on('connection', (socket) => {
 
         if (!socket.data?.authenticatedUsername) {
             socket.data.liveUsername = data.name.trim().slice(0, 32);
+        }
+
+        // Un juego desactivado por los admins no admite entradas nuevas (los
+        // admins sí pueden entrar para probarlo).
+        if (!gameVisibility.isEnabled(data.room) && !isSocketAdmin(socket)) {
+            return socket.emit('joinError', 'Este juego no está disponible ahora mismo.');
         }
 
         const module = gamesModules[data.room];

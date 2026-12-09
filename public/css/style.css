@@ -208,6 +208,8 @@ body {
 
 h1, h2, h3 { text-align: center; margin-bottom: 15px; font-weight: var(--font-bold); }
 .hidden { display: none !important; }
+/* Juego desactivado por los admins (lib/gameVisibility.js). */
+.game-off { display: none !important; }
 
 /* Contenedores principales de pantallas */
 div[id$="Lobby"], div[id$="Game"], div[id$="Screen"] { 

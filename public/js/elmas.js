@@ -170,17 +170,31 @@ socket.on('updateElMasList', (data) => {
                 btnContinue.classList.remove('hidden'); 
             }
         }
+
+        if (roundStage === 'PODIUM' && data.podium) app.elmas.renderPodium(data.podium);
     }
 });
 
-socket.on('showPodium', (winners) => {
-    if (app.currentRoom !== 'elmas') return;
+// Podio final: los 3 jugadores con más puntos. Se pinta desde el estado de
+// la sala (después de showScreen, que cierra los modales abiertos).
+app.elmas.renderPodium = (winners) => {
+    if (!Array.isArray(winners)) return;
     app.elmas.myLocalVote = null;
     const modal = document.getElementById('elmasPodiumModal');
+    if (!modal) return;
+    const wasHidden = modal.classList.contains('hidden');
     modal.classList.remove('hidden');
-    const set = (i, id) => document.getElementById(id).innerText = winners[i] ? `${winners[i].name} (${winners[i].score})` : "-";
+    const set = (i, id) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = winners[i] ? `${winners[i].name} (${winners[i].score} pts)` : "-";
+    };
     set(0, 'podium1'); set(1, 'podium2'); set(2, 'podium3');
-    if(navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 500]);
+    if (wasHidden && navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 500]);
+};
+
+socket.on('showPodium', (winners) => {
+    if (app.currentRoom !== 'elmas') return;
+    app.elmas.renderPodium(winners);
 });
 
 socket.on('gameEnded', () => {

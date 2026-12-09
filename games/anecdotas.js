@@ -213,7 +213,10 @@ const handleSocket = (io, socket) => {
                             };
                         })
                     });
-                    io.to('anecdotas_' + roomId).emit('showPodium', sorted);
+                    // Solo nombre y puntos: los objetos internos llevan
+                    // temporizadores que no se pueden serializar.
+                    io.to('anecdotas_' + roomId).emit('showPodium',
+                        sorted.map(p => ({ name: p.name, score: p.score })));
                     broadcastRoom(io, roomId);
 
                     room.podiumTimer = setTimeout(() => {

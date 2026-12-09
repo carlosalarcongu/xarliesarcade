@@ -686,7 +686,7 @@ function createSudokuController(options = {}) {
                         accountId,
                         game: 'sudoku',
                         type: firstDailyBonus ? 'reward' : 'points',
-                        summary: firstDailyBonus ? 'Primero en resolver el Sudoku' : '',
+                        summary: firstDailyBonus ? '🥇 1.º Sudoku' : '',
                         description: firstDailyBonus
                             ? `Has resuelto el Sudoku Diario #${dayNumber} antes que nadie: ${COMPLETE_REWARD_POINTS} puntos por completarlo + ${FIRST_SOLVER_BONUS_POINTS} de bonificación = ${totalAwarded} puntos.`
                             : `Has recibido ${totalAwarded} puntos por completar el Sudoku Diario #${dayNumber}.`

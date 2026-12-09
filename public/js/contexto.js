@@ -84,6 +84,66 @@ app.contexto = {
         }
     },
 
+    // Progreso: el servidor guarda las palabras de quien tiene sesión; sin
+    // sesión se guardan en este navegador. Solo las verdes (#0 a #300).
+    GREEN_MAX: 300,
+    progressVerified: false,
+    localKey: (gameId) => `ctx_progress_v1:${gameId}`,
+
+    readLocal: (gameId) => {
+        try {
+            const list = JSON.parse(localStorage.getItem(app.contexto.localKey(gameId)) || '[]');
+            return Array.isArray(list) ? list.filter(g => g && typeof g.word === 'string' &&
+                Number.isInteger(g.distance) && g.distance >= 0 && g.distance <= app.contexto.GREEN_MAX).slice(0, 500) : [];
+        } catch (_) {
+            return [];
+        }
+    },
+
+    saveLocal: (gameId, entry) => {
+        if (app.contexto.progressVerified || !(entry.distance <= app.contexto.GREEN_MAX)) return;
+        try {
+            const list = app.contexto.readLocal(gameId);
+            if (list.some(g => g.word === entry.word)) return;
+            list.push({ word: String(entry.word), distance: Number(entry.distance), hint: Boolean(entry.hint) });
+            localStorage.setItem(app.contexto.localKey(gameId), JSON.stringify(list.slice(0, 500)));
+            // Solo se conservan los retos de las dos últimas semanas.
+            const oldest = (app.contexto.todayGameId || app.contexto.localTodayId()) - 14;
+            Object.keys(localStorage).forEach(key => {
+                const m = /^ctx_progress_v1:(\d+)$/.exec(key);
+                if (m && Number(m[1]) < oldest) localStorage.removeItem(key);
+            });
+        } catch (_) {}
+    },
+
+    mergeProgress: (gameId, words) => {
+        if (gameId !== app.contexto.currentGameId || !words.length) return;
+        for (const w of words) {
+            if (!app.contexto.guesses.some(g => g.word === w.word)) {
+                app.contexto.guesses.push({ word: w.word, distance: w.distance, points: 0, hint: Boolean(w.hint) });
+            }
+        }
+        app.contexto.render(null);
+        if (app.contexto.guesses.some(g => g.distance === 0)) {
+            const winDiv = document.getElementById('contextoWinner');
+            if (winDiv) {
+                winDiv.textContent = '¡Ya encontraste la palabra de este reto!';
+                winDiv.classList.remove('hidden');
+            }
+        }
+    },
+
+    loadProgress: () => {
+        const gameId = app.contexto.currentGameId;
+        if (!gameId) return;
+        socket.emit('contexto_action', { type: 'getProgress', gameId }, (res) => {
+            if (!res || !res.success) return;
+            app.contexto.progressVerified = Boolean(res.verified);
+            const words = res.verified ? res.words : app.contexto.readLocal(gameId);
+            app.contexto.mergeProgress(gameId, Array.isArray(words) ? words : []);
+        });
+    },
+
     resetBoard: () => {
         app.contexto.guesses = [];
         app.contexto.pendingHint = null;
@@ -110,6 +170,7 @@ app.contexto = {
                 }
             }
             app.contexto.setWallet();
+            app.contexto.loadProgress();
         });
     },
 
@@ -126,6 +187,7 @@ app.contexto = {
         if (val > 0 && val !== app.contexto.currentGameId) {
             app.contexto.currentGameId = val;
             app.contexto.resetBoard();
+            app.contexto.loadProgress();
         }
     },
 
@@ -197,6 +259,7 @@ app.contexto = {
 
             const hint = { word: res.hint.word, distance: res.hint.distance, points: 0, hint: true };
             if (!app.contexto.guesses.find(g => g.word === hint.word)) app.contexto.guesses.push(hint);
+            app.contexto.saveLocal(res.gameId, hint);
             app.contexto.render(hint);
             app.contexto.setWallet(res.charged
                 ? `💡 Pista: «${hint.word}» (#${hint.distance}) · −${res.cost} pts · Saldo: ${app.contexto.balance} pts`
@@ -229,6 +292,7 @@ socket.on('contexto_result', (data) => {
 
     const existing = app.contexto.guesses.find(g => g.word === data.word);
     if (!existing) app.contexto.guesses.push(data);
+    app.contexto.saveLocal(app.contexto.currentGameId, data);
     app.contexto.render(existing || data);
 
     if (data.reward && Number.isFinite(data.reward.balance)) {
@@ -264,26 +328,9 @@ socket.on('errorMsg', (msg) => {
 socket.on('contextoRankingData', (list) => {
     const container = document.getElementById('contextoRankingList');
     if (!container || !Array.isArray(list)) return;
-    container.replaceChildren();
-    if (list.length === 0) {
-        container.textContent = 'Aún no hay puntos esta semana.';
-    }
-    list.forEach((player, index) => {
-        const rank = Number(player.rank) || index + 1;
-        if (index > 0 && rank > (Number(list[index - 1].rank) || index) + 1) {
-            const gap = document.createElement('div');
-            gap.className = 'ctx-ranking-gap';
-            gap.textContent = '⋯';
-            container.appendChild(gap);
-        }
-        const row = document.createElement('div');
-        row.className = 'ctx-ranking-row' + (rank === 1 ? ' is-first' : '') + (player.isMe ? ' is-me' : '');
-        const name = document.createElement('span');
-        name.textContent = `${rank}. ${player.name}${player.isMe ? ' (tú)' : ''}`;
-        const points = document.createElement('span');
-        points.textContent = `${player.pts} pts`;
-        row.append(name, points);
-        container.appendChild(row);
+    // Tarjetas con monigote y personalizaciones (public/js/rankingCards.js).
+    window.ArcadeRankingCards.render(container, list, {
+        emptyText: 'Aún no hay puntos esta semana.'
     });
 
     if (app.isAuthenticatedUser && app.myPlayerName &&

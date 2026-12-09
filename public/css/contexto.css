@@ -11,7 +11,9 @@ body:has(#contextoScreen:not(.hidden)) {
     background-attachment: fixed;
 }
 
-#contextoScreen.ctx-screen {
+#contextoScreen.ctx-screen,
+#sudokuScreen .ctx-topbar,
+#sudokuHelpModal {
     --ctx-ink: #1e293b;
     --ctx-ink-strong: #0f172a;
     --ctx-red: #e11d48;
@@ -19,37 +21,51 @@ body:has(#contextoScreen:not(.hidden)) {
     --ctx-green: #16a34a;
     --ctx-violet: #9333ea;
     --ctx-card-shadow: 0 6px 16px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+#contextoScreen.ctx-screen {
     color: var(--ctx-ink);
     font-family: 'Poppins', sans-serif;
     gap: 0;
 }
 
-#contextoScreen .ctx-back-btn {
-    background: rgba(255, 255, 255, 0.85) !important;
-    color: var(--ctx-ink) !important;
-    border: 1px solid rgba(15, 23, 42, 0.10) !important;
-    box-shadow: var(--ctx-card-shadow) !important;
-}
-
 /* --- Fila superior ------------------------------------------------------- */
 
-#contextoScreen .ctx-topbar {
+#contextoScreen .ctx-topbar,
+#sudokuScreen .ctx-topbar {
+    /* Arriba del todo, centrada y a todo el ancho. El widget del usuario
+       es independiente y desplazable: queda por encima. */
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 8px;
     width: 100%;
-    margin: 4px 0 14px;
+    box-sizing: border-box;
+    margin: 0 0 14px;
+    min-height: 49px;
+}
+
+/* En móvil, texto corto («Cómo jugar», «Ranking»); el largo desde 640 px. */
+#contextoScreen .ctx-btn-label,
+#sudokuScreen .ctx-btn-label { display: none; }
+
+@media (min-width: 640px) {
+    #contextoScreen .ctx-btn-short,
+#sudokuScreen .ctx-btn-short { display: none; }
+    #contextoScreen .ctx-btn-label,
+#sudokuScreen .ctx-btn-label { display: inline; }
 }
 
 #contextoScreen .ctx-help-btn,
-#contextoScreen .ctx-ranking-btn {
-    min-height: 44px;
+#contextoScreen .ctx-ranking-btn,
+#sudokuScreen .ctx-help-btn,
+#sudokuScreen .ctx-ranking-btn {
+    min-height: 46px;
     width: 100% !important;
     margin: 0 !important;
-    padding: 8px 10px !important;
+    padding: 0 8px !important;
     border-radius: 14px !important;
-    font-size: clamp(0.66rem, 2.9vw, 0.9rem) !important;
+    font-size: clamp(0.74rem, 3.4vw, 0.95rem) !important;
     font-weight: 700 !important;
     line-height: 1.15;
     white-space: nowrap;
@@ -58,19 +74,22 @@ body:has(#contextoScreen:not(.hidden)) {
     box-shadow: var(--ctx-card-shadow) !important;
 }
 
-#contextoScreen .ctx-help-btn {
+#contextoScreen .ctx-help-btn,
+#sudokuScreen .ctx-help-btn {
     background: linear-gradient(180deg, #ef4444, #dc2626) !important;
     color: #ffffff !important;
     border: 0 !important;
 }
 
-#contextoScreen .ctx-ranking-btn {
+#contextoScreen .ctx-ranking-btn,
+#sudokuScreen .ctx-ranking-btn {
     background: #ffffff !important;
     color: var(--ctx-ink-strong) !important;
     border: 1px solid rgba(15, 23, 42, 0.10) !important;
 }
 
-#contextoScreen .ctx-day-picker {
+#contextoScreen .ctx-day-picker,
+#sudokuScreen .ctx-day-picker {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -80,7 +99,8 @@ body:has(#contextoScreen:not(.hidden)) {
     box-shadow: var(--ctx-card-shadow);
 }
 
-#contextoScreen .ctx-step-btn {
+#contextoScreen .ctx-step-btn,
+#sudokuScreen .ctx-step-btn {
     width: 30px !important;
     height: 30px !important;
     min-width: 0 !important;
@@ -94,7 +114,8 @@ body:has(#contextoScreen:not(.hidden)) {
     font-size: 0.75rem !important;
 }
 
-#contextoScreen .ctx-day-input {
+#contextoScreen .ctx-day-input,
+#sudokuScreen .ctx-day-input {
     width: 64px;
     height: 32px;
     margin: 0;
@@ -109,7 +130,9 @@ body:has(#contextoScreen:not(.hidden)) {
 }
 
 #contextoScreen .ctx-day-input::-webkit-outer-spin-button,
-#contextoScreen .ctx-day-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+#contextoScreen .ctx-day-input::-webkit-inner-spin-button,
+#sudokuScreen .ctx-day-input::-webkit-outer-spin-button,
+#sudokuScreen .ctx-day-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* --- Panel principal ----------------------------------------------------- */
 
@@ -322,11 +345,29 @@ body:has(#contextoScreen:not(.hidden)) {
 
 .ctx-modal .ctx-modal-card h2 { color: #0f172a !important; margin-top: 0; }
 
+/* La app da a todo <li> aspecto de tarjeta flexible; aquí cada punto es
+   un bloque de texto normal, para que las negritas no partan la línea. */
+.ctx-modal .ctx-help-list li {
+    display: block !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+    background: #f1f5f9 !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: none !important;
+    overflow-wrap: anywhere;
+    text-align: left;
+    font-weight: 500;
+}
+
+.ctx-modal .ctx-help-list li b { font-weight: 800; }
+
 .ctx-modal .ctx-help-list {
     margin: 0 0 16px;
-    padding-left: 18px;
+    padding: 0;
+    list-style: none;
     display: grid;
-    gap: 9px;
+    gap: 8px;
     font-size: 0.92rem;
     line-height: 1.45;
     color: #1e293b;
@@ -339,7 +380,6 @@ body:has(#contextoScreen:not(.hidden)) {
 }
 
 .ctx-modal .ctx-ranking-list { color: #0f172a; }
-.ctx-modal .ctx-ranking-list > div { border-bottom: 1px solid #e2e8f0 !important; }
 
 .ctx-modal .ctx-modal-close {
     width: 100%;
@@ -353,7 +393,12 @@ body:has(#contextoScreen:not(.hidden)) {
 /* --- Pantallas más anchas ------------------------------------------------ */
 
 @media (min-width: 640px) {
-    #contextoScreen .ctx-topbar { gap: 14px; }
+    #contextoScreen .ctx-topbar,
+#sudokuScreen .ctx-topbar { gap: 14px; }
+    #contextoScreen .ctx-help-btn,
+    #contextoScreen .ctx-ranking-btn,
+#sudokuScreen .ctx-help-btn,
+#sudokuScreen .ctx-ranking-btn { padding: 8px 10px !important; }
     #contextoScreen .ctx-panel { padding: 18px; }
     #contextoScreen .ctx-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -364,36 +409,37 @@ body:has(#contextoScreen:not(.hidden)) {
 }
 
 @media (max-width: 360px) {
-    #contextoScreen .ctx-topbar { grid-template-columns: 1fr 1fr; }
-    #contextoScreen .ctx-day-picker { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+    #contextoScreen .ctx-topbar,
+#sudokuScreen .ctx-topbar { gap: 4px; }
+    #contextoScreen .ctx-help-btn,
+    #contextoScreen .ctx-ranking-btn,
+#sudokuScreen .ctx-help-btn,
+#sudokuScreen .ctx-ranking-btn { min-height: 44px; }
+    #contextoScreen .ctx-day-picker,
+#sudokuScreen .ctx-day-picker { gap: 4px; padding: 4px; }
+    #contextoScreen .ctx-step-btn,
+#sudokuScreen .ctx-step-btn { width: 26px !important; }
+    #contextoScreen .ctx-day-input,
+#sudokuScreen .ctx-day-input { width: 44px; }
     #contextoScreen .ctx-hint-btn { width: 50px !important; }
     #contextoScreen .ctx-send-btn { width: 58px !important; }
     #contextoScreen .ctx-card { padding: 10px 14px 10px 18px; }
 }
 
-/* --- Ranking: top 5 + fila propia ---------------------------------------- */
-
-.ctx-modal .ctx-ranking-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 9px 10px;
-    border-radius: 10px;
-}
-
-.ctx-modal .ctx-ranking-row.is-first { color: #b45309; font-weight: 800; }
-
-.ctx-modal .ctx-ranking-row.is-me {
-    background: #f3e8ff;
-    border: 1px solid #c084fc !important;
-    font-weight: 700;
-}
-
-.ctx-modal .ctx-ranking-gap {
-    padding: 2px 0;
-    text-align: center;
-    color: #94a3b8;
-    letter-spacing: 0.2em;
+/* Selector de número más compacto en móvil: más ancho para los botones. */
+@media (max-width: 639px) {
+    #contextoScreen .ctx-topbar,
+#sudokuScreen .ctx-topbar { gap: 6px; }
+    #contextoScreen .ctx-day-picker,
+#sudokuScreen .ctx-day-picker { gap: 4px; padding: 4px; }
+    #contextoScreen .ctx-step-btn,
+#sudokuScreen .ctx-step-btn { width: 26px !important; }
+    #contextoScreen .ctx-day-input,
+#sudokuScreen .ctx-day-input { width: 50px; }
+    #contextoScreen .ctx-help-btn,
+    #contextoScreen .ctx-ranking-btn,
+#sudokuScreen .ctx-help-btn,
+#sudokuScreen .ctx-ranking-btn { padding: 0 4px !important; }
 }
 
 /* --- Tema oscuro (sigue el sistema, como el resto del Arcade) ------------- */
@@ -407,7 +453,9 @@ body:has(#contextoScreen:not(.hidden)) {
             linear-gradient(160deg, #1e1b4b 0%, #0f2a33 45%, #1f1a14 100%);
     }
 
-    #contextoScreen.ctx-screen {
+    #contextoScreen.ctx-screen,
+    #sudokuScreen .ctx-topbar,
+    #sudokuHelpModal {
         --ctx-ink: #e2e8f0;
         --ctx-ink-strong: #f8fafc;
         --ctx-red: #fb7185;
@@ -417,16 +465,19 @@ body:has(#contextoScreen:not(.hidden)) {
         --ctx-card-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
     }
 
-    #contextoScreen .ctx-back-btn,
-    #contextoScreen .ctx-ranking-btn {
+    #contextoScreen .ctx-ranking-btn,
+#sudokuScreen .ctx-ranking-btn {
         background: #1f2937 !important;
         color: var(--ctx-ink-strong) !important;
         border: 1px solid #334155 !important;
     }
 
-    #contextoScreen .ctx-day-picker { background: #020617; }
-    #contextoScreen .ctx-step-btn { background: #334155 !important; }
-    #contextoScreen .ctx-day-input { background: #1e293b; color: var(--ctx-ink-strong); }
+    #contextoScreen .ctx-day-picker,
+#sudokuScreen .ctx-day-picker { background: #020617; }
+    #contextoScreen .ctx-step-btn,
+#sudokuScreen .ctx-step-btn { background: #334155 !important; }
+    #contextoScreen .ctx-day-input,
+#sudokuScreen .ctx-day-input { background: #1e293b; color: var(--ctx-ink-strong); }
 
     #contextoScreen .ctx-panel {
         background: rgba(17, 24, 39, 0.92);
@@ -478,9 +529,7 @@ body:has(#contextoScreen:not(.hidden)) {
 
     .ctx-modal .ctx-modal-card h2 { color: #f8fafc !important; }
     .ctx-modal .ctx-help-list { color: #e2e8f0; }
+    .ctx-modal .ctx-help-list li { background: #111827 !important; border-color: #334155 !important; }
     .ctx-modal .ctx-ranking-legend { color: #94a3b8; }
     .ctx-modal .ctx-ranking-list { color: #f1f5f9; }
-    .ctx-modal .ctx-ranking-list > div { border-bottom-color: #334155 !important; }
-    .ctx-modal .ctx-ranking-row.is-first { color: #fbbf24; }
-    .ctx-modal .ctx-ranking-row.is-me { background: #3b0764; border-color: #a855f7 !important; }
 }

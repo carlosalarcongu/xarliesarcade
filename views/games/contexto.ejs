@@ -1,11 +1,7 @@
 <div id="contextoScreen" class="hidden ctx-screen">
-        <div class="back-nav ctx-back-nav">
-            <button type="button" onclick="app.goBackToHub()" class="ctx-back-btn" aria-label="Volver al inicio">⬅ Volver</button>
-        </div>
-
         <!-- Fila superior: cómo jugar · número de reto · ranking -->
         <div class="ctx-topbar">
-            <button type="button" class="ctx-help-btn" onclick="app.contexto.showHelp()">📖 Contexto: Cómo jugar</button>
+            <button type="button" class="ctx-help-btn" onclick="app.contexto.showHelp()" aria-label="Contexto: Cómo jugar" title="Cómo jugar"><span aria-hidden="true">📖</span><span class="ctx-btn-short"> Cómo jugar</span><span class="ctx-btn-label"> Contexto: Cómo jugar</span></button>
 
             <div class="ctx-day-picker" role="group" aria-label="Número de partida">
                 <button type="button" class="ctx-step-btn" onclick="app.contexto.stepGameId(-1)" aria-label="Partida anterior">◀</button>
@@ -13,7 +9,7 @@
                 <button type="button" class="ctx-step-btn" onclick="app.contexto.stepGameId(1)" aria-label="Partida siguiente">▶</button>
             </div>
 
-            <button type="button" class="ctx-ranking-btn" onclick="app.contexto.showRanking()">🏆 Contexto: Ranking</button>
+            <button type="button" class="ctx-ranking-btn" onclick="app.contexto.showRanking()" aria-label="Contexto: Ranking" title="Ranking"><span aria-hidden="true">🏆</span><span class="ctx-btn-short"> Ranking</span><span class="ctx-btn-label"> Contexto: Ranking</span></button>
         </div>
 
         <!-- Panel principal: pista · palabra · enviar, y el último intento -->

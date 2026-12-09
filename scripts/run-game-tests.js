@@ -6,7 +6,7 @@ const path = require('node:path');
 const game = process.argv[2];
 const knownGames = [
     'impostor', 'lobo', 'anecdotas', 'elmas', 'tabu', 'pinturilloImp', 'mus',
-    'cifrasyletras', 'give', 'orden', 'contexto', 'consejo', 'fiesta', 'trivial',
+    'cifrasyletras', 'give', 'orden', 'contexto', 'wordle', 'consejo', 'fiesta', 'trivial',
     'fifa', 'torres', 'darkstories', 'beber', 'analytics', 'tierlist', 'feedback',
     'torneos'
 ];

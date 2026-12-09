@@ -90,7 +90,8 @@ Al iniciar sesión (`initSession`, `verifyPassword` correcto) el servidor reenv�
 | :--- | :--- | :--- |
 | `getState` | — | `{ success, todayGameId, hintCost, balance, solvedToday }` (`balance` es `null` sin cuenta verificada) |
 | `hint` | `{ gameId, requestId }` | `{ success, charged, cost, gameId, hint: { word, distance }, balance }` o `{ success: false, error, insufficient?, busy? }` |
-| `guess` | sin cambios | `contexto_result` añade `reward: { position, base, bonus, total, balance }` o `null`, y `rewardNote` |
+| `getProgress` | `{ gameId }` (de 1 a hoy) | `{ success, gameId, verified, words: [{ word, distance, hint }] }`: palabras verdes (#0 a #300) del jugador verificado; sin sesión, `verified: false` y `words: []` |
+| `guess` | sin cambios | `contexto_result` da `points: 0` si la palabra ya estaba guardada de otra visita; añade `reward: { position, base, bonus, total, balance }` o `null`, y `rewardNote` |
 
 ## El Impostor
 

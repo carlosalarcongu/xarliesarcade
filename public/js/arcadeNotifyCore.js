@@ -6,11 +6,12 @@
 // navegador (public/js/arcadeNotify.js):
 //
 // - validateNotification(): contrato de una notificación. El resumen tiene
-//   como máximo cinco palabras; si no, se rechaza (no se recorta).
+//   como máximo tres palabras (con símbolos o siglas: «+20 pts», «🥇 1.º
+//   Sudoku»); si no, se rechaza (no se recorta).
 // - createNotifyQueue(): cola de presentación con reloj inyectable. Cada
-//   resumen se ve 5 s; al pulsarlo se despliega y queda fijo hasta que el
-//   usuario lo cierra. Como mucho MAX_VISIBLE a la vez; el resto espera
-//   turno en lugar de perderse. Los identificadores ya vistos se ignoran,
+//   resumen se ve 5 s dentro del widget; al pulsarlo sale de la cola
+//   (open) y el componente lo abre en una ventana centrada. Como mucho
+//   MAX_VISIBLE a la vez; el resto espera turno en lugar de perderse. Los identificadores ya vistos se ignoran,
 //   así que una reconexión no repite avisos.
 //
 // No toca el DOM: el renderizado vive en arcadeNotify.js.
@@ -20,8 +21,8 @@
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.ArcadeNotifyCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
-    const MAX_SUMMARY_WORDS = 5;
-    const MAX_SUMMARY_LENGTH = 60;
+    const MAX_SUMMARY_WORDS = 3;
+    const MAX_SUMMARY_LENGTH = 32;
     const MAX_DESCRIPTION_LENGTH = 400;
     const COMPACT_MS = 5000;
     const MAX_VISIBLE = 3;
@@ -41,7 +42,23 @@
         conquest: { icon: '🚩', tone: 'green' },
         success: { icon: '✅', tone: 'green' },
         battle: { icon: '🛡️', tone: 'blue' },
+        welcome: { icon: '👋', tone: 'violet' },
         info: { icon: 'ℹ️', tone: 'blue' }
+    });
+
+    // Resumen de respaldo por tipo (para avisos guardados con el formato
+    // antiguo de hasta cinco palabras).
+    const FALLBACK_SUMMARIES = Object.freeze({
+        points: 'Puntos recibidos',
+        reward: 'Recompensa',
+        bonus: 'Bonificación',
+        attack: '¡Ataque!',
+        loss: 'Pérdida',
+        conquest: 'Conquista',
+        success: '¡Éxito!',
+        battle: 'Batalla',
+        welcome: 'HOLA!',
+        info: 'Aviso'
     });
 
     const ID_PATTERN = /^[A-Za-z0-9:._-]{1,120}$/;
@@ -65,6 +82,13 @@
             countWords(clean) <= MAX_SUMMARY_WORDS;
     }
 
+    // Resumen válido: el propio o, si no cumple, el de respaldo de su tipo.
+    function compactSummary(summary, type) {
+        return isValidSummary(summary)
+            ? cleanText(summary)
+            : (FALLBACK_SUMMARIES[type] || FALLBACK_SUMMARIES.info);
+    }
+
     // Devuelve una copia normalizada o lanza un error con el motivo.
     function validateNotification(input) {
         if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -84,7 +108,7 @@
 
         const summary = cleanText(input.summary);
         if (!isValidSummary(summary)) {
-            throw new Error(`El resumen debe tener entre 1 y ${MAX_SUMMARY_WORDS} palabras.`);
+            throw new Error(`El resumen debe tener entre 1 y ${MAX_SUMMARY_WORDS} palabras (máx. ${MAX_SUMMARY_LENGTH} caracteres).`);
         }
 
         const description = cleanText(input.description).slice(0, MAX_DESCRIPTION_LENGTH) || summary;
@@ -115,7 +139,7 @@
 
         function snapshot() {
             return {
-                visible: visible.map(item => ({ ...item.data, expanded: item.expanded, shownAt: item.shownAt })),
+                visible: visible.map(item => ({ ...item.data, shownAt: item.shownAt })),
                 waiting: waiting.length
             };
         }
@@ -128,7 +152,7 @@
             item.shownAt = now();
             item.timer = schedule(() => {
                 item.timer = null;
-                if (!item.expanded) remove(item.data.id);
+                remove(item.data.id);
             }, compactMs);
         }
 
@@ -163,28 +187,24 @@
             if (seen.has(data.id)) return false;
             remember(data.id);
 
-            waiting.push({ data, expanded: false, timer: null, shownAt: 0 });
+            waiting.push({ data, timer: null, shownAt: 0 });
             promote();
             emit();
             return true;
         }
 
-        // Pulsar el resumen: solo mientras sigue visible (dentro de los 5 s).
-        function expand(id) {
+        // Pulsar el resumen (solo mientras sigue visible, dentro de los 5 s):
+        // sale del widget y se devuelve para abrirlo en la ventana centrada.
+        function open(id) {
             const item = visible.find(entry => entry.data.id === id);
-            if (!item || item.expanded) return false;
-            item.expanded = true;
-            if (item.timer) {
-                cancel(item.timer);
-                item.timer = null;
-            }
-            emit();
-            return true;
+            if (!item) return null;
+            remove(id);
+            return { ...item.data };
         }
 
         return {
             push,
-            expand,
+            open,
             dismiss: remove,
             has: id => seen.has(id),
             seenIds: () => [...seen],
@@ -200,6 +220,8 @@
         MAX_VISIBLE,
         SCOPES,
         TYPES,
+        FALLBACK_SUMMARIES,
+        compactSummary,
         countWords,
         isValidSummary,
         validateNotification,

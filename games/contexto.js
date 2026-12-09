@@ -27,13 +27,15 @@ const {
     getLegacyPlayerPointsTotal
 } = require('../lib/accountPoints');
 const {
-    getDefaultNotificationCenter,
-    formatPoints
+    getDefaultNotificationCenter
 } = require('../lib/arcadeNotifications');
 
 const RANKING_FILE = path.join(__dirname, '../ranking_contexto.json');
 
 const HINT_COST = 2;
+// Palabras «verdes» (#0 a #300): las que se guardan como progreso del día.
+const GREEN_MAX_DISTANCE = 300;
+const PROGRESS_MAX_WORDS = 500;
 const SOLVE_REWARD = 20;
 const POSITION_BONUS = Object.freeze({ 1: 20, 2: 10 });
 const FIRST_HINT_TARGET = 300;
@@ -409,7 +411,7 @@ function createContexto(options = {}) {
             player: identity.player,
             type: 'points',
             game: 'contexto',
-            summary: `Has ganado ${formatPoints(SOLVE_REWARD)}`,
+            summary: `+${SOLVE_REWARD} pts Contexto`,
             description: `Has adivinado la palabra del Contexto #${gameId}. Recompensa: ${breakdown}`
         });
 
@@ -420,7 +422,7 @@ function createContexto(options = {}) {
                 player: identity.player,
                 type: 'reward',
                 game: 'contexto',
-                summary: reward.position === 1 ? 'Primer acertante del día' : 'Segundo acertante del día',
+                summary: reward.position === 1 ? '🥇 1.º Contexto' : '🥈 2.º Contexto',
                 description: `Eres el ${reward.position === 1 ? 'primer' : 'segundo'} jugador en adivinar el Contexto #${gameId}: ` +
                     `+${reward.bonus} puntos extra. Desglose: ${breakdown}`
             });
@@ -460,8 +462,21 @@ function createContexto(options = {}) {
             return socket.emit('errorMsg', 'Respuesta de Contexto no válida.');
         }
 
-        // Ranking semanal de Contexto (reglas sin cambios).
-        const alreadyGuessed = userSessions[socket.id][normalizedGameId].includes(lemma);
+        // Una palabra ya intentada en este reto (en esta conexión o, con
+        // sesión verificada, guardada en otra visita) no vuelve a puntuar.
+        let alreadyGuessed = userSessions[socket.id][normalizedGameId].includes(lemma);
+        if (!alreadyGuessed) {
+            try {
+                const database = getDb();
+                const identity = resolveIdentity(database, socket);
+                alreadyGuessed = Boolean(identity && database.prepare(`
+                    SELECT 1 FROM contexto_player_words
+                    WHERE player_key = ? AND game_id = ? AND lemma = ? AND source = 'guess'
+                `).get(identity.key, normalizedGameId, lemma));
+            } catch (_) {}
+        }
+
+        // Ranking semanal de Contexto.
         let points = 0;
         if (!alreadyGuessed) {
             userSessions[socket.id][normalizedGameId].push(lemma);
@@ -651,6 +666,31 @@ function createContexto(options = {}) {
         reply({ success: true, todayGameId, hintCost: HINT_COST, balance, solvedToday: solved });
     }
 
+    // Progreso guardado de un reto: solo las palabras verdes (#0 a #300) que
+    // el jugador verificado ya encontró, por intentos o pistas pagadas. La
+    // identidad sale de la sesión del socket, nunca de lo que envíe el cliente.
+    function handleProgress(socket, action, reply) {
+        const gameId = Number(action.gameId);
+        if (!Number.isSafeInteger(gameId) || gameId < 1 || gameId > getTodayGameId(now())) {
+            return reply({ success: false, error: 'Número de reto no válido.' });
+        }
+        try {
+            const database = getDb();
+            const identity = resolveIdentity(database, socket);
+            if (!identity) return reply({ success: true, gameId, verified: false, words: [] });
+            const words = database.prepare(`
+                SELECT lemma, distance, source FROM contexto_player_words
+                WHERE player_key = ? AND game_id = ? AND distance <= ?
+                ORDER BY distance ASC LIMIT ?
+            `).all(identity.key, gameId, GREEN_MAX_DISTANCE, PROGRESS_MAX_WORDS)
+                .map(row => ({ word: row.lemma, distance: row.distance, hint: row.source === 'hint' }));
+            return reply({ success: true, gameId, verified: true, words });
+        } catch (error) {
+            console.error('[Contexto] Error leyendo el progreso:', error);
+            return reply({ success: false, error: 'No se pudo cargar tu progreso.' });
+        }
+    }
+
     function handleSocket(io, socket) {
         if (!userSessions[socket.id]) userSessions[socket.id] = {};
 
@@ -661,6 +701,7 @@ function createContexto(options = {}) {
             if (action.type === 'guess') return handleGuess(io, socket, action);
             if (action.type === 'hint') return handleHint(io, socket, action, reply);
             if (action.type === 'getState') return handleState(socket, reply);
+            if (action.type === 'getProgress') return handleProgress(socket, action, reply);
 
             if (action.type === 'getRanking') {
                 const viewer = typeof socket.data?.authenticatedUsername === 'string'
@@ -697,5 +738,6 @@ module.exports = {
     ensureContextoSchema,
     HINT_COST,
     SOLVE_REWARD,
+    GREEN_MAX_DISTANCE,
     POSITION_BONUS
 };

@@ -1,4 +1,5 @@
 const Utils = require('./utils');
+const activityRewards = require('../lib/activityRewards');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const rooms = {};
@@ -234,6 +235,7 @@ const handleSocket = (io, socket) => {
             room.state.phase = 'PLAYING';
             room.state.readyCount = 0;
             room.gameInProgress = true; Utils.notifyHubRoomsChanged();
+            activityRewards.beginActivitySession(room, 'orden', roomId);
 
             room.players.forEach(p => {
                 if(p.socketId) io.to(p.socketId).emit('ordenPrivate', room.state.assignedValues[p.id]);
@@ -316,6 +318,20 @@ const handleSocket = (io, socket) => {
             };
             
             room.state.phase = 'RESULT';
+
+            // Cooperativo: todos reciben lo mismo. 5 por participar y +5 si
+            // la partida se supera (80 % o más de acierto).
+            activityRewards.awardActivity(io, {
+                game: 'orden',
+                activityId: room.__pointsActivitySession?.id,
+                roomId,
+                rewards: room.players.map(p => ({
+                    player: p.name,
+                    points: 5 + (success ? 5 : 0),
+                    reason: success ? 'Participación y partida superada' : 'Participación'
+                }))
+            });
+
             broadcast(io, roomId);
         }
 

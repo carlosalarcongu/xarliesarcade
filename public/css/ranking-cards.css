@@ -1,0 +1,99 @@
+/* Tarjetas de ranking con monigote (public/js/rankingCards.js).
+   Las clases ua-card-* de avatar.js aplican el estilo de tarjeta comprado. */
+
+.arc-rank-list {
+    display: grid;
+    gap: 8px;
+}
+
+.arc-rank-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 8px 8px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+    color: #0f172a;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.10);
+    cursor: pointer;
+    text-align: left;
+}
+
+.arc-rank-card.is-top1 { border-color: #f1c40f; }
+.arc-rank-card.is-top2 { border-color: #cbd5e1; }
+.arc-rank-card.is-top3 { border-color: #d97706; }
+.arc-rank-card.is-me { outline: 2px solid #a855f7; outline-offset: 2px; }
+
+/* Estilos de tarjeta oscuros: texto claro. */
+.arc-rank-card.ua-card-casino,
+.arc-rank-card.ua-card-espacial,
+.arc-rank-card.ua-card-medieval,
+.arc-rank-card.ua-card-arcade,
+.arc-rank-card.ua-card-sakura { color: #f8fafc; }
+
+.arc-rank-pos {
+    flex: 0 0 34px;
+    text-align: center;
+    font-weight: 900;
+    font-size: 1.1rem;
+    color: #b45309;
+}
+
+.arc-rank-avatar {
+    flex: 0 0 auto;
+    display: inline-flex;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.06);
+    padding: 2px;
+}
+
+.arc-rank-avatar svg { display: block; }
+
+.arc-rank-info { flex: 1 1 auto; min-width: 0; }
+
+.arc-rank-name {
+    font-weight: 800;
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.arc-rank-detail {
+    margin-top: 2px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    opacity: 0.75;
+}
+
+.arc-rank-points {
+    flex: 0 0 auto;
+    font-weight: 900;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.arc-rank-gap {
+    text-align: center;
+    color: #94a3b8;
+    letter-spacing: 0.25em;
+    line-height: 1;
+}
+
+.arc-rank-empty {
+    padding: 12px;
+    text-align: center;
+    opacity: 0.75;
+}
+
+@media (prefers-color-scheme: dark) {
+    .arc-rank-card {
+        background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+        color: #f1f5f9;
+        border-color: #334155;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .arc-rank-pos { color: #fbbf24; }
+    .arc-rank-avatar { background: rgba(148, 163, 184, 0.12); }
+}

@@ -21,8 +21,6 @@ app.sudoku = {
         app.sudoku.notesMode = false;
         app.sudoku.submittingAuto = false;
         app.sudoku.updateNotesButton();
-        const details = document.getElementById('sudokuArchiveDetails');
-        if (details) details.open = false;
         app.sudoku.loadDay(null);
     },
 
@@ -38,9 +36,10 @@ app.sudoku = {
     selectDay: (val) => {
         const num = Number(val);
         if (!Number.isSafeInteger(num) || num < 1) return;
-        if (app.sudoku.todayDayNumber && num > app.sudoku.todayDayNumber) return;
-        const details = document.getElementById('sudokuArchiveDetails');
-        if (details) details.open = false;
+        if (app.sudoku.todayDayNumber && num > app.sudoku.todayDayNumber) {
+            app.sudoku.renderArchive();
+            return;
+        }
         app.sudoku.loadDay(num);
     },
 
@@ -49,9 +48,16 @@ app.sudoku = {
         app.sudoku.loadDay(app.sudoku.dayNumber - 1);
     },
 
+    nextDay: () => {
+        if (!app.sudoku.dayNumber) return;
+        if (app.sudoku.todayDayNumber && app.sudoku.dayNumber >= app.sudoku.todayDayNumber) return;
+        app.sudoku.loadDay(app.sudoku.dayNumber + 1);
+    },
+
+    showHelp: () => document.getElementById('sudokuHelpModal')?.classList.remove('hidden'),
+    closeHelp: () => document.getElementById('sudokuHelpModal')?.classList.add('hidden'),
+
     goToday: () => {
-        const details = document.getElementById('sudokuArchiveDetails');
-        if (details) details.open = false;
         app.sudoku.loadDay(null);
     },
 
@@ -219,20 +225,6 @@ app.sudoku = {
     },
 
     renderArchive: () => {
-        const select = document.getElementById('sudokuDaySelect');
-        if (select) {
-            select.replaceChildren();
-            app.sudoku.archive.forEach(item => {
-                const opt = document.createElement('option');
-                opt.value = String(item.dayNumber);
-                const tag = item.isToday ? ' (Hoy)' : '';
-                const status = item.completed ? ' ✅' : '';
-                opt.textContent = `Sudoku #${item.dayNumber} · ${item.dateStr}${tag}${status}`;
-                if (item.dayNumber === app.sudoku.dayNumber) opt.selected = true;
-                select.appendChild(opt);
-            });
-        }
-
         const summaryEl = document.getElementById('sudokuCurrentSummary');
         if (summaryEl && app.sudoku.dayNumber) {
             const isToday = app.sudoku.dayNumber === app.sudoku.todayDayNumber;
@@ -240,8 +232,17 @@ app.sudoku = {
             summaryEl.textContent = `📅 Sudoku #${app.sudoku.dayNumber}${isToday ? ' (Hoy)' : ' · ' + app.sudoku.dateStr}${check}`;
         }
 
-        const prevBtn = document.getElementById('sudokuPrevDayBtn');
-        if (prevBtn) prevBtn.disabled = !app.sudoku.dayNumber || app.sudoku.dayNumber <= 1;
+        // Selector de la fila superior (como el de Contexto).
+        const dayInput = document.getElementById('sudokuDayInput');
+        if (dayInput && app.sudoku.dayNumber) {
+            dayInput.value = String(app.sudoku.dayNumber);
+            if (app.sudoku.todayDayNumber) dayInput.max = String(app.sudoku.todayDayNumber);
+        }
+        const stepPrev = document.getElementById('sudokuStepPrev');
+        if (stepPrev) stepPrev.disabled = !app.sudoku.dayNumber || app.sudoku.dayNumber <= 1;
+        const stepNext = document.getElementById('sudokuStepNext');
+        if (stepNext) stepNext.disabled = !app.sudoku.dayNumber ||
+            (Boolean(app.sudoku.todayDayNumber) && app.sudoku.dayNumber >= app.sudoku.todayDayNumber);
     },
 
     renderStatus: () => {
@@ -414,25 +415,12 @@ socket.on('points:updated', (data) => {
 socket.on('sudokuRankingData', (list) => {
     const container = document.getElementById('sudokuRankingList');
     if (!container || !Array.isArray(list)) return;
-    container.replaceChildren();
-
-    if (list.length === 0) {
-        const empty = document.createElement('div');
-        empty.style.cssText = 'opacity:0.75; padding:12px; text-align:center;';
-        empty.textContent = 'Aún no hay puntuaciones registradas.';
-        container.appendChild(empty);
-    } else {
-        list.forEach((player, index) => {
-            const row = document.createElement('div');
-            row.style.cssText = `display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid rgba(148,163,184,0.28);${index === 0 ? 'color:#d97706;font-weight:bold;' : ''}`;
-            const left = document.createElement('span');
-            left.textContent = `${index + 1}. ${player.name} (${player.solved || 0} ✔)`;
-            const right = document.createElement('span');
-            right.textContent = `${player.pts} pts`;
-            row.append(left, right);
-            container.appendChild(row);
-        });
-    }
+    // Tarjetas con monigote y personalizaciones (public/js/rankingCards.js).
+    window.ArcadeRankingCards.render(container, list, {
+        myName: app.isAuthenticatedUser ? app.myPlayerName : '',
+        emptyText: 'Aún no hay puntuaciones registradas.',
+        detail: player => `${Number(player.solved) || 0} ✔ resueltos`
+    });
 
     if (app.isAuthenticatedUser && app.myPlayerName &&
         ['administrador m', 'administrador g', 'administrador de mus', 'xarlie', 'musero', 'japa'].includes(app.myPlayerName.toLowerCase())) {

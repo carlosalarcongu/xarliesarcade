@@ -25,17 +25,17 @@
     <p style="color:#7f8fa6; margin-bottom: 15px; font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px;">Salas de Juego</p>
     
     <div class="hub-grid">
-        <div class="hub-card" onclick="app.selectRoom('impostor')" style="border-left-color: #3301c7;">
+        <div class="hub-card" data-game="impostor" onclick="app.selectRoom('impostor')" style="border-left-color: #3301c7;">
             <div class="hub-icon"><img src="/img/games/impostor.jpg" alt="El Impostor" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info"><div class="hub-title">El Impostor</div><div class="hub-desc">Palabras ocultas y espías.</div></div>
             <div style="font-size:1.5em; color:#57606f">➜</div>
         </div>
-        <div class="hub-card" onclick="app.selectRoom('tabu')" style="border-left-color: #ff2158;">
+        <div class="hub-card" data-game="tabu" onclick="app.selectRoom('tabu')" style="border-left-color: #ff2158;">
             <div class="hub-icon"><img src="/img/games/tabu.jpg" alt="Tabú" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info"><div class="hub-title">Tabú</div><div class="hub-desc">Equipos y palabras prohibidas.</div></div>
             <div style="font-size:1.5em; color:#57606f">➜</div>
         </div>
-        <div class="hub-card" onclick="app.selectRoom('guerra7')" style="border-left-color: #b85b45;" aria-label="Entrar en Guerra 7">
+        <div class="hub-card" data-game="guerra7" onclick="app.selectRoom('guerra7')" style="border-left-color: #b85b45;" aria-label="Entrar en Guerra 7">
             <div class="hub-icon"><img src="/img/games/guera7.png" alt="Guerra 7" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info">
                 <div class="hub-title">Guerra 7</div>
@@ -44,12 +44,12 @@
             <div style="font-size:1.5em; color:#b85b45">➜</div>
         </div>
 
-        <div class="hub-card" onclick="app.selectRoom('elmas')" style="border-left-color: #e1ff3a;">
+        <div class="hub-card" data-game="elmas" onclick="app.selectRoom('elmas')" style="border-left-color: #e1ff3a;">
             <div class="hub-icon"><img src="/img/games/elmas.jpg" alt="El MÁS..." style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info"><div class="hub-title">El MÁS...</div><div class="hub-desc">Vota quién encaja mejor.</div></div>
             <div style="font-size:1.5em; color:#57606f">➜</div>
         </div>
-        <div class="hub-card" onclick="app.selectRoom('orden')" style="border-left-color: #00cec9;">
+        <div class="hub-card" data-game="orden" onclick="app.selectRoom('orden')" style="border-left-color: #00cec9;">
             <div class="hub-icon"><img src="/img/games/orden.png" alt="Orden" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info">
                 <div class="hub-title">Orden</div>
@@ -57,13 +57,13 @@
             </div>
             <div style="font-size:1.5em; color:#57606f">➜</div>
         </div>
-        <div class="hub-card" onclick="app.selectRoom('anecdotas')" style="border-left-color: #ff9ff3;">
+        <div class="hub-card" data-game="anecdotas" onclick="app.selectRoom('anecdotas')" style="border-left-color: #ff9ff3;">
             <div class="hub-icon"><img src="/img/games/anecdotas.png" alt="Anécdotas" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info"><div class="hub-title">Anécdotas</div><div class="hub-desc">Historias verdaderas (o no).</div></div>
             <div style="font-size:1.5em; color:#57606f">➜</div>
         </div>
         
-        <div class="hub-card" onclick="app.selectRoom('cifrasyletras')" style="border-left-color: #0984e3;">
+        <div class="hub-card" data-game="cifrasyletras" onclick="app.selectRoom('cifrasyletras')" style="border-left-color: #0984e3;">
             <div class="hub-icon"><img src="/img/games/cifrasyletras.png" alt="Cifras y Letras" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info">
                 <div class="hub-title">Cifras y Letras</div>
@@ -72,7 +72,7 @@
             <div style="font-size:1.5em; color:#57606f">➜</div>
         </div>
 
-        <div class="hub-card" onclick="app.selectRoom('pinturilloImp')" style="border-left-color: #7830ff;">
+        <div class="hub-card" data-game="pinturilloImp" onclick="app.selectRoom('pinturilloImp')" style="border-left-color: #7830ff;">
             <div class="hub-icon"><img src="/img/games/pinturilloImp.png" alt="El Falso Artista" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info">
                 <div class="hub-title">El Falso Artista</div>
@@ -81,7 +81,7 @@
             <div style="font-size:1.5em; color:#57606f">🔒</div>
         </div>
 
-        <div class="hub-card" onclick="app.selectRoom('torres')" style="border-left-color: #00cec9;">
+        <div class="hub-card" data-game="torres" onclick="app.selectRoom('torres')" style="border-left-color: #00cec9;">
             <div class="hub-icon"><img src="/img/games/torres.png" alt="Torres" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info"><div class="hub-title">Torres</div><div class="hub-desc">Adivina tu palabra oculta.</div></div>
             <div style="font-size:1.5em; color:#57606f">➜</div>
@@ -94,7 +94,7 @@
         </div>
         
 
-        <div class="hub-card" onclick="app.selectRoom('feedback')" style="border-left-color: #416348; ">
+        <div class="hub-card" data-game="feedback" onclick="app.selectRoom('feedback')" style="border-left-color: #416348; ">
             <div class="hub-icon"><img src="/img/games/sugerencias.png" alt="Feedback" style="width:44px;height:44px;object-fit:cover;border-radius:10px;display:block;"></div>
             <div class="hub-info"><div class="hub-title">Feedback</div><div class="hub-desc">Sugerencias y errores.</div></div>
             <div style="font-size:1.5em; color:#57606f">➜</div>
@@ -106,37 +106,42 @@
     <hr class="shaded-divider">
 
     <div class="mini-grid">
-        <div class="mini-card" onclick="app.selectRoom('fiesta')" style="border-left: 3px solid #ff9ff3;">
+        <div class="mini-card" data-game="fiesta" onclick="app.selectRoom('fiesta')" style="border-left: 3px solid #ff9ff3;">
             <span class="mini-icon"><img src="/img/games/fiesta.jpg" alt="Fiesta" style="width:26px;height:26px;object-fit:cover;border-radius:6px;display:inline-block;vertical-align:middle;"></span>
             <span class="mini-title">Fiesta</span>
         </div>
 
-        <div class="mini-card hidden" onclick="app.selectRoom('consejo')" style="border-left: 3px solid #ecf0f1;">
+        <div class="mini-card" data-game="consejo" onclick="app.selectRoom('consejo')" style="border-left: 3px solid #ecf0f1;">
             <span class="mini-icon">🦉</span>
             <span class="mini-title">Consejo</span>
         </div>
 
-        <div class="mini-card" onclick="app.selectRoom('contexto')" style="border-left: 3px solid #a55eea;">
+        <div class="mini-card" data-game="contexto" onclick="app.selectRoom('contexto')" style="border-left: 3px solid #a55eea;">
             <span class="mini-icon">🧠</span>
             <span class="mini-title">Contexto</span>
         </div>
 
-        <div class="mini-card" onclick="app.selectRoom('sudoku')" style="border-left: 3px solid #f39c12;">
+        <div class="mini-card" data-game="wordle" onclick="app.selectRoom('wordle')" style="border-left: 3px solid #6aaa64;">
+            <span class="mini-icon">🟩</span>
+            <span class="mini-title">Wordle</span>
+        </div>
+
+        <div class="mini-card" data-game="sudoku" onclick="app.selectRoom('sudoku')" style="border-left: 3px solid #f39c12;">
             <span class="mini-icon">🔢</span>
             <span class="mini-title">Sudoku</span>
         </div>
 
-        <div class="mini-card" onclick="app.showScreen('giveScreen')" style="border-left: 3px solid #00cec9;">
+        <div class="mini-card" data-game="give" onclick="app.showScreen('giveScreen')" style="border-left: 3px solid #00cec9;">
             <span class="mini-icon"><img src="/img/games/giveXP.jpg" alt="Give XP" style="width:26px;height:26px;object-fit:cover;border-radius:6px;display:inline-block;vertical-align:middle;"></span>
             <span class="mini-title">Give XP</span>
         </div>
         
-        <div class="mini-card hidden" onclick="app.selectRoom('trivial')" style="border-left: 3px solid #f1c40f;">
+        <div class="mini-card" data-game="trivial" onclick="app.selectRoom('trivial')" style="border-left: 3px solid #f1c40f;">
             <span class="mini-icon">🧀</span>
             <span class="mini-title">Trivial</span>
         </div>
         
-        <div class="mini-card" onclick="app.selectRoom('darkstories')" style="border-left: 3px solid #8c7ae6;">
+        <div class="mini-card" data-game="darkstories" onclick="app.selectRoom('darkstories')" style="border-left: 3px solid #8c7ae6;">
             <span class="mini-icon"><img src="/img/games/stories.png" alt="Stories" style="width:26px;height:26px;object-fit:cover;border-radius:6px;display:inline-block;vertical-align:middle;"></span>
             <span class="mini-title">Stories</span>
         </div>
@@ -146,7 +151,7 @@
             <span class="mini-title">Analytics</span>
         </div>
         
-        <div class="mini-card" onclick="app.selectRoom('torneos')" style="border-left: 3px solid #f1c40f;">
+        <div class="mini-card" data-game="torneos" onclick="app.selectRoom('torneos')" style="border-left: 3px solid #f1c40f;">
             <span class="mini-icon"><img src="/img/games/torneos.png" alt="Torneos" style="width:26px;height:26px;object-fit:cover;border-radius:6px;display:inline-block;vertical-align:middle;"></span>
             <span class="mini-title">Torneos</span>
         </div>

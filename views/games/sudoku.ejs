@@ -6,66 +6,23 @@
     }
 
     /* Dejar espacio a la derecha en la barra superior para el widget flotante */
-    #sudokuScreen .sudoku-top-nav {
-        padding-right: 122px;
-        gap: 8px;
-        margin-bottom: 8px;
-    }
 
     /* Desplegable colapsable para el archivo de Sudokus */
-    .sudoku-archive-details {
+    .sudoku-day-status {
         width: 100%;
         max-width: 390px;
         margin: 0 auto 10px auto;
-        background: var(--bg-card, #222);
-        border: 1px solid var(--border-input, #444);
-        border-radius: 10px;
-        overflow: hidden;
-    }
-
-    .sudoku-archive-summary {
-        list-style: none;
-        cursor: pointer;
+        box-sizing: border-box;
         padding: 8px 12px;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 8px;
+        background: var(--bg-card, #222);
+        border: 1px solid var(--border-input, #444);
+        border-radius: 10px;
         font-size: 0.85em;
         font-weight: 700;
-        color: var(--text-main, #f1f5f9);
-    }
-
-    .sudoku-archive-summary::-webkit-details-marker {
-        display: none;
-    }
-
-    .sudoku-archive-body {
-        padding: 8px 10px 10px 10px;
-        border-top: 1px solid var(--border-input, #444);
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .sudoku-archive-body select {
-        flex: 1;
-        margin: 0;
-        padding: 7px 8px;
-        border-radius: 8px;
-        background: var(--bg-main, #1e272e);
-        color: var(--text-main, #ffffff);
-        border: 1px solid var(--border-input, #57606f);
-        font-weight: 700;
-        font-size: 0.85em;
-    }
-
-    .sudoku-archive-mini-btn {
-        margin: 0 !important;
-        padding: 7px 10px !important;
-        width: auto !important;
-        font-size: 0.82em !important;
-        font-weight: 700 !important;
-        border-radius: 8px !important;
     }
 
     /* Tablero 9x9 adaptativo a modo oscuro y modo claro */
@@ -361,27 +318,25 @@
 </style>
 
 <div id="sudokuScreen" class="hidden">
-    <div class="back-nav sudoku-top-nav">
-        <button onclick="app.goBackToHub()" style="flex:0.35; background:#eb4d4b; color:#fff;">⬅</button>
-        <button onclick="app.sudoku.showRanking()" style="flex:1; background:#f39c12; color:#1e272e; font-weight:bold;">🏆 Ranking</button>
+    <!-- Fila superior igual que la de Contexto: cómo jugar · día · ranking -->
+    <div class="ctx-topbar">
+        <button type="button" class="ctx-help-btn" onclick="app.sudoku.showHelp()" aria-label="Sudoku: Cómo jugar" title="Cómo jugar"><span aria-hidden="true">📖</span><span class="ctx-btn-short"> Cómo jugar</span><span class="ctx-btn-label"> Sudoku: Cómo jugar</span></button>
+
+        <div class="ctx-day-picker" role="group" aria-label="Número de Sudoku">
+            <button type="button" id="sudokuStepPrev" class="ctx-step-btn" onclick="app.sudoku.prevDay()" aria-label="Sudoku anterior">◀</button>
+            <input type="number" id="sudokuDayInput" class="ctx-day-input" min="1" inputmode="numeric" aria-label="Número de Sudoku" onchange="app.sudoku.selectDay(this.value)">
+            <button type="button" id="sudokuStepNext" class="ctx-step-btn" onclick="app.sudoku.nextDay()" aria-label="Sudoku siguiente">▶</button>
+        </div>
+
+        <button type="button" class="ctx-ranking-btn" onclick="app.sudoku.showRanking()" aria-label="Sudoku: Ranking" title="Ranking"><span aria-hidden="true">🏆</span><span class="ctx-btn-short"> Ranking</span><span class="ctx-btn-label"> Sudoku: Ranking</span></button>
     </div>
 
-    <h2 style="color:#f39c12; margin: 2px 0 8px 0;">Sudoku del día</h2>
 
-    <!-- Desplegable colapsable de Sudokus previos (nunca futuros) -->
-    <details id="sudokuArchiveDetails" class="sudoku-archive-details">
-        <summary class="sudoku-archive-summary">
-            <span id="sudokuCurrentSummary">📅 Sudoku #1 · Hoy</span>
-            <span>🏅 <strong id="sudokuMyPoints">0</strong> pts · ▾</span>
-        </summary>
-        <div class="sudoku-archive-body">
-            <button id="sudokuPrevDayBtn" type="button" onclick="app.sudoku.prevDay()" class="sudoku-archive-mini-btn" style="background:#57606f; color:#fff;" title="Sudoku anterior">◀</button>
-            <select id="sudokuDaySelect" onchange="app.sudoku.selectDay(this.value)">
-                <option value="">Cargando...</option>
-            </select>
-            <button id="sudokuTodayBtn" type="button" onclick="app.sudoku.goToday()" class="sudoku-archive-mini-btn" style="background:#f39c12; color:#1e272e;">Hoy</button>
-        </div>
-    </details>
+    <!-- Sudoku elegido y puntos (el día se cambia con ◀ ▶ arriba) -->
+    <div class="sudoku-day-status">
+        <span id="sudokuCurrentSummary">📅 Sudoku #1 · Hoy</span>
+        <span>🏅 <strong id="sudokuMyPoints">0</strong> pts</span>
+    </div>
 
     <!-- Banner de estado / victoria -->
     <div id="sudokuWinnerBanner" class="hidden" style="width:100%; max-width:390px; margin:0 auto 8px auto; text-align:center; padding:8px 10px; background:#2ed573; color:#0f172a; border-radius:8px; font-weight:800; font-size:0.9em;">
@@ -408,6 +363,22 @@
                 <span class="sudoku-num-rem" id="sudokuRem<%= n %>">9</span>
             </button>
         <% } %>
+    </div>
+</div>
+
+<!-- Cómo jugar (mismo formato que el de Contexto) -->
+<div id="sudokuHelpModal" class="hidden modal-overlay ctx-modal" onclick="if(event.target===this) app.sudoku.closeHelp()">
+    <div class="ctx-modal-card" role="dialog" aria-labelledby="sudokuHelpTitle">
+        <h2 id="sudokuHelpTitle">📖 Cómo jugar al Sudoku</h2>
+        <ul class="ctx-help-list">
+            <li>Rellena el tablero para que cada fila, cada columna y cada caja 3×3 tengan los números del 1 al 9 sin repetir.</li>
+            <li>Toca una casilla y elige el número en el teclado. Con <b>✏️ Notas</b> apuntas candidatos y con <b>⌫ Borrar</b> vacías la casilla.</li>
+            <li>El tablero se comprueba solo al completarlo.</li>
+            <li>💡 Una pista cuesta <b>2 puntos</b>: rellena una casilla de la caja 3×3 menos poblada.</li>
+            <li>✅ Completar un Sudoku da <b>+20 puntos</b>. El primero en resolver el del día gana <b>+20</b> extra.</li>
+            <li>Con ◀ ▶ puedes jugar los Sudokus de días anteriores (nunca los futuros).</li>
+        </ul>
+        <button type="button" onclick="app.sudoku.closeHelp()" class="ctx-modal-close">Entendido</button>
     </div>
 </div>
 

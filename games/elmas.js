@@ -91,8 +91,20 @@ function broadcastRoom(io, roomId) {
         gameInProgress: room.gameInProgress,
         roundStage: room.roundStage,
         roundInfo,
-        settings: room.settings
+        settings: room.settings,
+        // Al terminar, el podio viaja con el estado: el cliente lo vuelve a
+        // pintar aunque cambie de pantalla o se reconecte.
+        podium: room.roundStage === 'PODIUM' ? podiumOf(room) : null
     });
+}
+
+// Los 3 jugadores con más puntos al final de la partida (solo nombre y
+// puntos: los objetos internos llevan temporizadores que no se serializan).
+function podiumOf(room) {
+    return [...room.players]
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3)
+        .map(p => ({ name: p.name, score: p.score }));
 }
 
 function saveFeedback(room) {
@@ -208,7 +220,7 @@ const handleSocket = (io, socket) => {
                     room.roundStage = 'PODIUM';
                     saveFeedback(room); 
                     
-                    const sorted = [...room.players].sort((a,b) => b.score - a.score).slice(0, 3);
+                    const sorted = podiumOf(room);
 
                     const firstScore = sorted[0]?.score;
                     const firstPlaces = new Set(

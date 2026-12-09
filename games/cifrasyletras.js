@@ -1,4 +1,5 @@
 const Utils = require('./utils');
+const activityRewards = require('../lib/activityRewards');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const rooms = {};
@@ -250,6 +251,23 @@ function endGame(io, roomId) {
     room.state.phase = 'PODIUM';
     broadcast(io, roomId);
 
+    // Puntos: 5 por participar, +5 al ganador (o ganadores empatados) si
+    // alguien ha puntuado.
+    const best = Math.max(0, ...room.players.map(p => Number(p.score) || 0));
+    activityRewards.awardActivity(io, {
+        game: 'cifrasyletras',
+        activityId: room.__pointsActivitySession?.id,
+        roomId,
+        rewards: room.players.map(p => {
+            const won = best > 0 && (Number(p.score) || 0) === best;
+            return {
+                player: p.name,
+                points: 5 + (won ? 5 : 0),
+                reason: won ? 'Participación y victoria' : 'Participación'
+            };
+        })
+    });
+
     if (room.resetTimer) clearTimeout(room.resetTimer);
     room.resetTimer = setTimeout(() => {
         room.resetTimer = null;
@@ -283,6 +301,7 @@ const handleSocket = (io, socket) => {
 
             if (action.type === 'start') {
                 room.gameInProgress = true; Utils.notifyHubRoomsChanged();
+                activityRewards.beginActivitySession(room, 'cifrasyletras', roomId);
                 room.state.round = 0;
                 room.players.forEach(p => p.score = 0);
                 startRound(io, roomId);

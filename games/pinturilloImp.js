@@ -2,6 +2,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
+const activityRewards = require('../lib/activityRewards');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const rooms = {}; 
@@ -159,6 +160,7 @@ const handleSocket = (io, socket) => {
             room.turnData.SUMMARY = { word: sel.word, impostors: impostorIds };
 
             room.gameInProgress = true; Utils.notifyHubRoomsChanged();
+            activityRewards.beginActivitySession(room, 'pinturilloImp', roomId);
             room.phase = 'DRAW';
             room.canvasHistory = [];
             room.canvasHistoryPoints = 0;
@@ -260,6 +262,26 @@ const handleSocket = (io, socket) => {
             if (sum) {
                 const imps = room.players.filter(p => sum.impostors.includes(p.id)).map(p => ({name:p.name, isDead:p.isDead}));
                 io.to('pintu_' + roomId).emit('pintuImpSummary', { word: sum.word, impostors: imps });
+
+                // Puntos al revelar: ganan los impostores si alguno sigue
+                // vivo; si no, los artistas. 5 por participar y +5 al bando
+                // ganador (una sola vez por partida aunque se revele de nuevo).
+                const impostorsWin = imps.some(p => !p.isDead);
+                activityRewards.awardActivity(io, {
+                    game: 'pinturilloImp',
+                    activityId: room.__pointsActivitySession?.id,
+                    roomId,
+                    rewards: room.players
+                        .filter(p => room.turnData?.[p.id]?.role)
+                        .map(p => {
+                            const won = sum.impostors.includes(p.id) === impostorsWin;
+                            return {
+                                player: p.name,
+                                points: 5 + (won ? 5 : 0),
+                                reason: won ? 'Participación y victoria de tu bando' : 'Participación'
+                            };
+                        })
+                });
             }
         }
         if (action.type === 'reset' && me.isAdmin) {

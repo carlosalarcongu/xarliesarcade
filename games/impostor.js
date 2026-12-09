@@ -2,6 +2,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const db = new Database(path.join(__dirname, '../arcade.db'));
 const Utils = require('./utils');
+const activityRewards = require('../lib/activityRewards');
 const { isSocketAdmin, canSocketCreateRoom } = require('../lib/socketAuthorization');
 
 const rooms = {};
@@ -234,6 +235,7 @@ const handleSocket = (io, socket) => {
             
             room.gameInProgress = true; Utils.notifyHubRoomsChanged();
             room.verdict = null;
+            activityRewards.beginActivitySession(room, 'impostor', roomId);
             room.chatHistory = []; 
             
             room.turn.order = room.players.map(p => p.id).sort(() => Math.random() - 0.5);
@@ -295,6 +297,24 @@ const handleSocket = (io, socket) => {
                 type: 'system_verdict'
             });
             if (room.chatHistory.length > 60) room.chatHistory.shift();
+
+            // Puntos: 5 por participar y +5 al bando ganador (una vez por partida).
+            activityRewards.awardActivity(io, {
+                game: 'impostor',
+                activityId: room.__pointsActivitySession?.id,
+                roomId,
+                rewards: room.players
+                    .filter(p => room.turnData?.[p.id]?.role)
+                    .map(p => {
+                        const impostor = room.turnData[p.id].role === 'IMPOSTOR';
+                        const won = (winner === VERDICTS.IMPOSTORS) === impostor;
+                        return {
+                            player: p.name,
+                            points: 5 + (won ? 5 : 0),
+                            reason: won ? 'Participación y victoria de tu bando' : 'Participación'
+                        };
+                    })
+            });
 
             const summary = buildSummary(room);
             if (summary) io.to('impostor_' + roomId).emit('gameSummary', summary);

@@ -19,6 +19,7 @@ const GAME_RULES = {
     mus: `🐄 REGISTRO DE MUS\n--------------------------------\nHerramienta de seguimiento estadístico.\n\n🕹️ USO\n- + Jugador: Registra un nuevo nombre en la base de datos.\n- + Partida: Registra un resultado (Pareja 1 vs Pareja 2).\n- Estadísticas: Consulta Rankings, porcentajes de victoria y evolución histórica.`,
     cifrasyletras: `🔢 CIFRAS Y LETRAS\n--------------------------------\n🎯 OBJETIVO\nConseguir el número exacto o la palabra más larga.\n\n🕹️ DINÁMICA\n1. Ronda Cifras:\n   - Se muestra un OBJETIVO (ej: 450) y 6 números.\n   - Tienes 60s para calcular.\n   - Puntuación: \n     ❌ (0 pts): Fallo.\n     <10 (2 pts): Te has quedado a menos de 10 de distancia.\n     ✅ (5 pts): Exacto.\n\n2. Ronda Letras:\n   - Salen 12 letras. Tienes 60s para buscar la palabra más larga.\n   - Puntuación: 1 punto por cada letra de tu palabra válida.`,
     orden: `🔢 ORDEN\n--------------------------------\n🎯 OBJETIVO\nOrdenad a los jugadores en la lista según el valor de su carta oculta.\n\n🕹️ DINÁMICA\n1. Tu Carta: Toca la tarjeta superior para ver tu número o acción.\n2. Cooperación: \n   - Usa las flechas ▲ ▼ para SUGERIR dónde debe ir cada jugador.\n   - El número bajo la flecha indica cuántos jugadores opinan lo mismo.\n3. El Admin: Es el único que puede MOVER realmente a los jugadores basándose en las sugerencias.\n4. Listo: Cuando creas que tu posición es correcta, pulsa LISTO.\n5. Resolución: El Admin finalizará la ronda. ¡Necesitáis un 80% de aciertos para ganar!`,
+    guerra7: `⚔️ GUERRA 7\n--------------------------------\n🎯 OBJETIVO\nConquistar el mapa de Eldoria con tu nación. Gana quien controle más al acabar la campaña (o el último que quede en pie).\n\n🏰 PREPARACIÓN\n- Elige un clan: define tus tropas.\n- Si la sala es manual, elige también una nación.\n- El anfitrión inicia la guerra cuando todos están listos.\n\n🗺️ CAMPAÑA\n- Tus provincias brillan en el mapa.\n- Las fronteras con ⚔ se pueden atacar.\n- Las capitales están protegidas los tres primeros minutos.\n- Si te atacan, la defensa es automática; pulsa 🛡 para dirigirla tú.\n\n⚔️ BATALLAS\n- Se luchan en 4 carriles: eliges carril y tropa.\n- Cada tropa que llega al final empuja el frente un 2 %.\n- Gana quien llegue al 100 % o vaya por delante al acabar el tiempo.\n\n🏆 FINAL\nSe publica la clasificación y se reparten los puntos del arcade. El anfitrión puede pedir la revancha.`,
     consejo: `🦉 CONSEJO DE SABIOS\n--------------------------------\nHerramienta para gestionar debates o decisiones.\n\n1. Añade a los "Sabios" (jugadores) en la lista superior.\n2. Elige un tema (Filosofía, Salseo, Dilemas...).\n3. Pulsa "Pregunta" para sacar un tema de conversación al azar.\n4. Pulsa "Elegido" para seleccionar aleatoriamente a uno de los sabios para que empiece a hablar.`,
     tecnico: `🛠️ AYUDA TÉCNICA\n================================\n\n🔑 ADMINISTRADOR (Admin)\nNo hay contraseñas.\n1. Primer Llegado: Si entras a una sala vacía, eres Admin (👑).\n2. Nombres Clave: Entra como "Admin" para ser Administrador de una sala.\n3. Poderes: Configurar partida, Kick (Echar), Kill (Matar en juego) y Reset.\n\n♻️ SISTEMA\n- Sala Vacía: Si todos salen, la sala se reinicia (Soft Reset).\n- Reconexión: Si cierras y vuelves, el sistema te recuerda. Para cambiar de nombre o sala, pulsa "❌ Salir"(botón ROJO) arriba.\n- Observador: Si entras a una partida empezada, podrás mirar pero no votar.\n\n⚠️ SOLUCIÓN DE PROBLEMAS\n1. ¿No hay botón empezar?: No eres admin. Que el admin salga y entre, o entra tú con nombre "Admin".\n2. Pantalla pillada: Refresca el navegador. Si no funciona: Pide al Administrador que pulse "Reset" o "Finalizar".\n3. Tarjeta cortada: Gira el móvil o sal del modo escritorio (tres puntitos: "Vista" (o "Versión") para ordenador).\n4. Lag: Recarga la página (F5). No perderás tu puesto.`
 };
@@ -26,7 +27,7 @@ const GAME_RULES = {
 const ROOM_EMOJIS = {
     impostor: "🕵️", lobo: "🐺", anecdotas: "📜", elmas: "🏆", tabu: "🚫",
     pinturilloImp: "🎨", cifrasyletras: "🔣", feedback: "💌", orden: "🎌", 
-    guerra7: "⚔️", consejo: "🦉", fiesta: "🎉", torres: "🗼", darkstories: "📖", beber: "🍻", analytics: "📈"
+    guerra7: "⚔️", wordle: "🟩", consejo: "🦉", fiesta: "🎉", torres: "🗼", darkstories: "📖", beber: "🍻", analytics: "📈"
 };
 
 window.app = {
@@ -430,8 +431,8 @@ window.app = {
 
     // --- Barras de navegación compactas -------------------------------------
     // Los botones de volver/salir/reglas de cada sala se convierten en iconos
-    // pequeños incrustados en la esquina superior izquierda de la sala (como
-    // la flecha de Mus o la ✕ de Dark Stories). El nombre completo queda en
+    // pequeños fijos en la esquina superior izquierda, a la altura del widget
+    // (como la flecha de Mus o la ✕ de Dark Stories). El nombre completo queda en
     // aria-label y title. Las barras que además llevan título o indicadores
     // (Tier List, Trivial) se quedan en su sitio con el botón ya encogido.
     navIconOf: (label) => {
@@ -443,6 +444,48 @@ window.app = {
             first = Array.from(label)[0] || label;
         }
         return /\p{Extended_Pictographic}|[⬅←◀]/u.test(first) ? first : '';
+    },
+
+    // Pantallas de sala multijugador sin sufijo Lobby/Game.
+    MULTI_ROOM_SCREENS: ['loginScreen', 'consejoScreen', 'fiestaScreen'],
+
+    // Ajusta la letra del nombre de la sala para que quepa en una línea.
+    fitTitleCard: (card) => {
+        if (!card || !card.getClientRects().length) return;
+        const max = window.innerWidth >= 820 ? 52 : 38;
+        let size = max;
+        const style = getComputedStyle(card);
+        const room = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 4;
+        const range = document.createRange();
+        range.selectNodeContents(card);
+        const textWidth = () => range.getBoundingClientRect().width;
+        card.style.setProperty('font-size', `${size}px`, 'important');
+        while (size > 13 && textWidth() > room) {
+            size -= 1;
+            card.style.setProperty('font-size', `${size}px`, 'important');
+        }
+        // La tarjeta mide lo que la letra; lo de debajo no debe quedar bajo
+        // la columna de iconos (fija arriba a la izquierda).
+        const stack = parseFloat(style.getPropertyValue('--nav-stack')) || 48;
+        const gap = window.innerWidth >= 820 ? 16 : Math.max(16, Math.round(stack - card.offsetHeight + 8));
+        card.style.setProperty('margin-bottom', `${gap}px`, 'important');
+    },
+
+    watchTitleCard: (card) => {
+        if (card.dataset.fitWatch) return;
+        card.dataset.fitWatch = '1';
+        const fit = () => app.fitTitleCard(card);
+        // Se reajusta al mostrarse, al cambiar de tamaño y al cambiar el texto.
+        if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(card);
+        if (typeof MutationObserver === 'function') {
+            new MutationObserver(fit).observe(card, { childList: true, characterData: true, subtree: true });
+        }
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(fit);
+        // La fuente web cambia el ancho del texto al terminar de cargar.
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit).catch(() => {});
+        if (document.fonts && typeof document.fonts.addEventListener === 'function') {
+            document.fonts.addEventListener('loadingdone', fit);
+        }
     },
 
     compactBackNavs: (root = document) => {
@@ -463,6 +506,8 @@ window.app = {
                 if (!button.title) button.title = name;
                 if (label !== icon) button.textContent = icon;
                 button.classList.add('nav-btn-icon');
+                // Salir/volver va el primero de la columna, encima de la ayuda.
+                if (['⬅', '←', '◀', '❌', '🚪'].includes(icon)) button.classList.add('nav-btn-exit');
             });
 
             const floating = children.length > 0 && buttons.length === children.length;
@@ -470,16 +515,28 @@ window.app = {
             nav.classList.add(floating ? 'nav-compact' : 'nav-inline-compact');
             if (!floating || !nav.parentElement) return;
 
-            // Deja hueco a los iconos: si lo siguiente es un título, comparte
-            // la línea con ellos; si es un bloque, baja lo justo.
-            nav.parentElement.classList.add('has-compact-nav');
-            nav.parentElement.style.setProperty('--nav-space', `${buttons.length * 42 + 6}px`);
+            // Un título comparte línea con los iconos; un bloque baja lo justo.
             let next = nav.nextElementSibling;
             while (next && (['STYLE', 'SCRIPT', 'TEMPLATE'].includes(next.tagName) ||
                 next.classList.contains('modal-overlay'))) {
                 next = next.nextElementSibling;
             }
-            if (next) next.classList.add(/^H[1-4]$/.test(next.tagName) ? 'nav-follow-heading' : 'nav-follow-block');
+            if (!next) return;
+            const isHeading = /^H[1-4]$/.test(next.tagName);
+            next.classList.add(isHeading ? 'nav-follow-heading' : 'nav-follow-block');
+            // Salas multijugador: el nombre va en una tarjeta, en una línea.
+            let host = nav.parentElement;
+            while (host && !(host.id && /(Screen|Lobby|Game)$/.test(host.id))) host = host.parentElement;
+            if (isHeading && host && (/(Lobby|Game)$/.test(host.id) || app.MULTI_ROOM_SCREENS.includes(host.id))) {
+                next.classList.add('nav-title-card');
+                // Colores de la carta del juego; en loginScreen los pone renderLoginScreen.
+                const gameKey = { cyl: 'cifrasyletras' }[host.id.replace(/(Lobby|Game|Screen)$/, '')] ||
+                    host.id.replace(/(Lobby|Game|Screen)$/, '');
+                if (host.id !== 'loginScreen') next.dataset.game = gameKey;
+                app.watchTitleCard(next);
+            }
+            // Altura de la columna de iconos (40 px + 6 px de separación cada uno).
+            next.style.setProperty('--nav-stack', `${buttons.length * 46 + 2}px`);
         });
     },
 
@@ -676,6 +733,7 @@ window.app = {
                 if (app.regAdmin) app.regAdmin.load();
                 if (app.points) app.points.loadAdminCandidates();
                 app.auth.loadAnnouncements();
+                app.adminPanel?.loadGames();
 
                 socket.emit('getGuerra7FeatureSettings', response => {
                     app.auth.renderGuerra7FeatureSettings(response);
@@ -1354,7 +1412,7 @@ window.app = {
             'cylLobby', 'cylGame', 
             'ordenLobby', 'ordenGame',
             'giveScreen', 'musScreen',
-            'contextoScreen', 'sudokuScreen', 'consejoScreen',
+            'contextoScreen', 'wordleScreen', 'sudokuScreen', 'consejoScreen',
             'fiestaScreen', 'statsSelectionScreen',
             'fifaScreen', 'torresLobby', 'torresGame',
             'darkstoriesScreen', 'beberScreen', 'beberStatsScreen',
@@ -1408,7 +1466,7 @@ window.app = {
             // 2. Pantallas Globales (Juegos sin sala del servidor)
             const globalScreens = [
                 'guerra7Screen', 'analyticsScreen', 'musScreen', 'fifaScreen', 'beberScreen', 'beberStatsScreen',
-                'contextoScreen', 'consejoScreen', 'fiestaScreen', 'darkstoriesScreen', 
+                'contextoScreen', 'wordleScreen', 'consejoScreen', 'fiestaScreen', 'darkstoriesScreen', 
                 'torneosLobby', 'torneosViewScreen', 'giveScreen', 'feedbackScreen', 'tierlistScreen', 'pointsScreen'
             ];
             
@@ -1495,12 +1553,24 @@ window.app = {
     },
 
     selectRoom: (room) => {
+        // Juego desactivado por los admins: no se entra (el servidor también
+        // rechaza las entradas).
+        if (app.disabledGames instanceof Set && app.disabledGames.has(room) && !app.isHubAdmin()) {
+            window.ArcadeNotify?.show({
+                id: `game-off:${room}:${Date.now().toString(36)}`,
+                scope: 'current',
+                type: 'info',
+                summary: 'No disponible',
+                description: 'Este juego no está disponible ahora mismo.'
+            });
+            return;
+        }
         if (app.myPlayerName) {
             socket.emit('registerRoomVisit', { name: app.myPlayerName, room: room });
         }
 
         // 1. SALAS GLOBALES (No requieren crear sala ni unirse a un lobby)
-        const globalRooms = ['feedback', 'mus', 'give', 'contexto', 'sudoku', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics', 'tierlist', 'points', 'torneos'];
+        const globalRooms = ['feedback', 'mus', 'give', 'contexto', 'wordle', 'sudoku', 'consejo', 'fiesta', 'trivial', 'fifa', 'darkstories', 'beber', 'analytics', 'tierlist', 'points', 'torneos'];
 
         if (globalRooms.includes(room)) {
             if(room === 'mus') { app.showScreen('musScreen'); if(app.mus.init) app.mus.init(); return; }
@@ -1514,6 +1584,7 @@ window.app = {
             if(room === 'give') { app.showScreen('giveScreen'); return; }
             if(room === 'trivial') { if(app.trivial.init) app.trivial.init(); return; }
             if(room === 'contexto') { if (!app.isAuthenticatedUser) { alert('🔒 Acceso restringido: registra tu cuenta para jugar a Contexto.'); return; } app.showScreen('contextoScreen'); if(app.contexto.init) app.contexto.init(); return; }
+            if(room === 'wordle') { if (!app.isAuthenticatedUser) { alert('🔒 Acceso restringido: registra tu cuenta para jugar a Wordle.'); return; } app.showScreen('wordleScreen'); if(app.wordle && app.wordle.init) app.wordle.init(); return; }
             if(room === 'sudoku') { if (!app.isAuthenticatedUser) { alert('🔒 Acceso restringido: registra tu cuenta para jugar al Sudoku.'); return; } app.showScreen('sudokuScreen'); if(app.sudoku.init) app.sudoku.init(); return; }
             if(room === 'feedback') { if(app.feedback.populateCats) app.feedback.populateCats(); return app.showScreen('feedbackScreen'); }
             if(room === 'darkstories') { app.showScreen('darkstoriesScreen'); if(app.darkstories.init) app.darkstories.init(); return; }
@@ -1580,7 +1651,11 @@ window.app = {
         const DISPLAY_NAMES = { guerra7: "Guerra 7", impostor: "El Impostor", elmas: "El MÁS...", tabu: "Tabú", anecdotas: "Anécdotas", cifrasyletras: "Cifras y Letras", pinturilloImp: "Falso Artista" };
         const roomName = room ? (DISPLAY_NAMES[room] || (room.charAt(0).toUpperCase() + room.slice(1))) : "Perfil";
         
-        if(titleEl) titleEl.innerText = `${roomName} ${emoji}`;
+        if(titleEl) {
+            titleEl.innerText = `${roomName} ${emoji}`;
+            if (room) titleEl.dataset.game = room;
+            else delete titleEl.dataset.game;
+        }
         
         const rulesDiv = document.getElementById('loginRulesArea');
         const rulesText = document.getElementById('loginRulesText');
@@ -3323,7 +3398,7 @@ window.app = {
         document.getElementById('legalBanner').classList.add('hidden');
     },
     
-    impostor: {}, lobo: {}, anecdotas: {}, elmas: {}, tabu: {}, feedback: {}, pinturilloImp: {}, mus: {}, cyl: {}, orden: {}, contexto: {}, sudoku: {}, consejo: {},
+    impostor: {}, lobo: {}, anecdotas: {}, elmas: {}, tabu: {}, feedback: {}, pinturilloImp: {}, mus: {}, cyl: {}, orden: {}, contexto: {}, wordle: {}, sudoku: {}, consejo: {},
     fiesta: {}, torres: {}, darkstories: {}, beber: {}, analytics: {}
 };
 
@@ -3438,6 +3513,7 @@ socket.on('authRequestsList', (data) => {
     if (!list) return;
     
     const requests = data.requests || [];
+    app.adminPanel?.setBadge('aprobaciones', requests.length);
     const musWhitelist = data.musWhitelist || [];
     const registeredUsers = data.registeredUsers || [];
     const superAdminAccounts = Array.isArray(data.superAdmins) ? data.superAdmins : [];
@@ -3751,6 +3827,22 @@ app.selectActiveRoom = (game, roomId) => {
     }
 };
 
+// Juegos visibles (lib/gameVisibility.js): los inactivos desaparecen del hub
+// de todos los usuarios.
+app.disabledGames = new Set();
+// Misma comprobación que muestra el botón del panel en el hub (el servidor
+// valida siempre por su cuenta).
+app.isHubAdmin = () => Boolean(app.isAuthenticatedUser) &&
+    ['musero', 'administrador m', 'xarlie', 'japa'].includes((app.myPlayerName || '').toLowerCase());
+app.applyGameVisibility = (disabled) => {
+    app.disabledGames = new Set(Array.isArray(disabled) ? disabled : []);
+    document.querySelectorAll('[data-game]').forEach(card => {
+        if (!card.closest('#hubScreen')) return;
+        card.classList.toggle('game-off', app.disabledGames.has(card.dataset.game));
+    });
+};
+socket.on('games:visibility', (data) => app.applyGameVisibility(data && data.disabled));
+
 socket.on('joinedSuccess', (data) => {
     localStorage.setItem(data.room + '_playerId', data.playerId);
     localStorage.setItem(data.room + '_roomId', data.roomId);
@@ -3989,6 +4081,7 @@ app.liveAdmin = {
         musScreen: 'Mus',
         fifaScreen: 'FIFA',
         contextoScreen: 'Contexto',
+        wordleScreen: 'Wordle',
         sudokuScreen: 'Sudoku',
         torneosLobby: 'Torneos',
         torneosViewScreen: 'Vista de Torneo',

@@ -309,9 +309,9 @@ test('primer acertante 40, segundo 30 y el resto 20', async () => {
 
     const summaries = notifications.map(n => n.summary);
     assert.deepEqual(summaries, [
-        'Has ganado 20 puntos', 'Primer acertante del día',
-        'Has ganado 20 puntos', 'Segundo acertante del día',
-        'Has ganado 20 puntos'
+        '+20 pts Contexto', '🥇 1.º Contexto',
+        '+20 pts Contexto', '🥈 2.º Contexto',
+        '+20 pts Contexto'
     ]);
     assert.match(notifications[1].description, /20 por acertar \+ 20/);
     assert.ok(notifications.every(n => n.accountId));
