@@ -16,7 +16,8 @@ const {
     createContexto,
     getTodayGameId,
     hintTargetDistance,
-    HINT_COST
+    HINT_COST,
+    PAST_SOLVE_REWARD
 } = require('../games/contexto');
 
 const TODAY = new Date('2026-12-08T12:00:00Z');
@@ -351,7 +352,7 @@ test('repetir, reconectar o abrir otra pestaña no vuelve a premiar', async () =
     assert.equal((await guess(bea, 'mar')).reward.position, 2);
 });
 
-test('los invitados y los retos pasados no dan puntos del Arcade', async () => {
+test('los invitados no dan puntos y los retos pasados dan 5 una sola vez', async () => {
     const { db, connect } = setup();
     const guest = connect('s1', null);
     const res = await guess(guest, 'mar');
@@ -361,11 +362,22 @@ test('los invitados y los retos pasados no dan puntos del Arcade', async () => {
 
     const ana = connect('s2', 'ana');
     const past = await guess(ana, 'mar', TODAY_ID - 1);
-    assert.equal(past.reward, null);
-    assert.match(past.rewardNote, /reto del día/);
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM player_points').get().c, 0);
+    assert.equal(past.reward.total, PAST_SOLVE_REWARD);
+    assert.equal(past.reward.bonus, 0);
+    assert.equal(past.reward.past, true);
+    assert.equal(balance(db, 'acc-ana'), 5);
 
-    // El invitado no ocupó ninguna posición: Ana es la primera de hoy.
+    // Repetir el mismo reto pasado no vuelve a pagar.
+    const again = await guess(connect('s3', 'ana'), 'mar', TODAY_ID - 1);
+    assert.equal(again.reward, null);
+    assert.match(again.rewardNote, /Ya recibiste/);
+
+    // Los retos históricos de contexto.me también pagan.
+    const old = await guess(ana, 'mar', 5);
+    assert.equal(old.reward.total, PAST_SOLVE_REWARD);
+    assert.equal(balance(db, 'acc-ana'), 10);
+
+    // El invitado y el reto pasado no ocupan posición: Ana es la primera de hoy.
     assert.equal((await guess(ana, 'mar')).reward.position, 1);
 });
 

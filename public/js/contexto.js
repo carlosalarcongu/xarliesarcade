@@ -308,6 +308,7 @@ socket.on('contexto_result', (data) => {
             const r = data.reward;
             text += ` Arcade: +${r.total} pts`;
             if (r.bonus) text += ` (${r.base} + ${r.bonus} por ser el ${r.position === 1 ? '1.º' : '2.º'} del día)`;
+            if (r.past) text += ' (reto pasado)';
             text += '.';
         } else if (data.rewardNote) {
             text += ` ${data.rewardNote}`;

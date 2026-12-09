@@ -150,14 +150,18 @@ test('acertar el reto del día da 20 + 20 al primero y 20 + 10 al segundo, una v
     assert.ok(notifications.every(n => n.summary.split(/\s+/).length <= 3));
 });
 
-test('retos anteriores se juegan sin puntos del Arcade y los futuros no existen', async () => {
+test('acertar un reto anterior da 5 puntos una vez y los futuros no existen', async () => {
     const { db, connect } = setup();
     const ana = connect('s1', 'ana');
     const past = await ana.action({ type: 'guess', word: 'campo', gameId: TODAY_ID - 1 });
     assert.equal(past.win, true);
-    assert.equal(past.reward, null);
-    assert.match(past.rewardNote, /Solo el reto del día/);
-    assert.equal(balance(db, 'acc-ana'), 0);
+    assert.equal(past.reward.total, 5);
+    assert.equal(past.reward.bonus, 0);
+    assert.equal(past.reward.past, true);
+    assert.equal(balance(db, 'acc-ana'), 5);
+
+    // El reto pasado no ocupa posición del día: el primero de hoy sigue libre.
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM wordle_daily_solves').get().c, 0);
 
     const future = await ana.action({ type: 'guess', word: 'campo', gameId: TODAY_ID + 1 });
     assert.equal(future.success, false);

@@ -17,6 +17,8 @@ const {
 const EPOCH_DATE_STR = '2026-11-25'; // Día #1 (permite consultar sudokus previos desde el primer día)
 const COMPLETE_REWARD_POINTS = 20;
 const FIRST_SOLVER_BONUS_POINTS = 20;
+// Sudokus de días pasados: 5 puntos y sin bonificación de 1.º del día.
+const PAST_COMPLETE_REWARD_POINTS = 5;
 const HINT_COST_POINTS = 2;
 
 let defaultDb = null;
@@ -637,21 +639,30 @@ function createSudokuController(options = {}) {
                 }
 
                 const nowIso = new Date().toISOString();
+                const isPastDay = dayNumber < todayDay;
                 const tx = db.transaction(() => {
-                    const firstClaim = db.prepare(`
+                    // Marcar como completado primero: si otra petición ya lo
+                    // hizo, no se paga dos veces.
+                    const marked = db.prepare(`
+                        UPDATE sudoku_progress
+                        SET board_state = ?, completed = 1, completed_at = ?, updated_at = ?
+                        WHERE player_key = ? AND day_number = ? AND completed = 0
+                    `).run(submitted, nowIso, nowIso, playerKey, dayNumber);
+                    if (marked.changes === 0) return null;
+
+                    const firstDailyBonus = !isPastDay && db.prepare(`
                         INSERT OR IGNORE INTO sudoku_daily_first_solver
                             (day_number, winner_player_key, winner_display_name, bonus_points, awarded_at)
                         VALUES (?, ?, ?, ?, ?)
-                    `).run(dayNumber, playerKey, displayName, FIRST_SOLVER_BONUS_POINTS, nowIso);
+                    `).run(dayNumber, playerKey, displayName, FIRST_SOLVER_BONUS_POINTS, nowIso).changes > 0;
 
-                    const firstDailyBonus = firstClaim.changes > 0;
-                    const totalAwarded = COMPLETE_REWARD_POINTS + (firstDailyBonus ? FIRST_SOLVER_BONUS_POINTS : 0);
+                    const totalAwarded = isPastDay
+                        ? PAST_COMPLETE_REWARD_POINTS
+                        : COMPLETE_REWARD_POINTS + (firstDailyBonus ? FIRST_SOLVER_BONUS_POINTS : 0);
 
                     db.prepare(`
-                        UPDATE sudoku_progress
-                        SET board_state = ?, completed = 1, completed_at = ?, points_earned = ?, updated_at = ?
-                        WHERE player_key = ? AND day_number = ?
-                    `).run(submitted, nowIso, totalAwarded, nowIso, playerKey, dayNumber);
+                        UPDATE sudoku_progress SET points_earned = ? WHERE player_key = ? AND day_number = ?
+                    `).run(totalAwarded, playerKey, dayNumber);
 
                     upsertSudokuRanking(db, playerKey, displayName, {
                         pointsDelta: totalAwarded,
@@ -666,13 +677,19 @@ function createSudokuController(options = {}) {
                         room: 'sudoku',
                         reason: firstDailyBonus
                             ? `Sudoku Diario #${dayNumber} completado (+20 1.º del día)`
-                            : `Sudoku Diario #${dayNumber} completado`
+                            : isPastDay
+                                ? `Sudoku Diario #${dayNumber} completado (día pasado)`
+                                : `Sudoku Diario #${dayNumber} completado`
                     });
 
                     return { totalAwarded, firstDailyBonus, pointsAwardRes };
                 });
 
-                const { totalAwarded, firstDailyBonus, pointsAwardRes } = tx();
+                const claimed = tx.immediate();
+                if (!claimed) {
+                    return socket.emit('sudoku_error', 'Ya habías completado este Sudoku anteriormente.');
+                }
+                const { totalAwarded, firstDailyBonus, pointsAwardRes } = claimed;
                 if (io && typeof io.emit === 'function') {
                     io.emit('points:updated', {
                         player: playerKey,
@@ -689,7 +706,7 @@ function createSudokuController(options = {}) {
                         summary: firstDailyBonus ? '🥇 1.º Sudoku' : '',
                         description: firstDailyBonus
                             ? `Has resuelto el Sudoku Diario #${dayNumber} antes que nadie: ${COMPLETE_REWARD_POINTS} puntos por completarlo + ${FIRST_SOLVER_BONUS_POINTS} de bonificación = ${totalAwarded} puntos.`
-                            : `Has recibido ${totalAwarded} puntos por completar el Sudoku Diario #${dayNumber}.`
+                            : `Has recibido ${totalAwarded} puntos por completar el Sudoku Diario #${dayNumber}${isPastDay ? ' (día pasado)' : ''}.`
                     });
                 } catch (_) {}
                 const archive = buildArchiveList(db, playerKey, todayDay);
@@ -698,6 +715,7 @@ function createSudokuController(options = {}) {
                     dayNumber,
                     pointsAwarded: totalAwarded,
                     firstDailyBonus,
+                    pastDay: isPastDay,
                     playerPoints: pointsAwardRes.totalPoints,
                     archive
                 });
@@ -738,6 +756,7 @@ function createSudokuController(options = {}) {
         getDateStrForDayNumber,
         syncArchiveUpToToday,
         COMPLETE_REWARD_POINTS,
+    PAST_COMPLETE_REWARD_POINTS,
         HINT_COST_POINTS
     };
 }
@@ -754,5 +773,6 @@ module.exports = {
     getTodayDayNumber,
     getDateStrForDayNumber,
     COMPLETE_REWARD_POINTS,
+    PAST_COMPLETE_REWARD_POINTS,
     HINT_COST_POINTS
 };

@@ -75,3 +75,11 @@
 - **Botón de pista pequeño:** «💡 Pista» pasa a un botón diminuto abajo a la izquierda del teclado en pantalla (`.wordle-hint-mini`); desaparece la píldora grande del panel.
 - **Confirmación:** al pulsarlo se abre un cuadro «¿Gastar 2 puntos en una pista?» con «Cancelar» / «Sí, gastar» (`#wordleHintConfirm`, `app.wordle.askHint`). Solo se cobra al confirmar; Escape o tocar fuera lo cierra.
 - **Versión:** `package.json` → 1.2.1.0.
+
+### Retos de días pasados: +5 puntos (9 dic 2026)
+
+- **Contexto, Wordle y Sudoku:** acertar un reto de un día pasado da **+5 puntos** del Arcade, una sola vez por reto y cuenta, sin bonificación de 1.º/2.º. Si ese reto ya se premió en su día, no vuelve a pagar. El reto de hoy sigue igual (+20, +20 al 1.º y +10 al 2.º en Contexto/Wordle; +20 y +20 al 1.º en Sudoku).
+- **Tablas nuevas:** `wordle_past_solves` y `contexto_past_solves` (una fila por reto y jugador). En Sudoku, el día pasado ya no da los 20 puntos ni la bonificación de 1.º (antes los daba); además, marcar el sudoku como completado y pagar van en la misma transacción, así que dos envíos seguidos no pagan dos veces.
+- **Contexto:** cuentan todos los retos históricos de contexto.me (decisión del usuario: unos 1200 retos × 5 = hasta ~6000 puntos).
+- **Versión en la página:** el hub muestra `appVersion` (de `version.json`, ahora 1.2.1.0) en vez de un texto fijo.
+- **Tests:** `test/wordle.test.js`, `test/contextoRewards.test.js` y `test/sudoku.test.js` actualizados.

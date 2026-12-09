@@ -340,7 +340,7 @@
 
     <!-- Banner de estado / victoria -->
     <div id="sudokuWinnerBanner" class="hidden" style="width:100%; max-width:390px; margin:0 auto 8px auto; text-align:center; padding:8px 10px; background:#2ed573; color:#0f172a; border-radius:8px; font-weight:800; font-size:0.9em;">
-        🎉 ¡Sudoku completado! +20 puntos añadidos.
+        🎉 ¡Sudoku completado!
     </div>
 
     <!-- Tablero 9x9 -->
@@ -375,8 +375,8 @@
             <li>Toca una casilla y elige el número en el teclado. Con <b>✏️ Notas</b> apuntas candidatos y con <b>⌫ Borrar</b> vacías la casilla.</li>
             <li>El tablero se comprueba solo al completarlo.</li>
             <li>💡 Una pista cuesta <b>2 puntos</b>: rellena una casilla de la caja 3×3 menos poblada.</li>
-            <li>✅ Completar un Sudoku da <b>+20 puntos</b>. El primero en resolver el del día gana <b>+20</b> extra.</li>
-            <li>Con ◀ ▶ puedes jugar los Sudokus de días anteriores (nunca los futuros).</li>
+            <li>✅ Completar el Sudoku de hoy da <b>+20 puntos</b>. El primero en resolverlo gana <b>+20</b> extra.</li>
+            <li>Con ◀ ▶ puedes jugar los Sudokus de días anteriores (nunca los futuros): completarlos da <b>+5 puntos</b>.</li>
         </ul>
         <button type="button" onclick="app.sudoku.closeHelp()" class="ctx-modal-close">Entendido</button>
     </div>
@@ -387,7 +387,7 @@
     <div class="card sudoku-ranking-card">
         <h2 style="color:#f39c12; margin-top:0;">🏆 Ranking Sudoku</h2>
         <div style="text-align:left; font-size:0.82em; margin-bottom:12px; padding:8px 10px; border-radius:8px; background:rgba(243, 156, 18, 0.12); border:1px solid rgba(243, 156, 18, 0.35);">
-            ✅ Completar Sudoku: <strong>+20 pts</strong><br>
+            ✅ Completar el Sudoku de hoy: <strong>+20 pts</strong> · de días pasados: <strong>+5 pts</strong><br>
             💡 Pista (caja 3×3 menos poblada): <strong>-2 pts</strong>
         </div>
         <div id="sudokuRankingList" style="text-align:left;">Cargando...</div>

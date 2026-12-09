@@ -119,7 +119,7 @@ app.sudoku = {
         if (conflicts.size > 0) return;
 
         if (!app.myPlayerName || app.myPlayerName.trim().toLowerCase() === 'anónimo') {
-            alert('¡Has rellenado el Sudoku! Ponte un nombre para guardar tu victoria y sumar 20 puntos.');
+            alert('¡Has rellenado el Sudoku! Ponte un nombre para guardar tu victoria y sumar puntos (20 el de hoy, 5 los de días pasados).');
             return;
         }
 
@@ -253,6 +253,10 @@ app.sudoku = {
         if (ptsEl) ptsEl.textContent = String(app.sudoku.playerPoints);
         if (bannerEl) {
             bannerEl.classList.toggle('hidden', !app.sudoku.completed);
+            const earned = Number(app.sudoku.pointsEarned) || 0;
+            bannerEl.textContent = earned > 0
+                ? `🎉 ¡Sudoku completado! +${earned} puntos añadidos.`
+                : '🎉 ¡Sudoku completado!';
         }
         if (hintBtn) hintBtn.disabled = app.sudoku.completed;
     },
@@ -354,6 +358,7 @@ socket.on('sudoku_state', (data) => {
     app.sudoku.hintsMask = String(data.hintsMask || '0'.repeat(81)).split('');
     app.sudoku.notes = Array.from({ length: 81 }, () => new Set());
     app.sudoku.completed = Boolean(data.completed);
+    app.sudoku.pointsEarned = Number(data.pointsEarned || 0);
     app.sudoku.hintsUsed = Number(data.hintsUsed || 0);
     app.sudoku.playerPoints = Number(data.playerPoints || 0);
     app.sudoku.archive = Array.isArray(data.archive) ? data.archive : [];
@@ -388,6 +393,7 @@ socket.on('sudoku_complete_result', (data) => {
     if (!data || data.dayNumber !== app.sudoku.dayNumber) return;
     app.sudoku.submittingAuto = false;
     app.sudoku.completed = true;
+    app.sudoku.pointsEarned = Number(data.pointsAwarded || 0);
     app.sudoku.playerPoints = Number(data.playerPoints || 0);
     if (Array.isArray(data.archive)) app.sudoku.archive = data.archive;
     app.sudoku.renderArchive();

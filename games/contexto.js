@@ -9,6 +9,8 @@
 //   palabra real, más cercana que la mejor del jugador y nunca la solución.
 // - Recompensas por acertar el reto del día: +20 a todos, +20 al primero y
 //   +10 al segundo. El orden es global y se asigna en una transacción.
+// - Acertar un reto de un día pasado da PAST_SOLVE_REWARD (5) puntos, una vez
+//   por reto (todos los retos históricos de contexto.me cuentan).
 //
 // Todo lo económico exige una cuenta verificada (la identidad sale del
 // socket, nunca del nombre que envía el cliente) y usa el libro de puntos
@@ -38,6 +40,7 @@ const GREEN_MAX_DISTANCE = 300;
 const PROGRESS_MAX_WORDS = 500;
 const SOLVE_REWARD = 20;
 const POSITION_BONUS = Object.freeze({ 1: 20, 2: 10 });
+const PAST_SOLVE_REWARD = 5;
 const FIRST_HINT_TARGET = 300;
 const TIME_ZONE = 'Europe/Madrid';
 
@@ -111,9 +114,13 @@ function utcMidnight(dateString) {
     return Date.UTC(year, month - 1, day);
 }
 
-function getTodayGameId(now = new Date()) {
-    const days = Math.round((utcMidnight(madridDateString(now)) - utcMidnight(REFERENCE_DATE)) / 86400000);
+function gameIdForDate(dateString) {
+    const days = Math.round((utcMidnight(dateString) - utcMidnight(REFERENCE_DATE)) / 86400000);
     return REFERENCE_GAME_ID + days;
+}
+
+function getTodayGameId(now = new Date()) {
+    return gameIdForDate(madridDateString(now));
 }
 
 // --- API de contexto.me -----------------------------------------------------
@@ -223,6 +230,17 @@ function ensureContextoSchema(db) {
             solved_at TEXT NOT NULL,
             PRIMARY KEY (game_id, player_key),
             UNIQUE (game_id, position)
+        );
+
+        -- Aciertos de retos de días pasados: 5 puntos, una vez por reto.
+        CREATE TABLE IF NOT EXISTS contexto_past_solves (
+            game_id INTEGER NOT NULL,
+            player_key TEXT NOT NULL,
+            account_id TEXT,
+            points INTEGER NOT NULL,
+            points_entry_id TEXT NOT NULL,
+            solved_at TEXT NOT NULL,
+            PRIMARY KEY (game_id, player_key)
         );
     `);
 }
@@ -398,9 +416,42 @@ function createContexto(options = {}) {
         return tx.immediate();
     }
 
+    // Reto de un día pasado: 5 puntos una sola vez (ni si ya se premió ese
+    // reto en su día ni si ya se cobró antes).
+    function claimPastSolve(database, identity, gameId) {
+        const tx = database.transaction(() => {
+            const already = database.prepare(`
+                SELECT 1 FROM contexto_daily_solves WHERE game_id = ? AND player_key = ?
+                UNION ALL
+                SELECT 1 FROM contexto_past_solves WHERE game_id = ? AND player_key = ?
+            `).get(gameId, identity.key, gameId, identity.key);
+            if (already) return null;
+            const entry = insertLedgerEntry(database, identity, PAST_SOLVE_REWARD, 'juego',
+                `Contexto #${gameId} acertado (reto pasado)`);
+            database.prepare(`
+                INSERT INTO contexto_past_solves (game_id, player_key, account_id, points, points_entry_id, solved_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            `).run(gameId, identity.key, identity.accountId, PAST_SOLVE_REWARD, entry.id, new Date().toISOString());
+            return { position: null, base: PAST_SOLVE_REWARD, bonus: 0, total: PAST_SOLVE_REWARD, entries: [entry], past: true };
+        });
+        return tx.immediate();
+    }
+
     function notifySolve(identity, gameId, reward) {
         const notifier = center();
         if (!notifier) return;
+        if (reward.past) {
+            notifier.publishGeneral({
+                id: `contexto:past:${gameId}:${identity.key}`,
+                accountId: identity.accountId,
+                player: identity.player,
+                type: 'points',
+                game: 'contexto',
+                summary: `+${PAST_SOLVE_REWARD} pts Contexto`,
+                description: `Has adivinado la palabra del Contexto #${gameId} (reto pasado): ${PAST_SOLVE_REWARD} puntos.`
+            });
+            return;
+        }
         const breakdown = reward.bonus
             ? `${SOLVE_REWARD} por acertar + ${reward.bonus} por ser el ${reward.position === 1 ? 'primero' : 'segundo'} del día = ${reward.total} puntos.`
             : `${SOLVE_REWARD} puntos por acertar.`;
@@ -498,10 +549,13 @@ function createContexto(options = {}) {
                 rememberPlayerWord(database, identity, normalizedGameId, lemma, distance, 'guess');
 
                 if (distance === 0) {
-                    if (normalizedGameId !== getTodayGameId(now())) {
-                        rewardNote = 'Solo el reto del día da puntos del Arcade.';
+                    const todayGameId = getTodayGameId(now());
+                    if (normalizedGameId > todayGameId) {
+                        rewardNote = 'Los retos futuros no dan puntos del Arcade.';
                     } else {
-                        const claimed = claimDailySolve(database, identity, normalizedGameId);
+                        const claimed = normalizedGameId === todayGameId
+                            ? claimDailySolve(database, identity, normalizedGameId)
+                            : claimPastSolve(database, identity, normalizedGameId);
                         if (claimed) {
                             const balance = balanceOf(database, identity);
                             for (const entry of claimed.entries) emitBalance(io, identity, entry, balance);
@@ -511,6 +565,7 @@ function createContexto(options = {}) {
                                 base: claimed.base,
                                 bonus: claimed.bonus,
                                 total: claimed.total,
+                                past: Boolean(claimed.past),
                                 balance
                             };
                         } else {
@@ -738,6 +793,7 @@ module.exports = {
     ensureContextoSchema,
     HINT_COST,
     SOLVE_REWARD,
+    PAST_SOLVE_REWARD,
     GREEN_MAX_DISTANCE,
     POSITION_BONUS
 };

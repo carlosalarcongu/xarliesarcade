@@ -98,7 +98,7 @@ test('permite acceder a sudokus previos pero bloquea estrictamente sudokus futur
     }
 });
 
-test('pistas usan puntos reales de la aplicación (-2 pts), eligen caja 3x3 menos poblada y completar suma +20 pts', () => {
+test('pistas usan puntos reales de la aplicación (-2 pts), eligen caja 3x3 menos poblada y completar hoy suma +20 pts y un día pasado +5', () => {
     const solution =
         '534678912' +
         '672195348' +
@@ -130,22 +130,22 @@ test('pistas usan puntos reales de la aplicación (-2 pts), eligen caja 3x3 meno
         const player = connectPlayer('carlos');
 
         // Sin puntos en la aplicación no deja gastar 2 puntos en pista
-        player.socket.emit('sudoku_action', { type: 'loadDay', dayNumber: 1, playerName: 'carlos' });
-        player.socket.emit('sudoku_action', { type: 'useHint', dayNumber: 1, playerName: 'carlos' });
+        player.socket.emit('sudoku_action', { type: 'loadDay', dayNumber: 7, playerName: 'carlos' });
+        player.socket.emit('sudoku_action', { type: 'useHint', dayNumber: 7, playerName: 'carlos' });
         assert.match(player.lastEvent('sudoku_error'), /al menos 2 puntos/i);
 
         // Con 10 puntos en player_points de la cuenta
         awardPlayerPoints(db, { player: 'carlos', accountId: 'acc-carlos', points: 10, source: 'juego' });
 
-        player.socket.emit('sudoku_action', { type: 'useHint', dayNumber: 1, playerName: 'carlos' });
+        player.socket.emit('sudoku_action', { type: 'useHint', dayNumber: 7, playerName: 'carlos' });
         const hintRes = player.lastEvent('sudoku_hint_result');
         assert.equal(hintRes.cost, 2);
         assert.equal(hintRes.playerPoints, 8);
 
-        const row = db.prepare('SELECT solution FROM sudoku_puzzles WHERE day_number = 1').get();
+        const row = db.prepare('SELECT solution FROM sudoku_puzzles WHERE day_number = 7').get();
         player.socket.emit('sudoku_action', {
             type: 'submitSolution',
-            dayNumber: 1,
+            dayNumber: 7,
             boardState: row.solution,
             playerName: 'carlos'
         });
@@ -161,16 +161,30 @@ test('pistas usan puntos reales de la aplicación (-2 pts), eligen caja 3x3 meno
 
         // Un segundo jugador en el mismo día recibe solo los 20 pts base (sin bonus de 1.º del día)
         const secondPlayer = connectPlayer('ana');
-        secondPlayer.socket.emit('sudoku_action', { type: 'loadDay', dayNumber: 1, playerName: 'ana' });
+        secondPlayer.socket.emit('sudoku_action', { type: 'loadDay', dayNumber: 7, playerName: 'ana' });
         secondPlayer.socket.emit('sudoku_action', {
             type: 'submitSolution',
-            dayNumber: 1,
+            dayNumber: 7,
             boardState: row.solution,
             playerName: 'ana'
         });
         const secondWin = secondPlayer.lastEvent('sudoku_complete_result');
         assert.equal(secondWin.pointsAwarded, 20);
         assert.equal(secondWin.firstDailyBonus, false);
+
+        // Un día pasado da 5 puntos y nunca la bonificación de 1.º del día.
+        const pastSol = db.prepare('SELECT solution FROM sudoku_puzzles WHERE day_number = 1').get().solution;
+        secondPlayer.socket.emit('sudoku_action', { type: 'loadDay', dayNumber: 1, playerName: 'ana' });
+        secondPlayer.socket.emit('sudoku_action', { type: 'submitSolution', dayNumber: 1, boardState: pastSol, playerName: 'ana' });
+        const pastWin = secondPlayer.lastEvent('sudoku_complete_result');
+        assert.equal(pastWin.dayNumber, 1);
+        assert.equal(pastWin.pointsAwarded, 5);
+        assert.equal(pastWin.firstDailyBonus, false);
+        assert.equal(pastWin.pastDay, true);
+
+        // Repetirlo no vuelve a pagar.
+        secondPlayer.socket.emit('sudoku_action', { type: 'submitSolution', dayNumber: 1, boardState: pastSol, playerName: 'ana' });
+        assert.match(secondPlayer.lastEvent('sudoku_error'), /Ya habías completado/);
     } finally {
         db.close();
     }
@@ -181,9 +195,9 @@ test('ranking ordena jugadores por puntos y solo admin puede reiniciarlo', () =>
     try {
         const user = connectPlayer('ikea', true);
         const admin = connectPlayer('xarlie', true);
-        const sol = db.prepare('SELECT solution FROM sudoku_puzzles WHERE day_number = 1').get().solution;
+        const sol = db.prepare('SELECT solution FROM sudoku_puzzles WHERE day_number = 7').get().solution;
 
-        user.socket.emit('sudoku_action', { type: 'submitSolution', dayNumber: 1, boardState: sol, playerName: 'ikea' });
+        user.socket.emit('sudoku_action', { type: 'submitSolution', dayNumber: 7, boardState: sol, playerName: 'ikea' });
         user.socket.emit('sudoku_action', { type: 'getRanking' });
         const ranking = user.lastEvent('sudokuRankingData');
         assert.equal(ranking[0].name, 'ikea');

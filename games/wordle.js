@@ -4,8 +4,8 @@
 //
 // Funciona igual que Contexto (games/contexto.js):
 // - Reto diario numerado (#1 = 25-11-2026, hora de Madrid); se puede jugar
-//   cualquier reto anterior con el selector ◀ nº ▶, pero solo el del día da
-//   puntos del Arcade.
+//   cualquier reto anterior con el selector ◀ nº ▶. Acertar un reto de un día
+//   pasado da PAST_SOLVE_REWARD (5) puntos del Arcade, una vez por reto.
 // - Las palabras salen de la tabla wordle_words (1000 palabras, lib/wordle/wordSource.js): la
 //   solución nunca sale del servidor hasta que la partida termina.
 // - Pistas de pago (HINT_COST = 2 puntos del saldo): descubren una letra en
@@ -46,6 +46,8 @@ const MAX_ATTEMPTS = 6;
 const HINT_COST = 2;
 const SOLVE_REWARD = 20;
 const POSITION_BONUS = Object.freeze({ 1: 20, 2: 10 });
+// Acertar un reto de un día pasado: 5 puntos, una sola vez por reto.
+const PAST_SOLVE_REWARD = 5;
 const TIME_ZONE = 'Europe/Madrid';
 
 const REFERENCE_DATE = '2026-11-25';
@@ -189,6 +191,16 @@ function ensureWordleSchema(db) {
             solved_at TEXT NOT NULL,
             PRIMARY KEY (game_id, player_key),
             UNIQUE (game_id, position)
+        );
+        -- Aciertos de retos de días pasados: 5 puntos, una vez por reto.
+        CREATE TABLE IF NOT EXISTS wordle_past_solves (
+            game_id INTEGER NOT NULL,
+            player_key TEXT NOT NULL,
+            account_id TEXT,
+            points INTEGER NOT NULL,
+            points_entry_id TEXT NOT NULL,
+            solved_at TEXT NOT NULL,
+            PRIMARY KEY (game_id, player_key)
         );
         CREATE TABLE IF NOT EXISTS wordle_meta (
             key TEXT PRIMARY KEY,
@@ -361,9 +373,42 @@ function createWordle(options = {}) {
         return tx.immediate();
     }
 
+    // Reto de un día pasado: 5 puntos una sola vez (ni si ya se premió ese
+    // reto en su día ni si ya se cobró antes).
+    function claimPastSolve(database, identity, gameId) {
+        const tx = database.transaction(() => {
+            const already = database.prepare(`
+                SELECT 1 FROM wordle_daily_solves WHERE game_id = ? AND player_key = ?
+                UNION ALL
+                SELECT 1 FROM wordle_past_solves WHERE game_id = ? AND player_key = ?
+            `).get(gameId, identity.key, gameId, identity.key);
+            if (already) return null;
+            const entry = insertLedgerEntry(database, identity, PAST_SOLVE_REWARD, 'juego',
+                `Wordle #${gameId} acertado (reto pasado)`);
+            database.prepare(`
+                INSERT INTO wordle_past_solves (game_id, player_key, account_id, points, points_entry_id, solved_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            `).run(gameId, identity.key, identity.accountId, PAST_SOLVE_REWARD, entry.id, new Date().toISOString());
+            return { position: null, base: PAST_SOLVE_REWARD, bonus: 0, total: PAST_SOLVE_REWARD, entries: [entry], past: true };
+        });
+        return tx.immediate();
+    }
+
     function notifySolve(identity, gameId, reward) {
         const notifier = center();
         if (!notifier) return;
+        if (reward.past) {
+            notifier.publishGeneral({
+                id: `wordle:past:${gameId}:${identity.key}`,
+                accountId: identity.accountId,
+                player: identity.player,
+                type: 'points',
+                game: 'wordle',
+                summary: `+${PAST_SOLVE_REWARD} pts Wordle`,
+                description: `Has adivinado la palabra del Wordle #${gameId} (reto pasado): ${PAST_SOLVE_REWARD} puntos.`
+            });
+            return;
+        }
         const breakdown = reward.bonus
             ? `${SOLVE_REWARD} por acertar + ${reward.bonus} por ser el ${reward.position === 1 ? 'primero' : 'segundo'} del día = ${reward.total} puntos.`
             : `${SOLVE_REWARD} puntos por acertar.`;
@@ -458,11 +503,11 @@ function createWordle(options = {}) {
             if (win) {
                 if (!identity) {
                     rewardNote = 'Inicia sesión con tu cuenta para ganar puntos del Arcade.';
-                } else if (gameId !== getTodayGameId(now())) {
-                    rewardNote = 'Solo el reto del día da puntos del Arcade.';
                 } else {
                     try {
-                        const claimed = claimDailySolve(database, identity, gameId, attempt);
+                        const claimed = gameId === getTodayGameId(now())
+                            ? claimDailySolve(database, identity, gameId, attempt)
+                            : claimPastSolve(database, identity, gameId);
                         if (claimed) {
                             const balance = balanceOf(database, identity);
                             for (const entry of claimed.entries) emitBalance(io, identity, entry, balance);
@@ -472,6 +517,7 @@ function createWordle(options = {}) {
                                 base: claimed.base,
                                 bonus: claimed.bonus,
                                 total: claimed.total,
+                                past: Boolean(claimed.past),
                                 balance
                             };
                         } else {
@@ -695,5 +741,6 @@ module.exports = {
     MAX_ATTEMPTS,
     HINT_COST,
     SOLVE_REWARD,
+    PAST_SOLVE_REWARD,
     POSITION_BONUS
 };
