@@ -39,7 +39,7 @@
                     <strong id="g7CampaignRoomCode">Conectando...</strong>
                 </div>
                 <span id="g7CampaignPhase" class="g7-campaign-phase">CARGANDO SALA</span>
-                <span class="g7-campaign-duration-chip" title="Duración de la campaña">⏱ 10:00</span>
+                <span class="g7-campaign-duration-chip" id="g7CampaignDurationChip" title="Duración de la campaña">⏱ 10:00</span>
                 <button type="button" data-g7-action="copy-room" id="g7CampaignCopyRoom">
                     COPIAR SALA
                 </button>
@@ -94,6 +94,17 @@
                             </div>
                         </div>
                         <div id="g7CampaignMapChoice" class="g7-campaign-map-choice"></div>
+                    </div>
+
+                    <div class="g7-campaign-duration-block">
+                        <div class="g7-campaign-card-heading">
+                            <div>
+                                <span class="g7-section-kicker">RELOJ DE GUERRA</span>
+                                <h3>Duración de la guerra</h3>
+                            </div>
+                        </div>
+                        <div id="g7CampaignDurationChoice" class="g7-campaign-duration-choice" role="group" aria-label="Duración de la guerra en minutos"></div>
+                        <p id="g7CampaignDurationNote" class="g7-campaign-help"></p>
                     </div>
 
 
@@ -252,8 +263,8 @@
         <div class="g7-encyclopedia-heading">
             <div class="g7-encyclopedia-summary">
                 <span class="g7-section-kicker">ARCHIVO MILITAR · DOCUMENTACIÓN</span>
-                <h2 id="g7EncyclopediaTitle">Los siete clanes de Eldoria</h2>
-                <p>7 clanes · 17 unidades · Características y habilidades especiales.</p>
+                <h2 id="g7EncyclopediaTitle">Los ocho clanes de Eldoria</h2>
+                <p>8 clanes · 19 unidades · Doctrinas, características y habilidades especiales.</p>
             </div>
 
             <button
@@ -351,8 +362,11 @@
                             pointer-events="none"
                             display="none"
                         />
+                        <g id="g7CampaignWarLayer" pointer-events="none"></g>
                         <g id="g7LabelLayer" pointer-events="none"></g>
                         <g id="g7CapitalLayer" pointer-events="none"></g>
+                        <g id="g7CampaignBannerLayer" pointer-events="none"></g>
+                        <g id="g7CampaignWarBarLayer" pointer-events="none"></g>
                         <g id="g7CampaignActionLayer"></g>
                     </svg>
                 </div>

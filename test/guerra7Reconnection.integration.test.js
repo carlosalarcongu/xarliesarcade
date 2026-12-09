@@ -108,7 +108,7 @@ describe('Guerra 7 · reconexiones con sockets reales', () => {
         const guestSession = await join(guest, 'invitado', hostSession.roomId);
 
         action(host, { type: 'selectClan', clanId: 'cazador' });
-        action(guest, { type: 'selectClan', clanId: 'cazador' });
+        action(guest, { type: 'selectClan', clanId: 'bosque' });
         await tick();
 
         const { state: lobby } = await syncState(host);
@@ -131,7 +131,7 @@ describe('Guerra 7 · reconexiones con sockets reales', () => {
         const me = findPlayer(state, guestSession.playerId);
         assert.equal(me.connected, true);
         assert.equal(me.nationId, nationId);
-        assert.equal(me.clanId, 'cazador');
+        assert.equal(me.clanId, 'bosque');
         assert.equal(state.players.length, 2);
 
         closeAll(host, back);

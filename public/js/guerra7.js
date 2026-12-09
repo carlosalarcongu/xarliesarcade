@@ -126,55 +126,167 @@
         });
     }
 
+    let viewBoxFrame = null;
+    let viewAnimation = null;
+
     function applyViewBox() {
         const svg = get('g7MapSvg');
         if (!svg) return;
 
         svg.setAttribute(
             'viewBox',
-            `${currentView.x} ${currentView.y} ${currentView.width} ${currentView.height}`
+            [currentView.x, currentView.y, currentView.width, currentView.height]
+                .map(value => Number(value.toFixed(2)))
+                .join(' ')
         );
+
+        // Sin ampliar, el dedo desplaza la página en vertical; ampliado, mueve el mapa.
+        const zoomed = currentView.width < MAP_WIDTH - 1;
+        svg.classList?.toggle?.('g7-map-zoomed', zoomed);
+        svg.style?.setProperty?.('touch-action', zoomed ? 'none' : 'pan-y', 'important');
     }
 
-    function clampView() {
-        currentView.width = Math.min(MAP_WIDTH, Math.max(260, currentView.width));
-        currentView.height = currentView.width * MAP_HEIGHT / MAP_WIDTH;
-
-        currentView.x = Math.max(0, Math.min(MAP_WIDTH - currentView.width, currentView.x));
-        currentView.y = Math.max(0, Math.min(MAP_HEIGHT - currentView.height, currentView.y));
+    // Agrupa los cambios de vista en un fotograma.
+    function scheduleViewBox() {
+        if (viewBoxFrame !== null) return;
+        const raf = window.requestAnimationFrame || (callback => setTimeout(callback, 16));
+        viewBoxFrame = raf(() => {
+            viewBoxFrame = null;
+            applyViewBox();
+        });
     }
 
-    function zoomAt(factor, clientX, clientY) {
+    const MIN_VIEW_WIDTH = 240;
+
+    function clampView(view = currentView) {
+        view.width = Math.min(MAP_WIDTH, Math.max(MIN_VIEW_WIDTH, view.width));
+        view.height = view.width * MAP_HEIGHT / MAP_WIDTH;
+
+        view.x = Math.max(0, Math.min(MAP_WIDTH - view.width, view.x));
+        view.y = Math.max(0, Math.min(MAP_HEIGHT - view.height, view.y));
+        return view;
+    }
+
+    // Relación pantalla → mapa con preserveAspectRatio «meet»: una única
+    // escala para los dos ejes y el contenido centrado en el recuadro.
+    function screenMetrics(view = currentView) {
+        const svg = get('g7MapSvg');
+        const rect = svg?.getBoundingClientRect?.();
+        if (!rect || !rect.width || !rect.height) return null;
+
+        const scale = Math.max(view.width / rect.width, view.height / rect.height);
+        return {
+            rect,
+            scale,
+            offsetX: (rect.width - view.width / scale) / 2,
+            offsetY: (rect.height - view.height / scale) / 2
+        };
+    }
+
+    function clientToMap(clientX, clientY, view = currentView) {
+        const metrics = screenMetrics(view);
+        if (!metrics) return null;
+
+        return {
+            x: view.x + (clientX - metrics.rect.left - metrics.offsetX) * metrics.scale,
+            y: view.y + (clientY - metrics.rect.top - metrics.offsetY) * metrics.scale,
+            metrics
+        };
+    }
+
+    // Vista de anchura `width` que deja el punto `anchor` del mapa bajo
+    // el punto de pantalla (clientX, clientY).
+    function viewAnchoredAt(anchor, width, clientX, clientY) {
+        const metrics = screenMetrics();
+        const view = {
+            x: 0,
+            y: 0,
+            width: Math.max(MIN_VIEW_WIDTH, Math.min(MAP_WIDTH, width)),
+            height: 0
+        };
+        view.height = view.width * MAP_HEIGHT / MAP_WIDTH;
+
+        if (!metrics || !anchor) {
+            view.x = currentView.x + (currentView.width - view.width) / 2;
+            view.y = currentView.y + (currentView.height - view.height) / 2;
+            return clampView(view);
+        }
+
+        // La escala nueva conserva las proporciones, así que el margen
+        // («meet») es el mismo.
+        const scale = view.width / currentView.width * metrics.scale;
+        view.x = anchor.x - (clientX - metrics.rect.left - metrics.offsetX) * scale;
+        view.y = anchor.y - (clientY - metrics.rect.top - metrics.offsetY) * scale;
+        return clampView(view);
+    }
+
+    function stopViewAnimation() {
+        if (viewAnimation) {
+            viewAnimation.cancelled = true;
+            viewAnimation = null;
+        }
+    }
+
+    function animateViewTo(target, durationMs = 220) {
+        stopViewAnimation();
+
+        const raf = window.requestAnimationFrame;
+        if (typeof raf !== 'function' || durationMs <= 0) {
+            currentView = clampView({ ...target });
+            applyViewBox();
+            return;
+        }
+
+        const from = { ...currentView };
+        const startedAt = performance.now();
+        const animation = { cancelled: false };
+        viewAnimation = animation;
+
+        const step = now => {
+            if (animation.cancelled) return;
+            const t = Math.min(1, (now - startedAt) / durationMs);
+            const eased = 1 - Math.pow(1 - t, 3);
+
+            currentView = clampView({
+                x: from.x + (target.x - from.x) * eased,
+                y: from.y + (target.y - from.y) * eased,
+                width: from.width + (target.width - from.width) * eased,
+                height: 0
+            });
+            applyViewBox();
+
+            if (t < 1) raf(step);
+            else if (viewAnimation === animation) viewAnimation = null;
+        };
+
+        raf(step);
+    }
+
+    function zoomAt(factor, clientX, clientY, animate = false) {
         const svg = get('g7MapSvg');
         if (!svg) return;
 
         const rect = svg.getBoundingClientRect();
-        const rx = clientX == null ? .5 : Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-        const ry = clientY == null ? .5 : Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        const cx = clientX == null ? rect.left + rect.width / 2 : clientX;
+        const cy = clientY == null ? rect.top + rect.height / 2 : clientY;
+        const anchor = clientToMap(cx, cy);
+        const target = viewAnchoredAt(anchor, currentView.width * factor, cx, cy);
 
-        const anchorX = currentView.x + currentView.width * rx;
-        const anchorY = currentView.y + currentView.height * ry;
-        const newWidth = Math.max(260, Math.min(MAP_WIDTH, currentView.width * factor));
-        const newHeight = newWidth * MAP_HEIGHT / MAP_WIDTH;
-
-        currentView = {
-            x: anchorX - newWidth * rx,
-            y: anchorY - newHeight * ry,
-            width: newWidth,
-            height: newHeight
-        };
-
-        clampView();
-        applyViewBox();
+        if (animate) {
+            animateViewTo(target);
+        } else {
+            stopViewAnimation();
+            currentView = target;
+            scheduleViewBox();
+        }
     }
 
     function setZoom(direction) {
-        zoomAt(direction === 'in' ? .78 : 1.28);
+        zoomAt(direction === 'in' ? .7 : 1.42, null, null, true);
     }
 
     function resetView() {
-        currentView = { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT };
-        applyViewBox();
+        animateViewTo({ x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT });
     }
 
 
@@ -252,7 +364,17 @@
             now < currentProvince.protectionUntil
         );
 
+        // Un país solo puede tener un ataque en curso (aunque esté en automático).
+        const nationAttacking = Boolean(
+            playerTeam &&
+            campaignBattles.some(battle =>
+                battle.status === 'ACTIVE' &&
+                battle.attackerNationId === playerTeam.nationId
+            )
+        );
+
         const canAttack = Boolean(
+            !nationAttacking &&
             campaignState.phase === 'ACTIVE' &&
             playerTeam &&
             !playerTeam.isNeutral &&
@@ -286,6 +408,7 @@
             isFrontier,
             underAttack,
             playerBusy,
+            nationAttacking,
             canAttack,
             canDefend
         };
@@ -305,6 +428,14 @@
         if (actionLayer) {
             actionLayer.replaceChildren();
         }
+
+        const bannerProvinceIds = new Set(
+            ['ACTIVE', 'FINISHED'].includes(campaignState?.phase)
+                ? (campaignState?.teams || [])
+                    .filter(team => team.playerId && team.bannerProvinceId)
+                    .map(team => team.bannerProvinceId)
+                : []
+        );
 
         for (const province of mapData.provinces) {
             const polygon = polygons.find(
@@ -406,10 +537,12 @@
                 (selection?.canDefend ? ', defensa disponible' : '')
             );
 
-            if (
-                !actionLayer ||
-                (!selection?.canAttack && !selection?.canDefend)
-            ) {
+            // Las espadas solo aparecen en la provincia seleccionada; el
+            // escudo de una defensa disponible se ve siempre (es un aviso).
+            const showAttack = Boolean(selection?.canAttack && province.id === selectedProvinceId);
+            const showDefend = Boolean(selection?.canDefend);
+
+            if (!actionLayer || (!showAttack && !showDefend)) {
                 continue;
             }
 
@@ -417,7 +550,7 @@
 
             if (!point) continue;
 
-            const attack = Boolean(selection.canAttack);
+            const attack = showAttack;
 
             const marker = createSvgElement('g', {
                 class: 'g7-campaign-action-marker ' +
@@ -432,7 +565,8 @@
             });
 
             const x = point[0] * MAP_WIDTH;
-            const y = point[1] * MAP_HEIGHT + 22;
+            // Bajo el estandarte del jugador, si la provincia lo tiene.
+            const y = point[1] * MAP_HEIGHT + (bannerProvinceIds.has(province.id) ? 92 : 40) * MAP_WIDTH / 1086;
 
             marker.appendChild(createSvgElement('circle', {
                 cx: x,
@@ -455,6 +589,7 @@
                 event.preventDefault();
                 event.stopPropagation();
 
+                vibrate();
                 selectProvince(province.id);
 
                 if (campaignSelectionHandler) {
@@ -476,6 +611,220 @@
             });
 
             actionLayer.appendChild(marker);
+        }
+
+        renderCampaignBanners();
+        renderCampaignWars();
+    }
+
+    function ensureLayer(id, beforeId) {
+        let layer = get(id);
+        if (layer) return layer;
+
+        const svg = get('g7MapSvg');
+        if (!svg || typeof svg.insertBefore !== 'function') return null;
+
+        layer = createSvgElement('g', { id, 'pointer-events': 'none' });
+        const before = beforeId ? get(beforeId) : null;
+        if (before && before.parentNode === svg) svg.insertBefore(layer, before);
+        else svg.appendChild(layer);
+        return layer;
+    }
+
+    function provincePoint(provinceId) {
+        const province = provinceById(provinceId);
+        const point = province?.labelPoint || province?.centroid;
+        return point ? { x: point[0] * MAP_WIDTH, y: point[1] * MAP_HEIGHT } : null;
+    }
+
+    function colorForZone(zoneId) {
+        return zoneFor({ zoneId }).color || '#999';
+    }
+
+    function myCampaignTeam() {
+        const me = (campaignState?.players || []).find(player => player.isMe && !player.abandoned);
+        const playerId = me?.id || campaignState?.viewerId;
+        return (campaignState?.teams || []).find(team => team.playerId === playerId) || null;
+    }
+
+    // Estandarte con el nombre de cada jugador en su capital (o, si la ha
+    // perdido, en la provincia que lleva más tiempo en su poder).
+    function renderCampaignBanners() {
+        const layer = ensureLayer('g7CampaignBannerLayer', 'g7CampaignActionLayer');
+        if (!layer) return;
+
+        layer.replaceChildren();
+
+        if (!['ACTIVE', 'FINISHED'].includes(campaignState?.phase)) return;
+
+        const mine = myCampaignTeam();
+        // Tamaño legible sin ampliar, proporcional al ancho del mapa.
+        const unit = MAP_WIDTH / 1086;
+        const fontSize = Math.round(26 * unit);
+
+        for (const team of campaignState.teams || []) {
+            if (!team.playerId || !team.bannerProvinceId || team.eliminated) continue;
+
+            const point = provincePoint(team.bannerProvinceId);
+            if (!point) continue;
+
+            const name = String(team.playerName || '').slice(0, 18);
+            const own = mine && team.zoneId === mine.zoneId;
+            const width = Math.max(70 * unit, name.length * fontSize * 0.6 + 46 * unit);
+            const half = 19 * unit;
+            const notch = 11 * unit;
+            const x = point.x;
+            const y = point.y + 36 * unit;
+            const color = colorForZone(team.zoneId);
+
+            const group = createSvgElement('g', {
+                class: 'g7-player-banner' + (own ? ' is-own' : ''),
+                transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`
+            });
+
+            group.appendChild(createSvgElement('path', {
+                class: 'g7-player-banner-cloth',
+                d: `M ${-width / 2} ${-half} H ${width / 2} L ${width / 2 - notch} 0 L ${width / 2} ${half} H ${-width / 2} L ${-width / 2 + notch} 0 Z`,
+                fill: color
+            }));
+
+            const crest = createSvgElement('circle', {
+                class: 'g7-player-banner-crest',
+                cx: -width / 2 + 22 * unit,
+                cy: 0,
+                r: 6 * unit
+            });
+            group.appendChild(crest);
+
+            const label = createSvgElement('text', {
+                class: 'g7-player-banner-text',
+                x: 8 * unit,
+                y: 1,
+                'font-size': fontSize
+            });
+            label.textContent = name;
+            group.appendChild(label);
+
+            const title = createSvgElement('title');
+            title.textContent = `${name} · ${team.nationName}${own ? ' (tú)' : ''}`;
+            group.appendChild(title);
+
+            layer.appendChild(group);
+        }
+    }
+
+    // Guerras en curso: flechas del color del atacante desde la provincia
+    // de origen hacia la atacada y, sobre esta, una barra con el progreso
+    // (el servidor lo actualiza cada 15 s).
+    function renderCampaignWars() {
+        const arrowLayer = ensureLayer('g7CampaignWarLayer', 'g7LabelLayer');
+        const barLayer = ensureLayer('g7CampaignWarBarLayer', 'g7CampaignActionLayer');
+        if (!arrowLayer || !barLayer) return;
+
+        const active = campaignState?.phase === 'ACTIVE' || campaignState?.phase === 'FINISHED'
+            ? campaignBattles.filter(battle => battle.status === 'ACTIVE')
+            : [];
+
+        const signature = active
+            .map(battle => [battle.battleId, battle.sourceProvinceId, battle.provinceId, battle.mapProgress, battle.attackerZoneId, battle.defenderZoneId].join(':'))
+            .join('|') + `@${MAP_WIDTH}x${MAP_HEIGHT}:${currentMapId}`;
+
+        if (signature === renderCampaignWars.lastSignature) return;
+        renderCampaignWars.lastSignature = signature;
+
+        arrowLayer.replaceChildren();
+        barLayer.replaceChildren();
+
+        const unit = MAP_WIDTH / 1086;
+
+        for (const battle of active) {
+            const target = provincePoint(battle.provinceId);
+            if (!target) continue;
+
+            const attackerColor = colorForZone(battle.attackerZoneId);
+            const defenderColor = colorForZone(battle.defenderZoneId);
+            const source = battle.sourceProvinceId ? provincePoint(battle.sourceProvinceId) : null;
+
+            if (source) {
+                const dx = target.x - source.x;
+                const dy = target.y - source.y;
+                const length = Math.hypot(dx, dy) || 1;
+                const ux = dx / length;
+                const uy = dy / length;
+                const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+                const group = createSvgElement('g', { class: 'g7-war-arrows' });
+                group.style?.setProperty?.('--g7-war-color', attackerColor);
+
+                // Tramo útil: sin tapar los nombres de las dos provincias.
+                const start = Math.min(50 * unit, length * 0.22);
+                const end = Math.max(start + 10, length - 56 * unit);
+                const count = 3;
+
+                for (let index = 0; index < count; index++) {
+                    const t = start + (end - start) * (index + 0.5) / count;
+                    const chevron = createSvgElement('path', {
+                        class: 'g7-war-chevron',
+                        d: 'M -16 -19 L 11 0 L -16 19 L -7 0 Z',
+                        fill: attackerColor,
+                        transform: `translate(${(source.x + ux * t).toFixed(1)} ${(source.y + uy * t).toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${(1.5 * unit).toFixed(2)})`,
+                        style: `animation-delay:${(index * 0.22).toFixed(2)}s`
+                    });
+                    group.appendChild(chevron);
+                }
+
+                arrowLayer.appendChild(group);
+            }
+
+            const progress = Math.max(0, Math.min(100, Number(battle.mapProgress ?? 50)));
+            const barWidth = 150 * unit;
+            const barHeight = 17 * unit;
+            // Dentro del mapa: si no cabe encima de la provincia, va debajo.
+            const margin = 10 * unit;
+            const x0 = Math.max(margin, Math.min(MAP_WIDTH - barWidth - margin, target.x - barWidth / 2));
+            const above = target.y - 78 * unit;
+            const y0 = above - 40 * unit < margin ? target.y + 58 * unit : above;
+            const barCenter = x0 + barWidth / 2;
+
+            const bar = createSvgElement('g', { class: 'g7-war-bar' });
+            bar.appendChild(createSvgElement('rect', {
+                class: 'g7-war-bar-frame',
+                x: x0 - 3, y: y0 - 3, width: barWidth + 6, height: barHeight + 6, rx: 9
+            }));
+            bar.appendChild(createSvgElement('rect', {
+                x: x0, y: y0, width: barWidth, height: barHeight, rx: 6, fill: defenderColor
+            }));
+            bar.appendChild(createSvgElement('rect', {
+                class: 'g7-war-bar-attacker',
+                x: x0, y: y0, width: (barWidth * progress / 100).toFixed(1), height: barHeight, rx: 6, fill: attackerColor
+            }));
+            bar.appendChild(createSvgElement('line', {
+                class: 'g7-war-bar-mid',
+                x1: barCenter, x2: barCenter, y1: y0 - 2, y2: y0 + barHeight + 2
+            }));
+
+            const text = createSvgElement('text', {
+                class: 'g7-war-bar-text',
+                x: barCenter,
+                y: y0 - 13 * unit,
+                'font-size': Math.round(22 * unit)
+            });
+            text.textContent = `⚔ ${Math.round(progress)} %`;
+            bar.appendChild(text);
+
+            const title = createSvgElement('title');
+            title.textContent = `${battle.attackerName || 'Atacante'} ataca ${battle.provinceName || ''}: ${Math.round(progress)} % para el atacante`;
+            bar.appendChild(title);
+
+            barLayer.appendChild(bar);
+        }
+    }
+
+    function vibrate() {
+        try {
+            navigator.vibrate?.(14);
+        } catch (_) {
+            // Sin vibración disponible: no pasa nada.
         }
     }
 
@@ -574,6 +923,7 @@
                     event.stopPropagation();
                     return;
                 }
+                vibrate();
                 selectProvince(province.id);
 
                 // En una sala, en el móvil la ficha va debajo del mapa: se
@@ -752,6 +1102,9 @@
         });
 
         renderCountryList();
+
+        // Las espadas de ataque dependen de la provincia seleccionada.
+        if (campaignState) applyCampaignPresentation();
 
         if (campaignSelectionHandler) {
             campaignSelectionHandler({
@@ -954,23 +1307,102 @@
             }
         }, true);
 
+        // Rueda: zoom proporcional al giro. Con Ctrl (pellizco del panel
+        // táctil del portátil) el gesto es más fino.
         svg.addEventListener('wheel', event => {
             event.preventDefault();
-            zoomAt(event.deltaY < 0 ? .85 : 1.18, event.clientX, event.clientY);
+            const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+            const delta = Math.max(-240, Math.min(240, event.deltaY * unit));
+            const factor = Math.exp(delta * (event.ctrlKey ? 0.006 : 0.0018));
+            zoomAt(factor, event.clientX, event.clientY);
         }, { passive: false });
 
-        // Arrastre con un dedo (o ratón) y pellizco con dos para el zoom. La
-        // captura del puntero solo se toma al empezar a arrastrar, para que
-        // un toque normal llegue a la provincia y muestre su información.
+        // Doble clic o doble toque: acercar a ese punto.
+        svg.addEventListener('dblclick', event => {
+            event.preventDefault();
+            zoomAt(.5, event.clientX, event.clientY, true);
+        });
+
+        // Teclado con el mapa enfocado: flechas para mover, + y − para el zoom.
+        svg.addEventListener('keydown', event => {
+            const stepX = currentView.width * .12;
+            const stepY = currentView.height * .12;
+            const moves = {
+                ArrowLeft: [-stepX, 0], ArrowRight: [stepX, 0],
+                ArrowUp: [0, -stepY], ArrowDown: [0, stepY]
+            };
+
+            if (moves[event.key] && event.target === svg) {
+                event.preventDefault();
+                animateViewTo({
+                    ...currentView,
+                    x: currentView.x + moves[event.key][0],
+                    y: currentView.y + moves[event.key][1]
+                }, 140);
+            } else if (event.key === '+' || event.key === '=') {
+                event.preventDefault();
+                setZoom('in');
+            } else if (event.key === '-') {
+                event.preventDefault();
+                setZoom('out');
+            }
+        });
+
+        // Arrastre con un dedo (o ratón), pellizco con dos e inercia al
+        // soltar. La captura del puntero solo se toma al empezar a
+        // arrastrar, para que un toque normal llegue a la provincia.
         const pointers = new Map();
         let pinch = null;
+        let lastTap = null;
+        let inertiaFrame = null;
+        let velocity = { x: 0, y: 0, at: 0 };
+
+        const stopInertia = () => {
+            if (inertiaFrame !== null) {
+                cancelAnimationFrame(inertiaFrame);
+                inertiaFrame = null;
+            }
+        };
+
+        const startInertia = () => {
+            const metrics = screenMetrics();
+            if (!metrics) return;
+
+            let vx = velocity.x;
+            let vy = velocity.y;
+            let last = performance.now();
+
+            if (Math.hypot(vx, vy) < 0.25 || last - velocity.at > 80) return;
+
+            const frame = now => {
+                const dt = Math.min(40, now - last);
+                last = now;
+                const decay = Math.pow(0.92, dt / 16);
+                vx *= decay;
+                vy *= decay;
+
+                currentView = clampView({
+                    ...currentView,
+                    x: currentView.x - vx * dt * metrics.scale,
+                    y: currentView.y - vy * dt * metrics.scale
+                });
+                applyViewBox();
+
+                inertiaFrame = Math.hypot(vx, vy) > 0.02
+                    ? requestAnimationFrame(frame)
+                    : null;
+            };
+
+            inertiaFrame = requestAnimationFrame(frame);
+        };
 
         const startPinch = () => {
             const [a, b] = [...pointers.values()];
+            const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
             pinch = {
                 distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-                mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-                view: { ...currentView }
+                width: currentView.width,
+                anchor: clientToMap(mid.x, mid.y)
             };
             panStart = null;
             svg.classList.add('g7-panning');
@@ -982,6 +1414,8 @@
         svg.addEventListener('pointerdown', event => {
             if (event.pointerType === 'mouse' && event.button !== 0) return;
 
+            stopInertia();
+            stopViewAnimation();
             pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
             if (pointers.size === 2) {
@@ -995,8 +1429,13 @@
                     y: event.clientY,
                     moved: false,
                     pointerId: event.pointerId,
-                    view: { ...currentView }
+                    view: { ...currentView },
+                    scale: screenMetrics()?.scale || 1,
+                    lastX: event.clientX,
+                    lastY: event.clientY,
+                    lastAt: performance.now()
                 };
+                velocity = { x: 0, y: 0, at: 0 };
             }
         });
 
@@ -1004,29 +1443,19 @@
             if (!pointers.has(event.pointerId)) return;
             pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
-            const rect = svg.getBoundingClientRect();
-            if (!rect.width || !rect.height) return;
-
             if (pinch && pointers.size >= 2) {
                 const [a, b] = [...pointers.values()];
                 const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1;
                 const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 
                 // El punto del mapa que estaba bajo los dedos sigue bajo ellos.
-                const width = Math.max(260, Math.min(MAP_WIDTH, pinch.view.width * pinch.distance / distance));
-                const height = width * MAP_HEIGHT / MAP_WIDTH;
-                const anchorX = pinch.view.x + pinch.view.width * (pinch.mid.x - rect.left) / rect.width;
-                const anchorY = pinch.view.y + pinch.view.height * (pinch.mid.y - rect.top) / rect.height;
-
-                currentView = {
-                    x: anchorX - width * (mid.x - rect.left) / rect.width,
-                    y: anchorY - height * (mid.y - rect.top) / rect.height,
-                    width,
-                    height
-                };
-
-                clampView();
-                applyViewBox();
+                currentView = viewAnchoredAt(
+                    pinch.anchor,
+                    pinch.width * pinch.distance / distance,
+                    mid.x,
+                    mid.y
+                );
+                scheduleViewBox();
                 return;
             }
 
@@ -1035,7 +1464,12 @@
             const screenDx = event.clientX - panStart.x;
             const screenDy = event.clientY - panStart.y;
 
-            if (!panStart.moved && Math.hypot(screenDx, screenDy) > 5) {
+            if (!panStart.moved && Math.hypot(screenDx, screenDy) > 6) {
+                // Sin ampliar no hay nada que arrastrar: el gesto es de la página.
+                if (currentView.width >= MAP_WIDTH - 1 && event.pointerType === 'touch') {
+                    panStart = null;
+                    return;
+                }
                 panStart.moved = true;
                 svg.classList.add('g7-panning');
                 try { svg.setPointerCapture(event.pointerId); } catch (_) {}
@@ -1043,17 +1477,24 @@
 
             if (!panStart.moved) return;
 
-            const dx = screenDx * panStart.view.width / rect.width;
-            const dy = screenDy * panStart.view.height / rect.height;
-
-            currentView = {
-                ...panStart.view,
-                x: panStart.view.x - dx,
-                y: panStart.view.y - dy
+            const now = performance.now();
+            const dt = Math.max(1, now - panStart.lastAt);
+            velocity = {
+                x: 0.6 * velocity.x + 0.4 * (event.clientX - panStart.lastX) / dt,
+                y: 0.6 * velocity.y + 0.4 * (event.clientY - panStart.lastY) / dt,
+                at: now
             };
+            panStart.lastX = event.clientX;
+            panStart.lastY = event.clientY;
+            panStart.lastAt = now;
 
-            clampView();
-            applyViewBox();
+            // Misma escala en los dos ejes: el mapa sigue al dedo.
+            currentView = clampView({
+                ...panStart.view,
+                x: panStart.view.x - screenDx * panStart.scale,
+                y: panStart.view.y - screenDy * panStart.scale
+            });
+            scheduleViewBox();
         });
 
         const endPointer = event => {
@@ -1067,7 +1508,12 @@
 
                 if (pointers.size === 1) {
                     const [[pointerId, point]] = [...pointers.entries()];
-                    panStart = { x: point.x, y: point.y, moved: true, pointerId, view: { ...currentView } };
+                    panStart = {
+                        x: point.x, y: point.y, moved: true, pointerId,
+                        view: { ...currentView },
+                        scale: screenMetrics()?.scale || 1,
+                        lastX: point.x, lastY: point.y, lastAt: performance.now()
+                    };
                     return;
                 }
             }
@@ -1075,6 +1521,20 @@
             if (pointers.size === 0) {
                 if (panStart?.moved) {
                     suppressMapClickUntil = Date.now() + 350;
+                    if (event.type === 'pointerup') startInertia();
+                } else if (event.type === 'pointerup' && event.pointerType === 'touch') {
+                    // Doble toque: acercar.
+                    const now = Date.now();
+                    if (
+                        lastTap &&
+                        now - lastTap.at < 320 &&
+                        Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30
+                    ) {
+                        lastTap = null;
+                        zoomAt(.5, event.clientX, event.clientY, true);
+                    } else {
+                        lastTap = { at: now, x: event.clientX, y: event.clientY };
+                    }
                 }
                 panStart = null;
                 svg.classList.remove('g7-panning');

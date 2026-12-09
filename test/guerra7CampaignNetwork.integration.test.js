@@ -30,7 +30,7 @@ describe('Guerra 7 · tráfico de campaña con sockets reales', () => {
         await join(observer, 'observador', session.roomId);
 
         action(attacker, { type: 'selectClan', clanId: 'cazador' });
-        action(observer, { type: 'selectClan', clanId: 'cazador' });
+        action(observer, { type: 'selectClan', clanId: 'bosque' });
         action(attacker, { type: 'setSelectionMode', mode: 'random' });
         await tick();
 

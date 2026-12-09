@@ -131,7 +131,7 @@
 
             if (
                 !Array.isArray(catalogData.clans) ||
-                catalogData.clans.length !== 7 ||
+                catalogData.clans.length < 1 ||
                 !Array.isArray(worldData.countries) ||
                 worldData.countries.length !== 6
             ) {
@@ -281,6 +281,8 @@
             message = 'Esta provincia ya está siendo atacada.';
         } else if (!selection.isFrontier) {
             message = 'Esta provincia no tiene frontera con tu territorio.';
+        } else if (selection.nationAttacking) {
+            message = 'Tu país ya tiene un ataque en curso. Espera a que termine para lanzar otro.';
         } else if (selection.playerBusy) {
             message = 'Ya estás participando en otra batalla.';
         }
@@ -430,6 +432,7 @@
         });
 
         renderMapChoice(host, lobby);
+        renderDurationChoice(host, lobby);
     }
 
     // Selector de mapa (solo el anfitrión, en el lobby). El volcánico es el
@@ -541,24 +544,101 @@
 
         const me = myPlayer();
         const lobby = state?.phase === 'LOBBY';
+        const unique = state?.clanUniquePerRoom !== false;
+        const unitName = id => catalog.units?.find(unit => unit.id === id)?.name || id;
+
+        // Clan de cada jugador (en una sala no se repiten).
+        const takenBy = new Map(
+            (state?.players || [])
+                .filter(player => !player.abandoned && player.clanId && player.id !== me?.id)
+                .map(player => [player.clanId, player.name])
+        );
 
         for (const clan of catalog.clans) {
+            const owner = unique ? takenBy.get(clan.id) : null;
+            const active = me?.clanId === clan.id;
+
             const button = element('button', 'g7-campaign-clan-button');
             button.type = 'button';
             button.dataset.g7Action = 'select-clan';
             button.dataset.clanId = clan.id;
-
-            const active = me?.clanId === clan.id;
             button.classList.toggle('is-selected', active);
-            button.disabled = !me || !lobby;
+            button.classList.toggle('is-taken', Boolean(owner));
+            button.disabled = !me || !lobby || Boolean(owner);
             button.setAttribute('aria-pressed', String(active));
+
+            const exclusive = (clan.exclusiveUnitIds || []).map(unitName).join(' · ');
 
             button.append(
                 element('strong', '', clan.name),
-                element('small', '', `${clan.initialUnitIds.length} unidades iniciales`)
+                element('small', 'g7-clan-units', exclusive)
+            );
+
+            if (clan.doctrine) {
+                const doctrine = element('span', 'g7-clan-doctrine');
+                doctrine.append(
+                    element('b', '', clan.doctrine.name),
+                    document.createTextNode(' · ' + clan.doctrine.description)
+                );
+                button.append(doctrine);
+            }
+
+            button.append(
+                element(
+                    'em',
+                    'g7-clan-status',
+                    owner ? `Elegido por ${owner}` : active ? 'TU CLAN' : (clan.motto || '')
+                )
             );
 
             container.append(button);
+        }
+
+        const random = element('button', 'g7-campaign-clan-button g7-campaign-clan-random');
+        random.type = 'button';
+        random.dataset.g7Action = 'select-clan';
+        random.dataset.clanId = 'random';
+        random.disabled = !me || !lobby;
+        random.append(
+            element('strong', '', 'Al azar'),
+            element('small', '', 'Un clan libre cualquiera. Que decida el destino.')
+        );
+        container.append(random);
+    }
+
+    // Duración de la guerra (solo el anfitrión, en el lobby): 7-40 min de 3 en 3.
+    function renderDurationChoice(host, lobby) {
+        const container = get('g7CampaignDurationChoice');
+        const minutes = Number(state?.campaignDurationMinutes) || 10;
+        const chip = get('g7CampaignDurationChip');
+
+        if (chip) chip.textContent = `⏱ ${formatTime(minutes * 60000)}`;
+        if (!container || !state) return;
+
+        container.replaceChildren();
+
+        const options = Array.isArray(state.campaignDurationOptions)
+            ? state.campaignDurationOptions
+            : [];
+
+        for (const option of options) {
+            const active = option === minutes;
+            const button = element('button', 'g7-campaign-duration-button', `${option}′`);
+            button.type = 'button';
+            button.dataset.g7Action = 'set-duration';
+            button.dataset.minutes = String(option);
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', String(active));
+            button.setAttribute('aria-label', `${option} minutos`);
+            button.disabled = !host || !lobby || active;
+            container.append(button);
+        }
+
+        const note = get('g7CampaignDurationNote');
+        if (note) {
+            note.textContent = host
+                ? `La guerra durará ${minutes} minutos.`
+                : `El anfitrión ha fijado ${minutes} minutos de guerra.`;
         }
     }
 
@@ -1277,6 +1357,14 @@
                 sendCampaignPurchase,
                 () => {
                     currentOpenCampaignBattleId = null;
+
+                    // Al volver al mapa, la IA sigue luchando por ti: el
+                    // ataque continúa en automático y la defensa vuelve a la IA.
+                    const current = battles.find(item => item.battleId === battle.battleId);
+                    if (current?.status === 'ACTIVE' && current.viewerSide && socket.connected) {
+                        send({ type: 'releaseBattle', battleId: battle.battleId });
+                    }
+
                     renderCampaignBattleAccess();
                 }
             );
@@ -1306,7 +1394,17 @@
             battle.status === 'ACTIVE'
         );
 
-        panel.hidden = available.length === 0;
+        // Ataques de mi país que siguen en automático.
+        const me = myPlayer();
+        const myTeam = state?.teams?.find(team => team.playerId === me?.id) || null;
+        const automatic = (battles || []).filter(battle =>
+            battle.status === 'ACTIVE' &&
+            battle.attackerAutomatic &&
+            myTeam &&
+            battle.attackerNationId === myTeam.nationId
+        );
+
+        panel.hidden = available.length === 0 && automatic.length === 0;
 
         for (const battle of available) {
             const button = element(
@@ -1318,6 +1416,22 @@
             button.type = 'button';
             button.addEventListener('click', () => {
                 void openCampaignBattleFromMap(battle);
+            });
+
+            panel.append(button);
+        }
+
+        for (const battle of automatic) {
+            const button = element(
+                'button',
+                'g7-campaign-battle-resume is-automatic',
+                `⚔ ATAQUE EN AUTOMÁTICO · ${battle.provinceName || 'PROVINCIA'} · ${Math.round(battle.mapProgress ?? 50)} % · RETOMAR MANDO`
+            );
+
+            button.type = 'button';
+            button.addEventListener('click', () => {
+                button.disabled = true;
+                send({ type: 'resumeAttack', battleId: battle.battleId });
             });
 
             panel.append(button);
@@ -1470,6 +1584,11 @@
                     send({
                         type: 'setMap',
                         mapId: button.dataset.mapId
+                    });
+                } else if (action === 'set-duration') {
+                    send({
+                        type: 'setDuration',
+                        minutes: Number(button.dataset.minutes)
                     });
                 } else if (action === 'set-mode') {
                     send({
@@ -1653,7 +1772,9 @@
                         battle.battleId,
                         battle.provinceId,
                         battle.status,
-                        battle.viewerSide
+                        battle.viewerSide,
+                        battle.attackerAutomatic ? 'auto' : '',
+                        battle.mapProgress
                     ].join(':'))
                     .sort()
                     .join('|');
@@ -1716,6 +1837,18 @@
                 feedback(
                     'Ataque iniciado contra ' +
                     (next?.provinceName || 'el territorio seleccionado') +
+                    '.'
+                );
+
+                tryOpenPendingCampaignBattle();
+            });
+
+            socket.on('guerra7CampaignAttackResumed', next => {
+                pendingCampaignBattleId = next?.battleId || null;
+
+                feedback(
+                    'Vuelves a dirigir el ataque contra ' +
+                    (next?.provinceName || 'la provincia') +
                     '.'
                 );
 

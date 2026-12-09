@@ -83,7 +83,11 @@
         area_healing:
             'Cura un 10 % de la vida máxima de los aliados cada 3 segundos. Alcance de selección: 5 metros; radio: 1,5 metros.',
         conversion:
-            'Judas puede convertir una unidad enemiga en aliada. Tras convertirla, espera 10 segundos antes de volver a actuar y después dispara cada 5 segundos.'
+            'Judas puede convertir una unidad enemiga en aliada. Tras convertirla, espera 10 segundos antes de volver a actuar y después dispara cada 5 segundos.',
+        boulder_knockback:
+            'Cada 8 segundos lanza una roca que recorre todo el carril, golpea a cada enemigo una vez y lo empuja 5 metros hacia su base. Una tropa empujada no puede volver a serlo durante 5 segundos.',
+        catapult_splash:
+            'Se despliega a 1 metro de su base y nunca avanza. Cada 7 segundos lanza una piedra que hace todo su daño en 2 metros alrededor del impacto.'
     });
 
     const get = id => document.getElementById(id);
@@ -234,9 +238,9 @@
 
         if (
             !Array.isArray(payload.clans) ||
-            payload.clans.length !== 7 ||
+            payload.clans.length < 1 ||
             !Array.isArray(payload.units) ||
-            payload.units.length !== 17 ||
+            payload.units.length < 1 ||
             payload.rules?.maximumSelectedUnitTypes !== 6
         ) {
             throw new Error('El catálogo de combate recibido no tiene una estructura válida.');
@@ -364,6 +368,9 @@
                             <small>
                                 5 tropas · 3 comunes · 2 exclusivas
                             </small>
+                            ${clan.doctrine
+                                ? `<small class="g7-clan-card-doctrine">Doctrina «${escapeHtml(clan.doctrine.name)}»: ${escapeHtml(clan.doctrine.description)}</small>`
+                                : ''}
                         </span>
                         <span class="g7-clan-card-chevron" aria-hidden="true">+</span>
                     </button>
@@ -1343,7 +1350,19 @@
             let node = existingNodes.get(id);
             if (!node) {
                 const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                wrapper.innerHTML = `
+                const sourceType = String(projectile.sourceUnitTypeId || '');
+                // Roca del golem (rueda por el carril) y piedra de catapulta.
+                const stone = sourceType === 'golem' || sourceType === 'catapult';
+                wrapper.innerHTML = stone ? `
+                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}">
+                        <ellipse cx="0" cy="${sourceType === 'golem' ? 12 : 16}" rx="${sourceType === 'golem' ? 11 : 6}" ry="2.5" fill="#000" fill-opacity=".35"/>
+                        <path d="${sourceType === 'golem'
+                            ? 'M -10 -2 Q -9 -12 1 -12 Q 11 -10 11 0 Q 10 10 0 10 Q -11 9 -10 -2 Z'
+                            : 'M -5 -1 Q -4 -7 1 -6 Q 6 -5 6 0 Q 5 5 0 5 Q -6 4 -5 -1 Z'}"
+                            fill="#8b857c" stroke="${color}" stroke-width="2"/>
+                        <path d="M -4 -4 L 1 -1 L -1 4" fill="none" stroke="#5d5852" stroke-width="1.5"/>
+                    </g>
+                ` : `
                     <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}"
                         filter="url(#g7ProjectileGlow)">
                         <path

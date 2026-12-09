@@ -77,7 +77,7 @@
     // Consejos del tutorial, en el orden en que suelen aparecer.
     const TIPS = Object.freeze({
         lobby: 'Elige un clan (define tus tropas) y, si la sala es manual, una nación. El anfitrión inicia la guerra cuando todos estén listos.',
-        war: 'Tus provincias brillan en el mapa. Las fronteras con ⚔ se pueden atacar; las capitales están protegidas los tres primeros minutos.',
+        war: 'Tus provincias brillan en el mapa y tu nombre ondea en tu capital. Toca una provincia fronteriza y pulsa ⚔ para atacarla; las capitales están protegidas los tres primeros minutos.',
         under_attack: 'Te están atacando. Tu defensa es automática, pero si pulsas el 🛡 controlas tú las tropas y defiendes mejor.',
         battle: 'En batalla eliges carril y tropa. Cada tropa que llega al final empuja el frente un 2 %: gana quien llegue al 100 % o vaya por delante al acabar el tiempo.',
         finished: 'Al terminar se publica la clasificación y los xarcoins. El anfitrión puede pedir la revancha.'

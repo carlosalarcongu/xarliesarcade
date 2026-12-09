@@ -23,7 +23,8 @@ Server (authoritative, one in-memory room per campaign):
 - `games/guerra7.js` — rooms, lobby, seats and reconnection (hash-stored resume token), campaign timers, broadcasting, campaign finish, arcade rewards and rematch.
 - `lib/guerra7/campaignBattleManager.js` — campaign battles: attack/defence validation (`getAttackBlockReason`), CPU offensives (`startBotOffensives`), battle results, crowns and unit unlocks, per-viewer battle payloads.
 - `lib/guerra7/campaignOutcome.js` — eliminations, domination/time/all-eliminated finish and final standings.
-- `lib/guerra7/battleAi.js` — lane AI for CPU armies (`RULES.bots.battleAiDifficulty`).
+- `lib/guerra7/battleAi.js` — lane AI for CPU armies (`RULES.bots.battleAiDifficulty`, `tactical` in campaigns: scores every unit per lane by counters, enemy count, cooldown and variety, so defences mix troops instead of spamming the cheapest one).
+- Clans (`CLAN_DEFINITIONS` in `combatConfig.js`): eight clans, unique per room, each with two exclusive units and a doctrine (small stat modifier) applied only in campaign battles (`createBattle({ applyClanDoctrines: true })`). The Mountain clan adds the golem (lane-long boulder that pushes enemies 5 m back, 5 s knockback immunity) and the catapult (stationary 1 m from its base, 2 m splash).
 - `lib/guerra7/combatSimulator.js` (+ `combatEngine`, `combatAttacks`, `combatAbilities`) — deterministic 50 ms simulation shared by the single-player REST simulation and campaign battles. Simultaneous melee resolution keeps both sides symmetric.
 - `lib/guerra7/battleWire.js` — compact battle snapshots sent over Socket.IO.
 - `lib/guerra7/balanceLab.js` + `scripts/balance/guerra7-balance.js` — offline balance batteries (`npm run balance:g7`).

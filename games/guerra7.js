@@ -23,11 +23,64 @@ const ROOM_PREFIX = 'guerra7_';
 
 const DEFAULT_CAMPAIGN_DURATION_MS = 10 * 60 * 1000;
 
-// Se lee al iniciar cada guerra; configurable solo para los tests de
-// integración (GUERRA7_CAMPAIGN_MS).
-function getCampaignDurationMs() {
+// 7, 10, 13 ... 40 minutos.
+const CAMPAIGN_DURATION_OPTIONS = (() => {
+    const options = [];
+    for (
+        let minutes = RULES.campaign.durationMinMinutes;
+        minutes <= RULES.campaign.durationMaxMinutes;
+        minutes += RULES.campaign.durationStepMinutes
+    ) {
+        options.push(minutes);
+    }
+    return Object.freeze(options);
+})();
+
+// Duración de la guerra de una sala: la elige el anfitrión (7-40 minutos de
+// 3 en 3; 10 por defecto). GUERRA7_CAMPAIGN_MS la sustituye solo en los
+// tests de integración.
+function getCampaignDurationMs(room = null) {
     const configured = Number(process.env.GUERRA7_CAMPAIGN_MS);
-    return configured > 0 ? configured : DEFAULT_CAMPAIGN_DURATION_MS;
+    if (configured > 0) return configured;
+
+    const minutes = Number(room?.campaignDurationMinutes);
+    return CAMPAIGN_DURATION_OPTIONS.includes(minutes)
+        ? minutes * 60 * 1000
+        : DEFAULT_CAMPAIGN_DURATION_MS;
+}
+
+// Provincia donde se muestra el nombre del jugador de cada país: su
+// capital si la conserva; si no, la que lleva más tiempo en su poder.
+function getBannerProvinceId(room, team) {
+    const owned = room.provinces.filter(province => province.ownerCountryId === team.zoneId);
+    if (!owned.length) return null;
+
+    const capital = owned.find(province => province.id === team.capitalProvinceId);
+    if (capital) return capital.id;
+
+    return owned
+        .map(province => ({
+            province,
+            since: Number(province.lastConqueredAt) || 0,
+            initial: province.initialControllerCountryId === team.zoneId ? 0 : 1
+        }))
+        .sort((a, b) =>
+            a.since - b.since ||
+            a.initial - b.initial ||
+            a.province.id.localeCompare(b.province.id)
+        )[0].province.id;
+}
+
+// Clan para una IA: uno que no tenga nadie mientras queden libres.
+function pickAiClanId(usedClanIds) {
+    const all = Object.keys(CLANS);
+    const free = RULES.clans.uniquePerRoom
+        ? all.filter(id => !usedClanIds.has(id))
+        : all;
+    const pool = free.length ? free : all;
+    const clanId = pool[crypto.randomInt(pool.length)];
+    usedClanIds.add(clanId);
+    return clanId;
 }
 // Configurable solo para acelerar los tests de integración.
 const ALLOCATION_DURATION_MS = Number(process.env.GUERRA7_ALLOCATION_MS) > 0
@@ -203,6 +256,7 @@ function createRoom(roomId) {
         createdAt: Date.now(),
         phase: 'LOBBY',
         mapId: MapRegistry.DEFAULT_MAP_ID,
+        campaignDurationMinutes: RULES.campaign.defaultDurationMinutes,
         selectionMode: 'manual',
         selectionOrder: [],
         teams: [],
@@ -401,6 +455,9 @@ function getPublicState(room, viewerId = null) {
             playerId: team.playerId || null,
             playerName: team.playerName,
             clanId: team.clanId || null,
+            bannerProvinceId: ['ACTIVE', 'FINISHED'].includes(room.phase)
+                ? getBannerProvinceId(room, team)
+                : null,
             isBot: Boolean(team.isBot),
             isNeutral: Boolean(team.isNeutral),
             botRole: team.botRole || null,
@@ -451,7 +508,12 @@ function getPublicState(room, viewerId = null) {
         countryConnections: map.countryConnections,
         playableNationIds: Array.from(map.playableNationIds),
         maxHumanPlayers: map.maxHumanPlayers,
-        campaignDurationMs: room.campaignDurationMs || getCampaignDurationMs(),
+        campaignDurationMs: room.phase === 'LOBBY'
+            ? getCampaignDurationMs(room)
+            : room.campaignDurationMs || getCampaignDurationMs(room),
+        campaignDurationMinutes: room.campaignDurationMinutes || RULES.campaign.defaultDurationMinutes,
+        campaignDurationOptions: CAMPAIGN_DURATION_OPTIONS,
+        clanUniquePerRoom: RULES.clans.uniquePerRoom === true,
         allocationDurationMs: ALLOCATION_DURATION_MS,
         campaignStartedAt: room.campaignStartedAt,
         campaignEndsAt: room.campaignEndsAt,
@@ -1215,6 +1277,8 @@ function assignTeams(room) {
         humans.map(player => [player.nationId, player])
     );
 
+    const usedClanIds = new Set(humans.map(player => player.clanId));
+
     return map.nations.map(nation => {
         const player = nation.playable
             ? playerByNation.get(nation.id) || null
@@ -1223,8 +1287,7 @@ function assignTeams(room) {
         const isNeutral = !nation.playable;
         const isBot = isNeutral || !player;
 
-        const clanId = player?.clanId ||
-            Object.keys(CLANS)[crypto.randomInt(Object.keys(CLANS).length)];
+        const clanId = player?.clanId || pickAiClanId(usedClanIds);
 
         const unlockedUnitIds = getInitialUnitIdsForClan(clanId);
 
@@ -1295,7 +1358,7 @@ function startWar(io, room) {
 
         current.phase = 'ACTIVE';
         current.campaignStartedAt = Date.now();
-        current.campaignDurationMs = getCampaignDurationMs();
+        current.campaignDurationMs = getCampaignDurationMs(current);
         current.campaignEndsAt =
             current.campaignStartedAt + current.campaignDurationMs;
 
@@ -1368,14 +1431,51 @@ function handleCampaignAction(io, socket, action) {
                 throw new Error('La selección ya está cerrada.');
             }
 
+            const takenClanIds = new Set(
+                room.players
+                    .filter(other => other.id !== player.id && !other.abandoned && other.clanId)
+                    .map(other => other.clanId)
+            );
+
+            let clanId = action.clanId;
+
+            // «Al azar»: un clan libre cualquiera.
+            if (clanId === 'random') {
+                const free = Object.keys(CLANS).filter(id =>
+                    !RULES.clans.uniquePerRoom || !takenClanIds.has(id)
+                );
+                if (!free.length) throw new Error('No quedan clanes libres.');
+                clanId = free[crypto.randomInt(free.length)];
+            }
+
             if (
-                typeof action.clanId !== 'string' ||
-                !Object.hasOwn(CLANS, action.clanId)
+                typeof clanId !== 'string' ||
+                !Object.hasOwn(CLANS, clanId)
             ) {
                 throw new Error('El clan seleccionado no existe en el catálogo militar.');
             }
 
-            player.clanId = action.clanId;
+            if (RULES.clans.uniquePerRoom && takenClanIds.has(clanId)) {
+                throw new Error('Ese clan ya lo ha elegido otro jugador.');
+            }
+
+            player.clanId = clanId;
+        } else if (action.type === 'setDuration') {
+            if (player.id !== room.hostPlayerId) {
+                throw new Error('Solo el anfitrión puede cambiar la duración.');
+            }
+
+            if (room.phase !== 'LOBBY') {
+                throw new Error('La configuración ya está cerrada.');
+            }
+
+            const minutes = Number(action.minutes);
+
+            if (!CAMPAIGN_DURATION_OPTIONS.includes(minutes)) {
+                throw new Error('Duración no válida: de 7 a 40 minutos, de 3 en 3.');
+            }
+
+            room.campaignDurationMinutes = minutes;
         } else if (action.type === 'setSelectionMode') {
             if (player.id !== room.hostPlayerId) {
                 throw new Error('Solo el anfitrión puede cambiar la configuración.');
@@ -1520,6 +1620,21 @@ function handleCampaignAction(io, socket, action) {
             });
 
             broadcastBattleState(io, room);
+            notifyRoomChanged(io, room);
+        } else if (action.type === 'releaseBattle') {
+            CampaignBattles.releaseBattle(room, player, action.battleId);
+            broadcastBattleState(io, room);
+            notifyRoomChanged(io, room);
+        } else if (action.type === 'resumeAttack') {
+            const record = CampaignBattles.resumeAttack(room, player, action.battleId);
+
+            socket.emit('guerra7CampaignAttackResumed', {
+                battleId: record.id,
+                provinceId: record.provinceId,
+                provinceName: record.provinceName
+            });
+
+            broadcastBattleState(io, room, { forceSnapshots: true });
             notifyRoomChanged(io, room);
         } else if (action.type === 'attackProvince') {
             const record = CampaignBattles.startAttack(
@@ -1899,5 +2014,6 @@ module.exports = {
     handleRejoin,
     handleLeave,
     forceCloseRoom,
-    getRooms
+    getRooms,
+    getBannerProvinceId
 };

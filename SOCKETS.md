@@ -82,6 +82,15 @@ The `npm run load:iso-smoke` tool exercises the ISO engine with in-memory fake s
 
 - `GUERRA7_CAMPAIGN_MS` acorta la duración de la campaña solo para los tests de integración (se lee al iniciar cada guerra).
 
+## Guerra 7: duración, clanes y ataques automáticos (diciembre de 2026)
+
+- Acción `{ type: 'setDuration', minutes }` (solo anfitrión, solo en `LOBBY`): duración de la campaña entre 7 y 40 minutos, de 3 en 3 (`RULES.campaign.*`; 10 por defecto). El estado incluye `campaignDurationMinutes` y `campaignDurationOptions`. `GUERRA7_CAMPAIGN_MS`, si está definido, sigue teniendo prioridad.
+- `selectClan`: los clanes no se repiten en una sala (`clanUniquePerRoom`, error «Ese clan ya lo ha elegido otro jugador.») y `clanId: 'random'` asigna uno libre. Las IA reciben clanes no elegidos mientras queden.
+- Cada equipo trae `bannerProvinceId` en `ACTIVE`/`FINISHED`: su capital o, si la ha perdido, la provincia propia conservada más tiempo. El mapa pone allí el nombre del jugador.
+- Acción `{ type: 'releaseBattle', battleId }`: el jugador sale de su batalla. Un ataque sigue en automático (`attackerAutomatic: true`, lo dirige la IA) y una defensa vuelve a la IA. Acción `{ type: 'resumeAttack', battleId }`: retoma el mando de su ataque automático; se responde con `guerra7CampaignAttackResumed`.
+- Cada país puede tener **un solo ataque en curso** (`RULES.territory.maximumConcurrentAttacksPerNation`), aunque esté en automático; las defensas simultáneas no tienen límite, pero un jugador dirige una cada vez.
+- Los resúmenes de batalla añaden `sourceProvinceId`, `attackerZoneId`, `defenderZoneId`, `attackerAutomatic` y `mapProgress` (porcentaje del atacante, actualizado como mucho cada 15 s: `RULES.campaign.mapProgressIntervalMs`) para dibujar flechas y barras en el mapa.
+
 ## Notificaciones globales (diciembre de 2026)
 
 | Evento | Sentido | Payload |

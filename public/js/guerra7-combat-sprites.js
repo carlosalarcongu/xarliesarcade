@@ -46,6 +46,8 @@
         const isMounted = profile.includes('horse');
         const isDove = profile.includes('dove');
         const isHare = profile.includes('hare');
+        const isGolem = profile === 'golem';
+        const isCatapult = profile === 'catapult';
 
         const hasShield =
             profile.includes('shield') ||
@@ -56,7 +58,42 @@
 
         let figure = '';
 
-        if (isDove) {
+        if (isGolem) {
+            // Golem: un bloque de roca con vetas del color del equipo.
+            figure = `
+                <path d="M -15 -22 Q -2 -34 14 -24 L 19 -6 L 15 16
+                    L -14 17 L -19 -3 Z"
+                    fill="#6f6a63" stroke="${dark}" stroke-width="2"/>
+                <path d="M -9 -27 Q 0 -36 9 -28 L 7 -18 L -7 -18 Z"
+                    fill="#837d74" stroke="${dark}" stroke-width="1.6"/>
+                <circle cx="-3" cy="-24" r="1.8" fill="${light}"/>
+                <circle cx="4" cy="-24" r="1.8" fill="${light}"/>
+                <path d="M -11 -10 L -3 -4 L -8 6 M 6 -14 L 11 -2 L 5 9"
+                    fill="none" stroke="${fill}" stroke-width="2.2"
+                    stroke-linecap="round"/>
+                <path d="M -19 -3 L -27 8 L -21 14 M 19 -6 L 27 4 L 22 12"
+                    fill="none" stroke="#5c5751" stroke-width="5.5"
+                    stroke-linecap="round"/>
+                <path d="M -11 17 L -12 24 M 10 16 L 11 24"
+                    stroke="#4d4944" stroke-width="5" stroke-linecap="round"/>
+            `;
+        } else if (isCatapult) {
+            // Catapulta: bastidor de madera, brazo y una piedra en la cuchara.
+            figure = `
+                <path d="M -20 14 L 20 14 L 16 6 L -16 6 Z"
+                    fill="#7a5532" stroke="${dark}" stroke-width="1.7"/>
+                <circle cx="-13" cy="17" r="5" fill="#5b3d22" stroke="${dark}" stroke-width="1.5"/>
+                <circle cx="13" cy="17" r="5" fill="#5b3d22" stroke="${dark}" stroke-width="1.5"/>
+                <path d="M -6 6 L 0 -8 L 6 6" fill="none" stroke="#8d6640"
+                    stroke-width="3" stroke-linejoin="round"/>
+                <path d="M -14 4 L 15 -22" stroke="#a37a4c" stroke-width="3.4"
+                    stroke-linecap="round"/>
+                <path d="M 11 -25 Q 16 -30 21 -24 Q 17 -18 11 -25 Z"
+                    fill="${armor}" stroke="${light}" stroke-width="1.2"/>
+                <circle cx="16" cy="-26" r="3.6" fill="#8a8580" stroke="${dark}" stroke-width="1"/>
+                <path d="M -16 6 L -16 -2 L -10 -2" fill="none" stroke="${fill}" stroke-width="2.2"/>
+            `;
+        } else if (isDove) {
             figure = `
                 <path d="M -5 1 Q -24 -20 -23 -5 Q -18 10 -4 9 Z"
                     fill="#eee7d8" stroke="${dark}" stroke-width="1.5"/>
@@ -292,7 +329,9 @@
         dove: 'Paloma',
         judas: 'Judas',
         illusionist_warrior: 'GAA',
-        illusionist_dove: 'PAGC'
+        illusionist_dove: 'PAGC',
+        golem: 'Golem',
+        catapult: 'Catapulta'
     });
 
     function getUnitShortName(unit) {
@@ -666,6 +705,29 @@
                     fill="#a84a40"/>
             `
         };
+
+        figures.golem = `
+                <ellipse cx="24" cy="45" rx="13" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M12 16 Q23 5 36 14 L39 30 L35 42 L13 42 L9 28 Z"
+                    fill="#7b766e" stroke="#3a3632" stroke-width="1.8"/>
+                <path d="M17 12 Q24 5 31 11 L30 19 L18 19 Z"
+                    fill="#8e887e" stroke="#3a3632" stroke-width="1.4"/>
+                <circle cx="21" cy="14" r="1.6" fill="#ffe7b0"/>
+                <circle cx="27" cy="14" r="1.6" fill="#ffe7b0"/>
+                <path d="M16 25 L22 30 L18 37 M30 22 L33 31 L29 37"
+                    fill="none" stroke="#b9732f" stroke-width="1.8"
+                    stroke-linecap="round"/>`;
+        figures.catapult = `
+                <ellipse cx="24" cy="45" rx="15" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M8 38 L40 38 L37 31 L11 31 Z"
+                    fill="#86603a" stroke="#3a2818" stroke-width="1.5"/>
+                <circle cx="13" cy="41" r="4" fill="#5b3d22" stroke="#3a2818" stroke-width="1.2"/>
+                <circle cx="35" cy="41" r="4" fill="#5b3d22" stroke="#3a2818" stroke-width="1.2"/>
+                <path d="M19 31 L24 20 L29 31" fill="none" stroke="#9c7447" stroke-width="2.6"/>
+                <path d="M11 30 L36 9" stroke="#b08657" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="37" cy="8" r="4" fill="#8f8a84" stroke="#3a3632" stroke-width="1.2"/>`;
 
         const figure = figures[profileId] || figures.warrior;
 

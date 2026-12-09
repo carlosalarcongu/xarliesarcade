@@ -19,6 +19,8 @@ const CampaignBattles = require('../lib/guerra7/campaignBattleManager');
 const MapRegistry = require('../lib/guerra7/mapRegistry');
 
 const NAMES = ['ana', 'beto', 'carla', 'dani', 'eva', 'fede'];
+// En una sala no se puede repetir clan.
+const CLAN_IDS = ['cazador', 'colosal', 'cavernicola', 'clero', 'bosque', 'cielo'];
 
 async function waitState(client, predicate, since = client.mark()) {
     return client.waitFor('guerra7CampaignState', predicate, { since, timeoutMs: 4000 });
@@ -113,7 +115,7 @@ describe('Guerra 7 · campaña en el mapa del Cráter', () => {
         for (let i = 0; i < 6; i++) {
             since = clients[i].mark();
             action(clients[i], { type: 'selectNation', nationId: playable[i].id });
-            action(clients[i], { type: 'selectClan', clanId: 'bosque' });
+            action(clients[i], { type: 'selectClan', clanId: CLAN_IDS[i] });
         }
 
         since = clients[1].mark();

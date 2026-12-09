@@ -27,8 +27,8 @@ test('la campaña lo activa al entrar y lo desactiva al salir', () => {
 
 test('los scripts de Guerra 7 cambian de versión para no usar la caché', () => {
     const scripts = read('views/partials/scripts.ejs');
-    assert.match(scripts, /guerra7-combat\.js\?v=20261209-anim1/);
-    assert.match(scripts, /guerra7-campaign\.js\?v=20261209-crater1/);
+    assert.match(scripts, /guerra7-combat\.js\?v=20261209-guerra2/);
+    assert.match(scripts, /guerra7-campaign\.js\?v=20261209-guerra2/);
 });
 
 test('el lobby no tiene cintas de obra y es compacto, con listas a dos columnas', () => {
@@ -40,7 +40,7 @@ test('el lobby no tiene cintas de obra y es compacto, con listas a dos columnas'
     assert.doesNotMatch(view, /g7-campaign-heading-compact/, 'la duración va dentro de la franja de la sala');
     assert.match(view, /class="g7-campaign-room-bar">[\s\S]*g7-campaign-duration-chip[\s\S]*id="g7CampaignCopyRoom"/);
     assert.match(css, /#g7CampaignEntry \.g7-campaign-nations,\s*html body #guerra7Screen #g7CampaignEntry \.g7-campaign-clans \{\s*display: grid !important;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\) !important;/);
-    assert.match(read('views/partials/head.ejs'), /guerra7\.css\?v=20261209-crater1/);
+    assert.match(read('views/partials/head.ejs'), /guerra7\.css\?v=20261209-guerra2/);
 });
 
 test('el lobby muestra el título en carta, sin avisos de sincronización ni naciones neutrales', () => {
@@ -68,7 +68,11 @@ test('el mapa se mueve con un dedo y se amplía con el pellizco', () => {
     const map = read('public/js/guerra7.js');
     const css = read('public/css/guerra7.css');
     assert.match(map, /if \(pointers\.size === 2\) \{\s*startPinch\(\);/);
-    assert.match(map, /pinch\.view\.width \* pinch\.distance \/ distance/);
+    assert.match(map, /pinch\.width \* pinch\.distance \/ distance/);
+    // Una sola escala para los dos ejes: el mapa sigue al dedo aunque no
+    // llene el recuadro (preserveAspectRatio «meet»).
+    assert.match(map, /screenDx \* panStart\.scale/);
+    assert.match(map, /screenDy \* panStart\.scale/);
     // La captura solo al empezar a arrastrar, para que el toque llegue a la provincia.
     assert.doesNotMatch(map, /svg\.setPointerCapture\(event\.pointerId\);\s*\}\);/);
     assert.match(css, /#g7MapSvg \{\s*touch-action: none !important;/);

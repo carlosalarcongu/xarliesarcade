@@ -175,7 +175,7 @@ test('Guerra 7: cada jugador solo puede controlar una batalla simultánea', () =
             player(room, 'player-red'),
             'vm_orange_capital'
         ),
-        /batalla|ataques simultáneos/
+        /batalla|ataques simultáneos|ataque en curso/
     );
 });
 

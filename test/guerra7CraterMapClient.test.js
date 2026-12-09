@@ -100,7 +100,8 @@ function createEnvironment() {
 
     const svg = make('g7MapSvg', 'svg');
     for (const id of ['g7MapImage', 'g7MapOverlay']) svg.appendChild(make(id, 'image'));
-    for (const id of ['g7ProvinceLayer', 'g7NeutralHatchLayer', 'g7LabelLayer', 'g7CapitalLayer', 'g7CampaignActionLayer']) {
+    for (const id of ['g7ProvinceLayer', 'g7NeutralHatchLayer', 'g7CampaignWarLayer', 'g7LabelLayer', 'g7CapitalLayer',
+        'g7CampaignBannerLayer', 'g7CampaignWarBarLayer', 'g7CampaignActionLayer']) {
         svg.appendChild(make(id, 'g'));
     }
     for (const id of ['g7MapViewport', 'g7MapRibbon', 'g7ProvinceInfo', 'g7CountryList', 'g7ProvinceCount',
@@ -285,4 +286,93 @@ test('cliente: la sala cambia el mapa y la campaña colorea por propietario', as
     }
     assert.equal(env.doc.getElementById('g7ProvinceLayer').children.length, 16);
     assert.ok(!env.svg.classList.contains('g7-map-theme-crater'));
+});
+
+test('cliente: espadas solo al seleccionar, estandartes con el nombre y guerras con flechas y barra', async () => {
+    const env = createEnvironment();
+    await env.api.init();
+
+    const scenario = readJson('data/guerra7/crater/scenario.json');
+    const mine = craterWorld.countries.find(c => c.type === 'player');
+    const rival = craterWorld.countries.find(c => c.type === 'player' && c.id !== mine.id);
+    const capitalOf = id => scenario.provinceStates.find(p => p.homeCountryId === id && p.capital).provinceId;
+    const owner = new Map(scenario.provinceStates.map(p => [p.provinceId, p.homeCountryId]));
+
+    const frontier = crater.provinces.find(p =>
+        owner.get(p.id) !== mine.id && !p.capital &&
+        p.neighbors.some(id => owner.get(id) === mine.id));
+    assert.ok(frontier);
+
+    const state = {
+        roomId: 'G7-TEST-0003',
+        mapId: 'crater',
+        phase: 'ACTIVE',
+        viewerId: 'p1',
+        campaignStartedAt: Date.now() - 600000,
+        players: [{ id: 'p1', name: 'alicia', isMe: true }, { id: 'p2', name: 'bruno' }],
+        teams: craterWorld.countries.map(c => ({
+            zoneId: c.id,
+            nationId: c.id,
+            playerId: c.id === mine.id ? 'p1' : c.id === rival.id ? 'p2' : null,
+            playerName: c.id === mine.id ? 'alicia' : c.id === rival.id ? 'bruno' : `IA · ${c.id}`,
+            bannerProvinceId: capitalOf(c.id),
+            isNeutral: c.type === 'neutral',
+            isBot: c.id !== mine.id && c.id !== rival.id
+        })),
+        provinces: scenario.provinceStates.map(p => ({
+            id: p.provinceId,
+            ownerCountryId: p.homeCountryId,
+            initialControllerCountryId: p.homeCountryId,
+            capital: p.capital
+        }))
+    };
+
+    const wait = () => new Promise(resolve => setTimeout(resolve, 5));
+    env.api.setCampaignState(state, [], null);
+    for (let i = 0; i < 20 && env.api.getActiveMapId() !== 'crater'; i++) await wait();
+    await wait();
+
+    const layer = id => env.doc.getElementById(id);
+    const attackMarkers = () => layer('g7CampaignActionLayer').children
+        .filter(node => String(node.getAttribute('class')).includes('g7-campaign-action-marker-attack'));
+
+    // Sin selección no hay espadas.
+    assert.equal(attackMarkers().length, 0);
+
+    // Estandartes de los jugadores humanos, el propio resaltado.
+    const banners = layer('g7CampaignBannerLayer').children;
+    assert.equal(banners.length, 2);
+    const own = banners.find(node => String(node.getAttribute('class')).includes('is-own'));
+    assert.ok(own, 'el estandarte propio se resalta');
+    assert.ok(JSON.stringify(own, (key, value) => key === 'ownerDocument' || key === 'parentNode' ? undefined : value).includes('alicia'));
+
+    // Al seleccionar una provincia fronteriza aparecen sus espadas, y solo las suyas.
+    const polygon = layer('g7ProvinceLayer').children.find(p => p.dataset.provinceId === frontier.id);
+    polygon.dispatch('click');
+    assert.equal(attackMarkers().length, 1);
+    assert.match(String(attackMarkers()[0].getAttribute('aria-label')), new RegExp(frontier.name));
+
+    // Con un ataque del propio país en curso: flechas, barra y sin espadas.
+    const source = frontier.neighbors.find(id => owner.get(id) === mine.id);
+    const battles = [{
+        battleId: 'b1',
+        status: 'ACTIVE',
+        provinceId: frontier.id,
+        sourceProvinceId: source,
+        attackerNationId: mine.id,
+        attackerZoneId: mine.id,
+        defenderZoneId: owner.get(frontier.id),
+        attackerAutomatic: true,
+        viewerSide: null,
+        mapProgress: 62
+    }];
+    env.api.setCampaignState(state, battles, null);
+    await wait();
+
+    assert.equal(layer('g7CampaignWarLayer').children.length, 1, 'un grupo de flechas');
+    assert.equal(layer('g7CampaignWarBarLayer').children.length, 1, 'una barra de progreso');
+    const barText = JSON.stringify(layer('g7CampaignWarBarLayer').children[0], (key, value) =>
+        key === 'ownerDocument' || key === 'parentNode' ? undefined : value);
+    assert.match(barText, /62 %/);
+    assert.equal(attackMarkers().length, 0, 'el país ya tiene un ataque en curso');
 });

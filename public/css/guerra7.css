@@ -9615,3 +9615,295 @@ html body #guerra7Screen #g7CampaignTerritoryInfo.g7-arcadepedia-off {
 .g7-campaign-map-button:disabled:not(.is-active) {
     opacity: .55;
 }
+
+/* ==========================================================================
+   GUERRA 7 · DIC 2026
+   Mapa de campaña grande (fuera de la tarjeta, con los bordes fundidos),
+   provincias propias más brillantes, estandartes de los jugadores, guerras
+   en curso (flechas y barra de progreso) y reloj y clanes del lobby.
+   ========================================================================== */
+
+/* --- Mapa fuera de la tarjeta ------------------------------------------- */
+
+html body #guerra7Screen #g7CampaignMapSlot .g7-map-panel {
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+html body #guerra7Screen #g7CampaignMapSlot .g7-map-frame {
+    position: relative;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+html body #guerra7Screen #g7CampaignMapSlot .g7-map-viewport {
+    width: 100% !important;
+    max-height: min(90vh, 1100px) !important;
+    margin: 0 auto !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    /* Bordes fundidos con la página en lugar de un marco. */
+    -webkit-mask-image:
+        linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%),
+        linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%),
+        linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+    mask-composite: intersect;
+}
+
+html body #guerra7Screen #g7CampaignMapSlot .g7-map-ribbon {
+    top: 14px !important;
+    left: 50% !important;
+    transform: translateX(-50%);
+    z-index: 3;
+    padding: 4px 12px;
+    color: #f4e4bd !important;
+    white-space: nowrap;
+    border-radius: 999px;
+    background: rgba(18, 15, 11, .55);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+    pointer-events: none;
+}
+
+html body #guerra7Screen #g7CampaignMapSlot .g7-map-controls {
+    right: 14px !important;
+    bottom: 18px !important;
+    gap: 8px !important;
+}
+
+html body #guerra7Screen #g7CampaignMapSlot .g7-map-controls button {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    color: #fff2d2 !important;
+    border: 1px solid rgba(243, 222, 174, .55) !important;
+    background: rgba(20, 17, 13, .62) !important;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .35) !important;
+}
+
+html body #guerra7Screen #g7MapSvg.g7-map-zoomed {
+    cursor: grab;
+}
+
+/* En el móvil el mapa ocupa todo el ancho de la pantalla. */
+@media (max-width: 760px) {
+    html body #guerra7Screen #g7CampaignMapSlot .g7-map-frame {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        margin-left: calc(50% - 50vw) !important;
+        margin-right: 0 !important;
+    }
+
+    html body #guerra7Screen #g7CampaignMapSlot .g7-map-viewport {
+        max-height: 86vh !important;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+    }
+}
+
+/* En pantallas anchas el mapa ocupa casi toda la altura visible y los
+   controles quedan sobre su borde. */
+@media (min-width: 761px) {
+    html body #guerra7Screen #g7CampaignMapSlot .g7-map-frame {
+        width: fit-content !important;
+        max-width: 100% !important;
+        margin: 0 auto !important;
+    }
+
+    html body #guerra7Screen #g7CampaignMapSlot .g7-map-viewport {
+        width: auto !important;
+        height: min(88vh, 1000px) !important;
+        max-width: 100% !important;
+    }
+}
+
+/* --- Provincias propias: más brillo ------------------------------------- */
+
+html body #guerra7Screen #g7MapSvg .g7-province.g7-campaign-owned {
+    fill-opacity: .97 !important;
+    stroke: #ffe3a0 !important;
+    stroke-width: 4 !important;
+    filter: brightness(1.3) saturate(1.18) drop-shadow(0 0 6px rgba(255, 220, 130, .8));
+}
+
+html body #guerra7Screen #g7MapSvg .g7-province.g7-campaign-owned.g7-selected {
+    stroke: #fff8e2 !important;
+    stroke-width: 6 !important;
+}
+
+/* --- Estandartes con el nombre de los jugadores ------------------------- */
+
+.g7-player-banner-cloth {
+    stroke: rgba(246, 230, 190, .9);
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .65));
+}
+
+.g7-player-banner-crest {
+    fill: #f6e6be;
+    stroke: rgba(0, 0, 0, .45);
+    stroke-width: 1.2;
+}
+
+.g7-player-banner-text {
+    fill: #fffaf0;
+    font-family: Georgia, serif;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    paint-order: stroke;
+    stroke: rgba(0, 0, 0, .55);
+    stroke-width: 3px;
+    letter-spacing: .02em;
+}
+
+.g7-player-banner.is-own .g7-player-banner-cloth {
+    stroke: #ffd56a;
+    stroke-width: 4;
+    filter: drop-shadow(0 0 7px rgba(255, 213, 106, .9));
+}
+
+.g7-player-banner.is-own .g7-player-banner-crest {
+    fill: #ffd56a;
+}
+
+/* --- Guerras en curso --------------------------------------------------- */
+
+.g7-war-chevron {
+    stroke: #fff4d6;
+    stroke-width: 3;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    filter: drop-shadow(0 0 2px #000) drop-shadow(0 2px 5px rgba(0, 0, 0, .8));
+    animation: g7-war-march 1.2s ease-in-out infinite;
+}
+
+@keyframes g7-war-march {
+    0%, 100% { opacity: .6; }
+    50% { opacity: 1; }
+}
+
+.g7-war-bar-frame {
+    fill: rgba(16, 13, 9, .82);
+    stroke: rgba(246, 230, 190, .85);
+    stroke-width: 2;
+}
+
+.g7-war-bar-attacker {
+    transition: width .6s ease;
+}
+
+.g7-war-bar-mid {
+    stroke: rgba(255, 250, 235, .7);
+    stroke-width: 2;
+    stroke-dasharray: 3 3;
+}
+
+.g7-war-bar-text {
+    fill: #fff4d6;
+    font-family: Georgia, serif;
+    font-weight: 700;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: rgba(0, 0, 0, .8);
+    stroke-width: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .g7-war-chevron { animation: none; opacity: .9; }
+    .g7-war-bar-attacker { transition: none; }
+}
+
+/* --- Lobby: reloj de guerra --------------------------------------------- */
+
+html body #guerra7Screen .g7-campaign-duration-block {
+    margin-top: 14px;
+}
+
+html body #guerra7Screen .g7-campaign-duration-choice {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-duration-button {
+    min-height: 40px;
+    padding: 6px 0 !important;
+    font-size: 14px !important;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0 !important;
+    border-radius: 8px;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-duration-button.is-active {
+    color: #fff7e6 !important;
+    background: linear-gradient(180deg, #b0752f, #8a5520) !important;
+    border-color: #7a4a1a !important;
+    opacity: 1 !important;
+}
+
+/* --- Lobby: clanes con doctrina ----------------------------------------- */
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-button {
+    display: grid !important;
+    align-content: start;
+    gap: 4px;
+    text-align: left;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-button > strong {
+    font-size: 13px !important;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-button .g7-clan-units {
+    font-size: 11px !important;
+    line-height: 1.3;
+    opacity: .8;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-button .g7-clan-doctrine {
+    font-size: 12px !important;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-button .g7-clan-doctrine b {
+    font-weight: 800;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-button .g7-clan-status {
+    font-size: 11px !important;
+    line-height: 1.3;
+    opacity: .75;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-button.is-taken {
+    opacity: .5;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-random {
+    border-style: dashed !important;
+}
+
+html body #guerra7Screen #g7CampaignBattleAccess .g7-campaign-battle-resume.is-automatic {
+    white-space: normal;
+    line-height: 1.35;
+    color: #fff4dc !important;
+    background: linear-gradient(180deg, #7b3b22, #5a2716) !important;
+    border: 1px solid #c9874d !important;
+    opacity: 1 !important;
+}
