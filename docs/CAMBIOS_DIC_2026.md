@@ -154,3 +154,4 @@ Todo sale de `lib/rankPerks.js` (tabla única) y se valida en el servidor.
 - **Sin barra de vida** en el campo (ni en el texto emergente).
 - **Animaciones**: andar (balanceo), atacar (golpe hacia delante, también al disparar arqueros y magos), recibir un golpe (destello) y morir (cae y se desvanece). Respetan «reducir movimiento».
 - **Algo más lenta**: `RULES.speed.battlePace = 0.9` (1 s real = 0,9 s de batalla) en campaña y en partidas sueltas; el reloj y las recargas del cliente lo tienen en cuenta.
+- **Cuerpo a cuerpo contra liebres y palomas**: un soldado cuerpo a cuerpo con un enemigo a su alcance se queda quieto hasta poder atacar, aunque esté recargando (antes seguía andando y las atravesaba). También alcanza al enemigo que acaba de pasarle por un paso (`battlefield.meleeReachBehindM = 0.15`), para que una liebre no salte de delante a detrás sin recibir el golpe. Las liebres siguen pudiendo pasar si llegan mientras el guerrero recarga (1 s).
