@@ -112,7 +112,7 @@ test('Guerra 7: el arquero dispara proyectiles físicos a dos metros por segundo
     assert.equal(target.currentHealth, 50);
 });
 
-test('Guerra 7: el proyectil impacta al primer enemigo que intercepta su trayectoria', () => {
+test('Guerra 7: el proyectil solo daña a su objetivo aunque otro enemigo se cruce', () => {
     const archer = unit('archer', 'archer', 'red', 1, 1);
     const locked = unit('locked', 'warrior', 'blue', 3, -1);
     const interceptor = unit('interceptor', 'warrior', 'blue', 2, -1);
@@ -130,12 +130,10 @@ test('Guerra 7: el proyectil impacta al primer enemigo que intercepta su trayect
     );
 
     assert.equal(projectile.status, 'hit');
-    assert.equal(projectile.hitUnitId, 'interceptor');
-    assert.equal(interceptor.currentHealth, 33);
-    assert.equal(locked.currentHealth, 50);
-
-    assert.equal(archer.targetId, 'locked');
-    assert.equal(events[0].targetUnitId, 'interceptor');
+    assert.equal(projectile.hitUnitId, 'locked');
+    assert.equal(locked.currentHealth, 33);
+    assert.equal(interceptor.currentHealth, 50);
+    assert.equal(events[0].targetUnitId, 'locked');
 });
 
 test('Guerra 7: los proyectiles ignoran aliados y pueden alcanzar al siguiente enemigo', () => {
@@ -172,7 +170,7 @@ test('Guerra 7: los proyectiles no afectan a otras franjas', () => {
 
     advanceProjectiles([projectile], [archer, target], 1000);
 
-    assert.equal(projectile.status, 'active');
+    assert.notEqual(projectile.status, 'hit');
     assert.equal(target.currentHealth, 50);
 });
 
@@ -279,10 +277,10 @@ test('Guerra 7: Judas no selecciona otro objetivo antes de diez segundos', () =>
     );
 });
 
-test('Guerra 7: un proyectil continúa después de que su antiguo objetivo se convierta en aliado', () => {
+test('Guerra 7: si su objetivo deja de ser enemigo, el proyectil cae sin dañar a nadie', () => {
     const archer = unit('archer', 'archer', 'red', 1, 1);
     const converted = unit('converted', 'warrior', 'blue', 2, -1);
-    const nextEnemy = unit('next', 'warrior', 'blue', 3, -1);
+    const nextEnemy = unit('next', 'warrior', 'blue', 2.5, -1);
 
     archer.targetId = converted.id;
 
@@ -290,8 +288,11 @@ test('Guerra 7: un proyectil continúa después de que su antiguo objetivo se co
         projectileId: 'arrow-after-conversion'
     });
 
-    // Simula que otra habilidad convierte al primer objetivo
-    // antes de que el proyectil alcance su posición.
+    // Primer tramo: aún es enemigo y el proyectil apunta a su posición.
+    advanceProjectiles([projectile], [archer, converted, nextEnemy], 250);
+    assert.equal(projectile.status, 'active');
+
+    // Otra habilidad lo convierte antes del impacto.
     converted.teamId = 'red';
 
     const events = advanceProjectiles(
@@ -300,15 +301,17 @@ test('Guerra 7: un proyectil continúa después de que su antiguo objetivo se co
         1000
     );
 
-    assert.equal(projectile.hitUnitId, 'next');
+    assert.equal(projectile.status, 'expired');
+    assert.equal(projectile.x, 2, 'cae donde vio a su objetivo');
     assert.equal(converted.currentHealth, 50);
-    assert.equal(nextEnemy.currentHealth, 33);
-    assert.equal(events.length, 1);
+    assert.equal(nextEnemy.currentHealth, 50);
+    assert.deepEqual(events.map(event => event.type), ['projectile_expired']);
 });
 
-test('Guerra 7: un proyectil desaparece al alcanzar el extremo sin impactar', () => {
-    const archer = unit('archer', 'archer', 'red', 11, 1);
-    const target = unit('target', 'warrior', 'blue', 5, -1);
+test('Guerra 7: si su objetivo muere en el aire, el proyectil no daña a otro', () => {
+    const archer = unit('archer', 'archer', 'red', 1, 1);
+    const target = unit('target', 'warrior', 'blue', 3, -1);
+    const behind = unit('behind', 'warrior', 'blue', 3.2, -1);
 
     archer.targetId = target.id;
 
@@ -316,15 +319,20 @@ test('Guerra 7: un proyectil desaparece al alcanzar el extremo sin impactar', ()
         projectileId: 'arrow-expired'
     });
 
-    const events = advanceProjectiles(
-        [projectile],
-        [archer, target],
-        1000
-    );
+    advanceProjectiles([projectile], [archer, target, behind], 250);
+    assert.equal(projectile.status, 'active');
+
+    // Otro aliado lo remata mientras la flecha vuela.
+    target.currentHealth = 0;
+    target.status = 'dead';
+
+    const events = advanceProjectiles([projectile], [archer, target, behind], 2000);
 
     assert.equal(projectile.status, 'expired');
-    assert.equal(projectile.x, 12);
+    assert.equal(projectile.x, 3);
+    assert.equal(behind.currentHealth, 50);
     assert.equal(events[0].type, 'projectile_expired');
+    assert.equal(events[0].reason, 'target_lost');
 });
 
 test('Guerra 7: la recarga de lanzamiento de proyectil se puede acelerar', () => {

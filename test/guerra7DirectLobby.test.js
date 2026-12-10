@@ -27,7 +27,7 @@ test('la campaña lo activa al entrar y lo desactiva al salir', () => {
 
 test('los scripts de Guerra 7 cambian de versión para no usar la caché', () => {
     const scripts = read('views/partials/scripts.ejs');
-    assert.match(scripts, /guerra7-combat\.js\?v=20261210-lite1/);
+    assert.match(scripts, /guerra7-combat\.js\?v=20261210-arcos1/);
     assert.match(scripts, /guerra7-campaign\.js\?v=20261210-tropas1/);
 });
 

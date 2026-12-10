@@ -65,7 +65,7 @@ test('las flechas y los tajos no usan filtros de desenfoque en cada fotograma', 
     const css = read('public/css/guerra7.css');
     const projectiles = combat.slice(combat.indexOf('function renderAnimatedProjectiles'), combat.indexOf('function createVictoryTroops'));
     assert.doesNotMatch(projectiles, /filter="url\(#g7ProjectileGlow\)"/);
-    assert.match(projectiles, /g7-projectile-halo/);
+    assert.doesNotMatch(projectiles, /g7-projectile-halo|feGaussianBlur/);
     assert.match(css, /\.g7-melee-swing \{[^}]*filter: none;/);
     assert.match(css, /\.g7-unit-sprite\.is-swinging \.g7-melee-swing \{\s*filter: drop-shadow/);
     // Sin escrituras repetidas en el DOM ni modo ligero olvidado.
@@ -82,4 +82,17 @@ test('el mapa volcánico usa una imagen ligera y el módulo se carga antes del c
     assert.ok(fs.statSync('public/img/games/volcanicMap.webp').size < 400 * 1024);
     assert.ok(scripts.indexOf('guerra7-perf.js') >= 0);
     assert.ok(scripts.indexOf('guerra7-perf.js') < scripts.indexOf('guerra7-combat.js'));
+});
+
+test('las flechas son finas y trazan una parábola hacia su objetivo', () => {
+    const combat = read('public/js/guerra7-combat.js');
+    const projectiles = combat.slice(combat.indexOf('function renderAnimatedProjectiles'), combat.indexOf('function createVictoryTroops'));
+    // Apunta a la posición actual de su objetivo y sube y baja (4·t·(1−t)).
+    assert.match(projectiles, /unitXById\.get\(String\(projectile\.targetIdAtLaunch\)\)/);
+    assert.match(projectiles, /lift = height \* 4 \* t \* \(1 - t\)/);
+    assert.match(projectiles, /rotate\(\$\{angle\.toFixed\(1\)\}\)/);
+    // Las balas van rectas y la roca del golem rueda.
+    assert.match(projectiles, /if \(!rolling && !bullet\)/);
+    // Flecha sin brillo y con trazo fino.
+    assert.match(projectiles, /<path d="M -10 0 L 8 0" stroke="#d9c7a3" stroke-width="1\.4"/);
 });

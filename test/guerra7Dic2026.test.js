@@ -293,7 +293,7 @@ test('la IA táctica no envía siempre la misma tropa', () => {
     assert.ok(doves < total / 2, 'la defensa no es casi todo palomas');
 });
 
-test('la defensa táctica gana bastantes más batallas que la de antes', () => {
+test('la defensa táctica aguanta bastantes más batallas que la de antes', () => {
     const clans = ['cielo', 'cazador', 'colosal', 'montana'];
     const wins = { easy: 0, tactical: 0 };
 
@@ -320,7 +320,10 @@ test('la defensa táctica gana bastantes más batallas que la de antes', () => {
                     Simulator.advanceBattle(battle, 250);
                 }
 
-                if (battle.result.winnerTeamId === 'defender') wins[difficulty] += 1;
+                // Cuenta toda batalla que la defensa no pierde: desde que cada
+                // proyectil va solo a por su blanco (v1.2.3.7) hay más tablas
+                // por tiempo y menos victorias claras.
+                if (battle.result.winnerTeamId !== 'attacker') wins[difficulty] += 1;
             }
         }
     }

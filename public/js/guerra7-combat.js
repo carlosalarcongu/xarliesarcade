@@ -1359,73 +1359,108 @@
 
         const activeIds = new Set();
 
+        // Posición actual (interpolada) de cada tropa: los proyectiles
+        // apuntan a la de su objetivo.
+        const unitXById = new Map();
+        for (const unitEntry of unitInterpolation) {
+            unitXById.set(
+                String(unitEntry.unit.id),
+                unitEntry.fromX + (unitEntry.toX - unitEntry.fromX) * progress
+            );
+        }
+
         for (const entry of projectileInterpolation) {
             const projectile = entry.projectile;
             const id = String(projectile.id);
             activeIds.add(id);
 
-            const x = mapX(entry.fromX + (entry.toX - entry.fromX) * progress);
+            const currentX = entry.fromX + (entry.toX - entry.fromX) * progress;
+            const x = mapX(currentX);
             const y = mapY(projectile.laneIndex);
             const direction = projectile.direction || 1;
             const player = projectile.ownerTeamId === 'player' || projectile.ownerTeamId === 'attacker';
             const color = player ? '#ffbd72' : '#78caff';
+            const sourceType = String(projectile.sourceUnitTypeId || '');
+            // Roca del golem: rueda por el suelo. Balas del ametrallador: rectas.
+            const rolling = sourceType === 'golem';
+            const bullet = sourceType === 'machine_gunner';
+            const kind = rolling || sourceType === 'catapult' || sourceType === 'slinger'
+                ? 'stone'
+                : bullet ? 'bullet'
+                    : sourceType === 'mage' ? 'orb'
+                        : sourceType === 'trapper' ? 'net'
+                            : 'arrow';
 
             let node = existingNodes.get(id);
             if (!node) {
                 const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                const sourceType = String(projectile.sourceUnitTypeId || '');
-                // Roca del golem (rueda por el carril) y piedra de catapulta.
-                const stone = sourceType === 'golem' || sourceType === 'catapult';
-                // Ráfaga del ametrallador: balas cortas y rápidas.
-                const bullet = sourceType === 'machine_gunner';
-                wrapper.innerHTML = bullet ? `
-                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}">
-                        <path d="M ${-direction * 6} 0 L ${direction * 3} 0" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".7"/>
-                        <circle cx="${direction * 3}" cy="0" r="1.8" fill="#fff3ca"/>
+                // Todas las figuras miran a +x; la orientación la da el giro.
+                wrapper.innerHTML = kind === 'bullet' ? `
+                    <g data-g7-proj-id="${escapeHtml(id)}">
+                        <path d="M -6 0 L 3 0" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-opacity=".75"/>
+                        <circle cx="3" cy="0" r="1.6" fill="#fff3ca"/>
                     </g>
-                ` : stone ? `
-                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}">
-                        <ellipse cx="0" cy="${sourceType === 'golem' ? 12 : 16}" rx="${sourceType === 'golem' ? 11 : 6}" ry="2.5" fill="#000" fill-opacity=".35"/>
-                        <path d="${sourceType === 'golem'
+                ` : kind === 'stone' ? `
+                    <g data-g7-proj-id="${escapeHtml(id)}">
+                        <path d="${rolling
                             ? 'M -10 -2 Q -9 -12 1 -12 Q 11 -10 11 0 Q 10 10 0 10 Q -11 9 -10 -2 Z'
-                            : 'M -5 -1 Q -4 -7 1 -6 Q 6 -5 6 0 Q 5 5 0 5 Q -6 4 -5 -1 Z'}"
-                            fill="#8b857c" stroke="${color}" stroke-width="2"/>
-                        <path d="M -4 -4 L 1 -1 L -1 4" fill="none" stroke="#5d5852" stroke-width="1.5"/>
+                            : sourceType === 'slinger'
+                                ? 'M -3 -1 Q -2 -4 1 -4 Q 4 -3 4 0 Q 3 3 0 3 Q -4 3 -3 -1 Z'
+                                : 'M -5 -1 Q -4 -7 1 -6 Q 6 -5 6 0 Q 5 5 0 5 Q -6 4 -5 -1 Z'}"
+                            fill="#8b857c" stroke="${color}" stroke-width="1.6"/>
+                    </g>
+                ` : kind === 'orb' ? `
+                    <g data-g7-proj-id="${escapeHtml(id)}">
+                        <circle r="4" fill="#b58cff" stroke="${color}" stroke-width="1.4"/>
+                        <circle cx="-1.2" cy="-1.2" r="1.3" fill="#f3e8ff"/>
+                    </g>
+                ` : kind === 'net' ? `
+                    <g data-g7-proj-id="${escapeHtml(id)}">
+                        <circle r="5" fill="none" stroke="#d8c79a" stroke-width="1"/>
+                        <path d="M -5 0 L 5 0 M 0 -5 L 0 5" stroke="#d8c79a" stroke-width=".8"/>
+                        <circle r="5" fill="none" stroke="${color}" stroke-width=".8" stroke-opacity=".8"/>
                     </g>
                 ` : `
-                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}">
-                        <path class="g7-projectile-halo"
-                            d="M ${-direction * 11} 0 L ${direction * 9} 0"
-                            fill="none"
-                            stroke="${color}"
-                            stroke-width="9"
-                            stroke-opacity=".22"
-                            stroke-linecap="round"/>
-                        <path
-                            d="M ${-direction * 11} 0
-                               L ${direction * 9} 0
-                               M ${direction * 2} -5
-                               L ${direction * 10} 0
-                               L ${direction * 2} 5"
-                            fill="none"
-                            stroke="${color}"
-                            stroke-width="3.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"/>
-                        <circle cx="0" cy="0" r="2.5"
-                            fill="#fff3ca"/>
+                    <g data-g7-proj-id="${escapeHtml(id)}">
+                        <path d="M -10 0 L 8 0" stroke="#d9c7a3" stroke-width="1.4" stroke-linecap="round"/>
+                        <path d="M 5 -2.6 L 10 0 L 5 2.6" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+                        <path d="M -10 0 L -13 -2.4 M -10 0 L -13 2.4" stroke="${color}" stroke-width="1.1" stroke-linecap="round"/>
                     </g>
-                `.trim();
-                const created = wrapper.firstElementChild;
-                if (created) {
-                    group.appendChild(created);
+                `;
+                node = wrapper.firstElementChild;
+                if (!node) continue;
+                node.g7Kind = kind;
+                group.appendChild(node);
+            }
+
+            // Parábola: de la posición de salida a la de su objetivo (que se
+            // mueve). Las balas van rectas y la roca del golem rueda.
+            let lift = 0;
+            let angle = direction < 0 ? 180 : 0;
+
+            if (!rolling && !bullet) {
+                const originPx = mapX(Number.isFinite(projectile.originX) ? projectile.originX : currentX);
+                const targetX = unitXById.get(String(projectile.targetIdAtLaunch));
+                const endPx = mapX(Number.isFinite(targetX)
+                    ? targetX
+                    : Number.isFinite(projectile.targetX) ? projectile.targetX : currentX);
+                const span = endPx - originPx;
+
+                if (Math.abs(span) > 1) {
+                    const t = Math.max(0, Math.min(1, (x - originPx) / span));
+                    const height = Math.min(laneHeight * 0.9, Math.abs(span) * 0.3);
+                    lift = height * 4 * t * (1 - t);
+                    angle = Math.atan2(-height * 4 * (1 - 2 * t), span) * 180 / Math.PI;
                 }
-            } else {
-                const transform = `translate(${x} ${y})${projectileScale}`;
-                if (node.g7Transform !== transform) {
-                    node.setAttribute('transform', transform);
-                    node.g7Transform = transform;
-                }
+            }
+
+            const spin = rolling ? ` rotate(${((currentX * 180) % 360).toFixed(1)})` : '';
+            const transform = `translate(${x.toFixed(2)} ${(y - lift).toFixed(2)})${projectileScale}` +
+                (rolling ? spin : ` rotate(${angle.toFixed(1)})`);
+
+            if (node.g7Transform !== transform) {
+                node.setAttribute('transform', transform);
+                node.g7Transform = transform;
             }
         }
 

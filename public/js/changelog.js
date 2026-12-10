@@ -13,6 +13,14 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.7',
+            date: '10 de diciembre de 2026',
+            items: [
+                '🏹 Guerra 7: las flechas son más finas, sin brillo, y vuelan en parábola.',
+                '🎯 Cada flecha, piedra o hechizo va a por un único objetivo: si ese objetivo cae antes, el disparo se pierde y no da a otro que pase por ahí.'
+            ]
+        },
+        {
             version: '1.2.3.6',
             date: '10 de diciembre de 2026',
             items: [
