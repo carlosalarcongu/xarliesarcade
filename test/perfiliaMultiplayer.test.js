@@ -62,25 +62,24 @@ function roomOf(setup) {
 
 // --- Salas y permisos -------------------------------------------------------------------
 
-test('el primero que entra es el anfitrión y solo él inicia; hacen falta 3 jugadores', async () => {
-    const setup = await setupRoom(2, 'ana');
-    const [host, guest] = setup.clients;
+test('el primero que entra es el anfitrión y solo él inicia; hacen falta 2 jugadores', async () => {
+    const setup = await setupRoom(1, 'ana');
+    const [host] = setup.clients;
+    assert.equal((await act(host, { type: 'start' })).code, 'too_few_players');
 
+    const guest = await server.connect('ana1');
+    await join(guest, 'ana1', setup.roomId);
     let snapshot = await state(guest);
     assert.equal(snapshot.phase, 'LOBBY');
     assert.equal(snapshot.hostPlayerId, setup.sessions[0].playerId);
     assert.equal(snapshot.me.isHost, false);
 
     assert.equal((await act(guest, { type: 'start' })).code, 'not_host');
-    assert.equal((await act(host, { type: 'start' })).code, 'too_few_players');
-
-    const third = await server.connect('ana2');
-    await join(third, 'ana2', setup.roomId);
     assert.deepEqual(await act(host, { type: 'start' }), { ok: true });
 
     snapshot = await state(guest);
     assert.equal(snapshot.phase, 'PLAYING');
-    assert.equal(snapshot.game.players.length, 3);
+    assert.equal(snapshot.game.players.length, 2);
     assert.equal(snapshot.game.current.card.answers && Object.keys(snapshot.game.current.card.answers).length, 4);
 });
 
@@ -385,8 +384,10 @@ test('al terminar se muestra la clasificación, se dan los puntos una vez y se j
 
     // Revancha: solo juegan quienes aceptan (el anfitrión inicia).
     assert.equal((await act(setup.clients[1], { type: 'start' })).code, 'not_host');
-    await act(setup.clients[1], { type: 'rematch' });
+    await act(setup.clients[1], { type: 'rematch', accept: false });
+    await act(setup.clients[2], { type: 'rematch', accept: false });
     assert.equal((await act(setup.clients[0], { type: 'start' })).code, 'too_few_players');
+    await act(setup.clients[1], { type: 'rematch' });
     await act(setup.clients[2], { type: 'rematch' });
     const firstGameId = room.gameId;
     assert.deepEqual(await act(setup.clients[0], { type: 'start' }), { ok: true });
@@ -453,4 +454,37 @@ test('con menos de 2 conectados la partida espera y sigue cuando vuelve alguien'
     const resumed = await waitState(setup.clients[0], s => s.game?.round === 2, since);
     assert.equal(resumed.waiting, false);
     assert.equal(resumed.game.phase, Engine.PHASES.ANSWERING);
+});
+
+test('dos jugadores, cada uno en su móvil: partida completa con ladrillo hasta la meta', async () => {
+    const setup = await startedRoom(2, 'duo');
+    const room = roomOf(setup);
+    let brickThrown = false;
+    for (let guard = 0; room.phase === 'PLAYING' && guard < 200; guard += 1) {
+        const game = room.game;
+        if (game.phase === 'ANSWERING') {
+            const protagonistId = game.current.protagonistId;
+            const guesser = setup.sessions.find(session => session.playerId !== protagonistId);
+            await act(byPlayer(setup, protagonistId).client, { type: 'answer', option: 'A' });
+            assert.deepEqual(await act(byPlayer(setup, guesser.playerId).client, { type: 'answer', option: 'A' }), { ok: true });
+            continue;
+        }
+        if (game.phase === 'REVEAL') {
+            const snapshot = await state(setup.clients[0]);
+            if (!brickThrown && snapshot.game.brick?.targets?.length) {
+                assert.deepEqual(snapshot.game.brick.targets, [setup.sessions[1].playerId], 'con dos, el ladrillo va al otro');
+                assert.deepEqual(await act(setup.clients[0], { type: 'brick', targetId: setup.sessions[1].playerId }), { ok: true });
+                brickThrown = true;
+            }
+            for (const client of setup.clients) await act(client, { type: 'ready' });
+            continue;
+        }
+        break;
+    }
+    assert.ok(brickThrown, 'se ha podido lanzar el ladrillo');
+    assert.equal(room.phase, 'FINISHED');
+    const final = await state(setup.clients[1]);
+    assert.equal(final.game.players.length, 2);
+    assert.ok(room.game.winnerIds.length >= 1, 'hay ganador');
+    assert.ok(room.game.order.some(id => room.game.players[id].position >= room.game.settings.trackLength), 'alguien cruza la meta');
 });

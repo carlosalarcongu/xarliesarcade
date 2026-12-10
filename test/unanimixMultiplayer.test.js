@@ -60,7 +60,10 @@ async function withAnswerMs(ms, fn) {
 
 // --- Salas y permisos -------------------------------------------------------------------
 
-test('crear sala: el creador es el anfitrión, solo él inicia y hacen falta 3', async () => {
+test('crear sala: el creador es el anfitrión, solo él inicia y hacen falta 2', async () => {
+    const solo = await setupRoom(1, 'solo');
+    assert.equal((await act(solo.clients[0], { type: 'start' })).code, 'too_few_players');
+
     const setup = await setupRoom(2, 'ana');
     const [host, guest] = setup.clients;
 
@@ -73,13 +76,9 @@ test('crear sala: el creador es el anfitrión, solo él inicia y hacen falta 3',
 
     assert.equal((await act(guest, { type: 'start' })).code, 'not_host');
     assert.equal((await act(guest, { type: 'settings', settings: { rounds: 5 } })).code, 'not_host');
-    assert.equal((await act(host, { type: 'start' })).code, 'too_few_players');
-
-    const third = await server.connect('ana2');
-    await join(third, 'ana2', setup.roomId);
     assert.deepEqual(await act(host, { type: 'start' }), { ok: true });
 
-    const playing = await state(third);
+    const playing = await state(guest);
     assert.equal(playing.phase, 'PLAYING');
     assert.equal(playing.game.phase, 'ANSWERING');
     assert.equal(playing.game.round, 1);
@@ -416,4 +415,16 @@ test('expulsar en el lobby y límite de frecuencia de mensajes', async () => {
 
     const responses = await Promise.all(Array.from({ length: 40 }, () => act(host, { type: 'rematch' })));
     assert.ok(responses.some(response => response.code === 'rate_limited'), 'se limita la ráfaga');
+});
+
+test('dos jugadores, cada uno en su móvil: puntúan las coincidencias y se puede terminar', async () => {
+    const setup = await startedRoom(2, 'duo', { rounds: 5 });
+    const a = ['playa', 'sol', 'arena', 'mar', 'toalla', 'verano', 'crema', 'ola'];
+    const b = ['playa', 'sol', 'barco', 'pez', 'sal', 'viento', 'roca', 'faro'];
+    const revealed = await playRound(setup, [a, b]);
+    assert.equal(revealed.game.phase, 'REVEAL');
+    const last = revealed.game.history.at(-1);
+    assert.deepEqual(setup.sessions.map(session => last.players[session.playerId].total), [2, 2], 'playa y sol: +1 cada una por el otro jugador');
+    assert.deepEqual(await act(setup.clients[0], { type: 'end' }), { ok: true });
+    assert.equal((await state(setup.clients[1])).phase, 'FINISHED');
 });

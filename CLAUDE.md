@@ -59,6 +59,7 @@ No hay linter ni build para el servidor ni para `public/js/`.
 - **Final de sala:** `public/js/roomFinale.js` muestra el ganador y el podio al terminar las salas.
 - **Avatares** (`public/js/avatar.js`, `lib/userAvatars.js`): solo para `REGISTERED` o superior.
 - **Versión:** `version.json` (`temporada.juegos.misc.fixes`), igual que en `package.json`. Los commits de release siguen el formato `Release vX.Y.Z.W`.
+- **Novedades** (`public/js/changelog.js` + `public/css/changelog.css`): al tocar la versión del hub se abre una pantalla con los cambios de cada versión, con «Anterior»/«Siguiente». En cada release se añade una entrada al principio de `CHANGELOG`, en lenguaje sencillo y sin detalles técnicos; las versiones posteriores a la publicada no se muestran y `test/changelog.test.js` exige que la versión de `package.json` tenga su entrada.
 
 ## Juegos y salas
 

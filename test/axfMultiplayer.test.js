@@ -433,3 +433,19 @@ test('no se entra en una partida empezada; abandonar quita los turnos pendientes
     assert.equal(room.game.turns.length, 4);
     assert.ok(room.game.turns.every(turn => turn.protagonistId !== leaving.playerId));
 });
+
+test('dos jugadores, cada uno en su móvil: partida remunerada completa', async () => {
+    const setup = await setupRoom(2, 'duo');
+    await ok(setup.host, { type: 'settings', settings: { rounds: 1 } });
+    await ok(setup.host, { type: 'start' });
+    // El jugador 1 siempre acierta y el 0 siempre dice 1: gana el 1.
+    await playWholeGame(setup, (i, room) => (i === 1 ? room.game.turns[room.game.index].note : 1));
+    const snapshot = await state(setup.clients[1]);
+    assert.equal(snapshot.phase, 'FINISHED');
+    assert.equal(snapshot.game.standings.length, 2);
+    const rewards = server.game._computeRewards(roomOf(setup));
+    assert.equal(rewards.length, 2);
+    const winners = snapshot.game.standings.filter(row => row.winner).length;
+    assert.ok(winners >= 1);
+    assert.equal(rewards.reduce((sum, row) => sum + row.points, 0), 2 * 5 + 5 * winners, '5 por jugar y 5 más por ganar');
+});

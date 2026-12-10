@@ -46,7 +46,7 @@ test('UNIMÓVIL: lobby con jugadores locales, sala cerrada a otros y sin puntos'
     assert.deepEqual(snapshot.localPlayers.map(p => p.name), ['Ana', 'Beto', 'Dani']);
 });
 
-test('UNIMÓVIL exige que el anfitrión esté solo y pide 3 jugadores locales', async () => {
+test('UNIMÓVIL exige que el anfitrión esté solo y pide 2 jugadores locales', async () => {
     const host = await server.connect('pfu2');
     const session = await join(host, 'pfu2', 'NEW');
     const guest = await server.connect('pfu2b');
@@ -54,7 +54,7 @@ test('UNIMÓVIL exige que el anfitrión esté solo y pide 3 jugadores locales', 
     assert.equal((await act(host, { type: 'mode', mode: 'unimovil' })).code, 'unimovil_alone');
     assert.equal((await act(guest, { type: 'mode', mode: 'multi' })).code, 'not_host');
 
-    const { device } = await unimovilRoom('pfu2c', ['Ana', 'Beto']);
+    const { device } = await unimovilRoom('pfu2c', ['Ana']);
     assert.equal((await act(device, { type: 'start' })).code, 'too_few_players');
 });
 

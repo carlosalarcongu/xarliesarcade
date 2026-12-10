@@ -31,7 +31,7 @@
     };
 
     const ERROR_HINTS = {
-        too_few_players: 'Hacen falta al menos 3 jugadores conectados.'
+        too_few_players: 'Hacen falta al menos 2 jugadores conectados.'
     };
 
     function noAvatar() {

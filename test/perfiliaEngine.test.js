@@ -105,10 +105,10 @@ test('si la sala no permite extremos, se roba un casual', () => {
 
 // --- Partida y turnos ------------------------------------------------------------
 
-test('se juega de 3 a 8 jugadores', () => {
-    assert.throws(() => newGame(2), /al menos 3/);
+test('se juega de 2 a 8 jugadores', () => {
+    assert.throws(() => newGame(1), /al menos 2/);
     assert.throws(() => newGame(9), /máximo pueden jugar 8/);
-    for (let count = 3; count <= 8; count += 1) {
+    for (let count = 2; count <= 8; count += 1) {
         const game = newGame(count);
         assert.equal(game.order.length, count);
         assert.ok(Object.values(game.players).every(player => player.position === 0));

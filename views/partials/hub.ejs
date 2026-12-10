@@ -21,9 +21,9 @@
             </div>
         </div>
 
-        <div id="hubAppVersion" class="hub-app-version" title="Versión: temporada.juegos.misceláneos.fixes">
+        <button id="hubAppVersion" type="button" class="hub-app-version" data-version="<%= typeof appVersion !== 'undefined' ? appVersion : '' %>" title="Ver las novedades" aria-label="Versión <%= typeof appVersion !== 'undefined' ? appVersion : '' %>: ver las novedades" onclick="window.ArcadeChangelog && ArcadeChangelog.open()">
             v<%= typeof appVersion !== 'undefined' ? appVersion : '' %>
-        </div>
+        </button>
     </div>
 
     <hr class="shaded-divider">

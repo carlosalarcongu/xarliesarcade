@@ -239,8 +239,18 @@ div[id$="Screen"] > h2 {
     letter-spacing: 0.03em;
     line-height: 1.1;
     white-space: nowrap;
-    pointer-events: none;
     user-select: none;
+    width: auto;
+    margin: 0;
+    box-shadow: none;
+    text-transform: none;
+    cursor: pointer;
+}
+
+#hubScreen .hub-app-version:hover,
+#hubScreen .hub-app-version:focus-visible {
+    color: var(--text-main);
+    border-color: var(--accent-aa-blue);
 }
 
 #hubScreen .header-tools-left {

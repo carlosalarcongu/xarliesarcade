@@ -200,8 +200,9 @@ test('la puntuación es determinista con independencia del orden', () => {
 
 // --- Rondas ------------------------------------------------------------------------------
 
-test('hacen falta entre 3 y 8 jugadores', () => {
-    assert.throws(() => Engine.createGame({ players: players(2) }), { code: 'too_few_players' });
+test('hacen falta entre 2 y 8 jugadores', () => {
+    assert.throws(() => Engine.createGame({ players: players(1) }), { code: 'too_few_players' });
+    assert.ok(Engine.createGame({ players: players(2) }));
     assert.throws(() => Engine.createGame({ players: players(9) }), { code: 'too_many_players' });
     assert.ok(Engine.createGame({ players: players(3) }));
     assert.ok(Engine.createGame({ players: players(8) }));
