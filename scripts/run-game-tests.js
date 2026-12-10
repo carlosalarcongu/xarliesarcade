@@ -8,7 +8,7 @@ const knownGames = [
     'impostor', 'lobo', 'anecdotas', 'elmas', 'tabu', 'pinturilloImp', 'mus',
     'cifrasyletras', 'give', 'orden', 'contexto', 'wordle', 'consejo', 'fiesta', 'trivial',
     'fifa', 'torres', 'darkstories', 'beber', 'analytics', 'tierlist', 'feedback',
-    'torneos', 'perfilia', 'unanimix'
+    'torneos', 'perfilia', 'unanimix', 'axf'
 ];
 
 if (!game || !knownGames.includes(game)) {
@@ -34,7 +34,8 @@ const sharedSuites = {
     cifrasyletras: ['roomAdminAuthorization.test.js'],
     orden: ['roomAdminAuthorization.test.js'],
     perfilia: ['perfiliaEngine.test.js', 'perfiliaBoard.test.js', 'perfiliaMultiplayer.test.js', 'perfiliaClient.test.js', 'perfiliaIntegration.test.js'],
-    unanimix: ['unanimixEngine.test.js', 'unanimixMultiplayer.test.js', 'unanimixClient.test.js', 'unanimixIntegration.test.js']
+    unanimix: ['unanimixEngine.test.js', 'unanimixMultiplayer.test.js', 'unanimixClient.test.js', 'unanimixIntegration.test.js'],
+    axf: ['axfEngine.test.js', 'axfMultiplayer.test.js', 'axfClient.test.js', 'axfIntegration.test.js', 'axfHubIntegration.test.js']
 };
 const shared = [...(sharedSuites[game] || []), ...(['elmas', 'impostor', 'pinturilloImp', 'torres', 'cifrasyletras', 'orden'].includes(game) ? ['roomAdminAuthorization.test.js'] : [])]
     .map(file => path.join(testDir, file));

@@ -172,3 +172,30 @@ Entrada con `joinRoom { room: 'unanimix', name, roomId }` (`'NEW'` crea sala) y 
 | `end` | anfitrión o admin, en partida | — ; termina la partida (la ronda abierta se puntúa) |
 | `rematch` | cualquiera, al terminar | `{ accept?: boolean }` |
 | `kick` | anfitrión o admin, fuera de partida | `{ playerId }` |
+
+## A-X-F
+
+Entrada con `joinRoom { room: 'axf', name, roomId }` (`'NEW'` crea sala) y reconexión con `rejoin { savedRoom: 'axf', savedId, savedRoomId, resumeToken }`, como en PERFILIA (token guardado como hash y rotado en cada entrada; una cuenta verificada recupera su plaza sin token; `sessionExpired { game, reason }` con `ROOM_NOT_FOUND`, `INVALID_SESSION`, `ACCOUNT_MISMATCH` o `KICKED`). Nadie entra con la partida empezada ni en una sala UNIMÓVIL. La sala y la plaza se deducen del socket. Cada acción se limita a 4 KiB y a una ráfaga de 20 (8 por segundo). No hay temporizadores de juego: solo los de limpieza de sala vacía y cesión del anfitrión (`AXF_HOST_GRACE_MS`).
+
+| Evento | Dirección | Datos |
+| :--- | :--- | :--- |
+| `axf:action` | cliente → servidor (ack `{ ok, code?, error?, ...datos }`) | `{ type, ... }` (tabla siguiente) |
+| `axf:sync` | cliente → servidor (ack) | — ; reenvía `axf:state` |
+| `axf:state` | servidor → cada jugador | `{ roomId, phase: LOBBY/PLAYING/FINISHED, serverNow, me, hostPlayerId, settings: { mode, rounds, categoryId, freeText, category }, options, players[], localPlayers[], participantCount, rewarded, rewards, game }`. `game.turn.note` solo va al protagonista en multijugador y nunca en UNIMÓVIL; `game.turn.myPrediction`, solo a su autor; `game.turn.progress` da `answered`/`expected`/`answeredIds` sin valores. Las predicciones de todos solo llegan en `game.result` al revelar; `game.standings` y `game.stats`, al terminar |
+| `axf:replaced` | servidor → socket anterior | la plaza se ha abierto en otra conexión |
+
+| `type` | Quién | Datos |
+| :--- | :--- | :--- |
+| `settings` | anfitrión, en el lobby | `{ settings: { mode?, rounds?, categoryId?, freeText? } }`; LIBRE se valida en el servidor (2-40 caracteres, sin URL ni marcas) y UNIMÓVIL exige que el anfitrión esté solo |
+| `addLocal` / `removeLocal` | anfitrión, lobby UNIMÓVIL | `{ name }` / `{ playerId }` |
+| `start` | anfitrión | — ; con un participante es práctica |
+| `startTurn` | anfitrión | — ; el servidor sortea la nota (uniforme 1-10, `crypto.randomInt`) |
+| `peekNote` | anfitrión, UNIMÓVIL | — ; el ack trae `{ note, protagonistId }` hasta que se oculta |
+| `hideNote` | anfitrión (UNIMÓVIL) | — ; cierra la nota y abre las predicciones |
+| `predict` | quien adivina (en UNIMÓVIL, el anfitrión con `playerId` local) | `{ value: 1..10 }`; una sola vez, sin cambios |
+| `reveal` / `next` | anfitrión | revela cuando han respondido todos los conectados / pasa de turno o termina |
+| `postpone` | anfitrión | pasa al final el turno de un protagonista desconectado (conserva nota y predicciones) |
+| `finish` | anfitrión | termina antes de tiempo: clasificación sin Xarcoins |
+| `rematch` / `kick` | anfitrión | vuelve al lobby con la misma configuración / expulsa en el lobby |
+
+Xarcoins (`activityRewards`, una vez por `gameId`): solo multijugador con 2 o más participantes y partida completa; 5 por participar y 5 más a los ganadores (empate: todos).

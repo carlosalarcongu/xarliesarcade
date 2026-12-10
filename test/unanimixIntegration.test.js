@@ -14,7 +14,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('el servidor carga el módulo y lo trata como juego con sala', () => {
     const server = read('server.js');
     assert.match(server, /unanimix: require\('\.\/games\/unanimix'\)/);
-    assert.match(server, /'guerra7', 'perfilia', 'unanimix'\n\s*\]\);/, 'cuenta como sala creada (límite de anónimos)');
+    assert.match(server, /'guerra7', 'perfilia', 'unanimix'(, '\w+')*\n\s*\]\);/, 'cuenta como sala creada (límite de anónimos)');
     assert.match(server, /unanimix: 'unanimix_'/, 'leaveGame saca el socket de su sala');
     assert.match(server, /unanimix: 'UNANIMIX'/);
 });
@@ -43,7 +43,7 @@ test('el menú abre la pantalla, recupera la sesión y muestra las reglas', () =
     const main = read('public/js/main.js');
     assert.match(main, /'unanimixScreen'/);
     assert.match(main, /data\.room === 'unanimix'[\s\S]{0,120}app\.showScreen\('unanimixScreen'\)[\s\S]{0,60}app\.unanimix\?\.init\?\.\(\)/);
-    assert.match(main, /const rooms = \[[^\]]*'unanimix'\];/, 'findActiveSession incluye UNANIMIX');
+    assert.match(main, /const rooms = \[[^\]]*'unanimix'(, '\w+')*\];/, 'findActiveSession incluye UNANIMIX');
     assert.match(main, /unanimix: `🟢 UNANIMIX/);
     assert.match(main, /OTRO jugador/);
 });

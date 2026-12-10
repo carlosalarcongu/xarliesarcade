@@ -1,0 +1,22 @@
+<div id="axfScreen" class="hidden axf" data-screen="none">
+    <header class="axf-header">
+        <button type="button" class="axf-icon-btn axf-exit" onclick="if (confirm('¿Salir de A-X-F? Si la partida ha empezado, pierdes tu plaza y tus turnos pendientes.')) app.goBackToHub(true)" title="Salir" aria-label="Salir">✕</button>
+        <div class="axf-logo" aria-label="A-X-F">
+            <span class="axf-logo__mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="axf-logo__text">A-X-F</span>
+            <span class="axf-logo__tagline">Di algo que valga un…</span>
+        </div>
+        <div class="axf-header__tools">
+            <span id="axfRoomTag" class="axf-room-tag"></span>
+            <button type="button" class="axf-icon-btn" onclick="app.showRules()" title="Reglas" aria-label="Reglas">?</button>
+        </div>
+    </header>
+
+    <div class="axf-body">
+        <div id="axfTop" class="hidden"></div>
+        <div id="axfMain"></div>
+        <div id="axfBottom" class="hidden"></div>
+    </div>
+
+    <div id="axfToasts" class="axf-toasts" role="status" aria-live="polite"></div>
+</div>
