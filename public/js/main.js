@@ -1727,6 +1727,9 @@ window.app = {
         
         const rulesDiv = document.getElementById('loginRulesArea');
         const rulesText = document.getElementById('loginRulesText');
+
+        // Guerra 7: libro de tropas antes de entrar en la sala.
+        document.getElementById('loginTroopBook')?.classList.toggle('hidden', room !== 'guerra7');
         
         if (rulesDiv && rulesText) {
             if (room && GAME_RULES[room]) {

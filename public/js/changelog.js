@@ -13,6 +13,13 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.8',
+            date: '10 de diciembre de 2026',
+            items: [
+                '📖 Guerra 7 estrena el Libro de tropas: antes de entrar en una sala puedes ver qué hace cada tropa, con su dibujo, su vida, su daño y su velocidad.'
+            ]
+        },
+        {
             version: '1.2.3.7',
             date: '10 de diciembre de 2026',
             items: [
