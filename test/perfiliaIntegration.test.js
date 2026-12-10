@@ -14,7 +14,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('el servidor carga el módulo y lo trata como juego con sala', () => {
     const server = read('server.js');
     assert.match(server, /perfilia: require\('\.\/games\/perfilia'\)/);
-    assert.match(server, /'torres', 'guerra7', 'perfilia'\n\s*\]\);/, 'cuenta como sala creada (límite de anónimos)');
+    assert.match(server, /'torres', 'guerra7', 'perfilia'[^\]]*\]\);/, 'cuenta como sala creada (límite de anónimos)');
     assert.match(server, /perfilia: 'perfilia_'/, 'leaveGame saca el socket de su sala');
     assert.match(server, /perfilia: 'PERFILIA'/);
 });
@@ -44,7 +44,7 @@ test('el menú abre la pantalla, recupera la sesión y muestra las reglas', () =
     const main = read('public/js/main.js');
     assert.match(main, /'perfiliaScreen'/);
     assert.match(main, /data\.room === 'perfilia'[\s\S]{0,120}app\.showScreen\('perfiliaScreen'\)[\s\S]{0,60}app\.perfilia\?\.init\?\.\(\)/);
-    assert.match(main, /const rooms = \[[^\]]*'perfilia'\];/, 'findActiveSession incluye PERFILIA');
+    assert.match(main, /const rooms = \[[^\]]*'perfilia'[^\]]*\];/, 'findActiveSession incluye PERFILIA');
     assert.match(main, /perfilia: `💥 PERFILIA/);
     assert.match(main, /LA LÍNEA ROJA/);
     assert.match(main, /EL LADRILLO/);

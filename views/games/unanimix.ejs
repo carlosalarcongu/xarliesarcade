@@ -1,0 +1,23 @@
+<div id="unanimixScreen" class="hidden unanimix" data-screen="none">
+    <header class="ux-header">
+        <button type="button" class="ux-icon-btn ux-exit" onclick="if (confirm('¿Salir de UNANIMIX? Si la partida ha empezado, tu marcador se queda en la clasificación pero pierdes la plaza.')) app.goBackToHub(true)" title="Salir" aria-label="Salir">✕</button>
+        <div class="ux-logo" aria-label="UNANIMIX">
+            <span class="ux-logo__mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="ux-logo__text">UNANIMIX</span>
+            <span class="ux-logo__tagline">Piensa como los demás</span>
+        </div>
+        <div class="ux-header__tools">
+            <span id="uxRoomTag" class="ux-room-tag"></span>
+            <button type="button" id="uxVibrationToggle" class="ux-icon-btn" onclick="app.unanimix.toggleVibration()" title="Vibración" aria-label="Vibración">📳</button>
+            <button type="button" class="ux-icon-btn" onclick="app.showRules()" title="Reglas" aria-label="Reglas">?</button>
+        </div>
+    </header>
+
+    <div class="ux-body">
+        <div id="uxTop" class="hidden"></div>
+        <div id="uxMain"></div>
+        <div id="uxBottom" class="hidden"></div>
+    </div>
+
+    <div id="uxToasts" class="ux-toasts" role="status" aria-live="polite"></div>
+</div>

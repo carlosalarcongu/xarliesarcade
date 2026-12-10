@@ -130,7 +130,7 @@ test('modo beta: solo Whitelist y Admin ven y entran; el resto no', async () => 
 
 test('PERFILIA empieza en beta y lo conserva al desactivarlo y reactivarlo', async () => {
     const { visibility } = setup();
-    assert.deepEqual([...DEFAULT_BETA], ['perfilia']);
+    assert.deepEqual([...DEFAULT_BETA], ['perfilia', 'unanimix']);
     assert.equal(visibility.isBeta('perfilia'), true);
     const normal = new FakeSocket(false);
     assert.equal(visibility.canEnter('perfilia', normal), false);
@@ -144,4 +144,13 @@ test('PERFILIA empieza en beta y lo conserva al desactivarlo y reactivarlo', asy
     visibility.setBeta('perfilia', false, 'xarlie');
     assert.equal(visibility.isBeta('perfilia'), false);
     assert.equal(visibility.canEnter('perfilia', normal), true);
+});
+
+test('UNANIMIX empieza en beta: solo Whitelist y Admin pueden entrar', () => {
+    const { visibility } = setup();
+    assert.equal(visibility.isBeta('unanimix'), true);
+    assert.equal(visibility.canEnter('unanimix', new FakeSocket(false)), false);
+    assert.equal(visibility.canEnter('unanimix', new FakeSocket(true)), true);
+    visibility.setBeta('unanimix', false, 'xarlie');
+    assert.equal(visibility.canEnter('unanimix', new FakeSocket(false)), true);
 });

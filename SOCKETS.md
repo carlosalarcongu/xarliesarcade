@@ -147,3 +147,28 @@ Entrada con `joinRoom { room: 'perfilia', name, roomId }` (`'NEW'` crea sala) y 
 | `ready` | jugador, entre rondas | — ; la pausa termina cuando todos los conectados están listos o pasa `PERFILIA_REVEAL_MS` (20 s) |
 | `rematch` | cualquiera, al terminar | `{ accept?: boolean }` |
 | `kick` | anfitrión, fuera de partida | `{ playerId }` |
+
+## UNANIMIX
+
+Entrada con `joinRoom { room: 'unanimix', name, roomId }` (`'NEW'` crea sala) y reconexión con `rejoin { savedRoom: 'unanimix', savedId, savedRoomId, resumeToken }`, como en PERFILIA: `joinedSuccess` incluye `resumeToken` (el servidor solo guarda su hash y lo rota en cada entrada), una cuenta verificada recupera su plaza sin token y `sessionExpired { game, reason }` usa `ROOM_NOT_FOUND`, `INVALID_SESSION`, `ACCOUNT_MISMATCH` o `KICKED`. Nadie entra con la partida empezada. La sala y la plaza se deducen del socket, nunca del mensaje. Cada acción se limita a 4 KiB y a una ráfaga de 20 (8 por segundo); los borradores, a uno cada 200 ms.
+
+| Evento | Dirección | Payload |
+| :--- | :--- | :--- |
+| `unanimix:action` | cliente → servidor (ack `{ ok, code?, error?, errors? }`) | `{ type, ... }` (tabla siguiente). `errors` lista `{ index, code, message }` por campo al enviar palabras no válidas |
+| `unanimix:sync` | cliente → servidor (ack) | — ; reenvía `unanimix:state` |
+| `unanimix:state` | servidor → cada jugador | `{ roomId, phase: LOBBY/PLAYING/FINISHED, serverNow, me: { id, name, isHost, canManage, inGame }, hostPlayerId, settings, limits, options, deck: { total, remaining, cycle }, players[], breakEndsAt, waiting, game }`. Con la ronda abierta, `game.current` solo trae la tarjeta, el plazo, `submittedCount`/`activeCount`, `players[].submitted` y `my` (borrador y palabras propias): nunca palabras ajenas. Tras el cierre, `game.history[]` trae por ronda los grupos (`display`, `count`, `points`, `playerIds`, `unanimous`), las palabras y puntos de cada jugador y la clasificación (`place`, `delta`) |
+| `unanimix:replaced` | servidor → socket anterior | la plaza se ha abierto en otra conexión |
+
+| `type` | Quién | Payload |
+| :--- | :--- | :--- |
+| `settings` | anfitrión o admin, fuera de partida | `{ settings: { rounds: 5/8/10, answerSeconds: 60/90/120 } }` (se normaliza a valores permitidos) |
+| `resetDeck` | anfitrión o admin, fuera de partida | — ; rebaraja las 55 tarjetas |
+| `start` | anfitrión o admin | — ; de 3 a 8 conectados. Tras una partida, juegan quienes aceptaron la revancha, el anfitrión y quien la inicia |
+| `draft` | jugador de la partida, ronda abierta | `{ words: string[8] }` (borrador privado, se recupera al reconectar) |
+| `submit` | jugador de la partida, ronda abierta | `{ words: string[8] }`: exactamente 8, no vacías, sin repetir (tras normalizar), máx. 24 caracteres y solo letras, números y puntuación normal. Definitivo: no se puede cambiar |
+| `ready` | jugador de la partida, en la revelación | — ; la pausa termina cuando todos los conectados están listos o pasa `UNANIMIX_REVEAL_MS` (45 s) |
+| `close` | anfitrión o admin, ronda abierta | — ; cierra la ronda ya (cuentan los borradores válidos) |
+| `next` | anfitrión o admin, en la revelación | — ; pasa a la siguiente ronda |
+| `end` | anfitrión o admin, en partida | — ; termina la partida (la ronda abierta se puntúa) |
+| `rematch` | cualquiera, al terminar | `{ accept?: boolean }` |
+| `kick` | anfitrión o admin, fuera de partida | `{ playerId }` |

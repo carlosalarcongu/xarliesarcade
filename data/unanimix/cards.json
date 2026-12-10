@@ -1,0 +1,481 @@
+{
+  "version": 1,
+  "note": "Mazo original de UNANIMIX: 45 temas escritos y 10 ilustrados (escenas compuestas con emoji, sin material de terceros).",
+  "cards": [
+    {
+      "id": "u001",
+      "theme": "Música",
+      "kind": "text",
+      "icon": "🎵",
+      "family": "ocio"
+    },
+    {
+      "id": "u002",
+      "theme": "Animales",
+      "kind": "text",
+      "icon": "🐾",
+      "family": "naturaleza"
+    },
+    {
+      "id": "u003",
+      "theme": "Playa",
+      "kind": "text",
+      "icon": "🏖️",
+      "family": "lugares"
+    },
+    {
+      "id": "u004",
+      "theme": "Comida",
+      "kind": "text",
+      "icon": "🍽️",
+      "family": "comida"
+    },
+    {
+      "id": "u005",
+      "theme": "Deportes",
+      "kind": "text",
+      "icon": "🏅",
+      "family": "ocio"
+    },
+    {
+      "id": "u006",
+      "theme": "Películas",
+      "kind": "text",
+      "icon": "🎬",
+      "family": "ocio"
+    },
+    {
+      "id": "u007",
+      "theme": "Vacaciones",
+      "kind": "text",
+      "icon": "🧳",
+      "family": "ocio"
+    },
+    {
+      "id": "u008",
+      "theme": "Colegio",
+      "kind": "text",
+      "icon": "🏫",
+      "family": "lugares"
+    },
+    {
+      "id": "u009",
+      "theme": "Navidad",
+      "kind": "text",
+      "icon": "🎄",
+      "family": "fechas"
+    },
+    {
+      "id": "u010",
+      "theme": "Superhéroes",
+      "kind": "text",
+      "icon": "🦸",
+      "family": "personajes"
+    },
+    {
+      "id": "u011",
+      "theme": "Naturaleza",
+      "kind": "text",
+      "icon": "🌿",
+      "family": "naturaleza"
+    },
+    {
+      "id": "u012",
+      "theme": "Transporte",
+      "kind": "text",
+      "icon": "🚌",
+      "family": "cosas"
+    },
+    {
+      "id": "u013",
+      "theme": "Frutas",
+      "kind": "text",
+      "icon": "🍓",
+      "family": "comida"
+    },
+    {
+      "id": "u014",
+      "theme": "Cumpleaños",
+      "kind": "text",
+      "icon": "🎂",
+      "family": "fechas"
+    },
+    {
+      "id": "u015",
+      "theme": "Primavera",
+      "kind": "text",
+      "icon": "🌸",
+      "family": "fechas"
+    },
+    {
+      "id": "u016",
+      "theme": "Verano",
+      "kind": "text",
+      "icon": "☀️",
+      "family": "fechas"
+    },
+    {
+      "id": "u017",
+      "theme": "Granja",
+      "kind": "text",
+      "icon": "🐄",
+      "family": "lugares"
+    },
+    {
+      "id": "u018",
+      "theme": "Cocina",
+      "kind": "text",
+      "icon": "🍳",
+      "family": "lugares"
+    },
+    {
+      "id": "u019",
+      "theme": "Hospital",
+      "kind": "text",
+      "icon": "🏥",
+      "family": "lugares"
+    },
+    {
+      "id": "u020",
+      "theme": "El espacio",
+      "kind": "text",
+      "icon": "🚀",
+      "family": "naturaleza"
+    },
+    {
+      "id": "u021",
+      "theme": "Bomberos",
+      "kind": "text",
+      "icon": "🚒",
+      "family": "personajes"
+    },
+    {
+      "id": "u022",
+      "theme": "Circo",
+      "kind": "text",
+      "icon": "🎪",
+      "family": "ocio"
+    },
+    {
+      "id": "u023",
+      "theme": "Piratas",
+      "kind": "text",
+      "icon": "🏴‍☠️",
+      "family": "personajes"
+    },
+    {
+      "id": "u024",
+      "theme": "Dinosaurios",
+      "kind": "text",
+      "icon": "🦖",
+      "family": "naturaleza"
+    },
+    {
+      "id": "u025",
+      "theme": "Videojuegos",
+      "kind": "text",
+      "icon": "🎮",
+      "family": "ocio"
+    },
+    {
+      "id": "u026",
+      "theme": "Halloween",
+      "kind": "text",
+      "icon": "🎃",
+      "family": "fechas"
+    },
+    {
+      "id": "u027",
+      "theme": "Desayuno",
+      "kind": "text",
+      "icon": "🥐",
+      "family": "comida"
+    },
+    {
+      "id": "u028",
+      "theme": "Ciudad",
+      "kind": "text",
+      "icon": "🏙️",
+      "family": "lugares"
+    },
+    {
+      "id": "u029",
+      "theme": "Supermercado",
+      "kind": "text",
+      "icon": "🛒",
+      "family": "lugares"
+    },
+    {
+      "id": "u030",
+      "theme": "Fútbol",
+      "kind": "text",
+      "icon": "⚽",
+      "family": "ocio"
+    },
+    {
+      "id": "u031",
+      "theme": "Otoño",
+      "kind": "text",
+      "icon": "🍂",
+      "family": "fechas"
+    },
+    {
+      "id": "u032",
+      "theme": "Selva",
+      "kind": "text",
+      "icon": "🌴",
+      "family": "naturaleza"
+    },
+    {
+      "id": "u033",
+      "theme": "Castillos",
+      "kind": "text",
+      "icon": "🏰",
+      "family": "lugares"
+    },
+    {
+      "id": "u034",
+      "theme": "Magia",
+      "kind": "text",
+      "icon": "🪄",
+      "family": "personajes"
+    },
+    {
+      "id": "u035",
+      "theme": "Dulces",
+      "kind": "text",
+      "icon": "🍬",
+      "family": "comida"
+    },
+    {
+      "id": "u036",
+      "theme": "Familia",
+      "kind": "text",
+      "icon": "👨‍👩‍👧",
+      "family": "personas"
+    },
+    {
+      "id": "u037",
+      "theme": "Montaña",
+      "kind": "text",
+      "icon": "⛰️",
+      "family": "naturaleza"
+    },
+    {
+      "id": "u038",
+      "theme": "Ropa",
+      "kind": "text",
+      "icon": "👕",
+      "family": "cosas"
+    },
+    {
+      "id": "u039",
+      "theme": "Profesiones",
+      "kind": "text",
+      "icon": "👩‍🔧",
+      "family": "personas"
+    },
+    {
+      "id": "u040",
+      "theme": "Parque de atracciones",
+      "kind": "text",
+      "icon": "🎢",
+      "family": "ocio"
+    },
+    {
+      "id": "u041",
+      "theme": "Casa",
+      "kind": "text",
+      "icon": "🏠",
+      "family": "lugares"
+    },
+    {
+      "id": "u042",
+      "theme": "Juguetes",
+      "kind": "text",
+      "icon": "🧸",
+      "family": "cosas"
+    },
+    {
+      "id": "u043",
+      "theme": "Fiesta",
+      "kind": "text",
+      "icon": "🎉",
+      "family": "ocio"
+    },
+    {
+      "id": "u044",
+      "theme": "Tecnología",
+      "kind": "text",
+      "icon": "💻",
+      "family": "cosas"
+    },
+    {
+      "id": "u045",
+      "theme": "Cuerpo humano",
+      "kind": "text",
+      "icon": "🫀",
+      "family": "personas"
+    },
+    {
+      "id": "u046",
+      "theme": "Camping",
+      "kind": "illustrated",
+      "icon": "🏕️",
+      "family": "lugares",
+      "illustration": {
+        "scene": [
+          "🏕️",
+          "🌲",
+          "🔥",
+          "🌙"
+        ],
+        "alt": "Una tienda de campaña junto a una hoguera en el bosque, de noche"
+      }
+    },
+    {
+      "id": "u047",
+      "theme": "Día de nieve",
+      "kind": "illustrated",
+      "icon": "⛄",
+      "family": "fechas",
+      "illustration": {
+        "scene": [
+          "⛄",
+          "❄️",
+          "🛷",
+          "🧤"
+        ],
+        "alt": "Un muñeco de nieve, copos cayendo, un trineo y unos guantes"
+      }
+    },
+    {
+      "id": "u048",
+      "theme": "Fondo del mar",
+      "kind": "illustrated",
+      "icon": "🐠",
+      "family": "naturaleza",
+      "illustration": {
+        "scene": [
+          "🐠",
+          "🐙",
+          "🪸",
+          "🦈"
+        ],
+        "alt": "Peces de colores, un pulpo, corales y un tiburón"
+      }
+    },
+    {
+      "id": "u049",
+      "theme": "Estación de tren",
+      "kind": "illustrated",
+      "icon": "🚂",
+      "family": "lugares",
+      "illustration": {
+        "scene": [
+          "🚂",
+          "🎫",
+          "🧳",
+          "🕰️"
+        ],
+        "alt": "Una locomotora, un billete, una maleta y un reloj de andén"
+      }
+    },
+    {
+      "id": "u050",
+      "theme": "Pícnic",
+      "kind": "illustrated",
+      "icon": "🧺",
+      "family": "comida",
+      "illustration": {
+        "scene": [
+          "🧺",
+          "🥪",
+          "🌳",
+          "🍉"
+        ],
+        "alt": "Una cesta, bocadillos y sandía a la sombra de un árbol"
+      }
+    },
+    {
+      "id": "u051",
+      "theme": "Biblioteca",
+      "kind": "illustrated",
+      "icon": "📚",
+      "family": "lugares",
+      "illustration": {
+        "scene": [
+          "📚",
+          "🤫",
+          "🔖",
+          "🪑"
+        ],
+        "alt": "Estanterías de libros, silencio, un marcapáginas y una silla"
+      }
+    },
+    {
+      "id": "u052",
+      "theme": "Laboratorio",
+      "kind": "illustrated",
+      "icon": "🔬",
+      "family": "lugares",
+      "illustration": {
+        "scene": [
+          "🔬",
+          "🧪",
+          "🥽",
+          "⚗️"
+        ],
+        "alt": "Un microscopio, tubos de ensayo, gafas protectoras y un matraz"
+      }
+    },
+    {
+      "id": "u053",
+      "theme": "Jardín",
+      "kind": "illustrated",
+      "icon": "🌻",
+      "family": "naturaleza",
+      "illustration": {
+        "scene": [
+          "🌻",
+          "🐝",
+          "🌷",
+          "🐞"
+        ],
+        "alt": "Girasoles, una abeja, tulipanes y una mariquita"
+      }
+    },
+    {
+      "id": "u054",
+      "theme": "Restaurante",
+      "kind": "illustrated",
+      "icon": "🍽️",
+      "family": "comida",
+      "illustration": {
+        "scene": [
+          "🍽️",
+          "👨‍🍳",
+          "🍝",
+          "🧾"
+        ],
+        "alt": "Una mesa puesta, un cocinero, un plato de pasta y la cuenta"
+      }
+    },
+    {
+      "id": "u055",
+      "theme": "Aeropuerto",
+      "kind": "illustrated",
+      "icon": "✈️",
+      "family": "lugares",
+      "illustration": {
+        "scene": [
+          "✈️",
+          "🛂",
+          "🧳",
+          "🛫"
+        ],
+        "alt": "Un avión, el control de pasaportes, maletas y un despegue"
+      }
+    }
+  ]
+}

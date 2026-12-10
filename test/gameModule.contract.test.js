@@ -26,7 +26,7 @@ const gameNames = [
     'impostor', 'lobo', 'anecdotas', 'elmas', 'tabu', 'pinturilloImp', 'mus',
     'cifrasyletras', 'give', 'orden', 'contexto', 'consejo', 'fiesta', 'trivial',
     'fifa', 'torres', 'darkstories', 'beber', 'analytics', 'tierlist', 'feedback', 'torneos',
-    'perfilia'
+    'perfilia', 'unanimix'
 ];
 const actionEvents = {
     impostor: 'impostor_action', lobo: 'lobo_action', anecdotas: 'anecdotas_action',
@@ -35,7 +35,8 @@ const actionEvents = {
     contexto: 'contexto_action', consejo: 'consejo_action', fiesta: 'fiesta_action',
     trivial: 'trivial_action', fifa: 'fifa_action', torres: 'torres_action',
     tierlist: 'tierlist_action',
-    perfilia: 'perfilia:action'
+    perfilia: 'perfilia:action',
+    unanimix: 'unanimix:action'
 };
 const modules = Object.fromEntries(gameNames.map(name => [name, require(`../games/${name}`)]));
 Module._load = originalLoad;
