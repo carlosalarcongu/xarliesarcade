@@ -147,6 +147,11 @@ Entrada con `joinRoom { room: 'perfilia', name, roomId }` (`'NEW'` crea sala) y 
 | `ready` | jugador, entre rondas | — ; la pausa termina cuando todos los conectados están listos o pasa `PERFILIA_REVEAL_MS` (20 s) |
 | `rematch` | cualquiera, al terminar | `{ accept?: boolean }` |
 | `kick` | anfitrión, fuera de partida | `{ playerId }` |
+| `mode` | anfitrión, fuera de partida | `{ mode: 'multi' \| 'unimovil' }`; UNIMÓVIL solo si el anfitrión está solo en la sala |
+| `addLocal` / `removeLocal` | anfitrión, en el lobby UNIMÓVIL | `{ name }` (1-20 caracteres, sin repetir) / `{ playerId }` (ids `L:…`) |
+| `close` / `next` | anfitrión, UNIMÓVIL | — ; cierra la ronda (hace falta la elección del protagonista) / pasa a la siguiente |
+
+**UNIMÓVIL:** un solo móvil (el del anfitrión) con 3-8 jugadores locales. Nadie más puede entrar, no hay temporizadores (el anfitrión cierra y avanza), no hay `ready` ni puntos del Arcade y el anfitrión no se cede. `answer`, `joker` y `brick` llevan `actorId` (el jugador local que tiene el móvil); el estado añade `mode`, `unimovil`, `localPlayers`, `rewarded: false` y `brickTargets` (en la revelación). Las respuestas siguen sin viajar al móvil hasta revelar.
 
 ## UNANIMIX
 
@@ -172,6 +177,10 @@ Entrada con `joinRoom { room: 'unanimix', name, roomId }` (`'NEW'` crea sala) y 
 | `end` | anfitrión o admin, en partida | — ; termina la partida (la ronda abierta se puntúa) |
 | `rematch` | cualquiera, al terminar | `{ accept?: boolean }` |
 | `kick` | anfitrión o admin, fuera de partida | `{ playerId }` |
+| `mode` | anfitrión o admin, fuera de partida | `{ mode: 'multi' \| 'unimovil' }`; UNIMÓVIL solo si el anfitrión está solo en la sala |
+| `addLocal` / `removeLocal` | anfitrión o admin, en el lobby UNIMÓVIL | `{ name }` (1-20 caracteres, sin repetir) / `{ playerId }` (ids `L:…`) |
+
+**UNIMÓVIL:** un solo móvil (el del anfitrión) con 3-8 jugadores locales. Nadie más puede entrar, no hay temporizadores (el anfitrión cierra y avanza con `close`/`next`/`end`), no hay `draft` ni `ready` y el anfitrión no se cede. `submit` lleva `actorId` (el jugador local que tiene el móvil); las palabras no vuelven al móvil hasta revelar. El estado añade `mode`, `unimovil` y `localPlayers`.
 
 ## A-X-F
 

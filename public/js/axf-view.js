@@ -255,10 +255,6 @@
             : count === 1 ? 'Con una sola persona se juega en modo práctica (sin predicciones).' : `${count} participantes · ${count * settings.rounds} turnos`;
 
         return `<section class="axf-lobby">
-            <div class="axf-hero">
-                ${renderScaleStrip()}
-                <p>Uno recibe una <strong>nota secreta del 1 al 10</strong> y dice en voz alta algo de la categoría que la transmita sin decir el número. Los demás adivinan la nota. Puntúa quien adivina… y quien se hace entender.</p>
-            </div>
 
             <div class="axf-card">
                 <h3>${unimovil ? '📱 Jugadores de este móvil' : '👥 Participantes'} <small>${count}/${state.options.maxPlayers}</small></h3>
@@ -296,6 +292,11 @@
                 ${host
                     ? `<button type="button" class="axf-btn axf-btn--primary axf-btn--big" data-axf-action="start" ${count ? '' : 'disabled'}>Empezar partida</button>`
                     : '<span class="axf-wait">El anfitrión empezará la partida.</span>'}
+            </div>
+
+            <div class="axf-hero">
+                ${renderScaleStrip()}
+                <p>Uno recibe una <strong>nota secreta del 1 al 10</strong> y dice en voz alta algo de la categoría que la transmita sin decir el número. Los demás adivinan la nota. Puntúa quien adivina… y quien se hace entender.</p>
             </div>
         </section>`;
     }

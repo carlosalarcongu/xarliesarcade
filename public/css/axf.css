@@ -451,7 +451,7 @@
 @media (min-width: 720px) {
     .axf { padding: 0 22px 120px; }
     .axf-lobby { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .axf-hero, .axf-startbar, .axf-lobby .axf-card:nth-child(4) { grid-column: 1 / -1; }
+    .axf-hero, .axf-startbar, .axf-lobby .axf-card:nth-child(3) { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -15,6 +15,7 @@ const Utils = require('./utils');
 const { canSocketCreateRoom } = require('../lib/socketAuthorization');
 const activityRewards = require('../lib/activityRewards');
 const Engine = require('../lib/perfilia/engine');
+const Unimovil = require('../lib/unimovil');
 const { RULES, INTENSITY_LEVELS } = require('../lib/perfilia/rules');
 
 const GAME_KEY = 'perfilia';
@@ -127,6 +128,10 @@ function createRoom() {
         hostPlayerId: null,
         players: [],
         settings: Engine.normalizeSettings({}),
+        // MULTIJUGADOR (cada uno en su móvil) o UNIMÓVIL (un móvil compartido).
+        mode: Unimovil.MODES.MULTI,
+        localPlayers: [],
+        gameMode: null,
         game: null,
         gameId: null,
         rewardedGameIds: new Set(),
@@ -187,6 +192,15 @@ function inGame(room, playerId) {
     return Boolean(room.game && room.game.players[playerId]);
 }
 
+function isUnimovil(room) {
+    return (room.phase === 'LOBBY' ? room.mode : (room.gameMode || room.mode)) === Unimovil.MODES.UNIMOVIL;
+}
+
+// ¿Está presente este jugador de la partida? Los locales de UNIMÓVIL siempre.
+function isPresent(room, playerId) {
+    return Unimovil.isLocalId(playerId) || Boolean(findPlayer(room, playerId)?.connected);
+}
+
 function updateEmptyTimer(room) {
     if (connectedPlayers(room).length) {
         clearTimer(room, 'empty');
@@ -221,6 +235,17 @@ function buildState(room, viewer) {
         me: viewer ? { id: viewer.id, name: viewer.name, isHost: viewer.id === room.hostPlayerId } : null,
         hostPlayerId: room.hostPlayerId,
         settings: room.settings,
+        mode: room.mode,
+        gameMode: room.gameMode,
+        unimovil: isUnimovil(room),
+        modes: Object.values(Unimovil.MODES).map(id => ({ id, label: Unimovil.MODE_LABELS[id] })),
+        localPlayers: room.localPlayers.map(player => ({ id: player.id, name: player.name })),
+        // Con UNIMÓVIL no hay puntos del Arcade.
+        rewarded: !isUnimovil(room),
+        // UNIMÓVIL: a quién puede lanzar el ladrillo cada jugador local (no es secreto).
+        brickTargets: game && isUnimovil(room) && game.phase === Engine.PHASES.REVEAL
+            ? Object.fromEntries(game.order.map(id => [id, Engine.getBrickTargets(game, id)]))
+            : null,
         limits: { min: RULES.players.min, max: RULES.players.max },
         options: {
             answerSeconds: RULES.answerSecondsOptions,
@@ -260,12 +285,16 @@ function broadcast(room) {
 // --- Flujo de la partida -------------------------------------------------------------
 
 function startGame(room) {
-    const participants = room.phase === 'FINISHED'
-        ? connectedPlayers(room).filter(player => room.rematch.has(player.id) || player.id === room.hostPlayerId)
-        : connectedPlayers(room);
+    const unimovil = room.mode === Unimovil.MODES.UNIMOVIL;
+    let participants;
+    if (unimovil) participants = room.localPlayers;
+    else if (room.phase === 'FINISHED') participants = connectedPlayers(room).filter(player => room.rematch.has(player.id) || player.id === room.hostPlayerId);
+    else participants = connectedPlayers(room);
 
     if (participants.length < RULES.players.min) {
-        throw new Engine.PerfiliaError('too_few_players', `Hacen falta al menos ${RULES.players.min} jugadores conectados.`);
+        throw new Engine.PerfiliaError('too_few_players', unimovil
+            ? `Añade al menos ${RULES.players.min} jugadores a este móvil.`
+            : `Hacen falta al menos ${RULES.players.min} jugadores conectados.`);
     }
     if (participants.length > RULES.players.max) {
         throw new Engine.PerfiliaError('too_many_players', `Como máximo pueden jugar ${RULES.players.max} jugadores.`);
@@ -279,6 +308,7 @@ function startGame(room) {
     // Quien abandonó la partida anterior ya no ocupa plaza.
     room.players = room.players.filter(player => !player.left);
     room.gameId = crypto.randomUUID();
+    room.gameMode = room.mode;
     room.phase = 'PLAYING';
     room.ready = new Set();
     room.rematch = new Set();
@@ -300,7 +330,7 @@ function nextRound(room) {
 
     // Con menos de dos jugadores conectados no hay a quién adivinar: la
     // partida espera a que vuelva alguien.
-    const connected = game.order.filter(id => findPlayer(room, id)?.connected);
+    const connected = game.order.filter(id => isPresent(room, id));
     if (connected.length < 2) {
         room.waiting = true;
         broadcast(room);
@@ -308,8 +338,10 @@ function nextRound(room) {
     }
     room.waiting = false;
 
-    const current = Engine.startNextRound(game, { now: Date.now(), random, answerMs: timings().answerMs });
-    setTimer(room, 'answer', current.deadline - Date.now(), () => closeRound(room, 'timeout'));
+    // UNIMÓVIL: sin temporizador (el móvil pasa de mano en mano).
+    const answerMs = isUnimovil(room) ? Unimovil.NO_DEADLINE_MS : timings().answerMs;
+    const current = Engine.startNextRound(game, { now: Date.now(), random, answerMs });
+    if (!isUnimovil(room)) setTimer(room, 'answer', current.deadline - Date.now(), () => closeRound(room, 'timeout'));
     broadcast(room);
 }
 
@@ -326,6 +358,12 @@ function closeRound(room, reason) {
         return;
     }
 
+    // UNIMÓVIL: la pausa dura lo que quiera el anfitrión.
+    if (isUnimovil(room)) {
+        room.breakEndsAt = null;
+        broadcast(room);
+        return;
+    }
     const revealMs = timings().revealMs;
     room.breakEndsAt = Date.now() + revealMs;
     setTimer(room, 'reveal', revealMs, () => nextRound(room));
@@ -347,6 +385,7 @@ function finishGame(room) {
 function computeRewards(room) {
     const game = room.game;
     if (!game || game.phase !== Engine.PHASES.FINISHED) return [];
+    if (room.gameMode === Unimovil.MODES.UNIMOVIL) return [];
 
     return Engine.getStandings(game)
         .filter(item => item.stats.predictionsMade + item.stats.choicesMade > 0)
@@ -404,6 +443,25 @@ function requireHost(room, player) {
     if (player.id !== room.hostPlayerId) throw actionError('not_host', 'Solo el anfitrión puede hacerlo.');
 }
 
+// Quién actúa: en UNIMÓVIL, el jugador local que tiene el móvil (lo indica el
+// anfitrión con actorId); en multijugador, siempre la plaza del socket.
+function actorOf(room, player, payload) {
+    if (room.phase !== 'PLAYING' || !room.game) throw actionError('not_player', 'No juegas en esta partida.');
+    if (isUnimovil(room)) {
+        requireHost(room, player);
+        const id = typeof payload.actorId === 'string' ? payload.actorId : '';
+        if (!Unimovil.isLocalId(id) || !inGame(room, id)) throw actionError('invalid_player', 'Elige quién tiene el móvil.');
+        return id;
+    }
+    if (!inGame(room, player.id)) throw actionError('not_player', 'No juegas en esta partida.');
+    return player.id;
+}
+
+function requireLobbySettings(room, player) {
+    requireHost(room, player);
+    if (room.phase !== 'LOBBY' && room.phase !== 'FINISHED') throw actionError('not_now', 'La partida ya ha empezado.');
+}
+
 const ACTIONS = {
     settings(room, player, payload) {
         requireHost(room, player);
@@ -426,6 +484,34 @@ const ACTIONS = {
         });
     },
 
+    mode(room, player, payload) {
+        requireLobbySettings(room, player);
+        if (!Unimovil.isMode(payload.mode)) throw actionError('invalid_mode', 'Modalidad no válida.');
+        if (payload.mode === Unimovil.MODES.UNIMOVIL && activePlayers(room).some(item => item.id !== player.id)) {
+            throw actionError('unimovil_alone', 'UNIMÓVIL se juega con un solo móvil: en la sala solo puede estar el anfitrión.');
+        }
+        room.mode = payload.mode;
+        if (room.phase === 'FINISHED') {
+            room.phase = 'LOBBY';
+            room.game = null;
+        }
+    },
+
+    addLocal(room, player, payload) {
+        requireLobbySettings(room, player);
+        if (room.mode !== Unimovil.MODES.UNIMOVIL) throw actionError('not_unimovil', 'Solo en UNIMÓVIL se añaden jugadores al móvil.');
+        const result = Unimovil.addLocalPlayer(room.localPlayers, payload.name, { max: RULES.players.max });
+        if (!result.ok) throw actionError(result.code, result.error);
+        room.localPlayers = result.list;
+    },
+
+    removeLocal(room, player, payload) {
+        requireLobbySettings(room, player);
+        const result = Unimovil.removeLocalPlayer(room.localPlayers, payload.playerId);
+        if (!result.ok) throw actionError(result.code, result.error);
+        room.localPlayers = result.list;
+    },
+
     start(room, player) {
         requireHost(room, player);
         if (room.phase === 'PLAYING') throw actionError('not_now', 'La partida ya ha empezado.');
@@ -433,21 +519,21 @@ const ACTIONS = {
     },
 
     answer(room, player, payload) {
-        if (room.phase !== 'PLAYING' || !inGame(room, player.id)) throw actionError('not_player', 'No juegas en esta partida.');
-        Engine.submitAnswer(room.game, player.id, payload.option, Date.now());
+        const actor = actorOf(room, player, payload);
+        Engine.submitAnswer(room.game, actor, payload.option, Date.now());
         maybeCloseComplete(room);
     },
 
-    joker(room, player) {
-        if (room.phase !== 'PLAYING' || !inGame(room, player.id)) throw actionError('not_player', 'No juegas en esta partida.');
-        const current = Engine.useJoker(room.game, player.id, { now: Date.now(), random });
-        setTimer(room, 'answer', current.deadline - Date.now(), () => closeRound(room, 'timeout'));
+    joker(room, player, payload) {
+        const actor = actorOf(room, player, payload);
+        const current = Engine.useJoker(room.game, actor, { now: Date.now(), random });
+        if (!isUnimovil(room)) setTimer(room, 'answer', current.deadline - Date.now(), () => closeRound(room, 'timeout'));
     },
 
     brick(room, player, payload) {
-        if (room.phase !== 'PLAYING' || !inGame(room, player.id)) throw actionError('not_player', 'No juegas en esta partida.');
+        const actor = actorOf(room, player, payload);
         if (typeof payload.targetId !== 'string') throw actionError('invalid_target', 'Elige a quién lanzar el ladrillo.');
-        const entry = Engine.throwBrick(room.game, player.id, payload.targetId, Date.now());
+        const entry = Engine.throwBrick(room.game, actor, payload.targetId, Date.now());
         if (ioOf(room)) {
             ioOf(room).to(ROOM_PREFIX + room.id).emit('perfilia:brick', {
                 throwerId: entry.throwerId,
@@ -457,7 +543,25 @@ const ACTIONS = {
         }
     },
 
+    // UNIMÓVIL: el anfitrión cierra la ronda (no hay temporizador; los que
+    // no han respondido se quedan sin predicción) o pasa a la siguiente.
+    close(room, player) {
+        requireHost(room, player);
+        if (!isUnimovil(room)) throw actionError('not_now', 'La ronda se cierra sola.');
+        if (room.phase !== 'PLAYING' || room.game?.phase !== Engine.PHASES.ANSWERING) throw actionError('not_now', 'No hay ninguna ronda abierta.');
+        if (!room.game.current?.choice) throw actionError('no_choice', 'Falta la respuesta del protagonista.');
+        closeRound(room, 'host');
+    },
+
+    next(room, player) {
+        requireHost(room, player);
+        if (!isUnimovil(room)) throw actionError('not_now', 'La siguiente ronda empieza cuando todos están listos.');
+        if (room.phase !== 'PLAYING' || room.game?.phase !== Engine.PHASES.REVEAL) throw actionError('not_now', 'No hay ninguna pausa en curso.');
+        nextRound(room);
+    },
+
     ready(room, player) {
+        if (isUnimovil(room)) throw actionError('not_now', 'En UNIMÓVIL el anfitrión pasa de ronda.');
         if (room.phase !== 'PLAYING' || !inGame(room, player.id)) throw actionError('not_player', 'No juegas en esta partida.');
         if (room.game.phase !== Engine.PHASES.REVEAL) throw actionError('not_now', 'No hay ninguna pausa en curso.');
         room.ready.add(player.id);
@@ -601,6 +705,9 @@ function handleJoin(socket, nameRaw, targetRoomId, data = {}) {
             : 'Ya hay una plaza con ese nombre. Recupera tu sesión anterior.');
     }
 
+    if (isUnimovil(room) && activePlayers(room).length) {
+        return socket.emit('joinError', 'Esta sala juega en UNIMÓVIL: todos juegan desde el móvil del anfitrión.');
+    }
     if (room.phase === 'PLAYING') {
         return socket.emit('joinError', 'La partida ya ha empezado. Espera a la revancha.');
     }
@@ -720,7 +827,8 @@ function handleDisconnect(socket) {
     player.connected = false;
     if (room.game) Engine.setConnected(room.game, player.id, false);
 
-    if (room.hostPlayerId === player.id) {
+    // En UNIMÓVIL el anfitrión es el único móvil: no se cede.
+    if (room.hostPlayerId === player.id && !isUnimovil(room)) {
         setTimer(room, 'host', timings().hostGraceMs, () => {
             const host = findPlayer(room, room.hostPlayerId);
             if (host && !host.connected) {
@@ -766,10 +874,11 @@ function forceCloseRoom(io, roomId, reason = 'Un administrador ha cerrado la sal
 function getRooms() {
     return Object.values(rooms).map(room => {
         const connected = connectedPlayers(room);
+        const names = isUnimovil(room) ? room.localPlayers.map(player => player.name) : connected.map(player => player.name);
         return {
             id: room.id,
-            players: connected.length,
-            playerNames: connected.map(player => player.name),
+            players: isUnimovil(room) ? Math.max(connected.length, names.length) : connected.length,
+            playerNames: names,
             state: room.phase === 'PLAYING' ? 'JUGANDO' : room.phase === 'FINISHED' ? 'FINAL' : 'LOBBY',
             createdAt: room.createdAt
         };

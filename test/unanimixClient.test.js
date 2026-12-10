@@ -70,6 +70,8 @@ test('el lobby muestra nombre, explicación, jugadores, código y configuración
     assert.match(html, /data-ux-action="start" disabled/, 'con 2 jugadores no se puede empezar');
     assert.match(html, /data-key="rounds" data-value="5"/);
     assert.match(html, /Esperando…/, 'hueco para el tercer jugador');
+    assert.ok(html.indexOf('conecta mejor') > html.indexOf('data-ux-action="start"'), 'la explicación va debajo de la configuración');
+    assert.ok(html.indexOf('ux-steps') > html.indexOf('data-key="rounds"'));
     const guest = View.renderLobby(lobbyState({ me: { id: 'p2', canManage: false } }));
     assert.ok(!guest.includes('data-ux-action="start"'));
     assert.ok(!guest.includes('data-ux-action="kick"'));

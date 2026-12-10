@@ -203,9 +203,142 @@
         </div>`;
     }
 
+    // --- UNIMÓVIL -------------------------------------------------------------------------
+
+    function renderModePicker(state) {
+        const modes = state.modes || [];
+        if (!modes.length) return '';
+        const editable = Boolean(state.me?.isHost);
+        const buttons = modes.map(mode => `<button type="button" class="pf-chip${state.mode === mode.id ? ' is-active' : ''}" data-pf-action="mode" data-mode="${esc(mode.id)}"${editable ? '' : ' disabled'}>
+                ${mode.id === 'unimovil' ? '📱' : '👥'} ${esc(mode.label)}</button>`).join('');
+        return `<div class="pf-setting"><div class="pf-chips">${buttons}</div>
+            <p class="pf-note">${state.mode === 'unimovil'
+                ? 'Un solo móvil que pasa de mano en mano: cada uno ve solo lo suyo. No da puntos del Arcade.'
+                : 'Cada jugador desde su propio móvil.'}</p></div>`;
+    }
+
+    function renderLocalPlayers(state) {
+        const host = Boolean(state.me?.isHost);
+        const list = (state.localPlayers || []).map(player => `
+            <li class="pf-lobby-player">
+                <span class="pf-lobby-player__avatar"><span class="pf-uni-face">${esc(initials(player.name))}</span></span>
+                <span class="pf-lobby-player__name">${esc(player.name)}</span>
+                ${host ? `<button type="button" class="pf-icon-btn" data-pf-action="removeLocal" data-player="${esc(player.id)}" title="Quitar" aria-label="Quitar a ${esc(player.name)}">✕</button>` : ''}
+            </li>`).join('');
+        return `<ul class="pf-lobby-players">${list || '<li class="pf-note">Añade a quienes van a jugar con este móvil.</li>'}</ul>
+            ${host ? `<form class="pf-uni-add" data-pf-form="addLocal">
+                <input name="name" maxlength="20" autocomplete="off" placeholder="Nombre del jugador" aria-label="Nombre del jugador">
+                <button type="submit" class="pf-btn pf-btn--go">➕ Añadir</button>
+            </form>` : ''}`;
+    }
+
+    // El estado tal como lo vería el jugador local que tiene el móvil: sirve
+    // para reutilizar la pantalla de la ronda. No contiene nada secreto (el
+    // servidor nunca manda respuestas antes de revelar).
+    function actorState(state, actorId) {
+        const game = state.game;
+        const current = game?.current;
+        if (!current) return state;
+        const actor = game.players.find(player => player.id === actorId);
+        const isProtagonist = current.protagonistId === actorId;
+        return {
+            ...state,
+            me: { ...(state.me || {}), id: actorId, name: actor?.name || '' },
+            game: {
+                ...game,
+                current: {
+                    ...current,
+                    myRole: isProtagonist ? 'protagonist' : 'guesser',
+                    myAnswer: null,
+                    canUseJoker: Boolean(isProtagonist && actor && actor.jokers > 0 && !actor.hasAnswered && !current.closed)
+                }
+            }
+        };
+    }
+
+    function renderUniPass(state) {
+        const game = state.game;
+        const current = game.current;
+        const protagonist = game.players.find(player => player.id === current.protagonistId);
+        const pending = game.players.filter(player => !player.hasAnswered)
+            .sort((a, b) => (b.id === current.protagonistId) - (a.id === current.protagonistId));
+        const done = game.players.filter(player => player.hasAnswered);
+        const buttons = pending.map(player => {
+            const isProtagonist = player.id === current.protagonistId;
+            return `<button type="button" class="pf-uni-who${isProtagonist ? ' is-protagonist' : ''}" data-pf-action="actAs" data-player="${esc(player.id)}">
+                <span class="pf-dot" style="background:${colorOf(state, player.id)}"></span>
+                <strong>${esc(player.name)}</strong>
+                <small>${isProtagonist ? 'elige qué haría' : 'adivina'}</small>
+            </button>`;
+        }).join('');
+        return `<section class="pf-panel pf-uni">
+            <div class="pf-round__head">
+                <span class="pf-round__num">Ronda ${game.round}<small>/${game.maxRounds}</small></span>
+                ${categoryBadge(current.category, current.card.intensity)}
+            </div>
+            <div class="pf-dilemma">
+                <div class="pf-dilemma__who">Dilema de <strong style="color:${colorOf(state, current.protagonistId)}">${esc(protagonist?.name)}</strong></div>
+                <p class="pf-dilemma__prompt">${esc(current.card.prompt)}</p>
+            </div>
+            ${pending.length
+                ? `<h3 class="pf-h3">📱 ¿Quién tiene el móvil?</h3><div class="pf-uni-whos">${buttons}</div>`
+                : '<p class="pf-note">Han respondido todos.</p>'}
+            ${done.length ? `<p class="pf-note">✔ Ya han respondido: ${done.map(player => esc(player.name)).join(', ')}</p>` : ''}
+            ${state.me?.isHost && protagonist?.hasAnswered && pending.length
+                ? '<button type="button" class="pf-btn pf-btn--ghost" data-pf-action="close">Cerrar la ronda ya (sin las que faltan)</button>'
+                : ''}
+        </section>`;
+    }
+
+    function renderUniRound(state, { actorId, pendingOption = null } = {}) {
+        const actor = state.game.players.find(player => player.id === actorId);
+        return `<div class="pf-uni-holder">📱 Tiene el móvil <strong>${esc(actor?.name)}</strong>
+                <button type="button" class="pf-btn pf-btn--ghost" data-pf-action="cancelActAs">No soy yo</button></div>
+            ${renderRound(actorState(state, actorId), { pendingOption })}`;
+    }
+
+    function renderUniSaved() {
+        return `<section class="pf-panel pf-uni pf-uni-saved">
+            <div class="pf-uni-lock" aria-hidden="true">🔒</div>
+            <h3 class="pf-h3">Respuesta guardada</h3>
+            <p class="pf-note">Nadie la verá hasta la revelación. Pasa el móvil.</p>
+            <button type="button" class="pf-btn pf-btn--go" data-pf-action="passOn">Hecho, paso el móvil</button>
+        </section>`;
+    }
+
+    function renderUniBreak(state, { throwerId = null } = {}) {
+        const game = state.game;
+        if (!game || game.phase !== 'REVEAL') return '';
+        const targets = state.brickTargets || {};
+        let brick = '';
+        if (throwerId) {
+            brick = `<div class="pf-brick">
+                <p class="pf-brick__title">🧱 ${esc(nameOf(state, throwerId))} lanza su ladrillo a…</p>
+                <div class="pf-chips">${(targets[throwerId] || []).map(id => `<button type="button" class="pf-chip pf-chip--brick" data-pf-action="brick" data-target="${esc(id)}">${esc(nameOf(state, id))}</button>`).join('')}</div>
+                <button type="button" class="pf-btn pf-btn--ghost" data-pf-action="cancelBrick">Cancelar</button>
+            </div>`;
+        } else {
+            const throwers = game.players.filter(player => player.bricks > 0 && (targets[player.id] || []).length);
+            if (throwers.length) {
+                brick = `<div class="pf-brick">
+                    <p class="pf-brick__title">🧱 ¿Alguien lanza su ladrillo?</p>
+                    <p class="pf-note">Su objetivo tendrá un dilema extremo con el doble de riesgo. Quien lo lanza apuesta: +2 si le acierta, −2 si falla.</p>
+                    <div class="pf-chips">${throwers.map(player => `<button type="button" class="pf-chip pf-chip--brick" data-pf-action="brickAs" data-player="${esc(player.id)}">${esc(player.name)}</button>`).join('')}</div>
+                </div>`;
+            } else if (game.round + 1 < game.brick.firstRound) {
+                brick = `<p class="pf-note">🧱 Los ladrillos se pueden lanzar a partir de la ronda ${esc(game.brick.firstRound)}.</p>`;
+            }
+        }
+        return `<section class="pf-panel pf-break">
+            ${brick}
+            ${state.me?.isHost && !throwerId ? '<button type="button" class="pf-btn pf-btn--go" data-pf-action="next">Siguiente ronda</button>' : ''}
+        </section>`;
+    }
+
     function renderLobby(state, { avatar = noAvatar } = {}) {
         const me = state.me || {};
-        const connected = state.players.filter(player => player.connected).length;
+        const unimovil = state.mode === 'unimovil';
+        const connected = unimovil ? (state.localPlayers || []).length : state.players.filter(player => player.connected).length;
         const canStart = me.isHost && connected >= state.limits.min && connected <= state.limits.max;
 
         const players = state.players.map(player => `
@@ -218,16 +351,17 @@
             </li>`).join('');
 
         return `<section class="pf-panel pf-lobby">
-            <p class="pf-intro">Cada ronda, un <strong>protagonista</strong> elige en secreto qué haría ante un dilema. Los demás intentan adivinarlo. <strong>Gana quien mejor conoce a los demás</strong>: cada acierto te hace avanzar hacia la meta.</p>
             <div class="pf-room-code">Sala <strong>${esc(state.roomId)}</strong></div>
-            <h3 class="pf-h3">Jugadores <span class="pf-count">${connected}/${state.limits.max}</span></h3>
-            <ul class="pf-lobby-players">${players}</ul>
+            ${state.modes ? `<h3 class="pf-h3">Modalidad</h3>${renderModePicker(state)}` : ''}
+            <h3 class="pf-h3">${unimovil ? 'Jugadores de este móvil' : 'Jugadores'} <span class="pf-count">${connected}/${state.limits.max}</span></h3>
+            ${unimovil ? renderLocalPlayers(state) : `<ul class="pf-lobby-players">${players}</ul>`}
             <h3 class="pf-h3">Configuración</h3>
             ${renderSettings(state, { editable: Boolean(me.isHost) })}
             ${me.isHost
                 ? `<button type="button" class="pf-btn pf-btn--go" data-pf-action="start"${canStart ? '' : ' disabled'}>Empezar partida</button>
-                   ${canStart ? '' : `<p class="pf-note">${esc(ERROR_HINTS.too_few_players)}</p>`}`
+                   ${canStart ? '' : `<p class="pf-note">${unimovil ? `Añade al menos ${esc(state.limits.min)} jugadores.` : esc(ERROR_HINTS.too_few_players)}</p>`}`
                 : '<p class="pf-note">Esperando a que el anfitrión empiece la partida…</p>'}
+            <p class="pf-intro pf-intro--below">Cada ronda, un <strong>protagonista</strong> elige en secreto qué haría ante un dilema. Los demás intentan adivinarlo. <strong>Gana quien mejor conoce a los demás</strong>: cada acierto te hace avanzar hacia la meta.</p>
         </section>`;
     }
 
@@ -292,7 +426,7 @@
                 <span class="pf-round__num">Ronda ${game.round}<small>/${game.maxRounds}</small></span>
                 ${categoryBadge(current.category, current.card.intensity)}
             </div>
-            <div class="pf-timer" data-deadline="${esc(current.deadline)}"><div class="pf-timer__bar"></div><span class="pf-timer__text"></span></div>
+            ${state.unimovil ? '' : `<div class="pf-timer" data-deadline="${esc(current.deadline)}"><div class="pf-timer__bar"></div><span class="pf-timer__text"></span></div>`}
             ${explosive}
             <div class="pf-dilemma">
                 <div class="pf-dilemma__who">Dilema de <strong style="color:${colorOf(state, current.protagonistId)}">${esc(protagonistName)}</strong></div>
@@ -478,7 +612,11 @@
                 <thead><tr><th>#</th><th>Jugador</th><th>Casilla</th><th title="Predicciones acertadas / hechas">Aciertos</th><th title="Único en acertar">Únicos</th><th title="Rondas en que le acertaron como protagonista">Leído</th><th title="Penalizaciones">Penal.</th><th title="Ladrillos lanzados / recibidos">🧱</th></tr></thead>
                 <tbody>${rows}</tbody>
             </table></div>
-            <div class="pf-rematch">
+            ${state.unimovil ? `<div class="pf-rematch">
+                <h3 class="pf-h3">¿Otra partida?</h3>
+                ${me.isHost ? `<button type="button" class="pf-btn pf-btn--go" data-pf-action="start">Otra partida con los mismos</button>
+                    <button type="button" class="pf-btn pf-btn--ghost" data-pf-action="mode" data-mode="unimovil">Volver al lobby (cambiar jugadores)</button>` : ''}
+            </div>` : `<div class="pf-rematch">
                 <h3 class="pf-h3">¿Revancha?</h3>
                 <p class="pf-note">Aceptan: ${accepted.map(player => esc(player.name)).join(', ') || 'nadie todavía'}</p>
                 ${roomMe && !roomMe.isHost
@@ -490,7 +628,7 @@
                     ? `<button type="button" class="pf-btn pf-btn--go" data-pf-action="start"${enough ? '' : ' disabled'}>Empezar revancha</button>
                        ${enough ? '' : `<p class="pf-note">Hacen falta ${esc(state.limits.min)} jugadores que acepten.</p>`}`
                     : ''}
-            </div>
+            </div>`}
         </section>`;
     }
 
@@ -523,6 +661,13 @@
         renderReveal,
         renderBreak,
         renderFinal,
+        renderModePicker,
+        renderLocalPlayers,
+        actorState,
+        renderUniPass,
+        renderUniRound,
+        renderUniSaved,
+        renderUniBreak,
         describeEvent,
         screenOf
     };

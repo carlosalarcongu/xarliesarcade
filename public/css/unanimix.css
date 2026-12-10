@@ -147,6 +147,7 @@
 
 /* --- Lobby --- */
 .ux-tagline { font-size: 1.05rem; line-height: 1.4; margin: 0 0 12px; }
+.ux-howto-below { margin-top: 18px; }
 .ux-tagline strong { color: var(--ux-mint); }
 .unanimix .ux-steps { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
 .unanimix .ux-steps li {
@@ -443,3 +444,24 @@
 @media (prefers-reduced-motion: reduce) {
     .unanimix *, .unanimix *::before, .unanimix *::after { animation: none !important; transition: none !important; }
 }
+
+/* --- UNIMÓVIL: un móvil compartido --- */
+.ux-uni-add { display: flex; gap: 8px; margin: 10px 0 4px; }
+.unanimix .ux-uni-add input {
+    flex: 1 1 0; width: 0; min-width: 0; margin: 0; padding: 10px 12px; text-align: left;
+    border-radius: 12px; border: 2px solid var(--ux-line); background: var(--ux-card-2); color: var(--ux-ink); font-weight: 600;
+}
+.unanimix .ux-uni-add .ux-btn { width: auto; margin: 0; padding: 10px 14px; }
+.ux-uni-whos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+.unanimix .ux-uni-who {
+    display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px;
+    border-radius: 16px !important; border: 2px solid var(--ux-line); background: var(--ux-card);
+    color: var(--ux-ink); font-weight: 800; text-align: left; cursor: pointer;
+}
+.unanimix .ux-uni-who span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ux-uni-holder {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--ux-card-2); color: var(--ux-ink);
+}
+.ux-uni-saved { text-align: center; }
+.ux-uni-lock { font-size: 3rem; line-height: 1; margin-bottom: 8px; }

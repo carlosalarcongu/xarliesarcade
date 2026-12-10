@@ -186,6 +186,7 @@
 .pf-note { margin: 8px 0 0; font-size: 0.85rem; color: var(--pf-muted); }
 
 .pf-intro { margin: 0 0 12px; line-height: 1.5; }
+.pf-intro--below { margin: 18px 0 0; }
 .pf-intro strong { color: var(--pf-pink); }
 
 .pf-room-code {
@@ -749,3 +750,32 @@
 @media (prefers-reduced-motion: reduce) {
     .perfilia *, .perfilia *::before, .perfilia *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition: none !important; }
 }
+
+/* --- UNIMÓVIL: un móvil compartido --- */
+.pf-uni-face {
+    display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    background: var(--pf-purple-deep); border: 2px solid var(--pf-purple); color: var(--pf-ink);
+    font-weight: 900; font-size: 0.9rem;
+}
+.pf-uni-add { display: flex; gap: 8px; margin-top: 10px; }
+.perfilia .pf-uni-add input {
+    flex: 1 1 0; width: 0; min-width: 0; margin: 0; padding: 10px 12px; text-align: left;
+    border-radius: 12px; border: 2px solid var(--pf-purple); background: var(--pf-card-2); color: var(--pf-ink); font-weight: 600;
+}
+.pf-uni-add .pf-btn { width: auto; margin: 0; padding: 10px 14px; font-size: 0.95rem; }
+.pf-uni-whos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+.pf-uni-who {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px;
+    padding: 12px; border-radius: 14px; border: 2px solid var(--pf-purple); background: var(--pf-card-2);
+    color: var(--pf-ink); text-align: left; cursor: pointer;
+}
+.pf-uni-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-uni-who small { grid-column: 2; color: var(--pf-muted); font-size: 0.78rem; }
+.pf-uni-who.is-protagonist { border-color: var(--pf-pink); box-shadow: 0 0 0 2px rgba(255, 45, 149, 0.25); }
+.pf-uni-holder {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--pf-card-2); color: var(--pf-ink);
+}
+.pf-uni-holder .pf-btn { width: auto; margin: 0; padding: 8px 12px; font-size: 0.85rem; }
+.pf-uni-saved { text-align: center; }
+.pf-uni-lock { font-size: 3rem; line-height: 1; margin-bottom: 8px; }

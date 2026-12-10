@@ -21,6 +21,10 @@
         lastRound: null,
         timer: null,
         submitting: false,
+        // UNIMÓVIL: quién tiene el móvil y si acaba de enviar. Lo escrito vive
+        // solo en ux.draft y se borra al pasar el móvil.
+        actingId: null,
+        saved: false,
         cache: new Map()
     };
 
@@ -85,6 +89,8 @@
             ux.submitting = false;
             clearTimeout(ux.draftTimer);
             ux.draft = Array.from({ length: total }, (_, index) => current?.my?.draft?.[index] || '');
+            ux.actingId = null;
+            ux.saved = false;
         } else if (current?.my?.draft && View.filledCount(ux.draft) === 0) {
             // Al reconectar, el servidor devuelve el borrador guardado.
             ux.draft = Array.from({ length: total }, (_, index) => current.my.draft[index] || '');
@@ -92,10 +98,23 @@
         }
     }
 
+    function clearDraft() {
+        ux.draft = Array.from({ length: ux.state?.game?.wordsPerRound || 8 }, () => '');
+        ux.errors = {};
+    }
+
+    // UNIMÓVIL: al pasar el móvil la pantalla se rehace desde cero.
+    function wipe() {
+        ux.stageKey = null;
+        ux.cache.delete('uxMain');
+        const main = $('uxMain');
+        if (main) main.replaceChildren();
+    }
+
     function renderStage(state) {
         const current = state.game.current;
         const submitted = Boolean(current.my?.submitted);
-        const key = `${ux.roundKey}|${submitted}|${JSON.stringify(ux.errors)}`;
+        const key = `${ux.roundKey}|${ux.actingId || ''}|${submitted}|${JSON.stringify(ux.errors)}`;
         if (key === ux.stageKey) return;
 
         const focused = document.activeElement?.dataset?.uxIndex;
@@ -104,7 +123,8 @@
         ux.cache.set('uxMain', null);
         const main = $('uxMain');
         if (main) {
-            main.innerHTML = View.renderRoundStage(state, { draft: ux.draft, errors: ux.errors });
+            const holder = state.unimovil && ux.actingId ? View.renderUniHolder(state, ux.actingId) : '';
+            main.innerHTML = holder + View.renderRoundStage(state, { draft: ux.draft, errors: ux.errors });
             main.classList.remove('hidden');
         }
         updateLeft();
@@ -128,6 +148,7 @@
 
     function scheduleDraft() {
         clearTimeout(ux.draftTimer);
+        if (ux.state?.unimovil) return;
         ux.draftTimer = setTimeout(() => {
             if (!isActive() || !ux.roundKey || ux.submitting) return;
             act('draft', { words: ux.draft }, { quiet: true });
@@ -182,11 +203,21 @@
         }
         ux.submitting = true;
         clearTimeout(ux.draftTimer);
-        const response = await act('submit', { words: ux.draft.map(value => String(value).trim()) });
+        const payload = { words: ux.draft.map(value => String(value).trim()) };
+        if (ux.state?.unimovil) payload.actorId = ux.actingId;
+        const response = await act('submit', payload);
         ux.submitting = false;
         if (response.ok) {
             ux.errors = {};
             vibrate(40);
+            if (ux.state?.unimovil) {
+                clearDraft();
+                ux.actingId = null;
+                ux.saved = true;
+                wipe();
+                render();
+                return;
+            }
             toast('¡Enviado! Ahora a esperar a los demás.', 'ok');
             return;
         }
@@ -212,7 +243,19 @@
         setHtml('uxRoomTag', state.roomId ? `Sala <strong>${View.escapeHtml(state.roomId)}</strong>` : '');
         syncRound(state);
 
-        if (screen === 'round') {
+        const uniRound = Boolean(state.unimovil && state.game?.phase === 'ANSWERING' && state.phase === 'PLAYING');
+        if (uniRound) {
+            // Mientras alguien escribe no se ve quién ha enviado ni hay controles.
+            if (ux.actingId) {
+                setHtml('uxTop', '');
+                renderStage(state);
+            } else {
+                ux.stageKey = null;
+                setHtml('uxTop', View.renderRoundStatus(state, { avatar }));
+                setHtml('uxMain', ux.saved ? View.renderUniSaved() : View.renderUniPass(state));
+            }
+            setHtml('uxBottom', '');
+        } else if (screen === 'round') {
             setHtml('uxTop', View.renderRoundStatus(state, { avatar }));
             renderStage(state);
             setHtml('uxBottom', '');
@@ -308,6 +351,31 @@
             submit();
             return;
         }
+        if (action === 'actAs') {
+            clearDraft();
+            ux.actingId = button.dataset.player;
+            ux.saved = false;
+            wipe();
+            render();
+            if (window.matchMedia?.('(pointer: fine)').matches) setTimeout(() => focusField(0), 50);
+            return;
+        }
+        if (action === 'cancelActAs' || action === 'passOn') {
+            clearDraft();
+            ux.actingId = null;
+            ux.saved = false;
+            wipe();
+            render();
+            return;
+        }
+        if (action === 'mode') {
+            act('mode', { mode: button.dataset.mode });
+            return;
+        }
+        if (action === 'removeLocal') {
+            act('removeLocal', { playerId: button.dataset.player });
+            return;
+        }
         if (action === 'settings') {
             act('settings', { settings: { [button.dataset.key]: Number(button.dataset.value) } });
             return;
@@ -357,6 +425,8 @@
     function init() {
         ux.cache.clear();
         ux.stageKey = null;
+        ux.actingId = null;
+        ux.saved = false;
         ux.lastScreen = null;
         startTimer();
         const button = $('uxVibrationToggle');
@@ -388,6 +458,18 @@
         if (isActive()) onKeyDown(event);
     });
     document.addEventListener('submit', event => {
+        const localForm = isActive() && event.target.closest?.('[data-ux-local-form]');
+        if (localForm) {
+            event.preventDefault();
+            const input = localForm.elements.name;
+            const name = input.value.trim();
+            if (name) act('addLocal', { name }).then(reply => {
+                if (!reply.ok) return;
+                input.value = '';
+                setTimeout(() => document.querySelector(`#${SCREEN_ID} [data-ux-local-form] input`)?.focus(), 30);
+            });
+            return;
+        }
         if (!isActive() || !event.target.closest?.('[data-ux-form]')) return;
         event.preventDefault();
         submit();

@@ -76,6 +76,7 @@ test('cada fase se pinta con el estado real y el texto de jugadores y tarjetas v
     assert.match(lobbyHtml, /&lt;img src=x/);
     assert.match(lobbyHtml, /data-pf-action="start"/, 'el anfitrión ve el botón de empezar');
     assert.match(lobbyHtml, /\+18/, 'los niveles muestran la edad');
+    assert.ok(lobbyHtml.indexOf('pf-intro') > lobbyHtml.indexOf('data-pf-action="start"'), 'la explicación va debajo de la configuración');
     assert.ok(!View.renderLobby(await state(setup.clients[1])).includes('data-pf-action="start"'));
 
     await act(setup.clients[0], { type: 'start' });

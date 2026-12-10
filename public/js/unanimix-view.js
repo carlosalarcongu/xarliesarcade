@@ -184,10 +184,72 @@
         </ol>`;
     }
 
+    // --- UNIMÓVIL -------------------------------------------------------------------------
+
+    function renderModePicker(state) {
+        const modes = state.modes || [];
+        if (!modes.length) return '';
+        const editable = Boolean(state.me?.canManage);
+        const buttons = modes.map(mode => `<button type="button" class="ux-chip${state.mode === mode.id ? ' is-active' : ''}" data-ux-action="mode" data-mode="${esc(mode.id)}"${editable ? '' : ' disabled'}>
+                ${mode.id === 'unimovil' ? '📱' : '👥'} ${esc(mode.label)}</button>`).join('');
+        return `<div class="ux-chips">${buttons}</div>
+            <p class="ux-note">${state.mode === 'unimovil'
+                ? 'Un solo móvil que pasa de mano en mano: cada uno escribe sus palabras sin que los demás las vean.'
+                : 'Cada jugador desde su propio móvil.'}</p>`;
+    }
+
+    function renderLocalPlayers(state) {
+        const manage = Boolean(state.me?.canManage);
+        const list = (state.localPlayers || []).map((player, index) => `
+            <div class="ux-lobby-player">
+                <span class="ux-face" style="--ux-color:${playerColor(index)};--ux-size:44px"><span class="ux-initials">${esc(initials(player.name))}</span></span>
+                <span class="ux-lobby-player__name">${esc(player.name)}</span>
+                ${manage ? `<button type="button" class="ux-icon-btn ux-kick" data-ux-action="removeLocal" data-player="${esc(player.id)}" title="Quitar" aria-label="Quitar a ${esc(player.name)}">✕</button>` : ''}
+            </div>`).join('');
+        return `<div class="ux-lobby-players">${list || '<p class="ux-note">Añade a quienes van a jugar con este móvil.</p>'}</div>
+            ${manage ? `<form class="ux-uni-add" data-ux-local-form>
+                <input name="name" maxlength="20" autocomplete="off" placeholder="Nombre del jugador" aria-label="Nombre del jugador">
+                <button type="submit" class="ux-btn">➕ Añadir</button>
+            </form>` : ''}`;
+    }
+
+    function renderUniPass(state) {
+        const game = state.game;
+        const current = game.current;
+        const active = game.players.filter(player => !player.left);
+        const pending = active.filter(player => !player.submitted);
+        const done = active.filter(player => player.submitted);
+        return `<section class="ux-stage ux-uni">
+            ${current ? renderCard(current.card, { round: game.round, totalRounds: game.totalRounds }) : ''}
+            ${pending.length
+                ? `<h3 class="ux-h3">📱 ¿Quién tiene el móvil?</h3>
+                   <div class="ux-uni-whos">${pending.map(player => `<button type="button" class="ux-uni-who" data-ux-action="actAs" data-player="${esc(player.id)}">
+                        ${face(state, player.id, noAvatar, 34)}<span>${esc(player.name)}</span></button>`).join('')}</div>`
+                : '<p class="ux-note">Han escrito todos.</p>'}
+            ${done.length ? `<p class="ux-note">✔ Ya han escrito: ${done.map(player => esc(player.name)).join(', ')}</p>` : ''}
+        </section>`;
+    }
+
+    function renderUniHolder(state, actorId) {
+        const actor = state.game.players.find(player => player.id === actorId);
+        return `<div class="ux-uni-holder">📱 Escribe <strong>${esc(actor?.name)}</strong>
+            <button type="button" class="ux-chip ux-chip--ghost" data-ux-action="cancelActAs">No soy yo</button></div>`;
+    }
+
+    function renderUniSaved() {
+        return `<section class="ux-panel ux-uni ux-uni-saved">
+            <div class="ux-uni-lock" aria-hidden="true">🔒</div>
+            <h3 class="ux-h3">Palabras guardadas</h3>
+            <p class="ux-note">Nadie las verá hasta la revelación. Pasa el móvil.</p>
+            <button type="button" class="ux-btn ux-btn--go" data-ux-action="passOn">Hecho, paso el móvil</button>
+        </section>`;
+    }
+
     function renderLobby(state, { avatar = noAvatar } = {}) {
         const me = state.me || {};
         const finished = state.phase === 'FINISHED';
-        const connected = state.players.filter(player => player.connected).length;
+        const unimovil = state.mode === 'unimovil';
+        const connected = unimovil ? (state.localPlayers || []).length : state.players.filter(player => player.connected).length;
         const canStart = me.canManage && connected >= state.limits.min && connected <= state.limits.max;
 
         const players = state.players.map(player => `
@@ -204,17 +266,20 @@
             '<div class="ux-lobby-player is-placeholder"><span class="ux-face ux-face--empty">?</span><span class="ux-lobby-player__name">Esperando…</span></div>').join('');
 
         return `<section class="ux-panel ux-lobby">
-            <p class="ux-tagline">No gana quien es más original, sino quien <strong>conecta mejor</strong> con los demás.</p>
-            ${howTo()}
             <div class="ux-room-code">Código de sala <strong>${esc(state.roomId)}</strong></div>
-            <h3 class="ux-h3">Jugadores <span class="ux-count">${connected}/${state.limits.max}</span> <small>mínimo ${state.limits.min}</small></h3>
-            <div class="ux-lobby-players">${players}${placeholders}</div>
+            ${state.modes ? `<h3 class="ux-h3">Modalidad</h3>${renderModePicker(state)}` : ''}
+            <h3 class="ux-h3">${unimovil ? 'Jugadores de este móvil' : 'Jugadores'} <span class="ux-count">${connected}/${state.limits.max}</span> <small>mínimo ${state.limits.min}</small></h3>
+            ${unimovil ? renderLocalPlayers(state) : `<div class="ux-lobby-players">${players}${placeholders}</div>`}
             <h3 class="ux-h3">Configuración</h3>
             ${renderSettings(state, { editable: Boolean(me.canManage) })}
             ${me.canManage
                 ? `<button type="button" class="ux-btn ux-btn--go" data-ux-action="start"${canStart ? '' : ' disabled'}>Empezar partida</button>
-                   ${canStart ? '' : `<p class="ux-note">Hacen falta al menos ${state.limits.min} jugadores conectados.</p>`}`
+                   ${canStart ? '' : `<p class="ux-note">${unimovil ? `Añade al menos ${state.limits.min} jugadores.` : `Hacen falta al menos ${state.limits.min} jugadores conectados.`}</p>`}`
                 : '<p class="ux-note ux-wait">Esperando a que el anfitrión empiece la partida…</p>'}
+            <div class="ux-howto-below">
+                <p class="ux-tagline">No gana quien es más original, sino quien <strong>conecta mejor</strong> con los demás.</p>
+                ${howTo()}
+            </div>
         </section>`;
     }
 
@@ -285,7 +350,7 @@
         if (!current) return '';
         return `<section class="ux-stage">
             ${renderCard(current.card, { round: game.round, totalRounds: game.totalRounds })}
-            ${renderTimer(current)}
+            ${state.unimovil ? '' : renderTimer(current)}
             ${renderFields(state, options)}
         </section>`;
     }
@@ -410,6 +475,11 @@
         const readyCount = state.players.filter(player => player.ready).length;
         const connectedInGame = state.players.filter(player => player.connected && player.inGame).length;
         const last = game.isLastRound;
+        if (state.unimovil) {
+            return `<div class="ux-break">
+                ${me.canManage ? `<button type="button" class="ux-btn ux-btn--go" data-ux-action="next">${last ? 'Ver resultado final' : 'Siguiente ronda'}</button>${last ? '' : '<button type="button" class="ux-chip ux-chip--ghost ux-chip--danger" data-ux-action="end">Terminar</button>'}` : ''}
+            </div>`;
+        }
         return `<div class="ux-break">
             <span class="ux-break__timer">${last ? 'Resultado final en' : 'Siguiente ronda en'} <span class="ux-countdown" data-deadline="${esc(state.breakEndsAt || 0)}"></span> s</span>
             ${me.inGame ? `<button type="button" class="ux-btn${ready ? ' is-done' : ' ux-btn--go'}" data-ux-action="ready"${ready ? ' disabled' : ''}>${ready ? `Listo (${readyCount}/${connectedInGame})` : 'Estoy listo'}</button>` : ''}
@@ -488,6 +558,14 @@
 
     function renderRematch(state, { avatar = noAvatar } = {}) {
         const me = state.me || {};
+        if (state.unimovil) {
+            return `<div class="ux-panel ux-rematch">
+                <h3 class="ux-h3">¿Otra partida?</h3>
+                ${me.canManage ? `${renderSettings(state, { editable: true })}
+                    <button type="button" class="ux-btn ux-btn--go" data-ux-action="start">Otra partida con los mismos</button>
+                    <button type="button" class="ux-chip ux-chip--ghost" data-ux-action="mode" data-mode="unimovil">Volver al lobby (cambiar jugadores)</button>` : ''}
+            </div>`;
+        }
         const accepted = state.players.filter(player => player.connected && (player.rematch || player.isHost || (player.id === me.id && me.canManage))).length;
         const myRematch = state.players.find(player => player.id === me.id)?.rematch;
         const rematch = me.canManage
@@ -517,6 +595,11 @@
         nameOf,
         screenOf,
         renderLobby,
+        renderModePicker,
+        renderLocalPlayers,
+        renderUniPass,
+        renderUniHolder,
+        renderUniSaved,
         renderSettings,
         renderCard,
         renderRoundStage,

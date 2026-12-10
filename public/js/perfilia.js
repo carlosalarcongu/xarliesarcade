@@ -15,6 +15,11 @@
         lastScreen: null,
         lastRound: null,
         timer: null,
+        // UNIMÓVIL: quién tiene el móvil, si acaba de guardar y quién lanza
+        // un ladrillo. Solo en memoria; nunca contiene respuestas.
+        actingId: null,
+        saved: false,
+        brickThrower: null,
         cache: new Map()
     };
 
@@ -79,7 +84,11 @@
         if (key !== pf.pendingKey) {
             pf.pendingKey = key;
             pf.pendingOption = null;
+            pf.actingId = null;
+            pf.saved = false;
         }
+        if (game?.phase !== 'REVEAL') pf.brickThrower = null;
+        const uni = Boolean(state.unimovil);
 
         setHtml('pfRoomTag', state.roomId ? `Sala <strong>${View.escapeHtml(state.roomId)}</strong>` : '');
 
@@ -92,10 +101,16 @@
             const columns = window.matchMedia?.('(min-width: 900px)').matches ? 10 : 7;
             setHtml('pfBoardWrap', View.renderBoard(state, { columns }));
             setHtml('pfPlayersWrap', View.renderPlayers(state, { avatar }));
-            if (screen === 'round') setHtml('pfMain', View.renderRound(state, { pendingOption: pf.pendingOption }));
+            if (screen === 'round') {
+                if (!uni) setHtml('pfMain', View.renderRound(state, { pendingOption: pf.pendingOption }));
+                else if (pf.saved) setHtml('pfMain', View.renderUniSaved());
+                else if (pf.actingId) setHtml('pfMain', View.renderUniRound(state, { actorId: pf.actingId, pendingOption: pf.pendingOption }));
+                else setHtml('pfMain', View.renderUniPass(state));
+            }
             if (screen === 'reveal') setHtml('pfMain', View.renderReveal(state));
             if (screen === 'final') setHtml('pfMain', View.renderFinal(state, { avatar }));
-            setHtml('pfBreak', screen === 'reveal' ? View.renderBreak(state) : '');
+            const breakHtml = uni ? View.renderUniBreak(state, { throwerId: pf.brickThrower }) : View.renderBreak(state);
+            setHtml('pfBreak', screen === 'reveal' ? breakHtml : '');
         }
 
         announce(screen, state);
@@ -150,6 +165,19 @@
         return View.nameOf(pf.state, id);
     }
 
+    // UNIMÓVIL: al pasar el móvil la pantalla se rehace desde cero (en el
+    // DOM no queda nada de quien lo tenía antes).
+    function wipe() {
+        pf.cache.delete('pfMain');
+        const main = $('pfMain');
+        if (main) main.replaceChildren();
+    }
+
+    // En UNIMÓVIL cada acción de juego dice quién tiene el móvil.
+    function actor(payload = {}) {
+        return pf.state?.unimovil && pf.actingId ? { ...payload, actorId: pf.actingId } : payload;
+    }
+
     function brickAnimation(payload) {
         const layer = $('pfBrickLayer');
         if (!layer) return;
@@ -179,13 +207,69 @@
         if (action === 'confirm') {
             if (!pf.pendingOption) return;
             button.disabled = true;
-            const response = await act('answer', { option: pf.pendingOption });
+            const response = await act('answer', actor({ option: pf.pendingOption }));
             if (response.ok) vibrate(30);
+            if (response.ok && state.unimovil) {
+                pf.actingId = null;
+                pf.pendingOption = null;
+                pf.saved = true;
+                wipe();
+                render();
+            }
             return;
         }
         if (action === 'joker') {
             if (!confirm('¿Cambiar esta tarjeta por otra? Solo puedes hacerlo una vez por partida.')) return;
-            act('joker');
+            const holder = pf.actingId;
+            act('joker', actor()).then(reply => {
+                // La tarjeta nueva reinicia la ronda, pero el móvil sigue en las mismas manos.
+                if (reply.ok && state.unimovil && holder) {
+                    pf.actingId = holder;
+                    render();
+                }
+            });
+            return;
+        }
+        if (action === 'actAs') {
+            pf.actingId = button.dataset.player;
+            pf.pendingOption = null;
+            pf.saved = false;
+            wipe();
+            render();
+            return;
+        }
+        if (action === 'cancelActAs' || action === 'passOn') {
+            pf.actingId = null;
+            pf.pendingOption = null;
+            pf.saved = false;
+            wipe();
+            render();
+            return;
+        }
+        if (action === 'mode') {
+            act('mode', { mode: button.dataset.mode });
+            return;
+        }
+        if (action === 'removeLocal') {
+            act('removeLocal', { playerId: button.dataset.player });
+            return;
+        }
+        if (action === 'close') {
+            if (confirm('¿Cerrar la ronda ya? Quien no haya respondido se queda sin predicción.')) act('close');
+            return;
+        }
+        if (action === 'next') {
+            act('next');
+            return;
+        }
+        if (action === 'brickAs') {
+            pf.brickThrower = button.dataset.player;
+            render();
+            return;
+        }
+        if (action === 'cancelBrick') {
+            pf.brickThrower = null;
+            render();
             return;
         }
         if (action === 'settings') {
@@ -209,6 +293,13 @@
             return;
         }
         if (action === 'brick') {
+            if (state.unimovil) {
+                const thrower = pf.brickThrower;
+                if (!thrower || !confirm(`¿${nameOf(thrower)} lanza su ladrillo a ${nameOf(button.dataset.target)}?`)) return;
+                pf.brickThrower = null;
+                act('brick', { targetId: button.dataset.target, actorId: thrower });
+                return;
+            }
             if (!confirm(`¿Lanzar tu ladrillo a ${nameOf(button.dataset.target)}?`)) return;
             act('brick', { targetId: button.dataset.target });
             return;
@@ -231,9 +322,26 @@
         toast(off ? 'Vibración activada' : 'Vibración desactivada');
     }
 
+    function onSubmit(event) {
+        const form = event.target.closest?.('[data-pf-form="addLocal"]');
+        if (!form) return;
+        event.preventDefault();
+        const input = form.elements.name;
+        const name = input.value.trim();
+        if (!name) return;
+        act('addLocal', { name }).then(reply => {
+            if (!reply.ok) return;
+            input.value = '';
+            setTimeout(() => document.querySelector(`#${SCREEN_ID} [data-pf-form="addLocal"] input`)?.focus(), 30);
+        });
+    }
+
     function init() {
         pf.cache.clear();
         pf.lastScreen = null;
+        pf.actingId = null;
+        pf.saved = false;
+        pf.brickThrower = null;
         startTimer();
         const button = $('pfVibrationToggle');
         if (button) button.textContent = localStorage.getItem('perfilia.vibration') === 'off' ? '📴' : '📳';
@@ -262,6 +370,9 @@
     document.addEventListener('click', event => {
         if (!isActive()) return;
         onClick(event);
+    });
+    document.addEventListener('submit', event => {
+        if (isActive()) onSubmit(event);
     });
 
     window.addEventListener('resize', () => {

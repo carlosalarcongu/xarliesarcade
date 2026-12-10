@@ -135,6 +135,7 @@ test('lobby: modalidad, categorías, LIBRE, rondas y aviso de Xarcoins', () => {
     assert.equal((host.match(/data-axf-action="category"/g) || []).length, 15);
     assert.match(host, /Da Xarcoins/);
     assert.match(host, /data-axf-action="start"/);
+    assert.ok(host.indexOf('axf-hero') > host.indexOf('data-axf-action="start"'), 'la explicación va debajo de la configuración');
     assert.doesNotMatch(host, /data-axf-form="free"/);
     assert.match(View.renderLobby(wrap(null, 'a'), { freeOpen: true }), /data-axf-form="free"/);
 
