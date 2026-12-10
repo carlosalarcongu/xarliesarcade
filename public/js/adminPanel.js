@@ -51,6 +51,7 @@
             // Sin almacenamiento: se vuelve a la pestaña por defecto.
         }
         if (target === 'juegos') loadGames();
+        if (target === 'fondo') loadBackground();
     }
 
     function setBadge(key, count) {
@@ -167,17 +168,89 @@
         });
     }
 
+    // --- Fondo de pantalla general -----------------------------------------
+
+    let backgroundPresets = [];
+    let backgroundState = null;
+
+    function renderBackground(reply) {
+        const grid = doc.getElementById('adminBackgroundGrid');
+        const status = doc.getElementById('adminBackgroundStatus');
+        if (!grid) return;
+        if (!reply || !reply.success) {
+            if (status) status.textContent = reply?.error || 'No se ha podido cargar el fondo.';
+            return;
+        }
+        backgroundPresets = reply.presets || backgroundPresets;
+        backgroundState = { preset: reply.preset, color: reply.color };
+        const colorInput = doc.getElementById('adminBackgroundColor');
+        if (colorInput) colorInput.value = reply.color;
+        grid.replaceChildren(...backgroundPresets.map(preset => {
+            const button = doc.createElement('button');
+            button.type = 'button';
+            button.className = 'admin-bg-option' + (preset.id === reply.preset ? ' is-active' : '');
+            button.setAttribute('aria-pressed', String(preset.id === reply.preset));
+            button.textContent = preset.name;
+            if (preset.id !== 'default') {
+                // Muestra: la misma capa que pinta el fondo.
+                button.style.setProperty('--app-bg-color', reply.color);
+                button.dataset.preview = preset.id;
+            }
+            button.addEventListener('click', () => setBackground({ preset: preset.id, color: colorInput?.value || reply.color }));
+            return button;
+        }));
+        if (status) status.textContent = `Fondo actual: ${backgroundPresets.find(p => p.id === reply.preset)?.name || reply.preset}.`;
+    }
+
+    function setBackground(data) {
+        if (!root.socket) return;
+        const status = doc.getElementById('adminBackgroundStatus');
+        if (status) status.textContent = 'Guardando…';
+        root.socket.emit('admin:setBackground', data, renderBackground);
+    }
+
+    function loadBackground() {
+        if (!root.socket) return;
+        root.socket.emit('admin:getBackground', renderBackground);
+    }
+
+    // Aplica el fondo que manda el servidor (al conectar y cuando cambia).
+    function applyBackground(state) {
+        const html = doc.documentElement;
+        if (!state || state.preset === 'default') {
+            delete html.dataset.appBg;
+            html.style.removeProperty('--app-bg-color');
+            return;
+        }
+        html.dataset.appBg = state.preset;
+        html.style.setProperty('--app-bg-color', state.color);
+    }
+
+    function listenBackground() {
+        if (!root.socket?.on) return;
+        root.socket.on('app:background', state => {
+            applyBackground(state);
+            if (backgroundState && doc.getElementById('adminBackgroundGrid')?.childElementCount) {
+                renderBackground({ success: true, ...state });
+            }
+        });
+    }
+    listenBackground();
+
     function bind() {
         const container = wrap();
         if (!container) return;
         container.querySelectorAll('[data-admin-go]').forEach(button => {
             button.addEventListener('click', () => showTab(button.dataset.adminGo));
         });
+        doc.getElementById('adminBackgroundColor')?.addEventListener('change', event => {
+            setBackground({ preset: 'color', color: event.target.value });
+        });
         showTab(currentTab());
     }
 
     root.app = root.app || {};
-    root.app.adminPanel = { showTab, setBadge, loadGames, bonusOnline };
+    root.app.adminPanel = { showTab, setBadge, loadGames, bonusOnline, loadBackground, applyBackground };
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', bind, { once: true });
     else bind();

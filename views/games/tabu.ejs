@@ -3,6 +3,19 @@
             <button onclick="app.goBackToHub(true)" style="flex:1; background:#eb4d4b;">❌ Salir</button>
         </div>        
         <h2 style="color:#00b894">🚫 Sala Tabú</h2>
+        <div id="tabuModeSwitch" class="tabu-mode-switch" role="group" aria-label="Modo de juego">
+            <button type="button" id="btnModeTEAMS" class="tabu-mode-btn" onclick="app.tabu.setMode('TEAMS')">👥 Equipos<small>un móvil por jugador</small></button>
+            <button type="button" id="btnModeSOLO" class="tabu-mode-btn" onclick="app.tabu.setMode('SOLO')">📱 Unicelular<small>un solo teléfono que se pasa</small></button>
+        </div>
+        <div id="tabuSoloLobby" class="hidden tabu-solo-lobby">
+            <p class="tabu-solo-help">📱 Se juega con este teléfono: apunta a todos y pasadlo en cada turno. Quien lo tiene describe y el resto adivina. Gana quien más tarjetas haga acertar.</p>
+            <form id="tabuSoloForm" class="tabu-solo-form" onsubmit="event.preventDefault(); app.tabu.addLocal();">
+                <input type="text" id="tabuSoloName" maxlength="20" placeholder="Nombre del jugador" autocomplete="off">
+                <button type="submit" class="tabu-solo-add">➕ Apuntar</button>
+            </form>
+            <ol id="tabuSoloList" class="tabu-solo-list"></ol>
+        </div>
+        <div id="tabuTeamsLobby" style="width:100%">
         <div style="display:flex; gap:10px; margin-bottom:20px; width:100%">
             <div style="flex:1">
                 <button id="btnTeamBLUE" class="team-btn team-blue" onclick="app.tabu.joinTeam('BLUE')" style="width:100%">AZUL 🔵</button>
@@ -15,6 +28,7 @@
         </div>
         <h4 style="color:#aaa">Espectadores:</h4>
         <ul id="listSpectators"></ul>
+        </div>
         <div id="tabuAdminPanel" class="admin-panel hidden" style="margin-top:20px">
             <div style="background:#222; padding:15px; border-radius:10px; margin-bottom:15px; border: 1px solid #444;">
                 <div class="control-row" style="background:transparent; box-shadow:none; margin:0; padding:5px; justify-content:space-between;">
@@ -47,12 +61,14 @@
             <button onclick="app.goBackToHub(true)" style="flex:1; background:#eb4d4b;">❌ Salir</button>
         </div>        
         <div style="display:flex; justify-content:space-between; background:#2f3542; padding:10px; border-radius:10px; border:2px solid #57606f; margin-bottom:20px;">
-            <div style="color:#0984e3; font-weight:bold; font-size:1.5em">🔵 <span id="scoreBlue">0</span></div>
+            <div id="tabuScoreBlueBox" style="color:#0984e3; font-weight:bold; font-size:1.5em">🔵 <span id="scoreBlue">0</span></div>
+            <div id="tabuScoreSoloBox" class="hidden" style="color:#a55eea; font-weight:bold; font-size:1.5em">🎯 <span id="scoreSolo">0</span></div>
             <div style="text-align:center">
                 <div id="timerDisp" style="font-size:2em; font-weight:bold; font-family:monospace">60</div>
                 <div id="roundDisp" style="font-size:0.8em; color:#aaa">Ronda 1</div>
             </div>
-            <div style="color:#d63031; font-weight:bold; font-size:1.5em"><span id="scoreRed">0</span> 🔴</div>
+            <div id="tabuScoreRedBox" style="color:#d63031; font-weight:bold; font-size:1.5em"><span id="scoreRed">0</span> 🔴</div>
+            <div id="tabuScoreTurnBox" class="hidden" style="font-weight:bold; font-size:1em; max-width:35%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📱 <span id="tabuSoloHolder">…</span></div>
         </div>
         <div id="tabuCardArea" style="width:100%"></div>
         <div id="tabuActionButtons" class="hidden" style="position:fixed; bottom:20px; left:0; width:100%; padding:20px; display:flex; gap:10px;">
@@ -72,6 +88,29 @@
 
 
 <style>
+    #tabuGame.bg-solo-turn { background: linear-gradient(180deg, rgba(165, 94, 234, 0.18), transparent 60%); }
+    #tabuGame .tabu-solo-pass { margin-top: 30px; text-align: center; color: var(--text-main); }
+    #tabuGame .tabu-solo-pass-icon { font-size: 3.2em; }
+    #tabuGame .tabu-solo-pass h2 { margin: 10px 0 6px; font-size: 1.6em; color: #a55eea; }
+    #tabuGame .tabu-solo-pass p { color: var(--text-muted); margin: 4px 0; }
+    #tabuGame .tabu-solo-order { font-size: 0.85em; margin-top: 14px !important; }
+    #tabuGame .tabu-solo-who { font-size: 1.15em; font-weight: 800; margin-bottom: 12px; color: var(--text-main); }
+    #tabuLobby .tabu-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin: 0 0 14px; }
+    #tabuLobby .tabu-mode-btn {
+        width: 100%; margin: 0; padding: 10px 6px; border-radius: 14px; font-weight: 900; line-height: 1.2;
+        background: transparent; color: var(--text-main); border: 2px solid var(--border-input, #9ca3af);
+    }
+    #tabuLobby .tabu-mode-btn small { display: block; font-weight: 600; font-size: 0.72em; color: var(--text-muted); margin-top: 2px; }
+    #tabuLobby .tabu-mode-btn.selected { border-color: #00b894; background: rgba(0, 184, 148, 0.16); }
+    #tabuLobby .tabu-mode-btn:disabled { opacity: 0.6; cursor: default; }
+    #tabuLobby .tabu-solo-lobby { width: 100%; margin-bottom: 14px; }
+    #tabuLobby .tabu-solo-help { color: var(--text-muted); font-size: 0.88em; margin: 0 0 10px; }
+    #tabuLobby .tabu-solo-form { display: flex; gap: 8px; margin-bottom: 10px; }
+    #tabuLobby .tabu-solo-form input { flex: 1; min-width: 0; padding: 10px; border-radius: 10px; border: 1px solid var(--border-input, #9ca3af); background: var(--bg-card); color: var(--text-main); }
+    #tabuLobby .tabu-solo-add { width: auto; margin: 0; padding: 10px 14px; border-radius: 10px; background: #00b894; color: #fff; font-weight: 900; }
+    #tabuLobby .tabu-solo-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+    #tabuLobby .tabu-solo-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 184, 148, 0.12); color: var(--text-main); }
+    #tabuLobby .tabu-solo-list button { width: auto; margin: 0; padding: 2px 8px; background: none; border: none; color: #e74c3c; }
     /* Tarjeta de juego: palabra objetivo protagonista y prohibidas en
        tarjetas independientes, todo centrado. Deja hueco para los botones
        fijos de la parte inferior. */

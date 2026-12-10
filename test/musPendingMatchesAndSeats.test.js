@@ -63,7 +63,9 @@ function loadMusClientForTest({ playerName = 'guest', whitelist = [] } = {}) {
     const app = {
         myPlayerName: playerName,
         isAuthenticatedUser: false,
-        musWhitelist: whitelist
+        musWhitelist: whitelist,
+        myTags: [],
+        hasTag(tag) { return this.isAuthenticatedUser === true && this.myTags.includes(tag); }
     };
     const context = {
         app,
@@ -99,6 +101,8 @@ test('Mus queues non-permitted matches as pending until confirmed by an authoriz
         INSERT INTO mus_rooms (name, isTournament, tournamentState) VALUES ('Regular', 0, '{"players":[]}');
         INSERT INTO mus_whitelist (username) VALUES ('trusted');
         INSERT INTO mus_whitelist (username) VALUES ('observer');
+        CREATE TABLE IF NOT EXISTS user_tags (username TEXT NOT NULL, tag TEXT NOT NULL, granted_at TEXT, granted_by TEXT, PRIMARY KEY (username, tag));
+        INSERT OR IGNORE INTO user_tags (username, tag) VALUES ('trusted', 'musero'), ('observer', 'musero');
     `);
     db.close();
 
@@ -111,8 +115,8 @@ test('Mus queues non-permitted matches as pending until confirmed by an authoriz
         sockets: { sockets: { values: () => sockets.values() } }
     };
 
-    // Los datos de Mus solo llegan a quien puede verlos: un observador de la
-    // Whitelist comprueba el estado.
+    // Los datos de Mus solo llegan a quien puede verlos: un observador con el
+    // sello de musero comprueba el estado.
     const observer = new FakeSocket(io, 'mus-observer');
     sockets.push(observer);
     markSocketAuthenticated(observer, 'observer', true);
@@ -218,6 +222,9 @@ test('Mus client prevents selecting duplicate players in Situation Descriptor wh
 
     app.myPlayerName = 'trusted';
     app.isAuthenticatedUser = true;
+    app.mus.renderPendingMatches();
+    assert.equal(getNode('musPendingMatchesContainer').innerHTML.includes('confirmPendingMatch'), false, 'sin sello de musero no confirma');
+    app.myTags = ['musero'];
     app.mus.renderPendingMatches();
     assert.equal(getNode('musPendingMatchesContainer').innerHTML.includes('confirmPendingMatch'), true);
     assert.equal(getNode('musPendingMatchesContainer').innerHTML.includes('rejectPendingMatch'), true);

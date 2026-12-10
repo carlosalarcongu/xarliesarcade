@@ -575,29 +575,36 @@ window.app = {
             };
             const title = document.createElement('div');
             title.className = 'pp-hp-title';
-            title.textContent = res.ready
-                ? '🎖️ Cumples lo que se suele pedir para Habitual: el administrador lo revisa.'
-                : '🎖️ Camino a Habitual';
+            title.textContent = res.revoked
+                ? '🎖️ Camino a Habitual · el administrador lo da a mano en tu caso'
+                : (res.ready
+                    ? '🎖️ ¡Objetivo cumplido! Recibes el rango Habitual automáticamente.'
+                    : '🎖️ Camino a Habitual · se da solo al llegar a la meta');
             box.replaceChildren(title,
                 bar(`Días activos (últimos ${goal.windowDays})`, res.activeDays, goal.activeDays),
                 bar('Partidas con premio', res.games, goal.games));
         });
     },
 
+    // Sellos privados de la propia cuenta (musero, fifero, tierlistero). Solo
+    // deciden qué se muestra: el servidor vuelve a comprobarlos.
+    hasTag: (tag) => app.isAuthenticatedUser === true && Array.isArray(app.myTags) && app.myTags.includes(tag),
+
     // Solo decide qué se muestra; el servidor (games/fifa.js) lo vuelve a comprobar.
     canViewFifaStats: () => {
         const code = app.getUserRank().code;
         const name = (app.myPlayerName || '').trim().toLowerCase();
-        return code === 'WHITELIST' || code === 'ADMIN' ||
+        return code === 'ADMIN' || app.hasTag('fifero') ||
             (app.isAuthenticatedUser === true && ['fifero', 'xarlie'].includes(name));
     },
+    canViewMus: () => app.getUserRank().code === 'ADMIN' || app.hasTag('musero'),
+    canViewTierlist: () => app.getUserRank().code === 'ADMIN' || app.hasTag('tierlistero'),
 
     updateRestrictedButtons: () => {
         if (typeof app.applyGameVisibility === 'function') app.applyGameVisibility();
-        const rank = app.getUserRank();
-        const hasWhitelistAccess = rank.code === 'ADMIN' || rank.code === 'WHITELIST';
-        // Habitual consulta las estadísticas de Mus (solo lectura).
-        const canViewMus = hasWhitelistAccess || rank.code === 'HABITUAL';
+        // Mus, FIFA y Tier List dependen de los sellos privados, no del rango.
+        const canViewMus = app.canViewMus();
+        const canViewTierlist = app.canViewTierlist();
 
         const musCard = document.getElementById('cardMusStats');
         const musIcon = document.getElementById('musLockIcon');
@@ -606,7 +613,7 @@ window.app = {
                 musCard.classList.add('disabled');
                 if (musIcon) musIcon.textContent = '🔒';
                 musCard.onclick = () => {
-                    alert("🔒 Acceso Restringido.\nLas estadísticas de Mus requieren el rango Habitual o superior.");
+                    alert("🔒 Acceso Restringido.\nMus es solo para museros: pide el sello al administrador.");
                 };
             } else {
                 musCard.classList.remove('disabled');
@@ -624,7 +631,7 @@ window.app = {
                 fifaCard.classList.add('disabled');
                 if (fifaIcon) fifaIcon.textContent = '🔒';
                 fifaCard.onclick = () => {
-                    alert("🔒 Acceso Restringido.\nSolo usuarios de la Whitelist pueden consultar las estadísticas de FIFA.");
+                    alert("🔒 Acceso Restringido.\nLas estadísticas de FIFA son solo para fiferos: pide el sello al administrador.");
                 };
             } else {
                 fifaCard.classList.remove('disabled');
@@ -636,11 +643,11 @@ window.app = {
         const btn = document.getElementById('tierlistBtn');
         const tlIcon = document.getElementById('tierlistLockIcon');
         if (btn) {
-            if (!hasWhitelistAccess) {
+            if (!canViewTierlist) {
                 btn.classList.add('disabled');
                 if (tlIcon) tlIcon.textContent = '🔒';
                 btn.onclick = () => {
-                    alert("🔒 Acceso Restringido.\nLa Tier List requiere el rango Whitelist.");
+                    alert("🔒 Acceso Restringido.\nLa Tier List es solo para tierlisteros: pide el sello al administrador.");
                 };
             } else {
                 btn.classList.remove('disabled');
@@ -884,6 +891,18 @@ window.app = {
             );
         },
 
+        // Sello privado de una cuenta: el servidor comprueba que eres admin.
+        toggleUserTag: (button) => {
+            if (!button || button.disabled) return;
+            const username = button.dataset.u;
+            const tag = button.dataset.tag;
+            const enabled = button.dataset.on !== '1';
+            button.disabled = true;
+            socket.emit('admin:setUserTag', { username, tag, enabled }, (res) => {
+                button.disabled = false;
+                if (!res || !res.success) alert((res && res.error) || 'No se pudo cambiar el sello.');
+            });
+        },
         resolveRequest: (reqId, action) => {
             if (!['approve', 'reject'].includes(action)) return;
 
@@ -1898,8 +1917,8 @@ window.app = {
         const safeName = window.escapeHtml(name);
         const rank = app.getUserRank();
         const isVerified = app.isAuthenticatedUser === true;
-        const hasMusAccess = rank.code === 'WHITELIST' || rank.code === 'ADMIN';
-        const isHabitualRank = rank.code === 'HABITUAL';
+        const hasMusAccess = app.canViewMus();
+        const hasTierlistAccess = app.canViewTierlist();
         const isAdmin = rank.code === 'ADMIN';
         const isCompactMobile = typeof window !== 'undefined' && window.innerWidth < 460;
         const avatarHtml = window.UserAvatar ? window.UserAvatar.render(name, isCompactMobile ? 76 : 102) : '<div style="font-size:2.6em;">👤</div>';
@@ -1962,23 +1981,33 @@ window.app = {
             },
             {
                 title: 'Liga FIFA',
-                sub: app.canViewFifaStats() ? 'Estadísticas (Whitelist)' : 'Requiere Whitelist',
+                sub: app.canViewFifaStats() ? 'Estadísticas' : 'Requiere sello de fifero',
                 theme: app.canViewFifaStats() ? 'sky' : 'red',
                 unlocked: app.canViewFifaStats(),
                 icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="12,8 15.5,10.5 14,14.8 10,14.8 8.5,10.5"/></svg>`,
                 onclick: app.canViewFifaStats()
                     ? "app.selectRoom('fifa')"
-                    : "app.handleLockedVisa('Liga FIFA', 'Las estadísticas de FIFA son solo para usuarios de la Whitelist del Arcade.')"
+                    : "app.handleLockedVisa('Liga FIFA', 'Las estadísticas de FIFA son solo para fiferos. El sello lo da el administrador.')"
             },
             {
-                title: 'Mus & Tier List',
-                sub: hasMusAccess ? 'Acceso completo' : (isHabitualRank ? 'Mus: solo consulta' : 'Requiere Habitual'),
-                theme: hasMusAccess ? 'emerald' : (isHabitualRank ? 'sky' : 'red'),
-                unlocked: hasMusAccess || isHabitualRank,
+                title: 'Mus',
+                sub: hasMusAccess ? 'Partidas y ranking ELO' : 'Requiere sello de musero',
+                theme: hasMusAccess ? 'emerald' : 'red',
+                unlocked: hasMusAccess,
                 icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="11" height="15" rx="2" transform="rotate(-8 4 4)"/><rect x="9" y="5" width="11" height="15" rx="2" transform="rotate(6 9 5)"/></svg>`,
-                onclick: (hasMusAccess || isHabitualRank)
+                onclick: hasMusAccess
                     ? "app.selectRoom('mus')"
-                    : "app.handleLockedVisa('Mus & Tier List', 'Las estadísticas de Mus requieren el rango Habitual, que da el administrador. La Tier List requiere Whitelist.')"
+                    : "app.handleLockedVisa('Mus', 'Mus es solo para museros. El sello lo da el administrador.')"
+            },
+            {
+                title: 'Tier List',
+                sub: hasTierlistAccess ? 'Votación y rankings' : 'Requiere sello de tierlistero',
+                theme: hasTierlistAccess ? 'amber' : 'red',
+                unlocked: hasTierlistAccess,
+                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h12M4 18h8"/></svg>`,
+                onclick: hasTierlistAccess
+                    ? "app.selectRoom('tierlist')"
+                    : "app.handleLockedVisa('Tier List', 'La Tier List es solo para tierlisteros. El sello lo da el administrador.')"
             }
         ];
 
@@ -1995,24 +2024,8 @@ window.app = {
             baseVisas[5]
         ];
 
-        const vipExtraVisas = [
-            {
-                title: 'Mesas de Mus',
-                sub: 'Partidas y ranking ELO',
-                theme: 'emerald',
-                unlocked: true,
-                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M9 10l2 2 4-4"/></svg>`,
-                onclick: "app.selectRoom('mus')"
-            },
-            {
-                title: 'Tier List VIP',
-                sub: 'Votación y rankings',
-                theme: 'amber',
-                unlocked: true,
-                icon: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h12M4 18h8"/></svg>`,
-                onclick: "app.selectRoom('tierlist')"
-            }
-        ];
+        // Mus y Tier List ya están en baseVisas (dependen de los sellos).
+        const vipExtraVisas = [];
 
         const adminExtraVisas = [
             {
@@ -2044,6 +2057,12 @@ window.app = {
         let metaChipsHtml = '';
         let mrzHtml = '';
         let visas = guestVisas;
+        // Sellos privados: solo los ve el titular del pasaporte.
+        const TAG_LABELS = { musero: '🃏 Musero', fifero: '⚽ Fifero', tierlistero: '📊 Tierlistero' };
+        const myTagLabels = (Array.isArray(app.myTags) ? app.myTags : []).map(tag => TAG_LABELS[tag]).filter(Boolean);
+        const tagsStripHtml = myTagLabels.length
+            ? `<div class="pp-meta-strip pp-tags-strip" title="Solo tú ves tus sellos">${myTagLabels.map(label => `<span>${window.escapeHtml(label)}</span>`).join('')}</div>`
+            : '';
         let passportBannerHtml = `<div class="pp-access-banner is-guest">
             <div class="pp-banner-checks"><span>⚠️</span></div>
             <div><strong>Invitado:</strong> 1 sala activa. Regístrate gratis para tener más.</div>
@@ -2079,12 +2098,12 @@ window.app = {
             metaChipsHtml = `<div class="pp-meta-strip">
                 <span>🎖️ HABITUAL</span>
                 <span>✔ SALAS ILIMITADAS</span>
-                <span>📈 STATS DE MUS</span>
+                <span>🪙 VENTAJAS DE RANGO</span>
             </div>`;
             visas = baseVisas;
             passportBannerHtml = `<div class="pp-access-banner">
                 <div class="pp-banner-checks"><span>🎖️</span><span>✅</span></div>
-                <div><strong>Habitual:</strong> todo lo de Registrado y consulta de las estadísticas de Mus.</div>
+                <div><strong>Habitual:</strong> todo lo de Registrado y más ventajas de rango (xarcoins, pistas y tienda).</div>
             </div>`;
             mrzHtml = `<div class="pp-mrz-box">P&lt;ARCHAB&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>`;
         } else if (rank.code === 'WHITELIST') {
@@ -2096,17 +2115,17 @@ window.app = {
             pageTag = 'VIP · LVL 3';
             metaChipsHtml = `<div class="pp-meta-strip is-vip">
                 <span>⭐ WHITELIST ACTIVA</span>
-                <span>📈 TODAS LAS STATS</span>
-                <span>📊 TIER LIST</span>
+                <span>🧪 JUEGOS EN BETA</span>
+                <span>💎 COSMÉTICOS VIP</span>
             </div>`;
             visas = [...baseVisas, ...vipExtraVisas];
             passportBannerHtml = `<div class="pp-access-banner is-vip">
                 <div class="pp-banner-checks"><span>⭐</span><span>✅</span></div>
-                <div><strong>VIP:</strong> salas ilimitadas, todas las estadísticas y Tier List.</div>
+                <div><strong>VIP:</strong> salas ilimitadas, juegos en beta, cosméticos VIP y las mejores ventajas de rango.</div>
             </div>`;
             mrzHtml = `<div class="pp-mrz-box is-vip">
                 <div>P&lt;ARCVIP&lt;&lt;${mrzClean}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
-                <div>WHITELIST&lt;&lt;STATS&lt;&lt;TIERLIST&lt;&lt;VERIFIED&lt;&lt;03</div>
+                <div>WHITELIST&lt;&lt;BETA&lt;&lt;VIP&lt;&lt;VERIFIED&lt;&lt;03</div>
             </div>`;
         } else if (isAdmin) {
             passportTierClass = 'tier-admin';
@@ -3079,6 +3098,7 @@ window.app = {
                         </div>
 
                         ${passportBannerHtml}
+                        ${tagsStripHtml}
 
                         <div class="pp-visas-grid">
                             ${visas.map(v => `
@@ -3484,6 +3504,7 @@ window.app = {
     },
 
     goBackToHub: (forceLogout = false, skipHistory = false) => {
+        if (window.RoomFinale) window.RoomFinale.hide();
         if (app.mus && app.mus.resetUI) app.mus.resetUI();
 
         if (forceLogout) {
@@ -3654,10 +3675,15 @@ socket.on('authRequestsList', (data) => {
     const musWhitelist = data.musWhitelist || [];
     const habitualUsers = Array.isArray(data.habitualUsers) ? data.habitualUsers.map(u => String(u).toLowerCase()) : [];
     const habitualProgress = data.habitualProgress && typeof data.habitualProgress === 'object' ? data.habitualProgress : {};
+    // Cuentas a las que el admin quitó Habitual: el sistema no se lo vuelve a dar solo.
+    const habitualRevoked = new Set(Array.isArray(data.habitualRevoked) ? data.habitualRevoked : []);
     const registeredUsers = data.registeredUsers || [];
     const superAdminAccounts = Array.isArray(data.superAdmins) ? data.superAdmins : [];
     const musPlayers = data.musPlayers || [];
     const allAppAccounts = [...superAdminAccounts, ...registeredUsers];
+    // Sellos privados (musero, fifero, tierlistero…): el admin los pone y los quita.
+    const tagCatalog = Array.isArray(data.tagCatalog) ? data.tagCatalog : [];
+    const userTags = data.userTags && typeof data.userTags === 'object' ? data.userTags : {};
     
     let reqHtml = `<div class="admin-glass-box">
         <h3 class="admin-gold-title">🆕 Peticiones de Cuenta</h3>`;
@@ -3729,15 +3755,21 @@ socket.on('authRequestsList', (data) => {
             ? `<button data-u="${safeU}" onclick="socket.emit('removeMusWhitelist', {admin: app.myPlayerName, name: this.dataset.u})" style="background:#e67e22; padding:4px 8px; font-size:0.75em; width:auto; margin:0;">Quitar WL</button>`
             : `<button data-u="${safeU}" onclick="socket.emit('addMusWhitelist', {admin: app.myPlayerName, name: this.dataset.u})" style="background:#00cec9; color:#111; padding:4px 8px; font-size:0.75em; width:auto; margin:0;">+ Whitelist</button>`;
         const delBtn = isSuper ? '' : `<button data-u="${safeU}" onclick="if(confirm('¿Eliminar cuenta registrada ' + this.dataset.u + '?')) socket.emit('deleteRegisteredUser', {username: this.dataset.u})" style="background:var(--accent-red); padding:4px 8px; font-size:0.75em; width:auto; margin:0;">🗑️</button>`;
+        const ownTags = Array.isArray(userTags[uname]) ? userTags[uname] : [];
+        const tagBtns = tagCatalog.map(tag => {
+            const on = ownTags.includes(tag.key);
+            return `<button type="button" class="admin-tag-chip${on ? ' is-on' : ''}" data-u="${safeU}" data-tag="${window.escapeHtml(tag.key)}" data-on="${on ? '1' : '0'}" title="${window.escapeHtml(tag.description || '')}" aria-pressed="${on ? 'true' : 'false'}" onclick="app.auth.toggleUserTag(this)">${window.escapeHtml(tag.emoji || '')} ${window.escapeHtml(tag.label || tag.key)}</button>`;
+        }).join('');
 
         usersHtml += `
             <li class="admin-glass-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; margin-bottom:8px; flex-wrap:wrap;">
                 <div>
                     <b style="font-size:1em;">${safeU}</b>
                     <div style="font-size:0.8em;">${badge}</div>
-                    ${(!isSuper && !isWl && !isHab && habitualProgress[uname]) ? `<div style="font-size:0.72em; color:${habitualProgress[uname].ready ? '#a78bfa' : 'var(--text-muted)'};">${habitualProgress[uname].ready ? '🎖️ Candidato · ' : ''}📅 ${Number(habitualProgress[uname].activeDays) || 0} días · 🎮 ${Number(habitualProgress[uname].games) || 0} partidas</div>` : ''}
+                    ${(!isSuper && !isWl && !isHab && habitualProgress[uname]) ? `<div style="font-size:0.72em; color:${habitualProgress[uname].ready ? '#a78bfa' : 'var(--text-muted)'};">${habitualRevoked.has(uname) ? '⛔ Habitual retirado a mano · ' : (habitualProgress[uname].ready ? '🎖️ Lo recibirá automáticamente · ' : '')}📅 ${Number(habitualProgress[uname].activeDays) || 0} días · 🎮 ${Number(habitualProgress[uname].games) || 0} partidas</div>` : ''}
                 </div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">${habBtn}${wlBtn}${delBtn}</div>
+                ${tagBtns ? `<div class="admin-tag-row" aria-label="Sellos privados">${tagBtns}</div>` : ''}
             </li>`;
     });
 
@@ -4434,6 +4466,20 @@ socket.on('torneos_forceRefresh', () => {
 
 app.musWhitelist = [];
 app.isHabitual = false;
+app.myTags = [];
+
+// Sellos privados de la propia cuenta: el servidor solo los envía a sus
+// sesiones (nunca a los demás jugadores).
+socket.on('tags:mine', (data) => {
+    const next = Array.isArray(data && data.tags) ? data.tags.filter(tag => typeof tag === 'string').slice(0, 20) : [];
+    if (JSON.stringify(next) === JSON.stringify(app.myTags)) return;
+    app.myTags = next;
+    if (app.updateRestrictedButtons) app.updateRestrictedButtons();
+    if (app.mus && typeof app.mus.applyReadOnly === 'function') app.mus.applyReadOnly();
+    if (app.currentScreenId === 'hubScreen' || app.currentScreenId === 'statsSelectionScreen') {
+        app.showScreen(app.currentScreenId, true);
+    }
+});
 
 // El servidor avisa a cada sesión de si su cuenta tiene el rango Habitual.
 socket.on('rank:habitual', (data) => {

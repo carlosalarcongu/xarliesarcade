@@ -1,6 +1,6 @@
 'use strict';
 
-// Cliente del mapa (public/js/guerra7.js) con el escenario «El Cráter»:
+// Cliente del mapa (public/js/guerra7.js) con varios mapas (volcánico y España peninsular):
 // se ejecuta el archivo real en una VM con un DOM mínimo y un fetch que
 // sirve los JSON del repositorio. Comprueba la representación SVG, la
 // selección de provincias y el cambio de mapa según la sala.
@@ -113,9 +113,9 @@ function createEnvironment() {
         '/api/maps/volcanic': 'volcanic_provinces.json',
         '/api/guerra7/world': 'guerra7_world.json',
         '/api/guerra7/scenario': 'guerra7_scenario.json',
-        '/api/guerra7/maps/crater/geometry': 'data/guerra7/crater/geometry.json',
-        '/api/guerra7/maps/crater/world': 'data/guerra7/crater/world.json',
-        '/api/guerra7/maps/crater/scenario': 'data/guerra7/crater/scenario.json'
+        '/api/guerra7/maps/iberia/geometry': 'data/guerra7/iberia/geometry.json',
+        '/api/guerra7/maps/iberia/world': 'data/guerra7/iberia/world.json',
+        '/api/guerra7/maps/iberia/scenario': 'data/guerra7/iberia/scenario.json'
     };
     const requested = [];
     const fetch = async url => {
@@ -142,8 +142,8 @@ function createEnvironment() {
     return { api: window.guerra7, doc, svg, requested };
 }
 
-const crater = readJson('data/guerra7/crater/geometry.json');
-const craterWorld = readJson('data/guerra7/crater/world.json');
+const iberia = readJson('data/guerra7/iberia/geometry.json');
+const iberiaWorld = readJson('data/guerra7/iberia/world.json');
 
 test('cliente: carga el mapa volcánico por defecto', async () => {
     const env = createEnvironment();
@@ -154,24 +154,24 @@ test('cliente: carga el mapa volcánico por defecto', async () => {
     assert.equal(env.doc.getElementById('g7MapImage').getAttribute('href'), '/img/games/volcanicMap.png');
     assert.equal(env.doc.getElementById('g7MapOverlay').getAttribute('display'), 'none');
     assert.equal(env.doc.getElementById('g7NeutralHatchLayer').children.length, 0);
-    assert.ok(!env.requested.some(url => url.includes('/maps/crater')), 'no descarga el Cráter si no se usa');
+    assert.ok(!env.requested.some(url => url.includes('/maps/iberia')), 'no descarga España si no se usa');
 });
 
-test('cliente: genera la representación SVG del Cráter', async () => {
+test('cliente: genera la representación SVG de España', async () => {
     const env = createEnvironment();
-    assert.equal(await env.api.activateMap('crater'), true);
+    assert.equal(await env.api.activateMap('iberia'), true);
 
     const layer = env.doc.getElementById('g7ProvinceLayer');
     const polygons = layer.children;
-    assert.equal(polygons.length, 40);
-    assert.equal(env.doc.getElementById('g7ProvinceCount').textContent, '40');
+    assert.equal(polygons.length, 47);
+    assert.equal(env.doc.getElementById('g7ProvinceCount').textContent, '47');
     assert.equal(env.doc.getElementById('g7CountryCount').textContent, '12');
     assert.equal(env.doc.getElementById('g7CapitalCount').textContent, '12');
 
     // Cada polígono es seleccionable, lleva su color de país y puntos válidos.
-    const colors = new Map(craterWorld.countries.map(c => [c.id, c.color]));
+    const colors = new Map(iberiaWorld.countries.map(c => [c.id, c.color]));
     for (const polygon of polygons) {
-        const province = crater.provinces.find(p => p.id === polygon.dataset.provinceId);
+        const province = iberia.provinces.find(p => p.id === polygon.dataset.provinceId);
         assert.ok(province);
         assert.equal(polygon.getAttribute('role'), 'button');
         assert.equal(polygon.getAttribute('tabindex'), '0');
@@ -181,27 +181,27 @@ test('cliente: genera la representación SVG del Cráter', async () => {
         assert.ok(points.every(pair => /^\d+(\.\d+)?,\d+(\.\d+)?$/.test(pair)));
     }
 
-    assert.equal(env.doc.getElementById('g7LabelLayer').children.length, 40);
+    assert.equal(env.doc.getElementById('g7LabelLayer').children.length, 47);
     assert.equal(env.doc.getElementById('g7CapitalLayer').children.length, 12);
 
     const hatches = env.doc.getElementById('g7NeutralHatchLayer').children;
-    assert.equal(hatches.length, 40);
-    assert.equal(hatches.filter(h => h.getAttribute('display') === 'inline').length, 8);
+    assert.equal(hatches.length, 47);
+    assert.equal(hatches.filter(h => h.getAttribute('display') === 'inline').length, 7);
 
     assert.equal(env.svg.getAttribute('viewBox'), '0 0 1400 1400');
-    assert.ok(env.svg.classList.contains('g7-map-theme-crater'));
-    assert.equal(env.doc.getElementById('g7MapImage').getAttribute('href'), '/img/games/craterMap.svg');
-    assert.equal(env.doc.getElementById('g7MapOverlay').getAttribute('href'), '/img/games/craterMap-overlay.svg');
+    assert.ok(env.svg.classList.contains('g7-map-theme-vector'));
+    assert.equal(env.doc.getElementById('g7MapImage').getAttribute('href'), '/img/games/iberiaMap.svg');
+    assert.equal(env.doc.getElementById('g7MapOverlay').getAttribute('href'), '/img/games/iberiaMap-overlay.svg');
     assert.equal(env.doc.getElementById('g7MapOverlay').getAttribute('display'), 'inline');
     assert.equal(env.doc.getElementById('g7MapViewport').style.aspectRatio, '1400 / 1400');
-    assert.match(env.doc.getElementById('g7MapRibbon').textContent, /EL CRÁTER/);
+    assert.match(env.doc.getElementById('g7MapRibbon').textContent, /ESPAÑA PENINSULAR/);
 });
 
-test('cliente: un clic selecciona la provincia del Cráter y muestra su ficha', async () => {
+test('cliente: un clic selecciona la provincia de España y muestra su ficha', async () => {
     const env = createEnvironment();
-    await env.api.activateMap('crater');
+    await env.api.activateMap('iberia');
 
-    const target = crater.provinces.find(p => p.capital && !p.neutral);
+    const target = iberia.provinces.find(p => p.capital && !p.neutral);
     const polygons = env.doc.getElementById('g7ProvinceLayer').children;
     const node = polygons.find(p => p.dataset.provinceId === target.id);
 
@@ -216,7 +216,7 @@ test('cliente: un clic selecciona la provincia del Cráter y muestra su ficha', 
     assert.ok(sameCountry.every(p => p.dataset.zoneId === target.zoneId));
 
     const info = env.doc.getElementById('g7ProvinceInfo').innerHTML;
-    const country = craterWorld.countries.find(c => c.id === target.zoneId);
+    const country = iberiaWorld.countries.find(c => c.id === target.zoneId);
     assert.match(info, new RegExp(target.name));
     assert.match(info, /Capital del país/);
     assert.match(info, new RegExp(country.displayName));
@@ -226,7 +226,7 @@ test('cliente: un clic selecciona la provincia del Cráter y muestra su ficha', 
     }
 
     // Con el teclado también se selecciona.
-    const neutral = crater.provinces.find(p => p.neutral);
+    const neutral = iberia.provinces.find(p => p.neutral);
     const neutralNode = polygons.find(p => p.dataset.provinceId === neutral.id);
     neutralNode.dispatch('keydown', { key: 'Enter' });
     assert.ok(neutralNode.classList.contains('g7-selected'));
@@ -239,16 +239,16 @@ test('cliente: la sala cambia el mapa y la campaña colorea por propietario', as
     await env.api.init();
     assert.equal(env.api.getActiveMapId(), 'volcanic');
 
-    const scenario = readJson('data/guerra7/crater/scenario.json');
-    const conquered = crater.provinces.find(p => p.neutral);
-    const conqueror = craterWorld.countries.find(c => c.type === 'player');
+    const scenario = readJson('data/guerra7/iberia/scenario.json');
+    const conquered = iberia.provinces.find(p => p.neutral);
+    const conqueror = iberiaWorld.countries.find(c => c.type === 'player');
     const state = {
         roomId: 'G7-TEST-0001',
-        mapId: 'crater',
+        mapId: 'iberia',
         phase: 'ACTIVE',
         viewerId: 'p1',
         players: [{ id: 'p1', name: 'alicia', isMe: true }],
-        teams: craterWorld.countries.map(c => ({
+        teams: iberiaWorld.countries.map(c => ({
             zoneId: c.id,
             nationId: c.formalName.toLowerCase(),
             playerId: c.id === conqueror.id ? 'p1' : null,
@@ -263,14 +263,14 @@ test('cliente: la sala cambia el mapa y la campaña colorea por propietario', as
     };
 
     env.api.setCampaignState(state, [], null);
-    for (let i = 0; i < 20 && env.api.getActiveMapId() !== 'crater'; i++) {
+    for (let i = 0; i < 20 && env.api.getActiveMapId() !== 'iberia'; i++) {
         await new Promise(resolve => setTimeout(resolve, 5));
     }
     await new Promise(resolve => setTimeout(resolve, 5));
 
-    assert.equal(env.api.getActiveMapId(), 'crater');
+    assert.equal(env.api.getActiveMapId(), 'iberia');
     const polygons = env.doc.getElementById('g7ProvinceLayer').children;
-    assert.equal(polygons.length, 40);
+    assert.equal(polygons.length, 47);
     const node = polygons.find(p => p.dataset.provinceId === conquered.id);
     assert.equal(node.getAttribute('fill'), conqueror.color);
     assert.equal(node.dataset.ownerZoneId, conqueror.id);
@@ -285,32 +285,32 @@ test('cliente: la sala cambia el mapa y la campaña colorea por propietario', as
         await new Promise(resolve => setTimeout(resolve, 5));
     }
     assert.equal(env.doc.getElementById('g7ProvinceLayer').children.length, 16);
-    assert.ok(!env.svg.classList.contains('g7-map-theme-crater'));
+    assert.ok(!env.svg.classList.contains('g7-map-theme-vector'));
 });
 
 test('cliente: espadas solo al seleccionar, estandartes con el nombre y guerras con flechas y barra', async () => {
     const env = createEnvironment();
     await env.api.init();
 
-    const scenario = readJson('data/guerra7/crater/scenario.json');
-    const mine = craterWorld.countries.find(c => c.type === 'player');
-    const rival = craterWorld.countries.find(c => c.type === 'player' && c.id !== mine.id);
+    const scenario = readJson('data/guerra7/iberia/scenario.json');
+    const mine = iberiaWorld.countries.find(c => c.type === 'player');
+    const rival = iberiaWorld.countries.find(c => c.type === 'player' && c.id !== mine.id);
     const capitalOf = id => scenario.provinceStates.find(p => p.homeCountryId === id && p.capital).provinceId;
     const owner = new Map(scenario.provinceStates.map(p => [p.provinceId, p.homeCountryId]));
 
-    const frontier = crater.provinces.find(p =>
+    const frontier = iberia.provinces.find(p =>
         owner.get(p.id) !== mine.id && !p.capital &&
         p.neighbors.some(id => owner.get(id) === mine.id));
     assert.ok(frontier);
 
     const state = {
         roomId: 'G7-TEST-0003',
-        mapId: 'crater',
+        mapId: 'iberia',
         phase: 'ACTIVE',
         viewerId: 'p1',
         campaignStartedAt: Date.now() - 600000,
         players: [{ id: 'p1', name: 'alicia', isMe: true }, { id: 'p2', name: 'bruno' }],
-        teams: craterWorld.countries.map(c => ({
+        teams: iberiaWorld.countries.map(c => ({
             zoneId: c.id,
             nationId: c.id,
             playerId: c.id === mine.id ? 'p1' : c.id === rival.id ? 'p2' : null,
@@ -329,7 +329,7 @@ test('cliente: espadas solo al seleccionar, estandartes con el nombre y guerras 
 
     const wait = () => new Promise(resolve => setTimeout(resolve, 5));
     env.api.setCampaignState(state, [], null);
-    for (let i = 0; i < 20 && env.api.getActiveMapId() !== 'crater'; i++) await wait();
+    for (let i = 0; i < 20 && env.api.getActiveMapId() !== 'iberia'; i++) await wait();
     await wait();
 
     const layer = id => env.doc.getElementById(id);

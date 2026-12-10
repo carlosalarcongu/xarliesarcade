@@ -518,13 +518,14 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
     }
 
     // Rangos públicos (evento ranks:update del servidor). Quien no figura es
-    // un invitado. Solo cambian la marca junto al nombre y el marco.
+    // un invitado. Junto al nombre ya no se pinta ningún símbolo de rango:
+    // solo cambian el color del nombre y el marco del avatar.
     let publicRanks = null;
     const RANK_MARKS = {
-        ADMIN: { mark: '👑', title: 'Admin' },
-        WHITELIST: { mark: '⭐', title: 'Whitelist' },
-        HABITUAL: { mark: '🎖️', title: 'Habitual' },
-        REGISTERED: { mark: '✔', title: 'Registrado' }
+        ADMIN: { title: 'Admin' },
+        WHITELIST: { title: 'Whitelist' },
+        HABITUAL: { title: 'Habitual' },
+        REGISTERED: { title: 'Registrado' }
     };
 
     function rankOf(name) {
@@ -542,12 +543,6 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         notify("*", null);
     }
 
-    function rankMarkHtml(rank) {
-        const meta = RANK_MARKS[rank];
-        if (!meta) return '';
-        return ` <span class="ua-rank-mark ua-rank-mark-${rank.toLowerCase()}" title="${meta.title}" aria-label="${meta.title}">${meta.mark}</span>`;
-    }
-
     function renderName(name, configOverride = null) {
         const config = configOverride && typeof configOverride === 'object'
             ? clean(configOverride)
@@ -559,7 +554,7 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
         const key = nameKey(name);
         const rank = rankOf(name);
         const rankClass = rank ? ` ua-rank-${rank.toLowerCase()}` : '';
-        return `<span class="ua-name ua-name-${config.nameStyle}${rankClass}" data-avatar-name-user="${escapeXml(key)}" data-avatar-name-display="${escapeXml(name)}" style="${style.css}">${badge ? `<span aria-hidden="true">${badge}</span> ` : ''}${prefix ? `<span class="ua-title-prefix" style="opacity:.92; font-style:italic;">${escapeXml(prefix)}</span> ` : ''}${escapeXml(name)}${collection ? ` <span aria-hidden="true">${collection}</span>` : ''}${rankMarkHtml(rank)}</span>`;
+        return `<span class="ua-name ua-name-${config.nameStyle}${rankClass}" data-avatar-name-user="${escapeXml(key)}" data-avatar-name-display="${escapeXml(name)}" style="${style.css}">${badge ? `<span aria-hidden="true">${badge}</span> ` : ''}${prefix ? `<span class="ua-title-prefix" style="opacity:.92; font-style:italic;">${escapeXml(prefix)}</span> ` : ''}${escapeXml(name)}${collection ? ` <span aria-hidden="true">${collection}</span>` : ''}</span>`;
     }
 
     function getProfileCardClass(name) {
@@ -590,14 +585,10 @@ const PROFILE_EFFECT_ITEMS = Object.freeze(
             .ua-card-clasica { }
             .ua-name.ua-rank-guest { color:#94a3b8!important; -webkit-text-fill-color:#94a3b8!important; background:none!important; }
             .ua-name.ua-rank-habitual { text-shadow:0 0 8px rgba(167,139,250,.75); }
-            .ua-rank-mark { font-size:.78em; -webkit-text-fill-color:initial; text-shadow:none; }
-            .ua-rank-mark-registered { color:#22c55e; font-weight:900; }
-            .ua-rank-mark-whitelist { display:inline-block; color:#2dd4bf; animation:uaRankStar 2.4s ease-in-out infinite; }
-            @keyframes uaRankStar { 0%,100% { transform:scale(1); filter:drop-shadow(0 0 2px #2dd4bf); } 50% { transform:scale(1.18); filter:drop-shadow(0 0 7px #5eead4); } }
             .ua-rank-frame-whitelist { box-shadow:0 0 0 2px #2dd4bf,0 0 14px rgba(45,212,191,.55)!important; animation:uaRankFrame 3s ease-in-out infinite; }
             .ua-rank-frame-admin { box-shadow:0 0 0 2px #facc15,0 0 14px rgba(250,204,21,.5)!important; }
             @keyframes uaRankFrame { 0%,100% { box-shadow:0 0 0 2px #2dd4bf,0 0 10px rgba(45,212,191,.35); } 50% { box-shadow:0 0 0 2px #5eead4,0 0 18px rgba(94,234,212,.7); } }
-            @media (prefers-reduced-motion: reduce) { .ua-rank-mark-whitelist,.ua-rank-frame-whitelist { animation:none; } }
+            @media (prefers-reduced-motion: reduce) { .ua-rank-frame-whitelist { animation:none; } }
             .ua-entrance-destello { animation:uaEntranceFlash .8s ease-out; }
             .ua-entrance-energia { animation:uaEntranceEnergy .9s ease-out; }
             .ua-entrance-portal { animation:uaEntrancePortal 1.1s ease-out; }

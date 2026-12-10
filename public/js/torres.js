@@ -193,6 +193,28 @@ socket.on('torres_updateState', (data) => {
 });
 
 socket.on('torres_gameSummary', (data) => {
+    if (app.currentRoom !== 'torres' || !data) return;
+    const winners = Array.isArray(data.winners) ? data.winners : [];
+    const losers = Array.isArray(data.losers) ? data.losers : [];
+    if (window.RoomFinale) {
+        window.RoomFinale.show({
+            game: 'torres',
+            emoji: winners.length ? '🗼' : '🤷',
+            title: winners.length === 1 ? `¡GANA ${String(winners[0].name).toUpperCase()}!` : (winners.length ? '¡TENEMOS GANADORES!' : 'Nadie ha ganado'),
+            subtitle: winners.length ? 'Adivinaron su propia palabra' : '',
+            tone: winners.length ? 'gold' : 'neutral',
+            winners: winners.map(w => w.name),
+            rowsTitle: 'Palabras de la partida',
+            rows: [
+                ...winners.map(w => ({ name: w.name, detail: `🏆 ${w.word}`, highlight: true })),
+                ...losers.map(l => ({ name: l.name, detail: `💀 ${l.word}`, struck: true }))
+            ],
+            isHost: app.torres.iAmAdmin === true,
+            lobby: { label: '🔁 Volver al lobby', onClick: () => app.torres.resetGame() },
+            waitingText: '⏳ Esperando a que el anfitrión vuelva al lobby...'
+        });
+        return;
+    }
     const modal = document.getElementById('torresSummaryModal');
     if(modal) modal.classList.remove('hidden');
     
@@ -212,6 +234,7 @@ socket.on('torres_gameSummary', (data) => {
 });
 
 socket.on('torres_resetGame', () => {
+    if (window.RoomFinale) window.RoomFinale.hideFor('torres');
     const modal = document.getElementById('torresSummaryModal');
     if(modal) modal.classList.add('hidden');
     app.showScreen('torresLobby');

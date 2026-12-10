@@ -1,0 +1,485 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "g7-mareas",
+  "name": "Archipiélago de las Mil Mareas",
+  "mapId": "mareas",
+  "status": "REVIEW",
+  "enabled": false,
+  "campaignStarted": false,
+  "maxHumanPlayers": 6,
+  "participation": {
+    "playableCountryCount": 6,
+    "neutralCountryCount": 2,
+    "maxHumanPlayers": 6,
+    "assignments": [],
+    "assignmentStatus": "pending_design"
+  },
+  "countryStates": [
+    {
+      "countryId": "mr_zone_01",
+      "formalName": "Vendaval",
+      "type": "player",
+      "capitalProvinceId": "mr_vendaval_3",
+      "provinceIds": [
+        "mr_vendaval_1",
+        "mr_vendaval_2",
+        "mr_vendaval_3",
+        "mr_vendaval_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "mr_zone_01",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "mr_zone_02",
+      "formalName": "Coralina",
+      "type": "player",
+      "capitalProvinceId": "mr_coralina_3",
+      "provinceIds": [
+        "mr_coralina_1",
+        "mr_coralina_2",
+        "mr_coralina_3",
+        "mr_coralina_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "mr_zone_02",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "mr_zone_03",
+      "formalName": "Ambarina",
+      "type": "player",
+      "capitalProvinceId": "mr_ambarina_3",
+      "provinceIds": [
+        "mr_ambarina_1",
+        "mr_ambarina_2",
+        "mr_ambarina_3",
+        "mr_ambarina_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "mr_zone_03",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "mr_zone_04",
+      "formalName": "Esmeraldia",
+      "type": "player",
+      "capitalProvinceId": "mr_esmeraldia_3",
+      "provinceIds": [
+        "mr_esmeraldia_1",
+        "mr_esmeraldia_2",
+        "mr_esmeraldia_3",
+        "mr_esmeraldia_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "mr_zone_04",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "mr_zone_05",
+      "formalName": "Obsidia",
+      "type": "player",
+      "capitalProvinceId": "mr_obsidia_3",
+      "provinceIds": [
+        "mr_obsidia_1",
+        "mr_obsidia_2",
+        "mr_obsidia_3",
+        "mr_obsidia_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "mr_zone_05",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "mr_zone_06",
+      "formalName": "Perlamar",
+      "type": "player",
+      "capitalProvinceId": "mr_perlamar_3",
+      "provinceIds": [
+        "mr_perlamar_1",
+        "mr_perlamar_2",
+        "mr_perlamar_3",
+        "mr_perlamar_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "mr_zone_06",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "mr_zone_07",
+      "formalName": "Corazón de Mareas",
+      "type": "neutral",
+      "capitalProvinceId": "mr_corazon_1",
+      "provinceIds": [
+        "mr_corazon_1",
+        "mr_corazon_2"
+      ],
+      "provinceCount": 2,
+      "initialControllerCountryId": "mr_zone_07",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "mr_zone_08",
+      "formalName": "Coral Muerto",
+      "type": "neutral",
+      "capitalProvinceId": "mr_coralmuerto_1",
+      "provinceIds": [
+        "mr_coralmuerto_1",
+        "mr_coralmuerto_2"
+      ],
+      "provinceCount": 2,
+      "initialControllerCountryId": "mr_zone_08",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    }
+  ],
+  "provinceStates": [
+    {
+      "provinceId": "mr_vendaval_1",
+      "name": "Ráfaga",
+      "homeCountryId": "mr_zone_01",
+      "initialControllerCountryId": "mr_zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_vendaval_2",
+      "name": "Galerna",
+      "homeCountryId": "mr_zone_01",
+      "initialControllerCountryId": "mr_zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_vendaval_3",
+      "name": "Cerrazón",
+      "homeCountryId": "mr_zone_01",
+      "initialControllerCountryId": "mr_zone_01",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "mr_vendaval_4",
+      "name": "Torbellino",
+      "homeCountryId": "mr_zone_01",
+      "initialControllerCountryId": "mr_zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_coralina_1",
+      "name": "Arrecife",
+      "homeCountryId": "mr_zone_02",
+      "initialControllerCountryId": "mr_zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_coralina_2",
+      "name": "Madrépora",
+      "homeCountryId": "mr_zone_02",
+      "initialControllerCountryId": "mr_zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_coralina_3",
+      "name": "Laguna Rosa",
+      "homeCountryId": "mr_zone_02",
+      "initialControllerCountryId": "mr_zone_02",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "mr_coralina_4",
+      "name": "Concha",
+      "homeCountryId": "mr_zone_02",
+      "initialControllerCountryId": "mr_zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_ambarina_1",
+      "name": "Tortuga",
+      "homeCountryId": "mr_zone_03",
+      "initialControllerCountryId": "mr_zone_03",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_ambarina_2",
+      "name": "Resina Dorada",
+      "homeCountryId": "mr_zone_03",
+      "initialControllerCountryId": "mr_zone_03",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_ambarina_3",
+      "name": "Playa Ámbar",
+      "homeCountryId": "mr_zone_03",
+      "initialControllerCountryId": "mr_zone_03",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "mr_ambarina_4",
+      "name": "Duna Fina",
+      "homeCountryId": "mr_zone_03",
+      "initialControllerCountryId": "mr_zone_03",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_esmeraldia_1",
+      "name": "Selva Alta",
+      "homeCountryId": "mr_zone_04",
+      "initialControllerCountryId": "mr_zone_04",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_esmeraldia_2",
+      "name": "Cascada",
+      "homeCountryId": "mr_zone_04",
+      "initialControllerCountryId": "mr_zone_04",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_esmeraldia_3",
+      "name": "Palmeral",
+      "homeCountryId": "mr_zone_04",
+      "initialControllerCountryId": "mr_zone_04",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "mr_esmeraldia_4",
+      "name": "Volcán Verde",
+      "homeCountryId": "mr_zone_04",
+      "initialControllerCountryId": "mr_zone_04",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_obsidia_1",
+      "name": "Ceniza",
+      "homeCountryId": "mr_zone_05",
+      "initialControllerCountryId": "mr_zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_obsidia_2",
+      "name": "Basalto",
+      "homeCountryId": "mr_zone_05",
+      "initialControllerCountryId": "mr_zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_obsidia_3",
+      "name": "Lava Negra",
+      "homeCountryId": "mr_zone_05",
+      "initialControllerCountryId": "mr_zone_05",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "mr_obsidia_4",
+      "name": "Fumarola",
+      "homeCountryId": "mr_zone_05",
+      "initialControllerCountryId": "mr_zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_perlamar_1",
+      "name": "Perla",
+      "homeCountryId": "mr_zone_06",
+      "initialControllerCountryId": "mr_zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_perlamar_2",
+      "name": "Nácar",
+      "homeCountryId": "mr_zone_06",
+      "initialControllerCountryId": "mr_zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_perlamar_3",
+      "name": "Ostral",
+      "homeCountryId": "mr_zone_06",
+      "initialControllerCountryId": "mr_zone_06",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "mr_perlamar_4",
+      "name": "Bajamar",
+      "homeCountryId": "mr_zone_06",
+      "initialControllerCountryId": "mr_zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_corazon_1",
+      "name": "Santuario",
+      "homeCountryId": "mr_zone_07",
+      "initialControllerCountryId": "mr_zone_07",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "mr_corazon_2",
+      "name": "Faro Central",
+      "homeCountryId": "mr_zone_07",
+      "initialControllerCountryId": "mr_zone_07",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "mr_coralmuerto_1",
+      "name": "Calavera",
+      "homeCountryId": "mr_zone_08",
+      "initialControllerCountryId": "mr_zone_08",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "mr_coralmuerto_2",
+      "name": "Pecio",
+      "homeCountryId": "mr_zone_08",
+      "initialControllerCountryId": "mr_zone_08",
+      "initialStatus": "homeland",
+      "capital": false
+    }
+  ],
+  "countryConnections": [
+    {
+      "countryA": "mr_zone_01",
+      "countryB": "mr_zone_02",
+      "provinceAId": "mr_vendaval_2",
+      "provinceBId": "mr_coralina_4"
+    },
+    {
+      "countryA": "mr_zone_01",
+      "countryB": "mr_zone_06",
+      "provinceAId": "mr_vendaval_4",
+      "provinceBId": "mr_perlamar_2"
+    },
+    {
+      "countryA": "mr_zone_01",
+      "countryB": "mr_zone_07",
+      "provinceAId": "mr_vendaval_3",
+      "provinceBId": "mr_corazon_2"
+    },
+    {
+      "countryA": "mr_zone_02",
+      "countryB": "mr_zone_03",
+      "provinceAId": "mr_coralina_2",
+      "provinceBId": "mr_ambarina_4"
+    },
+    {
+      "countryA": "mr_zone_02",
+      "countryB": "mr_zone_07",
+      "provinceAId": "mr_coralina_3",
+      "provinceBId": "mr_corazon_2"
+    },
+    {
+      "countryA": "mr_zone_03",
+      "countryB": "mr_zone_04",
+      "provinceAId": "mr_ambarina_2",
+      "provinceBId": "mr_esmeraldia_4"
+    },
+    {
+      "countryA": "mr_zone_03",
+      "countryB": "mr_zone_08",
+      "provinceAId": "mr_ambarina_1",
+      "provinceBId": "mr_coralmuerto_2"
+    },
+    {
+      "countryA": "mr_zone_04",
+      "countryB": "mr_zone_05",
+      "provinceAId": "mr_esmeraldia_2",
+      "provinceBId": "mr_obsidia_4"
+    },
+    {
+      "countryA": "mr_zone_04",
+      "countryB": "mr_zone_08",
+      "provinceAId": "mr_esmeraldia_1",
+      "provinceBId": "mr_coralmuerto_1"
+    },
+    {
+      "countryA": "mr_zone_05",
+      "countryB": "mr_zone_06",
+      "provinceAId": "mr_obsidia_2",
+      "provinceBId": "mr_perlamar_4"
+    },
+    {
+      "countryA": "mr_zone_05",
+      "countryB": "mr_zone_07",
+      "provinceAId": "mr_obsidia_3",
+      "provinceBId": "mr_corazon_1"
+    },
+    {
+      "countryA": "mr_zone_06",
+      "countryB": "mr_zone_07",
+      "provinceAId": "mr_perlamar_3",
+      "provinceBId": "mr_corazon_1"
+    }
+  ],
+  "rules": {
+    "ownership": "same_as_volcanic",
+    "conquest": "same_as_volcanic",
+    "playerAssignment": "same_as_volcanic",
+    "neutralBehavior": "same_as_volcanic",
+    "victoryConditions": "same_as_volcanic",
+    "seaLinks": "crossable_like_borders"
+  },
+  "metadata": {
+    "provinceCount": 28,
+    "countryCount": 8,
+    "capitalCount": 8,
+    "playableCountryCount": 6,
+    "neutralCountryCount": 2,
+    "countryConnectionCount": 12,
+    "provinceConnectionCount": 44,
+    "maxHumanPlayers": 6
+  }
+}

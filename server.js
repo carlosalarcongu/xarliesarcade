@@ -33,6 +33,8 @@ const { sanitizeAvatarConfig, getAllUserAvatars, getUserAvatarUnlocks, getMissin
 const { linkAppUserWithMusPlayer } = require('./lib/musUserLink');
 const { ensureAccountRenameSchema, getAccountRenameStatus, renameAccount, RESERVED_NAMES: RESERVED_ACCOUNT_NAMES } = require('./lib/accountRename');
 const { habitualProgress, HABITUAL_GOAL } = require('./lib/rankPerks');
+const UserTags = require('./lib/userTags');
+const HabitualAuto = require('./lib/habitualAuto');
 const { ensureAccountGameIdentitiesSchema } = require('./lib/accountGameIdentities');
 const { ensureRoomAccessTable, recordPlayerRoomAccess, getPlayerRoomProfile } = require('./lib/playerRoomStats');
 const {
@@ -101,6 +103,32 @@ function isHabitualUsername(username) {
     return Boolean(db.prepare('SELECT 1 FROM habitual_users WHERE LOWER(TRIM(username)) = ?').get(username));
 }
 
+// Habitual automático: lo da al cumplir el objetivo, salvo a quien ya tiene un
+// rango superior o a quien el administrador se lo quitó a mano.
+function hasRankAboveHabitual(username) {
+    if (AUTH_MANAGERS.has(username)) return true;
+    return Boolean(db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(TRIM(username)) = ?').get(username));
+}
+
+function maybeAutoGrantHabitual(username) {
+    const granted = HabitualAuto.maybeGrant(db, username, { skip: hasRankAboveHabitual });
+    if (granted) console.log(`[rangos] ${username} recibe Habitual automáticamente`);
+    return granted;
+}
+
+// Revisa cada cierto tiempo a los conectados: los puntos suben mientras juegan.
+function sweepAutoHabitual() {
+    const seen = new Set();
+    let anyGranted = false;
+    for (const s of io.sockets.sockets.values()) {
+        const u = typeof s.data?.authenticatedUsername === 'string' ? s.data.authenticatedUsername.trim().toLowerCase() : '';
+        if (!u || seen.has(u)) continue;
+        seen.add(u);
+        if (maybeAutoGrantHabitual(u)) anyGranted = true;
+    }
+    if (anyGranted) syncAllSocketsWhitelistState();
+}
+
 // Avisa al propio cliente de su rango Habitual (no se difunde la lista).
 function emitHabitualState(socket) {
     try { socket.emit('rank:habitual', { habitual: socket.data?.isHabitual === true }); } catch (_) {}
@@ -111,14 +139,17 @@ function syncSocketWhitelistState(socket) {
     const username = typeof socket.data.authenticatedUsername === 'string'
         ? socket.data.authenticatedUsername.trim().toLowerCase()
         : '';
+    UserTags.syncSocketTags(db, socket);
     if (!username) {
         socket.data.isMusWhitelisted = false;
         socket.data.isHabitual = false;
         emitHabitualState(socket);
         return false;
     }
+    const autoGranted = maybeAutoGrantHabitual(username);
     socket.data.isHabitual = isHabitualUsername(username);
     emitHabitualState(socket);
+    if (autoGranted) setImmediate(() => emitPublicRanks());
     if (isSocketAdmin(socket)) {
         socket.data.isMusWhitelisted = true;
         return true;
@@ -163,6 +194,9 @@ function syncAllSocketsWhitelistState() {
         const wasHabitual = s.data.isHabitual === true;
         s.data.isHabitual = Boolean(u && isHabitualUsername(u));
         if (wasHabitual !== s.data.isHabitual) emitHabitualState(s);
+        const previousTags = JSON.stringify(s.data.tags || []);
+        const nextTags = u ? UserTags.tagsOf(db, u) : [];
+        if (previousTags !== JSON.stringify(nextTags) || s.data.tagsUser !== u) UserTags.syncSocketTags(db, s);
     }
     emitPublicRanks();
 }
@@ -232,7 +266,7 @@ app.get('/api/maps/volcanic', (req, res) => {
     res.sendFile(path.join(__dirname, 'volcanic_provinces.json'));
 });
 
-// Mapas de Guerra 7 por identificador (volcanic, crater). Solo se sirven
+// Mapas de Guerra 7 por identificador (volcanic, iberia, mareas). Solo se sirven
 // los archivos registrados en lib/guerra7/mapRegistry.js.
 const guerra7MapRegistry = require('./lib/guerra7/mapRegistry');
 
@@ -263,6 +297,11 @@ db.prepare('CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, passwor
 db.prepare('CREATE TABLE IF NOT EXISTS mus_whitelist (username TEXT PRIMARY KEY)').run();
 // Rango Habitual (entre Registrado y Whitelist): lo asigna el administrador.
 db.prepare('CREATE TABLE IF NOT EXISTS habitual_users (username TEXT PRIMARY KEY, granted_at TEXT)').run();
+// Sellos privados (musero, fifero, tierlistero): dan acceso a Mus, FIFA y
+// Tier List en lugar de la Whitelist. La primera vez, la Whitelist los recibe.
+UserTags.ensureSchema(db);
+UserTags.migrateFromWhitelist(db);
+HabitualAuto.ensureSchema(db);
 db.prepare('CREATE TABLE IF NOT EXISTS user_avatars (username TEXT PRIMARY KEY, config TEXT, updatedAt TEXT)').run();
 db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT, is_authenticated INTEGER, last_seen DATETIME)').run();
 ensureAccountRenameSchema(db);
@@ -298,6 +337,14 @@ const gameVisibility = createGameVisibility({
     // Acceso anticipado a juegos en beta: Whitelist y Admin.
     canSeeBeta: s => isSocketAdmin(s) || s?.data?.isMusWhitelisted === true
 });
+// Fondo de pantalla general (lib/appBackground.js): lo elige un admin.
+const { createAppBackground } = require('./lib/appBackground');
+const appBackground = createAppBackground({
+    file: path.join(__dirname, 'app_background.json'),
+    io,
+    isAdmin: s => isSocketAdmin(s)
+});
+
 
 if (!db.pragma('table_info("users")').some(c => c.name === 'bio')) {
     db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''");
@@ -557,6 +604,7 @@ io.on('connection', (socket) => {
     socket.use(createIncomingEventGuard());
     arcadeNotifications.attachSocket(socket);
     gameVisibility.attachSocket(socket);
+    appBackground.attachSocket(socket);
     friends.attachSocket(socket);
     // Juego abierto (también los diarios sin sala): última sala de los amigos.
     // La cuenta sale del socket verificado, nunca del nombre que envía el cliente.
@@ -1385,13 +1433,14 @@ io.on('connection', (socket) => {
             .filter(u => u && !registeredUsers.some(r => String(r.username || '').toLowerCase() === u))
             .map(username => ({ username, isSuperAdmin: true }));
         const habitualUsers = db.prepare('SELECT username FROM habitual_users ORDER BY username').all().map(r => r.username);
+        const habitualRevoked = HabitualAuto.revokedList(db);
         // Progreso orientativo hacia Habitual de cada cuenta (para decidir).
         const habitualProgressByUser = {};
         for (const row of db.prepare('SELECT username, account_id FROM users').all()) {
             const p = habitualProgress(db, row.account_id);
             habitualProgressByUser[String(row.username || '').toLowerCase()] = { activeDays: p.activeDays, games: p.games, ready: p.ready };
         }
-        targetSocket.emit('authRequestsList', { requests, musWhitelist, habitualUsers, habitualProgress: habitualProgressByUser, habitualGoal: HABITUAL_GOAL, registeredUsers, musPlayers, superAdmins });
+        targetSocket.emit('authRequestsList', { requests, musWhitelist, habitualUsers, habitualProgress: habitualProgressByUser, habitualGoal: HABITUAL_GOAL, habitualRevoked, registeredUsers, musPlayers, superAdmins, userTags: UserTags.allTags(db), tagCatalog: UserTags.catalog() });
     };
 
     socket.on('getGuerra7FeatureSettings', (callback) => {
@@ -1624,6 +1673,8 @@ io.on('connection', (socket) => {
         db.prepare('DELETE FROM users WHERE username = ?').run(target);
         db.prepare('DELETE FROM mus_whitelist WHERE username = ?').run(target);
         db.prepare('DELETE FROM habitual_users WHERE username = ?').run(target);
+        HabitualAuto.forget(db, target);
+        UserTags.removeAllTags(db, target);
         db.prepare('DELETE FROM sessions WHERE username = ?').run(target);
         io.emit('forceKickIfUnregistered', target);
         syncAllSocketsWhitelistState();
@@ -1686,22 +1737,41 @@ io.on('connection', (socket) => {
         const user = socket.data?.authenticatedUsername;
         if (!user) return callback({ success: false });
         const account = db.prepare('SELECT account_id FROM users WHERE LOWER(TRIM(username)) = ?').get(user);
-        callback({ success: true, ...habitualProgress(db, account?.account_id || null) });
+        if (maybeAutoGrantHabitual(user)) syncAllSocketsWhitelistState();
+        callback({ success: true, ...habitualProgress(db, account?.account_id || null), revoked: HabitualAuto.isRevokedManually(db, user) });
     });
 
     socket.on('setHabitualRank', (data) => {
         if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) return;
         if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 64) return;
         const target = data.name.trim().toLowerCase();
-        if (data.habitual === true) {
-            if (!db.prepare('SELECT 1 FROM users WHERE LOWER(username) = ?').get(target)) return;
-            db.prepare('INSERT OR IGNORE INTO habitual_users (username, granted_at) VALUES (?, ?)').run(target, new Date().toISOString());
-        } else {
-            db.prepare('DELETE FROM habitual_users WHERE username = ?').run(target);
-        }
+        // Quitarlo a mano impide que el sistema lo vuelva a dar solo.
+        if (!HabitualAuto.setManual(db, target, data.habitual === true, socket.data.authenticatedUsername)) return;
         syncAllSocketsWhitelistState();
         emitAdminAuthSnapshot(socket);
         emitAdminLiveStatusToAdmins();
+    });
+
+    // Sellos privados: solo el administrador los pone o los quita, y solo a
+    // cuentas registradas. Se avisa únicamente a las sesiones de esa cuenta.
+    socket.on('admin:setUserTag', (data, callback) => {
+        const reply = result => { if (typeof callback === 'function') callback(result); };
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !isSocketAdmin(socket, AUTH_MANAGERS)) {
+            return reply({ success: false, error: 'No autorizado.' });
+        }
+        const target = typeof data.username === 'string' ? data.username.trim().toLowerCase() : '';
+        if (!target || target.length > 64 || !UserTags.isTag(data.tag) || typeof data.enabled !== 'boolean') {
+            return reply({ success: false, error: 'Datos no válidos.' });
+        }
+        if (data.enabled && !db.prepare('SELECT 1 FROM users WHERE LOWER(username) = ?').get(target) && !AUTH_MANAGERS.has(target)) {
+            return reply({ success: false, error: 'Esa cuenta no existe.' });
+        }
+        UserTags.setTag(db, target, data.tag, data.enabled, socket.data.authenticatedUsername);
+        for (const s of io.sockets.sockets.values()) {
+            if (s.data?.authenticatedUsername === target) UserTags.syncSocketTags(db, s);
+        }
+        emitAdminAuthSnapshot(socket);
+        reply({ success: true, tags: UserTags.tagsOf(db, target) });
     });
 
     socket.on('addMusWhitelist', (data) => {
@@ -2146,6 +2216,12 @@ io.on('connection', (socket) => {
         }
     });
 });
+
+// Habitual automático: revisa a los conectados cada 10 minutos.
+const habitualSweepTimer = setInterval(() => {
+    try { sweepAutoHabitual(); } catch (error) { console.error('[rangos] revisión de Habitual:', error.message); }
+}, 10 * 60 * 1000);
+if (typeof habitualSweepTimer.unref === 'function') habitualSweepTimer.unref();
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {

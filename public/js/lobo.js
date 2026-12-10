@@ -371,6 +371,26 @@ socket.on('loboRoleAssigned', (data) => {
 
 socket.on('loboGameOver', (data) => {
     if (app.currentRoom !== 'lobo') return;
+    const fullList = Array.isArray(data && data.fullList) ? data.fullList : [];
+    const wolves = data && data.winner === 'LOBOS';
+    // Final común: ganadores, resumen de roles y qué hacer después.
+    if (window.RoomFinale) {
+        const winnersSide = fullList.filter(p => (p.role === 'LOBO') === wolves);
+        window.RoomFinale.show({
+            game: 'lobo',
+            emoji: wolves ? '🐺' : '🏡',
+            title: wolves ? '¡GANAN LOS LOBOS!' : '¡GANA EL PUEBLO!',
+            subtitle: wolves ? 'La aldea ha caído.' : 'Han cazado a todos los lobos.',
+            tone: wolves ? 'red' : 'blue',
+            winners: winnersSide.map(p => p.name),
+            rowsTitle: 'Roles de la partida',
+            rows: fullList.map(p => ({ name: p.name, detail: p.role, struck: p.isDead, highlight: (p.role === 'LOBO') === wolves })),
+            isHost: app.lobo.iAmAdmin === true,
+            lobby: { label: '🔁 Nueva partida', onClick: () => app.lobo.reset() },
+            waitingText: '⏳ Esperando a que el anfitrión prepare otra partida...'
+        });
+        return;
+    }
     const modal = document.getElementById('loboWinModal');
     if(modal) modal.classList.remove('hidden');
     
@@ -395,6 +415,7 @@ socket.on('loboGameOver', (data) => {
 
 socket.on('loboReset', () => {
     if (app.currentRoom !== 'lobo') return;
+    if (window.RoomFinale) window.RoomFinale.hideFor('lobo');
     app.showScreen('loboLobby');
     const winModal = document.getElementById('loboWinModal');
     if(winModal) winModal.classList.add('hidden');

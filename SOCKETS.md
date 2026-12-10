@@ -75,7 +75,7 @@ The `npm run load:iso-smoke` tool exercises the ISO engine with in-memory fake s
 
 ## Guerra 7: mapa de la sala
 
-- Cada sala tiene `mapId` (`volcanic` por defecto; `crater` = «El Cráter», 40 provincias). El estado público incluye `mapId`, `mapName`, `mapOptions` (resumen de los mapas: provincias, países, `maxHumanPlayers`) y `maxHumanPlayers` del mapa de la sala (4 en el volcánico, 6 en el Cráter).
+- Cada sala tiene `mapId` (`volcanic` por defecto, `iberia` = España peninsular, `mareas` = Archipiélago; un `mapId` desconocido vuelve al volcánico). El estado público incluye `mapId`, `mapName`, `mapOptions` (resumen de los mapas: provincias, países, `maxHumanPlayers` y `previewImage` para el desplegable con vista previa) y `maxHumanPlayers` del mapa de la sala (4 en el volcánico, 10 en España, 6 en el Archipiélago).
 - Acción `{ type: 'setMap', mapId }` (solo anfitrión, solo en `LOBBY`): cambia el mapa, reinicia las provincias iniciales y borra las naciones elegidas (pertenecen al mapa anterior). Se rechaza si hay más participantes que plazas del mapa nuevo.
 - `joinError` cuando la sala está llena: «La sala ya tiene cuatro participantes.» en el volcánico y «La sala ya tiene N participantes.» en los demás.
 - HTTP: `/api/guerra7/maps` (lista) y `/api/guerra7/maps/:mapId/{geometry,world,scenario}`. Las rutas antiguas del volcánico (`/api/maps/volcanic`, `/api/guerra7/world`, `/api/guerra7/scenario`) no cambian.

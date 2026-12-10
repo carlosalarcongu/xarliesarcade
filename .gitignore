@@ -44,3 +44,6 @@ backups/
 *~
 public/downloads/*
 !public/downloads/.gitkeep
+
+# Fondo de pantalla elegido desde admin (datos de producción)
+app_background.json

@@ -4,7 +4,7 @@
 // Valida los mapas registrados de Guerra 7.
 //
 //   node scripts/guerra7/validate-map.js          # todos
-//   node scripts/guerra7/validate-map.js crater   # uno
+//   node scripts/guerra7/validate-map.js iberia   # uno
 //
 // Sale con código 1 si algún mapa no cumple sus expectativas.
 
@@ -33,7 +33,7 @@ for (const id of ids) {
     console.log(`\n${report.ok ? '✔' : '✖'} ${map.name} (${id})`);
     console.log(`  Provincias: ${s.provinceCount} (elegibles ${s.playableProvinceCount}, neutrales ${s.neutralProvinceCount})`);
     console.log(`  Países: ${s.countryCount} (elegibles ${s.playableCountryCount}, neutrales ${s.neutralCountryCount}) · capitales: ${s.capitalCount}`);
-    if (expectations.provincesPerPlayable !== undefined) {
+    if (expectations.provincesPerPlayable !== undefined && expectations.provincesPerNeutral !== undefined) {
         const total = expectations.playableCountryCount * expectations.provincesPerPlayable +
             expectations.neutralCountryCount * expectations.provincesPerNeutral;
         console.log(`  Fórmula: ${expectations.playableCountryCount} × ${expectations.provincesPerPlayable} + ` +

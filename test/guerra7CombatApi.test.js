@@ -85,7 +85,7 @@ function authHeaders(token) {
     };
 }
 
-test('Guerra 7 API: publica el catálogo de ocho clanes y diecinueve unidades', async t => {
+test('Guerra 7 API: publica el catálogo de ocho clanes y veintiuna unidades', async t => {
     const { baseUrl } = await createTestServer(t);
     const response = await fetch(`${baseUrl}/catalog`);
 
@@ -94,7 +94,7 @@ test('Guerra 7 API: publica el catálogo de ocho clanes y diecinueve unidades', 
     const catalog = await response.json();
 
     assert.equal(catalog.clans.length, 8);
-    assert.equal(catalog.units.length, 19);
+    assert.equal(catalog.units.length, 21);
     assert.equal(catalog.rules.maximumSelectedUnitTypes, 6);
     assert.equal(catalog.rules.initialUnlockedUnitTypes, 5);
     assert.equal(catalog.rules.initiallyEmptySlots, 1);

@@ -1681,7 +1681,13 @@
         if (svg) {
             svg.setAttribute('aria-label', `Mapa interactivo con ${mapData.provinces.length} provincias`);
             svg.dataset.mapId = currentMapId;
-            svg.classList.toggle('g7-map-theme-crater', mapData.style?.theme === 'crater');
+            // Los mapas vectoriales (los generados) comparten el
+            // estilo oscuro con fronteras claras; cada uno trae su color de borde.
+            const vectorTheme = mapData.style?.vector === true;
+            svg.classList.toggle('g7-map-theme-vector', vectorTheme);
+            const border = String(mapData.style?.borderColor || '');
+            if (vectorTheme && /^#[0-9a-f]{6}$/i.test(border)) svg.style?.setProperty?.('--g7-map-border', border);
+            else svg.style?.removeProperty?.('--g7-map-border');
         }
 
         const viewport = get('g7MapViewport');

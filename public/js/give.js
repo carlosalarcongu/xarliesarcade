@@ -423,7 +423,7 @@ app.give = {
 
             btn.innerHTML = `
                 <div style="font-size: 3em; margin-bottom: 10px;">${section.items[0].icon}</div>
-                <div style="font-size: 1.2em; font-weight: bold; color: ${section.color}; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">
+                <div class="give-cat-title" style="font-size: 1.2em; font-weight: bold; color: ${section.color}; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">
                     ${section.title}
                 </div>
             `;

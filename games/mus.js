@@ -5,23 +5,14 @@ const db = new Database(path.join(__dirname, '../arcade.db'));
 let musIo = null;
 const { ADMIN_USERNAMES, isSocketAdmin } = require('../lib/socketAuthorization');
 const activityRewards = require('../lib/activityRewards');
-db.prepare('CREATE TABLE IF NOT EXISTS habitual_users (username TEXT PRIMARY KEY, granted_at TEXT)').run();
+const UserTags = require('../lib/userTags');
+UserTags.ensureSchema(db);
 
-// Los datos de Mus solo van a quien puede verlos (Admin, Whitelist o
-// Habitual), nunca a todos los conectados.
+// Mus es solo para los «museros» (sello privado que da el administrador) y
+// para el administrador. El rango (Whitelist, Habitual…) ya no da acceso.
 function canViewMusData(socket) {
     if (!socket?.data) return false;
-    if (isSocketAdmin(socket) || socket.data.isMusWhitelisted === true || socket.data.isHabitual === true) return true;
-    const user = typeof socket.data.authenticatedUsername === 'string' ? socket.data.authenticatedUsername : '';
-    if (!user) return false;
-    try {
-        return Boolean(
-            db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(TRIM(username)) = ?').get(user) ||
-            db.prepare('SELECT 1 FROM habitual_users WHERE LOWER(TRIM(username)) = ?').get(user)
-        );
-    } catch (_) {
-        return false;
-    }
+    return isSocketAdmin(socket) || UserTags.socketHasTag(db, socket, 'musero');
 }
 
 function emitMusData(io, data) {
@@ -365,22 +356,10 @@ module.exports = {
             const authenticatedUser = socket.data?.authenticatedUsername || '';
             const reqUser = typeof action.user === 'string' ? action.user.trim().toLowerCase() : '';
             const isAdmin = isSocketAdmin(socket);
-            const isWhitelistedMusUser = Boolean(
-                isAdmin ||
-                socket.data?.isMusWhitelisted === true ||
-                (authenticatedUser && db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(TRIM(username)) = ?').get(authenticatedUser))
-            );
-
-            // Habitual: solo consulta (getData); escribir requiere Whitelist.
-            const isHabitualViewer = Boolean(
-                authenticatedUser && (socket.data?.isHabitual === true ||
-                    db.prepare('SELECT 1 FROM habitual_users WHERE LOWER(TRIM(username)) = ?').get(authenticatedUser))
-            );
-            const canReadOnly = isHabitualViewer && action.type === 'getData';
-            if (socket?.data?.enforceRegisteredRoomCreation && !isAdmin && !isWhitelistedMusUser && !canReadOnly) {
-                const deniedMsg = isHabitualViewer
-                    ? '🔒 Con el rango Habitual puedes consultar las estadísticas de Mus, pero no modificarlas.'
-                    : '🔒 Acceso restringido: necesitas rango Habitual (consulta) o Whitelist para usar Mus.';
+            // Musero: sello privado que da el administrador (antes, Whitelist).
+            const isWhitelistedMusUser = Boolean(isAdmin || (authenticatedUser && UserTags.socketHasTag(db, socket, 'musero')));
+            if (socket?.data?.enforceRegisteredRoomCreation && !isAdmin && !isWhitelistedMusUser) {
+                const deniedMsg = '🔒 Mus es solo para museros: pide al administrador que te dé el sello.';
                 if (typeof callback === 'function') callback({ success: false, error: deniedMsg });
                 else socket.emit('mus_msg', deniedMsg);
                 return;
@@ -399,7 +378,7 @@ module.exports = {
                 if (!isAdmin && !isWhitelistedMusUser) {
                     return reply({
                         success: false,
-                        error: 'No tienes permisos para crear salas de Mus. Comprueba que tu sesión está autenticada y tu usuario figura en la whitelist.'
+                        error: 'No tienes permisos para crear salas de Mus. Comprueba que tu sesión está autenticada y tienes el sello de musero.'
                     });
                 }
 
@@ -887,7 +866,7 @@ module.exports = {
                     const spoofedName = reqUser || claimedAuthor;
                     if (spoofedName) {
                         const spoofedIsAuthorized = ADMIN_USERNAMES.has(spoofedName) ||
-                            Boolean(db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(username) = ?').get(spoofedName));
+                            UserTags.hasTag(db, spoofedName, 'musero');
                         if (spoofedIsAuthorized) {
                             return socket.emit('mus_msg', 'No tienes permisos para usar la identidad de un usuario autorizado.');
                         }

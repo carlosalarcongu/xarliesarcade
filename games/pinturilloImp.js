@@ -261,7 +261,13 @@ const handleSocket = (io, socket) => {
             const sum = room.turnData.SUMMARY;
             if (sum) {
                 const imps = room.players.filter(p => sum.impostors.includes(p.id)).map(p => ({name:p.name, isDead:p.isDead}));
-                io.to('pintu_' + roomId).emit('pintuImpSummary', { word: sum.word, impostors: imps });
+                // Bando ganador explícito: impostores si alguno sigue vivo.
+                const artists = room.players.filter(p => room.turnData?.[p.id]?.role && !sum.impostors.includes(p.id)).map(p => p.name);
+                io.to('pintu_' + roomId).emit('pintuImpSummary', {
+                    word: sum.word, impostors: imps,
+                    winner: imps.some(p => !p.isDead) ? 'IMPOSTORS' : 'ARTISTS',
+                    artists
+                });
 
                 // Puntos al revelar: ganan los impostores si alguno sigue
                 // vivo; si no, los artistas. 5 por participar y +5 al bando

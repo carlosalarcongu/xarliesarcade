@@ -3,6 +3,8 @@ const Database = require('better-sqlite3');
 const { isSocketAdmin } = require('../lib/socketAuthorization');
 const ADMIN_USERS = new Set(['xarlie']);
 const db = new Database(path.join(__dirname, '../arcade.db'));
+const UserTags = require('../lib/userTags');
+UserTags.ensureSchema(db);
 
 const getTierlistData = () => {
     return {
@@ -11,19 +13,11 @@ const getTierlistData = () => {
     };
 };
 
+// Tier List: solo «tierlisteros» (sello privado que da el administrador) y
+// el administrador. El rango ya no da acceso.
 const canAccessTierlist = (socket) => {
     if (isSocketAdmin(socket, ADMIN_USERS)) return true;
-    const authUser = typeof socket?.data?.authenticatedUsername === 'string'
-        ? socket.data.authenticatedUsername.trim().toLowerCase()
-        : '';
-    if (!authUser) return false;
-    if (socket?.data?.isMusWhitelisted === true) return true;
-    try {
-        const row = db.prepare('SELECT 1 FROM mus_whitelist WHERE LOWER(TRIM(username)) = ?').get(authUser);
-        return Boolean(row);
-    } catch (_) {
-        return false;
-    }
+    return UserTags.socketHasTag(db, socket, 'tierlistero');
 };
 
 module.exports = {

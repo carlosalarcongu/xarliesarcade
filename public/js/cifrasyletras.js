@@ -32,6 +32,8 @@ socket.on('updateCyL', (data) => {
     const { players, state, settings } = data;
     const me = players.find(p => p.id === app.myPlayerId);
     if(me) app.cyl.iAmAdmin = me.isAdmin;
+    if (state.phase !== 'PODIUM') app.cyl._finaleShown = false;
+    if (state.phase === 'LOBBY' && window.RoomFinale) window.RoomFinale.hideFor('cifrasyletras');
 
     // --- LOBBY ---
     if (state.phase === 'LOBBY') {
@@ -76,15 +78,35 @@ socket.on('updateCyL', (data) => {
         document.getElementById('cylGameArea').classList.add('hidden');
         document.getElementById('cylPodiumArea').classList.remove('hidden');
         
-        const sorted = [...players].sort((a,b) => b.score - a.score).slice(0, 3);
+        const ranking = [...players].sort((a,b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+        const sorted = ranking.slice(0, 3);
         const podiumDiv = document.getElementById('cylPodium');
         podiumDiv.innerHTML = sorted.map((p, i) => `
             <div class="podium-bar ${i===0?'p-gold':(i===1?'p-silver':'p-bronze')}" style="height:${150 - i*30}px; width:80px;">
                 <span style="font-size:2em;">${i===0?'🥇':(i===1?'🥈':'🥉')}</span>
-                <span class="p-name">${p.name}</span>
-                <span style="font-weight:bold">${p.score}</span>
+                <span class="p-name">${window.escapeHtml(p.name)}</span>
+                <span style="font-weight:bold">${Number(p.score) || 0}</span>
             </div>
         `).join('');
+        // Final común (una vez por partida): ganador o ganadores empatados.
+        if (!app.cyl._finaleShown && window.RoomFinale) {
+            app.cyl._finaleShown = true;
+            const best = ranking.length ? Number(ranking[0].score) || 0 : 0;
+            const winners = best > 0 ? ranking.filter(p => (Number(p.score) || 0) === best).map(p => p.name) : [];
+            window.RoomFinale.show({
+                game: 'cifrasyletras',
+                emoji: winners.length > 1 ? '🤝' : '🔢',
+                title: winners.length === 1 ? `¡GANA ${String(winners[0]).toUpperCase()}!` : (winners.length ? '¡EMPATE EN CABEZA!' : 'Nadie ha puntuado'),
+                subtitle: best > 0 ? `${best} puntos` : '',
+                tone: winners.length ? 'gold' : 'neutral',
+                winners,
+                rowsTitle: 'Clasificación final',
+                rows: ranking.map(p => ({ name: p.name, score: `${Number(p.score) || 0} pts`, highlight: best > 0 && (Number(p.score) || 0) === best })),
+                isHost: app.cyl.iAmAdmin === true,
+                lobby: { label: '🔁 Volver al lobby', onClick: () => app.cyl.reset() },
+                waitingText: '⏳ La sala vuelve sola al lobby en unos segundos...'
+            });
+        }
     }
 
     // --- JUEGO (RONDAS) ---

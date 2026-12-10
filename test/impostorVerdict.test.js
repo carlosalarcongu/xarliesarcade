@@ -75,6 +75,19 @@ function startedRoom(extra = 0) {
 
 const state = socket => socket.latest('updateState');
 
+// Lanza startGame ejecutando al momento los temporizadores del reparto.
+function triggerStart(socket) {
+    const originalSetTimeout = global.setTimeout;
+    const pending = [];
+    try {
+        global.setTimeout = callback => { pending.push(callback); return pending.length; };
+        socket.trigger('impostor_action', { type: 'startGame' });
+    } finally {
+        global.setTimeout = originalSetTimeout;
+    }
+    pending.forEach(callback => callback());
+}
+
 test('el creador de la sala puede declarar el resultado y todos lo reciben', () => {
     const { players } = startedRoom();
     players[0].trigger('impostor_action', { type: 'verdict', winner: 'CIVILS' });
@@ -89,15 +102,45 @@ test('el creador de la sala puede declarar el resultado y todos lo reciben', () 
     }
 });
 
-test('un administrador real de la plataforma presente en la sala puede decidir', () => {
+test('solo el anfitrión decide: un admin de la plataforma que no es anfitrión, no', () => {
     const { players } = startedRoom();
-    // Bea inicia sesión como admin después de entrar: no es admin de sala.
+    // Bea inicia sesión como admin después de entrar: no es anfitriona.
     players[1].data.authenticatedUsername = 'xarlie';
     assert.equal(state(players[1]).players.find(p => p.name === 'Bea').isAdmin, false);
 
     players[1].trigger('impostor_action', { type: 'verdict', winner: 'IMPOSTORS' });
-    assert.equal(players[2].latest('gameSummary').winner, 'IMPOSTORS');
-    assert.equal(state(players[2]).verdict.decidedBy, 'Bea');
+    assert.equal(players[2].latest('gameSummary'), undefined);
+    assert.equal(state(players[2]).verdict, null);
+    assert.match(players[1].latest('impostorVerdictError'), /anfitrión/);
+});
+
+test('con la ronda abierta el anfitrión no puede terminarla, expulsar ni reconfigurar: solo dar la victoria', () => {
+    const { players } = startedRoom();
+    const bea = state(players[0]).players.find(p => p.name === 'Bea');
+    players[0].trigger('impostor_action', { type: 'reset' });
+    players[0].trigger('impostor_action', { type: 'kick', targetId: bea.id });
+    players[0].trigger('impostor_action', { type: 'changeImpostors', value: 1 });
+    players[0].trigger('impostor_action', { type: 'updateSettings', value: { hints: true } });
+    const before = players[1].all('privateRole').length;
+    players[0].trigger('impostor_action', { type: 'startGame' });
+
+    const now = state(players[1]);
+    assert.equal(now.gameInProgress, true);
+    assert.equal(now.players.length, 3);
+    assert.equal(now.settings.impostors, 1);
+    assert.equal(now.settings.hints, false);
+    assert.equal(players[1].all('preGameCountdown').length, 1, 'no reinicia la ronda');
+    assert.equal(players[1].all('privateRole').length, before);
+    assert.equal(now.players[0].votesReceived, undefined, 'ya no hay votos');
+});
+
+test('tras el veredicto el anfitrión puede empezar otra ronda directamente', () => {
+    const { players } = startedRoom();
+    players[0].trigger('impostor_action', { type: 'verdict', winner: 'CIVILS' });
+    triggerStart(players[0]);
+    assert.equal(players[1].all('preGameCountdown').length, 2);
+    assert.equal(state(players[1]).verdict, null);
+    assert.equal(state(players[1]).gameInProgress, true);
 });
 
 test('un participante normal no puede decidir, aunque falsee el payload', () => {
@@ -116,7 +159,7 @@ test('un participante normal no puede decidir, aunque falsee el payload', () => 
         assert.equal(socket.latest('gameSummary'), undefined);
         assert.equal(state(socket).verdict, null);
     }
-    assert.match(players[1].latest('impostorVerdictError'), /administrador/);
+    assert.match(players[1].latest('impostorVerdictError'), /anfitrión/);
 });
 
 test('suplantar el uuid del anfitrión desde otro socket no da permiso', () => {
@@ -146,13 +189,13 @@ test('un valor de bando inventado se ignora', () => {
     assert.equal(state(players[1]).verdict, null);
 });
 
-test('tras el veredicto se bloquean los votos y la nueva partida lo reinicia', () => {
+test('los votos ya no existen y volver al lobby tras el veredicto lo reinicia', () => {
     const { players } = startedRoom();
     const target = state(players[1]).players.find(p => p.name === 'Carla');
 
     players[0].trigger('impostor_action', { type: 'verdict', winner: 'IMPOSTORS' });
     players[1].trigger('impostor_action', { type: 'vote', targetId: target.id });
-    assert.equal(state(players[1]).players.find(p => p.name === 'Bea').hasVoted, false);
+    assert.equal(state(players[1]).players.find(p => p.name === 'Bea').hasVoted, undefined);
 
     players[0].trigger('impostor_action', { type: 'reset' });
     assert.equal(state(players[1]).verdict, null);

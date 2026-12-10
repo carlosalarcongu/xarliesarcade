@@ -7,7 +7,9 @@ const Utils = require('./utils');
 const {
     CLANS,
     RULES,
-    getInitialUnitIdsForClan
+    getInitialUnitIdsForClan,
+    AI_DIFFICULTY_IDS,
+    getAiDifficulty
 } = require('../lib/guerra7/combatConfig');
 const CampaignBattles = require('../lib/guerra7/campaignBattleManager');
 const CampaignStandings = require('../lib/guerra7/campaignStandings');
@@ -91,17 +93,32 @@ const LOBBY_DISCONNECT_GRACE_MS = Number(process.env.GUERRA7_LOBBY_GRACE_MS) > 0
     ? Number(process.env.GUERRA7_LOBBY_GRACE_MS)
     : 60 * 1000;
 const CAMPAIGN_BATTLE_TICK_MS = 50;
+// Desconexión en plena batalla: tras este margen (cortes breves de red),
+// las batallas que dirigía el jugador pasan a la IA y puede retomarlas.
+const BATTLE_DISCONNECT_GRACE_MS = Number(process.env.GUERRA7_BATTLE_GRACE_MS) > 0
+    ? Number(process.env.GUERRA7_BATTLE_GRACE_MS)
+    : 15 * 1000;
 
-// Puntos del arcade al terminar una campaña (una vez por jugador y campaña).
-const CAMPAIGN_ARCADE_POINTS = Object.freeze({
-    participation: 20,
-    winner: 15,
-    second: 8
-});
+// Xarcoins al terminar una campaña (una vez por jugador y campaña): según
+// la dificultad de la IA (RULES.aiDifficulty.levels.*.arcadePoints).
+// Normal: 20 por participar, +15 al ganador y +8 al segundo.
+const PLACE_NAMES = Object.freeze(['victoria', 'segundo puesto', 'tercer puesto']);
+
+// Opciones de dificultad para el lobby (con su recompensa).
+const AI_DIFFICULTY_OPTIONS = Object.freeze(AI_DIFFICULTY_IDS.map(id => {
+    const level = getAiDifficulty(id);
+    return Object.freeze({
+        id,
+        name: level.name,
+        placements: Object.freeze([...level.arcadePoints.placements]),
+        others: level.arcadePoints.others,
+        attackTimeVictoryPercent: level.attackTimeVictoryPercent
+    });
+}));
 const CAMPAIGN_BATTLE_BROADCAST_MS = 100;
 const { BATTLE_PACE } = require('../lib/guerra7/combatSimulator');
 
-// Mapas disponibles (volcánico por defecto y el Cráter). Cada sala guarda
+// Mapas disponibles (volcánico por defecto, España y Archipiélago). Cada sala guarda
 // su room.mapId; los datos se validan al cargar lib/guerra7/mapRegistry.
 const MapRegistry = require('../lib/guerra7/mapRegistry');
 
@@ -257,6 +274,7 @@ function createRoom(roomId) {
         phase: 'LOBBY',
         mapId: MapRegistry.DEFAULT_MAP_ID,
         campaignDurationMinutes: RULES.campaign.defaultDurationMinutes,
+        aiDifficulty: RULES.aiDifficulty.defaultLevel,
         selectionMode: 'manual',
         selectionOrder: [],
         teams: [],
@@ -391,6 +409,31 @@ function scheduleLobbyRelease(io, room, player) {
     room.timers[key].unref?.();
 }
 
+function scheduleBattleRelease(io, room, player) {
+    if (!room || !player || room.phase !== 'ACTIVE') return;
+    if (!CampaignBattles.isPlayerBusy(room, player.id)) return;
+
+    const key = `battleRelease:${player.id}`;
+    if (room.timers[key]) clearTimeout(room.timers[key]);
+
+    room.timers[key] = setTimeout(() => {
+        const current = rooms[room.id];
+        if (!current) return;
+
+        delete current.timers[key];
+
+        const latest = current.players.find(item => item.id === player.id);
+        if (!latest || latest.connected || current.phase !== 'ACTIVE') return;
+
+        if (!CampaignBattles.releasePlayerBattles(current, player.id).length) return;
+
+        broadcastBattleState(io, current, { forceSnapshots: true });
+        notifyRoomChanged(io, current);
+    }, BATTLE_DISCONNECT_GRACE_MS);
+
+    room.timers[key].unref?.();
+}
+
 // Marca una plaza como desconectada sin eliminarla.
 function markPlayerDisconnected(io, room, player) {
     player.connected = false;
@@ -400,6 +443,8 @@ function markPlayerDisconnected(io, room, player) {
     if (room.phase === 'LOBBY') {
         scheduleLobbyRelease(io, room, player);
     }
+
+    scheduleBattleRelease(io, room, player);
 
     if (getConnectedPlayers(room).length === 0) {
         scheduleEmptyRoomClose(room);
@@ -496,7 +541,8 @@ function getPublicState(room, viewerId = null) {
                 reason: room.finalResult.reason,
                 finishedAt: room.finalResult.finishedAt,
                 winner: room.finalResult.winner,
-                rewards: room.finalResult.rewards
+                rewards: room.finalResult.rewards,
+                aiDifficulty: room.finalResult.aiDifficulty || null
             }
             : null,
         finishReason: room.finishReason || null,
@@ -513,6 +559,8 @@ function getPublicState(room, viewerId = null) {
             : room.campaignDurationMs || getCampaignDurationMs(room),
         campaignDurationMinutes: room.campaignDurationMinutes || RULES.campaign.defaultDurationMinutes,
         campaignDurationOptions: CAMPAIGN_DURATION_OPTIONS,
+        aiDifficulty: getAiDifficulty(room.aiDifficulty).id,
+        aiDifficultyOptions: AI_DIFFICULTY_OPTIONS,
         clanUniquePerRoom: RULES.clans.uniquePerRoom === true,
         allocationDurationMs: ALLOCATION_DURATION_MS,
         campaignStartedAt: room.campaignStartedAt,
@@ -636,6 +684,7 @@ function tickCampaignBattles(io, roomId) {
             }
 
             if (result.finished.length > 0) {
+                notifyCapitalRewards(io, room, result.finished);
                 resolveCampaignProgress(io, room, now);
                 notifyRoomChanged(io, room);
             }
@@ -661,6 +710,28 @@ function tickCampaignBattles(io, roomId) {
         room.timers.battles = null;
         room.lastBattleTickAt = null;
         finalizeCampaign(io, room);
+    }
+}
+
+// Tropa de capital ganada (ametrallador o instructor de palomas): aviso
+// privado al jugador del país vencedor.
+function notifyCapitalRewards(io, room, finished) {
+    for (const item of finished) {
+        const reward = item.result?.capitalReward;
+        if (!reward) continue;
+
+        const record = room.activeBattles.find(battle => battle.id === item.battleId);
+        const team = record ? room.teams.find(other => other.zoneId === record.attackerZoneId) : null;
+        const player = team?.playerId ? room.players.find(other => other.id === team.playerId) : null;
+        const socket = player?.socketId ? getSocketById(io, player.socketId) : null;
+
+        socket?.emit('guerra7CapitalReward', {
+            provinceName: item.result.provinceName,
+            unitId: reward.unitId,
+            unitName: reward.unitName,
+            crowns: reward.crowns,
+            autoSelected: reward.autoSelected
+        });
     }
 }
 
@@ -724,35 +795,49 @@ function finalizeCampaign(io, room) {
         finishedAt: room.campaignFinishedAt || Date.now()
     });
 
-    result.rewards = computeCampaignRewards(result);
+    result.aiDifficulty = getAiDifficulty(room.aiDifficulty).id;
+    result.rewards = computeCampaignRewards(result, room.aiDifficulty);
     room.finalResult = result;
 
     awardCampaignRewards(io, room, result.rewards);
     notifyRoomChanged(io, room);
 }
 
-function computeCampaignRewards(result) {
+// Puestos: el ganador primero y después la clasificación. Sin ganador
+// (todos eliminados), nadie cobra premio de puesto: todos reciben lo del
+// resto. Quien se queda en 0 no aparece en la lista.
+function computeCampaignRewards(result, aiDifficulty) {
+    const level = getAiDifficulty(aiDifficulty);
+    const { placements, others } = level.arcadePoints;
     const winnerPlayerId = result.winner?.playerId || null;
-    const second = winnerPlayerId
-        ? result.standings.find(row => row.playerId !== winnerPlayerId)
-        : null;
 
-    return result.standings.map(row => {
-        const isWinner = row.playerId === winnerPlayerId;
-        const isSecond = Boolean(second) && row.playerId === second.playerId;
+    const ordered = winnerPlayerId
+        ? [
+            ...result.standings.filter(row => row.playerId === winnerPlayerId),
+            ...result.standings.filter(row => row.playerId !== winnerPlayerId)
+        ]
+        : [];
+    const placeOf = new Map(ordered.map((row, index) => [row.playerId, index]));
 
-        return {
-            playerId: row.playerId,
-            name: row.name,
-            points:
-                CAMPAIGN_ARCADE_POINTS.participation +
-                (isWinner ? CAMPAIGN_ARCADE_POINTS.winner : 0) +
-                (isSecond ? CAMPAIGN_ARCADE_POINTS.second : 0),
-            reason: 'Participación' +
-                (isWinner ? ' y victoria' : '') +
-                (isSecond ? ' y segundo puesto' : '')
-        };
-    });
+    return result.standings
+        .map(row => {
+            const place = placeOf.has(row.playerId) ? placeOf.get(row.playerId) : -1;
+            const placed = place >= 0 && place < placements.length;
+            const points = placed ? placements[place] : others;
+            const reason = placed
+                ? (level.id === 'medium' && place < 2
+                    ? 'Participación y ' + PLACE_NAMES[place]
+                    : PLACE_NAMES[place].charAt(0).toUpperCase() + PLACE_NAMES[place].slice(1))
+                : 'Participación';
+
+            return {
+                playerId: row.playerId,
+                name: row.name,
+                points,
+                reason: `${reason} (${level.name})`
+            };
+        })
+        .filter(item => item.points > 0);
 }
 
 // La clave del evento (juego + sala + campaña + jugador) impide cobrar dos
@@ -1439,10 +1524,14 @@ function handleCampaignAction(io, socket, action) {
 
             let clanId = action.clanId;
 
-            // «Al azar»: un clan libre cualquiera.
+            // Con más jugadores que clanes (España admite 10 y hay 8), cuando
+            // ya están todos elegidos se permite repetir.
+            const allClansTaken = Object.keys(CLANS).every(id => takenClanIds.has(id));
+
+            // «Al azar»: un clan libre cualquiera (o cualquiera, si no queda ninguno).
             if (clanId === 'random') {
                 const free = Object.keys(CLANS).filter(id =>
-                    !RULES.clans.uniquePerRoom || !takenClanIds.has(id)
+                    !RULES.clans.uniquePerRoom || allClansTaken || !takenClanIds.has(id)
                 );
                 if (!free.length) throw new Error('No quedan clanes libres.');
                 clanId = free[crypto.randomInt(free.length)];
@@ -1455,7 +1544,7 @@ function handleCampaignAction(io, socket, action) {
                 throw new Error('El clan seleccionado no existe en el catálogo militar.');
             }
 
-            if (RULES.clans.uniquePerRoom && takenClanIds.has(clanId)) {
+            if (RULES.clans.uniquePerRoom && takenClanIds.has(clanId) && !allClansTaken) {
                 throw new Error('Ese clan ya lo ha elegido otro jugador.');
             }
 
@@ -1476,6 +1565,20 @@ function handleCampaignAction(io, socket, action) {
             }
 
             room.campaignDurationMinutes = minutes;
+        } else if (action.type === 'setDifficulty') {
+            if (player.id !== room.hostPlayerId) {
+                throw new Error('Solo el anfitrión puede cambiar la dificultad.');
+            }
+
+            if (room.phase !== 'LOBBY') {
+                throw new Error('La configuración ya está cerrada.');
+            }
+
+            if (typeof action.level !== 'string' || !AI_DIFFICULTY_IDS.includes(action.level)) {
+                throw new Error('Dificultad no válida: fácil, normal, difícil o extremo.');
+            }
+
+            room.aiDifficulty = action.level;
         } else if (action.type === 'setSelectionMode') {
             if (player.id !== room.hostPlayerId) {
                 throw new Error('Solo el anfitrión puede cambiar la configuración.');
@@ -1945,6 +2048,11 @@ function handleLeave(playerId, roomId, io) {
             team.playerName = `IA · ${team.nationName}`;
             team.isBot = true;
             team.botRole = 'campaign';
+        }
+
+        // Sus batallas siguen con la IA en lugar de quedarse sin mando.
+        if (room.phase === 'ACTIVE' && CampaignBattles.releasePlayerBattles(room, player.id).length) {
+            broadcastBattleState(io, room, { forceSnapshots: true });
         }
     }
 

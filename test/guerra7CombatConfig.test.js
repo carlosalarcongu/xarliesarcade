@@ -14,9 +14,9 @@ const {
     validateArmySelection
 } = require('../lib/guerra7/combatConfig');
 
-test('Guerra 7: existen ocho clanes y diecinueve unidades', () => {
+test('Guerra 7: existen ocho clanes y veintiuna unidades (19 de clan o comunes y 2 de capital)', () => {
     assert.equal(Object.keys(CLANS).length, 8);
-    assert.equal(Object.keys(UNITS).length, 19);
+    assert.equal(Object.keys(UNITS).length, 21);
     assert.equal(COMMON_UNIT_IDS.length, 3);
 });
 

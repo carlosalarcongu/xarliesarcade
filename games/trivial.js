@@ -104,6 +104,7 @@ function broadcast(roomId) {
         players: r.players,
         board: r.boardState,
         activeTeamId: r.teams[r.activeTeamIndex]?.id,
+        result: r.result || null,
         gameLog: r.gameLog, // Enviamos el log
         categories: DATA.CATEGORIES 
     });
@@ -140,6 +141,7 @@ const handleSocket = (ioInstance, socket) => {
         if (action.type === 'startGame' && isAdmin && room.phase === 'LOBBY') {
             if(room.teams.some(t => t.members.length > 0)) {
                 activityRewards.beginActivitySession(room, 'trivial', roomId);
+                room.result = null;
                 room.phase = 'GAME';
                 room.activeTeamIndex = 0;
                 room.teams[0].turn = true;
@@ -251,6 +253,7 @@ const handleSocket = (ioInstance, socket) => {
                     });
 
                     room.phase = 'PODIUM';
+                    room.result = { winnerTeamId: activeTeam.id, reason: 'six' };
                     addLog(room, `🏆 ${activeTeam.name} HA GANADO LA PARTIDA 🏆`, 'gold');
                     broadcast(roomId);
                     room.timer = setTimeout(() => {
@@ -283,13 +286,21 @@ const handleSocket = (ioInstance, socket) => {
             broadcast(roomId);
         }
         
+        // El anfitrión acaba antes de tiempo: gana el equipo con más quesitos
+        // (si hay empate en cabeza, no hay ganador).
         if (action.type === 'admin_endGame' && isAdmin && room.phase === 'GAME') {
             if (room.rollTimer) clearTimeout(room.rollTimer);
             room.rollTimer = null;
+            const playing = room.teams.filter(t => (t.members || []).length > 0);
+            const best = Math.max(0, ...playing.map(t => (t.cheeses || []).length));
+            const leaders = playing.filter(t => (t.cheeses || []).length === best);
+            room.result = { winnerTeamId: leaders.length === 1 && best > 0 ? leaders[0].id : null, reason: 'host' };
+            addLog(room, room.result.winnerTeamId ? `🏁 Partida terminada por el anfitrión: gana ${leaders[0].name}.` : '🏁 Partida terminada por el anfitrión: empate.', 'gold');
             room.phase = 'PODIUM';
             broadcast(roomId);
         }
         if (action.type === 'admin_backToLobby' && isAdmin) {
+            room.result = null;
             if (room.rollTimer) clearTimeout(room.rollTimer);
             if (room.timer) clearTimeout(room.timer);
             room.rollTimer = null;

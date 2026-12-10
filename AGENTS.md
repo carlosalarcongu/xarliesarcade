@@ -85,3 +85,10 @@ La autorización en el servidor se deriva exclusivamente de la verificación de 
 - Los datos de Mus solo se envían a sockets con `canViewMusData` (Admin, Whitelist o Habitual).
 - Juegos en beta: `lib/gameVisibility.js` (`canEnter`): solo Whitelist y Admin.
 - Torneos por día (`tournamentsPerDay`): Registrado 1, Habitual 2, Whitelist 3, Admin sin límite. Se cuentan en `tournament_create_log` y borrar no devuelve el cupo.
+
+## Sellos privados y Habitual automático (dic. 2026)
+
+- El acceso a Mus, FIFA y Tier List lo dan los sellos privados `musero`, `fifero` y `tierlistero` (`lib/userTags.js`), no la Whitelist. Los admin siempre entran. Al estrenarlos, quien estaba en la Whitelist recibió los tres una sola vez (`MIGRATION_ID`).
+- Los sellos no son rangos: no se muestran a otros jugadores ni junto al nombre. Solo los ve la propia cuenta y el admin, que los pone y quita desde el panel.
+- `HABITUAL` se otorga solo al cumplir `HABITUAL_GOAL` (`lib/habitualAuto.js`). Si un admin lo quita, queda registrado en `habitual_overrides` y no se vuelve a dar automáticamente hasta que un admin lo dé de nuevo.
+- El fondo de pantalla general solo lo cambia un admin verificado (`admin:setBackground`, `lib/appBackground.js`).

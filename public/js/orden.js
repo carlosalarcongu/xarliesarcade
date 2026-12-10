@@ -75,6 +75,8 @@ socket.on('updateOrden', (data) => {
     const { players, orderedList, state, settings, categories, wordPool } = data;
     const me = players.find(p => p.id === app.myPlayerId);
     if(me) app.orden.iAmAdmin = me.isAdmin;
+    if (state.phase !== 'RESULT') app.orden._finaleShown = false;
+    if (state.phase === 'LOBBY' && window.RoomFinale) window.RoomFinale.hideFor('orden');
 
     if (state.phase === 'LOBBY') {
         app.showScreen('ordenLobby');
@@ -160,7 +162,7 @@ socket.on('updateOrden', (data) => {
                         <li style="padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; gap:10px; align-items:center;">
                             <span style="color:#00cec9; font-weight:bold; min-width:20px;">${idx + 1}.</span>
                             <div style="display:flex; flex-direction:column; line-height:1.2;">
-                                <span style="font-size:1.1em;">${item.val}</span>
+                                <span style="font-size:1.1em;">${window.escapeHtml(item.val)}</span>
                                 <span style="font-size:0.8em; color:#aaa; font-style:italic;">(${window.escapeHtml(item.name)})</span>
                             </div>
                         </li>`;
@@ -171,6 +173,25 @@ socket.on('updateOrden', (data) => {
             
             if(app.orden.iAmAdmin) document.getElementById('btnOrdenReset').classList.remove('hidden');
             else document.getElementById('btnOrdenReset').classList.add('hidden');
+
+            // Final común: en Orden se gana o se pierde todos juntos.
+            if (!app.orden._finaleShown && window.RoomFinale) {
+                app.orden._finaleShown = true;
+                const list = Array.isArray(state.result.correctList) ? state.result.correctList : [];
+                window.RoomFinale.show({
+                    game: 'orden',
+                    emoji: success ? '🎉' : '💥',
+                    title: success ? '¡VICTORIA DEL GRUPO!' : 'DERROTA DEL GRUPO',
+                    subtitle: `${Number(state.result.score) || 0}% ordenado · se supera con un 80%`,
+                    tone: success ? 'green' : 'red',
+                    winners: success ? list.map(item => item.name) : [],
+                    rowsTitle: 'Orden correcto',
+                    rows: list.map(item => ({ name: item.name, detail: String(item.val) })),
+                    isHost: app.orden.iAmAdmin === true,
+                    lobby: { label: '🔁 Otra partida', onClick: () => app.orden.reset() },
+                    waitingText: '⏳ Esperando a que el anfitrión empiece otra partida...'
+                });
+            }
 
         } else {
             const correctDiv = document.getElementById('ordenCorrectContainer');

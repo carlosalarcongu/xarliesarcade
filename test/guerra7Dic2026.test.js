@@ -466,6 +466,48 @@ test('el jugador puede retomar el mando de su ataque automático', () => {
     assert.equal(manager.getBattleSummary(record, red.id, room).viewerSide, 'attacker');
 });
 
+test('si el jugador se va, sus batallas siguen con la IA y puede retomar el ataque', () => {
+    const room = makeRoom();
+    const red = player(room, 'player-red');
+    const attack = manager.startAttack(room, red, frontier(room, 'player-red')[0].id);
+
+    // Defensa dirigida por red frente a un ataque de la IA.
+    const botAttack = manager.startBotOffensives(room, { random: () => 0 })
+        .find(record => record.defenderNationId === 'redoria');
+
+    assert.deepEqual(manager.releasePlayerBattles(room, 'player-green'), []);
+
+    red.connected = false;
+    const released = manager.releasePlayerBattles(room, red.id);
+    assert.deepEqual(released.map(record => record.id), [attack.id]);
+    assert.equal(attack.attackerAutomatic, true);
+    assert.equal(attack.attackerPlayerId, red.id, 'el ataque sigue siendo suyo');
+    assert.equal(attack.engineBattle.teams[0].isCpu, true);
+    assert.deepEqual(manager.releasePlayerBattles(room, red.id), [], 'solo una vez');
+
+    // Al volver, «Retomar mando».
+    red.connected = true;
+    manager.resumeAttack(room, red, attack.id);
+    assert.equal(attack.engineBattle.teams[0].isCpu, false);
+
+    assert.ok(botAttack, 'la IA ataca a red (líder)');
+    {
+        manager.releaseBattle(room, red, attack.id);
+        manager.startDefense(room, red, botAttack.provinceId);
+        assert.equal(botAttack.defenderPlayerId, red.id);
+
+        manager.releasePlayerBattles(room, red.id);
+        assert.equal(botAttack.defenderPlayerId, null, 'la defensa vuelve a ser automática');
+        assert.equal(botAttack.engineBattle.teams[1].isCpu, true);
+    }
+
+    // El servidor lo aplica al abandonar y tras una desconexión prolongada.
+    const game = require('node:fs').readFileSync(require.resolve('../games/guerra7.js'), 'utf8');
+    assert.match(game, /function markPlayerDisconnected[\s\S]*?scheduleBattleRelease\(io, room, player\);/);
+    assert.match(game, /if \(!latest \|\| latest\.connected \|\| current\.phase !== 'ACTIVE'\) return;/);
+    assert.match(game, /function handleLeave[\s\S]*?CampaignBattles\.releasePlayerBattles\(room, player\.id\)/);
+});
+
 test('con el ataque en automático se pueden defender varias provincias, de una en una', () => {
     const room = makeRoom();
     const red = player(room, 'player-red');

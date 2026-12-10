@@ -48,6 +48,8 @@
         const isHare = profile.includes('hare');
         const isGolem = profile === 'golem';
         const isCatapult = profile === 'catapult';
+        const isGunner = profile === 'machine_gunner';
+        const isTrainer = profile === 'dove_trainer';
 
         const hasShield =
             profile.includes('shield') ||
@@ -58,7 +60,42 @@
 
         let figure = '';
 
-        if (isGolem) {
+        if (isGunner) {
+            // Ametrallador: casco, cinta de balas cruzada y un arma de cañón
+            // largo apoyada en la cadera.
+            figure = `
+                <path d="M -7 18 L -9 6 M 5 18 L 7 6" stroke="${dark}" stroke-width="4.2" stroke-linecap="round"/>
+                <path d="M -11 7 L -10 -12 Q 0 -16 10 -12 L 11 7 Z"
+                    fill="${armor}" stroke="${dark}" stroke-width="1.7"/>
+                <path d="M -9 -11 L 9 5" stroke="#c9a24a" stroke-width="3.2" stroke-dasharray="2 1.6"/>
+                <circle cx="0" cy="-20" r="7" fill="${light}" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M -9 -20 Q -8 -31 1 -31 Q 10 -30 10 -20 L 7 -18 L -8 -18 Z"
+                    fill="#4c5a3a" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M -4 -1 L 25 -5 L 25 0 L -3 3 Z" fill="#3a3d42" stroke="${dark}" stroke-width="1.3"/>
+                <path d="M 25 -4.5 L 31 -4.5 M 25 -0.5 L 31 -0.5" stroke="#2a2c30" stroke-width="1.6"/>
+                <path d="M 3 2 H 9 V 9 H 3 Z" fill="#5b4a2e" stroke="${dark}" stroke-width="1"/>
+                <path d="M -2 1 L 4 2" stroke="${fill}" stroke-width="2.2" stroke-linecap="round"/>
+            `;
+        } else if (isTrainer) {
+            // Instructor de palomas: gorra, silbato y una paloma posada en
+            // el brazo extendido; una jaula pequeña a la espalda.
+            figure = `
+                <path d="M -6 18 L -7 6 M 5 18 L 6 6" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+                <path d="M -19 -10 H -10 V 2 H -19 Z" fill="none" stroke="#8a6a3c" stroke-width="1.6"/>
+                <path d="M -16 -10 V 2 M -13 -10 V 2" stroke="#8a6a3c" stroke-width="1"/>
+                <path d="M -10 7 L -9 -11 Q 0 -15 9 -11 L 10 7 Z"
+                    fill="${fill}" stroke="${dark}" stroke-width="1.7"/>
+                <circle cx="0" cy="-19" r="7" fill="${light}" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M -8 -21 Q -6 -29 2 -28 Q 9 -27 9 -21 Z" fill="${armor}" stroke="${dark}" stroke-width="1.3"/>
+                <path d="M 6 -22 L 15 -21" stroke="${armor}" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M 6 -16 L 10 -15" stroke="#d9c27a" stroke-width="1.6"/>
+                <path d="M 7 -6 L 20 -12" stroke="${fill}" stroke-width="4" stroke-linecap="round"/>
+                <ellipse cx="22" cy="-16" rx="6" ry="4" fill="#efe9dc" stroke="${dark}" stroke-width="1.2"/>
+                <path d="M 18 -17 Q 14 -26 22 -22" fill="#fff7e6" stroke="${dark}" stroke-width="1"/>
+                <path d="M 27 -17 L 31 -16 L 27 -15 Z" fill="#e0a348"/>
+                <circle cx="25" cy="-17.5" r="0.9" fill="#151515"/>
+            `;
+        } else if (isGolem) {
             // Golem: un bloque de roca con vetas del color del equipo.
             figure = `
                 <path d="M -15 -22 Q -2 -34 14 -24 L 19 -6 L 15 16
@@ -331,7 +368,9 @@
         illusionist_warrior: 'GAA',
         illusionist_dove: 'PAGC',
         golem: 'Golem',
-        catapult: 'Catapulta'
+        catapult: 'Catapulta',
+        machine_gunner: 'Ametrallador',
+        dove_trainer: 'Instructor'
     });
 
     function getUnitShortName(unit) {
@@ -728,6 +767,31 @@
                 <path d="M19 31 L24 20 L29 31" fill="none" stroke="#9c7447" stroke-width="2.6"/>
                 <path d="M11 30 L36 9" stroke="#b08657" stroke-width="3" stroke-linecap="round"/>
                 <circle cx="37" cy="8" r="4" fill="#8f8a84" stroke="#3a3632" stroke-width="1.2"/>`;
+
+        figures.machine_gunner = `
+                <ellipse cx="24" cy="45" rx="12" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M15 22 L13 43 M31 22 L33 43" stroke="#38251a" stroke-width="3"/>
+                <path d="M14 18 Q24 12 34 18 L33 34 L15 34 Z"
+                    fill="#566447" stroke="#2c3324" stroke-width="1.6"/>
+                <path d="M15 19 L33 33" stroke="#c9a24a" stroke-width="2.6" stroke-dasharray="2 1.4"/>
+                <circle cx="24" cy="12" r="6" fill="#d0aa83" stroke="#38251a" stroke-width="1.2"/>
+                <path d="M16 12 Q17 3 24 3 Q32 3 32 12 Z" fill="#4c5a3a" stroke="#2c3324" stroke-width="1.2"/>
+                <path d="M18 27 L44 23 L44 27 L19 31 Z" fill="#3a3d42" stroke="#1f2124" stroke-width="1.2"/>
+                <rect x="24" y="29" width="5" height="6" rx="1" fill="#5b4a2e"/>`;
+        figures.dove_trainer = `
+                <ellipse cx="24" cy="45" rx="12" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M18 30 L16 43 M29 30 L31 43" stroke="#38251a" stroke-width="3"/>
+                <rect x="5" y="20" width="8" height="11" rx="2" fill="none" stroke="#8a6a3c" stroke-width="1.5"/>
+                <path d="M15 19 Q24 14 33 19 L32 32 L16 32 Z"
+                    fill="#7a5a8c" stroke="#3a2a44" stroke-width="1.6"/>
+                <circle cx="24" cy="12" r="6" fill="#d0aa83" stroke="#38251a" stroke-width="1.2"/>
+                <path d="M17 11 Q18 4 25 5 Q31 6 31 11 Z" fill="#4a3a5c"/>
+                <path d="M30 9 L37 10" stroke="#4a3a5c" stroke-width="2" stroke-linecap="round"/>
+                <path d="M31 22 L41 17" stroke="#7a5a8c" stroke-width="3.4" stroke-linecap="round"/>
+                <ellipse cx="42" cy="13" rx="5" ry="3.5" fill="#efe9dc" stroke="#38251a" stroke-width="1"/>
+                <path d="M46 13 L48 14 L46 15 Z" fill="#e0a348"/>`;
 
         const figure = figures[profileId] || figures.warrior;
 

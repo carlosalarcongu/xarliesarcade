@@ -19,7 +19,56 @@ app.trivial = {
     moveToken: (nodeId) => app.trivial.send('moveToken', { nodeId }),
     validate: (correct) => app.trivial.send('validateAnswer', { correct }),
     forceNext: () => app.trivial.send('admin_nextTurn'),
-    endGame: () => app.trivial.send('admin_endGame'),
+    endGame: () => {
+        if (!confirm('¿Acabar la partida ya? Ganará el equipo con más quesitos (con empate, nadie).')) return;
+        app.trivial.send('admin_endGame');
+        document.getElementById('trivAdminPanel')?.classList.add('hidden');
+    },
+
+    // Podio: clasificación por quesitos y pantalla de final común (una vez).
+    renderPodium: (data) => {
+        if (data.phase !== 'PODIUM') {
+            app.trivial._finaleShown = false;
+            if (data.phase === 'LOBBY' && window.RoomFinale) window.RoomFinale.hideFor('trivial');
+            return;
+        }
+        const teams = (Array.isArray(data.teams) ? data.teams : []).filter(t => (t.members || []).length > 0)
+            .slice().sort((a, b) => (b.cheeses || []).length - (a.cheeses || []).length);
+        const winnerId = data.result ? data.result.winnerTeamId : null;
+        const list = document.getElementById('trivPodiumList');
+        if (list) {
+            list.replaceChildren();
+            teams.forEach((t, i) => {
+                const row = document.createElement('div');
+                row.className = 'triv-podium-row' + (t.id === winnerId ? ' is-winner' : '');
+                row.style.borderLeft = `6px solid ${t.color || '#f1c40f'}`;
+                const name = document.createElement('strong');
+                name.textContent = `${t.id === winnerId ? '🏆 ' : (i + 1) + '. '}${t.name}`;
+                const cheeses = document.createElement('span');
+                cheeses.textContent = `🧀 ${(t.cheeses || []).length}/6`;
+                const members = document.createElement('small');
+                members.textContent = (t.members || []).map(m => m.name).join(', ');
+                row.append(name, cheeses, members);
+                list.appendChild(row);
+            });
+        }
+        if (app.trivial._finaleShown || !window.RoomFinale) return;
+        app.trivial._finaleShown = true;
+        const winner = teams.find(t => t.id === winnerId);
+        window.RoomFinale.show({
+            game: 'trivial',
+            emoji: winner ? '🧀' : '🤝',
+            title: winner ? `¡GANA ${String(winner.name).toUpperCase()}!` : '¡EMPATE!',
+            subtitle: data.result && data.result.reason === 'host' ? 'Partida terminada por el anfitrión' : (winner ? '¡Seis quesitos!' : ''),
+            tone: 'gold',
+            winners: winner ? (winner.members || []).map(m => m.name) : [],
+            rowsTitle: 'Clasificación por equipos',
+            rows: teams.map(t => ({ name: t.name, detail: (t.members || []).map(m => m.name).join(', '), score: `🧀 ${(t.cheeses || []).length}`, highlight: t.id === winnerId })),
+            isHost: app.trivial.isAdmin === true,
+            lobby: { label: '🔁 Volver al lobby', onClick: () => app.trivial.backToLobby() },
+            waitingText: '⏳ Esperando a que el anfitrión vuelva al lobby...'
+        });
+    },
     backToLobby: () => app.trivial.send('admin_backToLobby'),
 
     // --- RENDERIZADO VISUAL ---
@@ -70,6 +119,7 @@ app.trivial = {
         document.getElementById('trivialLobby').classList.toggle('hidden', data.phase !== 'LOBBY');
         document.getElementById('trivialGame').classList.toggle('hidden', data.phase !== 'GAME');
         document.getElementById('trivialPodium').classList.toggle('hidden', data.phase !== 'PODIUM');
+        app.trivial.renderPodium(data);
 
         // Admin Visibility
         document.querySelectorAll('.triv-admin-only').forEach(el => 

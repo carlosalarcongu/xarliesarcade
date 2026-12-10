@@ -14,7 +14,7 @@ class FakeSocket {
     latest(name) { return this.sent.filter(event => event.name === name).at(-1)?.payload; }
 }
 
-test('Mus ignores forged admin identities, checks the server whitelist, and binds match ownership to the socket', () => {
+test('Mus ignores forged admin identities, checks the server musero tag, and binds match ownership to the socket', () => {
     const db = new Database(loadGameIsolated.databasePath);
     db.exec(`
         CREATE TABLE mus_rooms (name TEXT PRIMARY KEY, isTournament INTEGER DEFAULT 0, tournamentState TEXT);
@@ -24,6 +24,8 @@ test('Mus ignores forged admin identities, checks the server whitelist, and bind
         INSERT INTO mus_rooms (name, isTournament, tournamentState) VALUES ('Regular', 0, '{"players":[]}');
         INSERT INTO mus_rooms (name, isTournament, tournamentState) VALUES ('Amistosos', 0, '{"players":[]}');
         INSERT INTO mus_whitelist (username) VALUES ('trusted');
+        CREATE TABLE IF NOT EXISTS user_tags (username TEXT NOT NULL, tag TEXT NOT NULL, granted_at TEXT, granted_by TEXT, PRIMARY KEY (username, tag));
+        INSERT OR IGNORE INTO user_tags (username, tag) VALUES ('trusted', 'musero');
     `);
     db.close();
 

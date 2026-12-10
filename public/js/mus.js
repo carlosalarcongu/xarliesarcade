@@ -34,19 +34,14 @@ app.mus = {
         return app.isAuthenticatedUser === true && this.adminUsers.includes(safeUser);
     },
     
+    // Mus es para los museros (sello privado) y el administrador.
     canCreateRoom: function() {
-        const safeUser = (app.myPlayerName || "").trim().toLowerCase();
-        const whitelist = Array.isArray(app.musWhitelist) ? app.musWhitelist : [];
-        return this.isAdmin() || (
-            app.isAuthenticatedUser === true &&
-            whitelist.some(name => String(name).trim().toLowerCase() === safeUser)
-        );
+        return this.isAdmin() || (typeof app.hasTag === 'function' && app.hasTag('musero'));
     },
 
-    // Rango Habitual: consulta las estadísticas sin poder escribir (el
-    // servidor solo le responde a getData).
+    // Ya no hay acceso de solo consulta: quien entra es musero.
     isReadOnly: function() {
-        return app.isAuthenticatedUser === true && app.isHabitual === true && !this.canCreateRoom();
+        return false;
     },
 
     applyReadOnly: () => {
@@ -1474,10 +1469,7 @@ app.mus = {
 
     canConfirmMatches: () => {
         const lowerName = (app.myPlayerName || '').trim().toLowerCase();
-        return Boolean(
-            app.mus.isAdmin() ||
-            (app.isAuthenticatedUser === true && Array.isArray(app.musWhitelist) && app.musWhitelist.some(n => String(n).trim().toLowerCase() === lowerName))
-        );
+        return Boolean(app.mus.isAdmin() || (lowerName && typeof app.hasTag === 'function' && app.hasTag('musero')));
     },
 
     confirmPendingMatch: (id) => {
@@ -3361,6 +3353,37 @@ app.mus = {
                 }
             }
         });
+
+        app.mus.applyChartTheme();
+        app.mus.watchChartTheme();
+    },
+
+    // Colores de la gráfica según el tema (texto del tapete de Mus).
+    applyChartTheme: () => {
+        const chart = app.mus.chartInstance;
+        if (!chart?.options) return;
+
+        const styles = getComputedStyle(document.documentElement);
+        const text = (styles.getPropertyValue('--mus-text') || styles.getPropertyValue('--text-main') || '#e8f5e9').trim();
+        const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+        const grid = dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.12)';
+
+        chart.options.plugins.legend.labels.color = text;
+        for (const axis of ['x', 'y']) {
+            chart.options.scales[axis].ticks.color = text;
+            chart.options.scales[axis].grid.color = grid;
+        }
+        chart.update('none');
+    },
+
+    // Al cambiar de tema (ajustes del Arcade o del sistema) se repinta.
+    watchChartTheme: () => {
+        if (app.mus._chartThemeWatched) return;
+        app.mus._chartThemeWatched = true;
+
+        const refresh = () => requestAnimationFrame(() => app.mus.applyChartTheme());
+        window.ArcadeSettings?.onChange?.(refresh);
+        window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', refresh);
     },
 
     inspectPlayerFromProfile: (playerName) => {

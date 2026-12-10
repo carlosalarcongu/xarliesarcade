@@ -701,6 +701,16 @@
         }
     }
 
+    // «A vs B»; si ataca la IA en difícil o extremo, recuerda que le basta
+    // con más del 60 % al acabar el tiempo.
+    function campaignBattleTitle(publicBattle) {
+        const title = `${campaignAdapter.attackerName} vs ${campaignAdapter.defenderName}`;
+        const percent = Number(publicBattle?.attackerTimeVictoryPercent);
+        return percent > 0
+            ? `${title} · la IA atacante gana por tiempo con más del ${percent} %`
+            : title;
+    }
+
     function updateBattleClock(now = performance.now()) {
         if (!snapshot) return;
 
@@ -1353,7 +1363,14 @@
                 const sourceType = String(projectile.sourceUnitTypeId || '');
                 // Roca del golem (rueda por el carril) y piedra de catapulta.
                 const stone = sourceType === 'golem' || sourceType === 'catapult';
-                wrapper.innerHTML = stone ? `
+                // Ráfaga del ametrallador: balas cortas y rápidas.
+                const bullet = sourceType === 'machine_gunner';
+                wrapper.innerHTML = bullet ? `
+                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}">
+                        <path d="M ${-direction * 6} 0 L ${direction * 3} 0" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".7"/>
+                        <circle cx="${direction * 3}" cy="0" r="1.8" fill="#fff3ca"/>
+                    </g>
+                ` : stone ? `
                     <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}">
                         <ellipse cx="0" cy="${sourceType === 'golem' ? 12 : 16}" rx="${sourceType === 'golem' ? 11 : 6}" ry="2.5" fill="#000" fill-opacity=".35"/>
                         <path d="${sourceType === 'golem'
@@ -2054,7 +2071,37 @@
         const team = campaignAdapter.team || {};
         const reward = campaignAdapter.result?.unitUnlock || null;
 
+        // Tropa de capital (ametrallador o instructor de palomas): se
+        // concede sola al conquistar una capital.
+        const capital = won ? campaignAdapter.result?.capitalReward || null : null;
+        const capitalUnit = capital?.unitId ? findUnit(capital.unitId) : null;
+        const capitalHtml = capitalUnit
+            ? `
+                <div class="g7-campaign-shop-heading g7-capital-reward">
+                    <strong>🏰 TROPA DE CAPITAL</strong>
+                    <small>${capital.autoSelected ? 'Ya forma parte de tu ejército.' : 'Añádela a tu ejército cuando quieras.'}</small>
+                </div>
+                <div class="g7-campaign-shop-units">
+                    <div class="g7-campaign-shop-unit is-claimed">
+                        <span class="g7-campaign-shop-portrait">${renderUnitPortrait(capitalUnit)}</span>
+                        <strong>${escapeHtml(capitalUnit.name)}</strong>
+                    </div>
+                </div>
+            `
+            : capital && Number(capital.crowns) > 0
+                ? `
+                    <div class="g7-campaign-shop-heading g7-capital-reward">
+                        <strong>🏰 CAPITAL TOMADA · +${Number(capital.crowns)} 👑</strong>
+                    </div>
+                `
+                : '';
+
         if (!won || !campaignAdapter.sendPurchase || !reward) {
+            if (won && capitalHtml) {
+                setHidden(shop, false);
+                shop.innerHTML = capitalHtml;
+                return;
+            }
             setHidden(shop, true);
             return;
         }
@@ -2065,7 +2112,7 @@
 
         if (reward.claimedUnitId) {
             const claimedUnit = findUnit(reward.claimedUnitId);
-            shop.innerHTML = `
+            shop.innerHTML = capitalHtml + `
                 <div class="g7-campaign-shop-heading">
                     <strong>TROPA INCORPORADA</strong>
                 </div>
@@ -2086,7 +2133,7 @@
             .filter(Boolean);
 
         if (!rewardUnits.length) {
-            shop.innerHTML = `
+            shop.innerHTML = capitalHtml + `
                 <div class="g7-campaign-shop-heading">
                     <strong>Ya tienes todas las tropas de ${escapeHtml(defeatedClanLabel)}</strong>
                 </div>
@@ -2095,7 +2142,7 @@
         }
 
         // Elección de la tropa a adquirir: imagen y nombre completo.
-        shop.innerHTML = `
+        shop.innerHTML = capitalHtml + `
             <div class="g7-campaign-shop-heading">
                 <strong>ELIGE UNA TROPA</strong>
             </div>
@@ -2870,8 +2917,7 @@
                 name: campaignAdapter.provinceName
             },
             country: {
-                displayName:
-                    `${campaignAdapter.attackerName} vs ${campaignAdapter.defenderName}`
+                displayName: campaignBattleTitle(publicBattle)
             }
         };
 
@@ -2953,8 +2999,7 @@
                 name: campaignAdapter.provinceName
             },
             country: {
-                displayName:
-                    `${campaignAdapter.attackerName} vs ${campaignAdapter.defenderName}`
+                displayName: campaignBattleTitle(publicBattle)
             }
         };
 

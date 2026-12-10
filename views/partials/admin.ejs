@@ -12,6 +12,7 @@
             <button type="button" data-admin-go="juegos">🎮 Juegos</button>
             <button type="button" data-admin-go="puntos">📋 Xarcoins y registros</button>
             <button type="button" data-admin-go="novedades">📢 Novedades</button>
+            <button type="button" data-admin-go="fondo">🖼️ Fondo</button>
             <button type="button" data-admin-go="guerra7">⚔️ Guerra 7</button>
             <button type="button" data-admin-go="bd">🗄️ Base de datos</button>
         </nav>
@@ -323,6 +324,23 @@
                         <button type="button" class="admin-btn-muted" onclick="app.auth.hideAddAnnouncementForm()">Cancelar</button>
                     </div>
                 </div>
+            </div>
+        </details>
+
+        <!-- FONDO DE PANTALLA GENERAL (public/js/adminPanel.js, lib/appBackground.js) -->
+        <details class="admin-section" data-admin-tab="fondo" style="--sec-accent:#a855f7;">
+            <summary class="admin-summary">
+                <span class="admin-summary-title">🖼️ Fondo de pantalla</span>
+                <span class="admin-chevron">▾</span>
+            </summary>
+            <div class="admin-section-body">
+                <p class="admin-help-text">Fondo de toda la aplicación para todos los usuarios. Se aplica al momento y se lee en modo claro y oscuro.</p>
+                <div id="adminBackgroundGrid" class="admin-bg-grid"></div>
+                <div class="admin-filter-field" style="margin-bottom:10px;">
+                    <label for="adminBackgroundColor">Color personalizado</label>
+                    <input type="color" id="adminBackgroundColor" value="#6c5ce7">
+                </div>
+                <p id="adminBackgroundStatus" class="admin-help-text" aria-live="polite"></p>
             </div>
         </details>
 

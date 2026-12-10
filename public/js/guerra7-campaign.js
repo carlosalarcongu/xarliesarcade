@@ -142,7 +142,7 @@
             world = worldData;
             worldsByMap.set('volcanic', worldData);
 
-            // Resto de mapas (el Cráter): si fallan, el volcánico sigue
+            // Resto de mapas (España, Archipiélago): si fallan, el volcánico sigue
             // funcionando y la sala usa colores neutros.
             try {
                 const mapsResponse = await fetch('/api/guerra7/maps', {
@@ -151,23 +151,30 @@
                 });
                 const mapsData = mapsResponse.ok ? await mapsResponse.json() : null;
 
-                for (const option of mapsData?.maps || []) {
-                    if (option.id === 'volcanic' || !/^[a-z0-9_-]+$/.test(option.id)) continue;
+                const options = (mapsData?.maps || []).filter(option =>
+                    option.id !== 'volcanic' && /^[a-z0-9_-]+$/.test(option.id)
+                );
 
-                    const response = await fetch(`/api/guerra7/maps/${option.id}/world`, {
-                        headers: { Accept: 'application/json' },
-                        cache: 'no-store'
-                    });
-                    const data = response.ok ? await response.json() : null;
+                // En paralelo: hay varios mapas y cada uno es independiente.
+                await Promise.all(options.map(async option => {
+                    try {
+                        const response = await fetch(`/api/guerra7/maps/${option.id}/world`, {
+                            headers: { Accept: 'application/json' },
+                            cache: 'no-store'
+                        });
+                        const data = response.ok ? await response.json() : null;
 
-                    if (
-                        data?.mapId === option.id &&
-                        Array.isArray(data.countries) &&
-                        data.countries.length === option.countryCount
-                    ) {
-                        worldsByMap.set(option.id, data);
+                        if (
+                            data?.mapId === option.id &&
+                            Array.isArray(data.countries) &&
+                            data.countries.length === option.countryCount
+                        ) {
+                            worldsByMap.set(option.id, data);
+                        }
+                    } catch (error) {
+                        console.warn(`[Guerra 7] No se pudo cargar el mapa ${option.id}:`, error);
                     }
-                }
+                }));
             } catch (error) {
                 console.warn('[Guerra 7] No se pudieron cargar los demás mapas:', error);
             }
@@ -433,35 +440,113 @@
 
         renderMapChoice(host, lobby);
         renderDurationChoice(host, lobby);
+        renderDifficultyChoice(host, lobby);
     }
 
-    // Selector de mapa (solo el anfitrión, en el lobby). El volcánico es el
-    // predeterminado; cambiar de mapa borra las naciones elegidas.
+    // Selector de mapa: un desplegable con la vista previa de todos los
+    // mapas. Todos pueden abrirlo para verlos; solo el anfitrión, en el
+    // lobby, elige. Cambiar de mapa borra las naciones elegidas. Los nodos se
+    // reutilizan entre renders (el estado llega a menudo) para que las
+    // imágenes no parpadeen y el menú no se cierre solo.
+    let mapMenuOpen = false;
+
+    function mapPreview(option) {
+        const frame = element('span', 'g7-map-preview');
+        if (option.previewImage) {
+            const img = document.createElement('img');
+            img.src = option.previewImage;
+            img.alt = '';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            frame.append(img);
+        }
+        return frame;
+    }
+
+    function mapSummary(option) {
+        return `${option.provinceCount} provincias · hasta ${option.maxHumanPlayers} jugadores`;
+    }
+
+    function setMapMenuOpen(open) {
+        mapMenuOpen = Boolean(open);
+        const container = get('g7CampaignMapChoice');
+        container?.classList.toggle('is-open', mapMenuOpen);
+        container?.querySelector('.g7-map-select')?.setAttribute('aria-expanded', String(mapMenuOpen));
+        const menu = container?.querySelector('.g7-map-menu');
+        if (menu) menu.hidden = !mapMenuOpen;
+    }
+
     function renderMapChoice(host, lobby) {
         const container = get('g7CampaignMapChoice');
         if (!container || !state) return;
 
         const options = Array.isArray(state.mapOptions) ? state.mapOptions : [];
         container.closest('.g7-campaign-map-choice-block')?.classList.toggle('hidden', options.length < 2);
-        container.replaceChildren();
+        const current = options.find(option => option.id === state.mapId) || options[0];
+        if (!current) return;
 
-        const participants = (state.players || []).filter(player => !player.abandoned).length;
-
-        for (const option of options) {
-            const active = option.id === state.mapId;
-            const button = element('button', 'g7-campaign-map-button');
-            button.type = 'button';
-            button.dataset.g7Action = 'set-map';
-            button.dataset.mapId = option.id;
-            button.classList.toggle('is-active', active);
-            button.setAttribute('aria-pressed', String(active));
-            button.disabled = !host || !lobby || active || participants > option.maxHumanPlayers;
-            button.append(
-                element('strong', '', option.shortName || option.name),
-                element('small', '', option.description || '')
-            );
-            container.append(button);
+        let trigger = container.querySelector('.g7-map-select');
+        let menu = container.querySelector('.g7-map-menu');
+        if (!trigger || !menu) {
+            container.replaceChildren();
+            trigger = element('button', 'g7-map-select');
+            trigger.type = 'button';
+            trigger.dataset.g7Action = 'toggle-map-menu';
+            trigger.setAttribute('aria-haspopup', 'listbox');
+            menu = element('div', 'g7-map-menu');
+            menu.setAttribute('role', 'listbox');
+            menu.setAttribute('aria-label', 'Mapas disponibles');
+            container.append(trigger, menu);
         }
+
+        // Botón: el mapa actual.
+        if (trigger.dataset.mapId !== current.id) {
+            trigger.dataset.mapId = current.id;
+            const text = element('span', 'g7-map-select-text');
+            text.append(
+                element('strong', '', current.name),
+                element('small', '', mapSummary(current))
+            );
+            trigger.replaceChildren(mapPreview(current), text, element('span', 'g7-map-select-chevron', '▾'));
+        }
+        trigger.title = host && lobby ? 'Cambiar el mapa de la guerra' : 'Ver los mapas (elige el anfitrión)';
+
+        // Opciones: una por mapa, con su vista previa.
+        const participants = (state.players || []).filter(player => !player.abandoned).length;
+        const known = new Map([...menu.children].map(node => [node.dataset.mapId, node]));
+        options.forEach((option, index) => {
+            let item = known.get(option.id);
+            if (!item) {
+                item = element('button', 'g7-map-option');
+                item.type = 'button';
+                item.dataset.g7Action = 'set-map';
+                item.dataset.mapId = option.id;
+                item.setAttribute('role', 'option');
+                const text = element('span', 'g7-map-option-text');
+                text.append(
+                    element('strong', '', option.name),
+                    element('small', '', mapSummary(option)),
+                    element('em', 'g7-map-option-status', '')
+                );
+                item.append(mapPreview(option), text);
+            }
+            const active = option.id === state.mapId;
+            const tooMany = participants > option.maxHumanPlayers;
+            item.classList.toggle('is-active', active);
+            item.setAttribute('aria-selected', String(active));
+            item.disabled = !host || !lobby || active || tooMany;
+            item.querySelector('.g7-map-option-status').textContent = active
+                ? 'MAPA ELEGIDO'
+                : tooMany
+                    ? `Máximo ${option.maxHumanPlayers} jugadores`
+                    : host && lobby ? '' : 'Elige el anfitrión';
+            if (menu.children[index] !== item) menu.insertBefore(item, menu.children[index] || null);
+            known.delete(option.id);
+        });
+        for (const stale of known.values()) stale.remove();
+
+        if (!lobby && mapMenuOpen) mapMenuOpen = false;
+        setMapMenuOpen(mapMenuOpen);
     }
 
     function renderNations() {
@@ -529,6 +614,20 @@
         }
     }
 
+    // Retrato de una tropa (SVG del catálogo de sprites, sin texto de
+    // usuarios) para las tarjetas de clan.
+    function unitPortrait(unit) {
+        const markup = window.guerra7CombatSprites?.renderUnitPortrait?.(unit);
+        const holder = element('span', 'g7-clan-troop-portrait');
+        if (!markup) return holder;
+        // El sprite no declara el espacio de nombres SVG: sin él, el XML se
+        // importa como elementos genéricos y no se pinta.
+        const source = markup.trim().replace(/^<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"');
+        const parsed = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement;
+        if (parsed?.nodeName === 'svg') holder.append(document.importNode(parsed, true));
+        return holder;
+    }
+
     function renderClans() {
         const container = get('g7CampaignClans');
         if (!container) return;
@@ -545,7 +644,6 @@
         const me = myPlayer();
         const lobby = state?.phase === 'LOBBY';
         const unique = state?.clanUniquePerRoom !== false;
-        const unitName = id => catalog.units?.find(unit => unit.id === id)?.name || id;
 
         // Clan de cada jugador (en una sala no se repiten).
         const takenBy = new Map(
@@ -554,8 +652,12 @@
                 .map(player => [player.clanId, player.name])
         );
 
+        // Si ya están todos los clanes elegidos (mapas de más de 8 jugadores),
+        // se puede repetir.
+        const allTaken = catalog.clans.every(clan => takenBy.has(clan.id));
+
         for (const clan of catalog.clans) {
-            const owner = unique ? takenBy.get(clan.id) : null;
+            const owner = unique && !allTaken ? takenBy.get(clan.id) : null;
             const active = me?.clanId === clan.id;
 
             const button = element('button', 'g7-campaign-clan-button');
@@ -567,29 +669,26 @@
             button.disabled = !me || !lobby || Boolean(owner);
             button.setAttribute('aria-pressed', String(active));
 
-            const exclusive = (clan.exclusiveUnitIds || []).map(unitName).join(' · ');
+            const units = (clan.exclusiveUnitIds || [])
+                .map(id => catalog.units?.find(unit => unit.id === id))
+                .filter(Boolean);
+            button.setAttribute('aria-label', `${clan.name}: ${units.map(unit => unit.name).join(' y ')}. ${clan.doctrine?.description || ''}`);
 
-            button.append(
-                element('strong', '', clan.name),
-                element('small', 'g7-clan-units', exclusive)
-            );
-
-            if (clan.doctrine) {
-                const doctrine = element('span', 'g7-clan-doctrine');
-                doctrine.append(
-                    element('b', '', clan.doctrine.name),
-                    document.createTextNode(' · ' + clan.doctrine.description)
-                );
-                button.append(doctrine);
+            const troops = element('span', 'g7-clan-troops');
+            for (const unit of units) {
+                const troop = element('span', 'g7-clan-troop');
+                troop.append(unitPortrait(unit), element('small', '', unit.name));
+                troops.append(troop);
             }
 
             button.append(
-                element(
-                    'em',
-                    'g7-clan-status',
-                    owner ? `Elegido por ${owner}` : active ? 'TU CLAN' : (clan.motto || '')
-                )
+                element('strong', 'g7-clan-name', clan.name.replace(/^Clan (del |de la |de )?/, '')),
+                troops,
+                element('span', 'g7-clan-perk', clan.doctrine?.summary || clan.doctrine?.description || clan.motto || '')
             );
+
+            const status = owner ? `De ${owner}` : active ? 'TU CLAN' : '';
+            if (status) button.append(element('em', 'g7-clan-status', status));
 
             container.append(button);
         }
@@ -600,45 +699,75 @@
         random.dataset.clanId = 'random';
         random.disabled = !me || !lobby;
         random.append(
-            element('strong', '', 'Al azar'),
-            element('small', '', 'Un clan libre cualquiera. Que decida el destino.')
+            element('strong', 'g7-clan-name', 'Al azar'),
+            element('span', 'g7-clan-dice', '🎲'),
+            element('span', 'g7-clan-perk', 'Un clan libre cualquiera.')
         );
         container.append(random);
     }
 
-    // Duración de la guerra (solo el anfitrión, en el lobby): 7-40 min de 3 en 3.
+    // Duración de la guerra (solo el anfitrión, en el lobby): 7-40 min de
+    // 3 en 3, con las flechas − / + junto al reloj de la barra de la sala.
     function renderDurationChoice(host, lobby) {
-        const container = get('g7CampaignDurationChoice');
         const minutes = Number(state?.campaignDurationMinutes) || 10;
         const chip = get('g7CampaignDurationChip');
-
-        if (chip) chip.textContent = `⏱ ${formatTime(minutes * 60000)}`;
-        if (!container || !state) return;
-
-        container.replaceChildren();
-
-        const options = Array.isArray(state.campaignDurationOptions)
+        const options = Array.isArray(state?.campaignDurationOptions)
             ? state.campaignDurationOptions
             : [];
+        const index = options.indexOf(minutes);
 
-        for (const option of options) {
-            const active = option === minutes;
-            const button = element('button', 'g7-campaign-duration-button', `${option}′`);
-            button.type = 'button';
-            button.dataset.g7Action = 'set-duration';
-            button.dataset.minutes = String(option);
-            button.classList.toggle('is-active', active);
-            button.setAttribute('aria-pressed', String(active));
-            button.setAttribute('aria-label', `${option} minutos`);
-            button.disabled = !host || !lobby || active;
-            container.append(button);
+        if (chip) {
+            chip.textContent = `⏱ ${formatTime(minutes * 60000)}`;
+            chip.title = host && lobby
+                ? `La guerra durará ${minutes} minutos. Cámbialo con − y +.`
+                : `${minutes} minutos de guerra (lo fija el anfitrión).`;
         }
 
-        const note = get('g7CampaignDurationNote');
-        if (note) {
-            note.textContent = host
-                ? `La guerra durará ${minutes} minutos.`
-                : `El anfitrión ha fijado ${minutes} minutos de guerra.`;
+        renderStepper('duration-step', host && lobby, index, options.length);
+    }
+
+    // Dificultad de la IA (solo el anfitrión, en el lobby), con su premio.
+    function difficultyRewardText(option) {
+        if (!option) return '';
+        const places = (option.placements || [])
+            .map((points, index) => `${index + 1}.º ${points}`)
+            .join(' · ');
+        const rest = Number(option.others) > 0
+            ? ` · resto ${option.others}`
+            : ' · resto sin premio';
+        return `${places}${rest} xarcoins`;
+    }
+
+    function renderDifficultyChoice(host, lobby) {
+        const options = Array.isArray(state?.aiDifficultyOptions) ? state.aiDifficultyOptions : [];
+        const index = Math.max(0, options.findIndex(option => option.id === state?.aiDifficulty));
+        const option = options[index];
+        const chip = get('g7CampaignDifficultyChip');
+
+        if (chip && option) {
+            chip.textContent = `IA · ${option.name}`;
+            chip.dataset.level = option.id;
+            chip.title = `Dificultad de la IA: ${option.name}. Premio: ${difficultyRewardText(option)}.`;
+        }
+
+        renderStepper('difficulty-step', host && lobby, index, options.length);
+
+        const note = get('g7CampaignDifficultyNote');
+        if (note && option) {
+            const rule = option.attackTimeVictoryPercent
+                ? ` Sus ataques ganan por tiempo con más del ${option.attackTimeVictoryPercent} %.`
+                : '';
+            note.textContent = `IA ${option.name.toLowerCase()} · premio ${difficultyRewardText(option)}.${rule}`;
+            note.hidden = !lobby;
+        }
+    }
+
+    function renderStepper(action, enabled, index, count) {
+        for (const button of document.querySelectorAll(`#g7CampaignEntry [data-g7-action="${action}"]`)) {
+            const step = Number(button.dataset.step);
+            const next = index + step;
+            button.hidden = !enabled;
+            button.disabled = !enabled || index < 0 || next < 0 || next >= count;
         }
     }
 
@@ -1005,11 +1134,12 @@
                 `${unit.name} · ${unit.damage} daño · ${unit.speedMps} m/s`;
 
             button.append(
-                element('strong', '', unit.name),
+                element('strong', '', unit.capitalReward ? `🏰 ${unit.name}` : unit.name),
                 element(
                     'small',
                     '',
-                    isSelected ? 'EN EL EJÉRCITO' : 'DISPONIBLE'
+                    (isSelected ? 'EN EL EJÉRCITO' : 'DISPONIBLE') +
+                        (unit.capitalReward ? ' · TROPA DE CAPITAL' : '')
                 )
             );
 
@@ -1108,9 +1238,12 @@
 
         const note = get('g7CampaignRewardNote');
         if (note) {
+            const level = (state?.aiDifficultyOptions || [])
+                .find(option => option.id === result?.aiDifficulty);
+            const levelText = level ? `IA ${level.name.toLowerCase()}: ${difficultyRewardText(level)}. ` : '';
             note.textContent = rewards.size
-                ? 'Los xarcoins se suman a tu cuenta una sola vez por campaña.'
-                : '';
+                ? `${levelText}Los xarcoins se suman a tu cuenta una sola vez por campaña.`
+                : levelText;
         }
 
         const rematch = get('g7CampaignRematch');
@@ -1374,6 +1507,51 @@
         }
     }
 
+    // Accesos a las batallas propias en curso. Las batallas se difunden cada
+    // 100 ms: los botones se actualizan en su sitio (por clave) en lugar de
+    // rehacerse, para que un toque no caiga en un botón que ya no existe, y
+    // un único manejador en el panel atiende los clics.
+    const RESUME_PENDING_MS = 4000;
+
+    function battleProgressFor(battle, side) {
+        const live = Number(battle.snapshot?.progressByTeam?.[side]);
+        if (Number.isFinite(live)) return Math.round(live);
+
+        const attacker = Number.isFinite(Number(battle.mapProgress)) ? Number(battle.mapProgress) : 50;
+        return Math.round(side === 'defender' ? 100 - attacker : attacker);
+    }
+
+    function battleRemainingText(battle) {
+        const snapshot = battle.snapshot;
+        const maximum = Number(snapshot?.maxDurationMs);
+        const elapsed = Number(snapshot?.elapsedMs);
+        if (!(maximum > 0) || !Number.isFinite(elapsed)) return '';
+        return formatTime(Math.max(0, maximum - elapsed));
+    }
+
+    function onBattleAccessClick(event) {
+        const button = event.target.closest?.('button[data-battle-id]');
+        if (!button || button.disabled) return;
+
+        const battle = (battles || []).find(item => item.battleId === button.dataset.battleId);
+        if (!battle || battle.status !== 'ACTIVE') {
+            feedback('Esa batalla ya ha terminado.', true);
+            renderCampaignBattleAccess();
+            return;
+        }
+
+        if (button.dataset.kind === 'open') {
+            void openCampaignBattleFromMap(battle);
+            return;
+        }
+
+        // Retomar el mando: se bloquea mientras llega la respuesta; si el
+        // servidor lo rechaza, vuelve a estar disponible a los 4 s.
+        button.disabled = true;
+        button.dataset.pendingUntil = String(Date.now() + RESUME_PENDING_MS);
+        send({ type: 'resumeAttack', battleId: battle.battleId });
+    }
+
     function renderCampaignBattleAccess() {
         const host = get('g7CampaignMapSlot') || get('g7CampaignEntry');
         if (!host) return;
@@ -1383,59 +1561,94 @@
         if (!panel) {
             panel = element('div', 'g7-campaign-battle-access');
             panel.id = 'g7CampaignBattleAccess';
+            panel.setAttribute('role', 'group');
+            panel.setAttribute('aria-label', 'Tus batallas en curso');
+            panel.addEventListener('click', onBattleAccessClick);
             host.prepend(panel);
         }
 
-        panel.replaceChildren();
-
-        // Solo las batallas en curso: las terminadas no ofrecen «ver resultado».
-        const available = (battles || []).filter(battle =>
-            battle.viewerSide &&
-            battle.status === 'ACTIVE'
-        );
-
-        // Ataques de mi país que siguen en automático.
         const me = myPlayer();
         const myTeam = state?.teams?.find(team => team.playerId === me?.id) || null;
-        const automatic = (battles || []).filter(battle =>
-            battle.status === 'ACTIVE' &&
-            battle.attackerAutomatic &&
-            myTeam &&
-            battle.attackerNationId === myTeam.nationId
+        const entries = [];
+
+        // Batallas que dirijo y no tengo abiertas (la abierta ya está en
+        // pantalla): solo en curso, las terminadas no ofrecen nada.
+        for (const battle of battles || []) {
+            if (
+                battle.viewerSide &&
+                battle.status === 'ACTIVE' &&
+                battle.battleId !== currentOpenCampaignBattleId
+            ) {
+                entries.push({ key: `open:${battle.battleId}`, kind: 'open', battle, side: battle.viewerSide });
+            }
+        }
+
+        // Ataques de mi país que siguen en automático.
+        for (const battle of battles || []) {
+            if (
+                battle.status === 'ACTIVE' &&
+                battle.attackerAutomatic &&
+                myTeam &&
+                battle.attackerNationId === myTeam.nationId
+            ) {
+                entries.push({ key: `auto:${battle.battleId}`, kind: 'auto', battle, side: 'attacker' });
+            }
+        }
+
+        const existing = new Map(
+            [...panel.children].map(child => [child.dataset.key, child])
         );
 
-        panel.hidden = available.length === 0 && automatic.length === 0;
+        entries.forEach((entry, index) => {
+            let button = existing.get(entry.key);
+            existing.delete(entry.key);
 
-        for (const battle of available) {
-            const button = element(
-                'button',
-                'g7-campaign-battle-resume',
-                `RETOMAR BATALLA · ${battle.provinceName || 'PROVINCIA'}`
-            );
+            if (!button) {
+                button = element('button', 'g7-campaign-battle-resume');
+                button.type = 'button';
+                button.dataset.key = entry.key;
+                button.dataset.kind = entry.kind;
+                button.dataset.battleId = entry.battle.battleId;
+                button.classList.toggle('is-automatic', entry.kind === 'auto');
+                button.append(
+                    element('span', 'g7-campaign-battle-resume-title', ''),
+                    element('span', 'g7-campaign-battle-resume-meta', '')
+                );
+            }
 
-            button.type = 'button';
-            button.addEventListener('click', () => {
-                void openCampaignBattleFromMap(battle);
-            });
+            const { battle, side } = entry;
+            const province = battle.provinceName || 'Provincia';
+            const progress = battleProgressFor(battle, side);
+            const remaining = battleRemainingText(battle);
+            const title = entry.kind === 'auto'
+                ? '⚔ RETOMAR MANDO · ATAQUE EN AUTOMÁTICO'
+                : side === 'defender' ? '🛡 RETOMAR DEFENSA' : '⚔ RETOMAR ATAQUE';
+            const meta = `${province} · ${progress} %${remaining ? ` · ${remaining}` : ''}`;
 
-            panel.append(button);
-        }
+            const [titleNode, metaNode] = button.children;
+            if (titleNode.textContent !== title) titleNode.textContent = title;
+            if (metaNode.textContent !== meta) metaNode.textContent = meta;
 
-        for (const battle of automatic) {
-            const button = element(
-                'button',
-                'g7-campaign-battle-resume is-automatic',
-                `⚔ ATAQUE EN AUTOMÁTICO · ${battle.provinceName || 'PROVINCIA'} · ${Math.round(battle.mapProgress ?? 50)} % · RETOMAR MANDO`
-            );
+            const label = `${title.replace(/^[^A-ZÁÉÍÓÚ]+/, '')}: ${province}, ${progress} % de avance${remaining ? `, quedan ${remaining}` : ''}`;
+            if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
 
-            button.type = 'button';
-            button.addEventListener('click', () => {
-                button.disabled = true;
-                send({ type: 'resumeAttack', battleId: battle.battleId });
-            });
+            // Aviso visual si la batalla se está perdiendo.
+            button.classList.toggle('is-danger', progress < 40);
 
-            panel.append(button);
-        }
+            const pendingUntil = Number(button.dataset.pendingUntil) || 0;
+            const pending = entry.kind === 'auto' && pendingUntil > Date.now();
+            if (!pending && button.dataset.pendingUntil) delete button.dataset.pendingUntil;
+            if (button.disabled !== pending) button.disabled = pending;
+
+            // Solo se mueve si no está ya en su sitio.
+            if (panel.children[index] !== button) {
+                panel.insertBefore(button, panel.children[index] || null);
+            }
+        });
+
+        for (const stale of existing.values()) stale.remove();
+
+        panel.hidden = entries.length === 0;
     }
 
     // Compara con lo último observado y avisa de lo que ha cambiado.
@@ -1572,6 +1785,14 @@
 
             experience?.bindControls();
 
+            // El desplegable de mapas se cierra al tocar fuera o con Escape.
+            document.addEventListener('click', event => {
+                if (mapMenuOpen && !event.target.closest?.('#g7CampaignMapChoice')) setMapMenuOpen(false);
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && mapMenuOpen) setMapMenuOpen(false);
+            });
+
             get('g7CampaignEntry')?.addEventListener('click', event => {
                 const button = event.target.closest('[data-g7-action]');
                 if (!button || button.disabled) return;
@@ -1580,16 +1801,22 @@
 
                 if (action === 'copy-room') {
                     copyRoom();
+                } else if (action === 'toggle-map-menu') {
+                    setMapMenuOpen(!mapMenuOpen);
                 } else if (action === 'set-map') {
+                    setMapMenuOpen(false);
                     send({
                         type: 'setMap',
                         mapId: button.dataset.mapId
                     });
-                } else if (action === 'set-duration') {
-                    send({
-                        type: 'setDuration',
-                        minutes: Number(button.dataset.minutes)
-                    });
+                } else if (action === 'duration-step') {
+                    const options = state?.campaignDurationOptions || [];
+                    const next = options[options.indexOf(Number(state?.campaignDurationMinutes)) + Number(button.dataset.step)];
+                    if (next) send({ type: 'setDuration', minutes: next });
+                } else if (action === 'difficulty-step') {
+                    const options = (state?.aiDifficultyOptions || []).map(option => option.id);
+                    const next = options[options.indexOf(state?.aiDifficulty) + Number(button.dataset.step)];
+                    if (next) send({ type: 'setDifficulty', level: next });
                 } else if (action === 'set-mode') {
                     send({
                         type: 'setSelectionMode',
@@ -1735,6 +1962,19 @@
                 battles = [];
                 render();
                 feedback('Revancha preparada: elegid clan y nación y que empiece otra guerra.');
+            });
+
+            // Tropa de capital: llega al conquistar una capital.
+            socket.on('guerra7CapitalReward', payload => {
+                const province = String(payload?.provinceName || 'la capital');
+                if (payload?.unitName) {
+                    feedback(
+                        `🏰 Al tomar ${province} se te une: ${payload.unitName}.` +
+                        (payload.autoSelected ? ' Ya está en tu ejército.' : ' Añádela desde tu ejército.')
+                    );
+                } else if (Number(payload?.crowns) > 0) {
+                    feedback(`🏰 Al tomar ${province} recibes ${Number(payload.crowns)} 👑 (ya tienes las tropas de capital).`);
+                }
             });
 
             socket.on('guerra7CampaignEliminated', payload => {

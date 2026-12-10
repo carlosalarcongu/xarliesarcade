@@ -1,0 +1,399 @@
+{
+  "schemaVersion": "1.0",
+  "mapId": "mareas",
+  "modelStatus": "REVIEW",
+  "campaignStatus": "NOT_CONFIGURED",
+  "rules": {
+    "ownershipSystem": "same_as_volcanic",
+    "playerAssignment": "same_as_volcanic",
+    "neutralCountryBehavior": "same_as_volcanic"
+  },
+  "countries": [
+    {
+      "id": "mr_zone_01",
+      "displayName": "Vendaval",
+      "shortName": "Vendaval",
+      "color": "#1E5196",
+      "colorFamily": "Azul tormenta",
+      "type": "player",
+      "order": 1,
+      "formalName": "Vendaval",
+      "capitalProvinceId": "mr_vendaval_3",
+      "capitalProvinceName": "Cerrazón",
+      "provinceIds": [
+        "mr_vendaval_1",
+        "mr_vendaval_2",
+        "mr_vendaval_3",
+        "mr_vendaval_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "mr_zone_02",
+          "mr_zone_06",
+          "mr_zone_07"
+        ]
+      },
+      "demonym": "vendaval",
+      "emblem": "🌪️",
+      "motto": "La marea manda.",
+      "chronicle": "Vendaval tiene su corte en Cerrazón.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Coralina, Perlamar, Corazón de Mareas."
+    },
+    {
+      "id": "mr_zone_02",
+      "displayName": "Coralina",
+      "shortName": "Coralina",
+      "color": "#A8324A",
+      "colorFamily": "Coral oscuro",
+      "type": "player",
+      "order": 2,
+      "formalName": "Coralina",
+      "capitalProvinceId": "mr_coralina_3",
+      "capitalProvinceName": "Laguna Rosa",
+      "provinceIds": [
+        "mr_coralina_1",
+        "mr_coralina_2",
+        "mr_coralina_3",
+        "mr_coralina_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "mr_zone_01",
+          "mr_zone_03",
+          "mr_zone_07"
+        ]
+      },
+      "demonym": "coralina",
+      "emblem": "🪸",
+      "motto": "La marea manda.",
+      "chronicle": "Coralina tiene su corte en Laguna Rosa.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Vendaval, Ambarina, Corazón de Mareas."
+    },
+    {
+      "id": "mr_zone_03",
+      "displayName": "Ambarina",
+      "shortName": "Ambarina",
+      "color": "#946210",
+      "colorFamily": "Ámbar",
+      "type": "player",
+      "order": 3,
+      "formalName": "Ambarina",
+      "capitalProvinceId": "mr_ambarina_3",
+      "capitalProvinceName": "Playa Ámbar",
+      "provinceIds": [
+        "mr_ambarina_1",
+        "mr_ambarina_2",
+        "mr_ambarina_3",
+        "mr_ambarina_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "mr_zone_02",
+          "mr_zone_04",
+          "mr_zone_08"
+        ]
+      },
+      "demonym": "ambarina",
+      "emblem": "🐢",
+      "motto": "La marea manda.",
+      "chronicle": "Ambarina tiene su corte en Playa Ámbar.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Coralina, Esmeraldia, Coral Muerto."
+    },
+    {
+      "id": "mr_zone_04",
+      "displayName": "Esmeraldia",
+      "shortName": "Esmeraldia",
+      "color": "#1F6B3E",
+      "colorFamily": "Esmeralda",
+      "type": "player",
+      "order": 4,
+      "formalName": "Esmeraldia",
+      "capitalProvinceId": "mr_esmeraldia_3",
+      "capitalProvinceName": "Palmeral",
+      "provinceIds": [
+        "mr_esmeraldia_1",
+        "mr_esmeraldia_2",
+        "mr_esmeraldia_3",
+        "mr_esmeraldia_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "mr_zone_03",
+          "mr_zone_05",
+          "mr_zone_08"
+        ]
+      },
+      "demonym": "esmeraldia",
+      "emblem": "🦜",
+      "motto": "La marea manda.",
+      "chronicle": "Esmeraldia tiene su corte en Palmeral.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Ambarina, Obsidia, Coral Muerto."
+    },
+    {
+      "id": "mr_zone_05",
+      "displayName": "Obsidia",
+      "shortName": "Obsidia",
+      "color": "#4C2F7E",
+      "colorFamily": "Violeta volcánico",
+      "type": "player",
+      "order": 5,
+      "formalName": "Obsidia",
+      "capitalProvinceId": "mr_obsidia_3",
+      "capitalProvinceName": "Lava Negra",
+      "provinceIds": [
+        "mr_obsidia_1",
+        "mr_obsidia_2",
+        "mr_obsidia_3",
+        "mr_obsidia_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "mr_zone_04",
+          "mr_zone_06",
+          "mr_zone_07"
+        ]
+      },
+      "demonym": "obsidia",
+      "emblem": "🌋",
+      "motto": "La marea manda.",
+      "chronicle": "Obsidia tiene su corte en Lava Negra.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Esmeraldia, Perlamar, Corazón de Mareas."
+    },
+    {
+      "id": "mr_zone_06",
+      "displayName": "Perlamar",
+      "shortName": "Perlamar",
+      "color": "#0E6F78",
+      "colorFamily": "Turquesa",
+      "type": "player",
+      "order": 6,
+      "formalName": "Perlamar",
+      "capitalProvinceId": "mr_perlamar_3",
+      "capitalProvinceName": "Ostral",
+      "provinceIds": [
+        "mr_perlamar_1",
+        "mr_perlamar_2",
+        "mr_perlamar_3",
+        "mr_perlamar_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "mr_zone_01",
+          "mr_zone_05",
+          "mr_zone_07"
+        ]
+      },
+      "demonym": "perlamar",
+      "emblem": "🦪",
+      "motto": "La marea manda.",
+      "chronicle": "Perlamar tiene su corte en Ostral.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Vendaval, Obsidia, Corazón de Mareas."
+    },
+    {
+      "id": "mr_zone_07",
+      "displayName": "Corazón de Mareas",
+      "shortName": "Corazón de Mareas",
+      "color": "#565868",
+      "colorFamily": "Gris niebla",
+      "type": "neutral",
+      "order": 7,
+      "formalName": "Corazón de Mareas",
+      "capitalProvinceId": "mr_corazon_1",
+      "capitalProvinceName": "Santuario",
+      "provinceIds": [
+        "mr_corazon_1",
+        "mr_corazon_2"
+      ],
+      "provinceCount": 2,
+      "control": {
+        "status": "neutral",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "mr_zone_01",
+          "mr_zone_02",
+          "mr_zone_05",
+          "mr_zone_06"
+        ]
+      },
+      "demonym": "corazonera",
+      "emblem": "🗿",
+      "motto": "Todas las mareas pasan por aquí.",
+      "chronicle": "Corazón de Mareas tiene su corte en Santuario.",
+      "strategicProfile": "País neutral de 2 provincias. Limita con Vendaval, Coralina, Obsidia, Perlamar."
+    },
+    {
+      "id": "mr_zone_08",
+      "displayName": "Coral Muerto",
+      "shortName": "Coral Muerto",
+      "color": "#5E5038",
+      "colorFamily": "Pardo",
+      "type": "neutral",
+      "order": 8,
+      "formalName": "Coral Muerto",
+      "capitalProvinceId": "mr_coralmuerto_1",
+      "capitalProvinceName": "Calavera",
+      "provinceIds": [
+        "mr_coralmuerto_1",
+        "mr_coralmuerto_2"
+      ],
+      "provinceCount": 2,
+      "control": {
+        "status": "neutral",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "mr_zone_03",
+          "mr_zone_04"
+        ]
+      },
+      "demonym": "atolonera",
+      "emblem": "🦴",
+      "motto": "Nadie reclama el atolón.",
+      "chronicle": "Coral Muerto tiene su corte en Calavera.",
+      "strategicProfile": "País neutral de 2 provincias. Limita con Ambarina, Esmeraldia."
+    }
+  ],
+  "interCountryConnections": [
+    {
+      "countryA": "mr_zone_01",
+      "countryB": "mr_zone_02",
+      "provinceAId": "mr_vendaval_2",
+      "provinceBId": "mr_coralina_4"
+    },
+    {
+      "countryA": "mr_zone_01",
+      "countryB": "mr_zone_06",
+      "provinceAId": "mr_vendaval_4",
+      "provinceBId": "mr_perlamar_2"
+    },
+    {
+      "countryA": "mr_zone_01",
+      "countryB": "mr_zone_07",
+      "provinceAId": "mr_vendaval_3",
+      "provinceBId": "mr_corazon_2"
+    },
+    {
+      "countryA": "mr_zone_02",
+      "countryB": "mr_zone_03",
+      "provinceAId": "mr_coralina_2",
+      "provinceBId": "mr_ambarina_4"
+    },
+    {
+      "countryA": "mr_zone_02",
+      "countryB": "mr_zone_07",
+      "provinceAId": "mr_coralina_3",
+      "provinceBId": "mr_corazon_2"
+    },
+    {
+      "countryA": "mr_zone_03",
+      "countryB": "mr_zone_04",
+      "provinceAId": "mr_ambarina_2",
+      "provinceBId": "mr_esmeraldia_4"
+    },
+    {
+      "countryA": "mr_zone_03",
+      "countryB": "mr_zone_08",
+      "provinceAId": "mr_ambarina_1",
+      "provinceBId": "mr_coralmuerto_2"
+    },
+    {
+      "countryA": "mr_zone_04",
+      "countryB": "mr_zone_05",
+      "provinceAId": "mr_esmeraldia_2",
+      "provinceBId": "mr_obsidia_4"
+    },
+    {
+      "countryA": "mr_zone_04",
+      "countryB": "mr_zone_08",
+      "provinceAId": "mr_esmeraldia_1",
+      "provinceBId": "mr_coralmuerto_1"
+    },
+    {
+      "countryA": "mr_zone_05",
+      "countryB": "mr_zone_06",
+      "provinceAId": "mr_obsidia_2",
+      "provinceBId": "mr_perlamar_4"
+    },
+    {
+      "countryA": "mr_zone_05",
+      "countryB": "mr_zone_07",
+      "provinceAId": "mr_obsidia_3",
+      "provinceBId": "mr_corazon_1"
+    },
+    {
+      "countryA": "mr_zone_06",
+      "countryB": "mr_zone_07",
+      "provinceAId": "mr_perlamar_3",
+      "provinceBId": "mr_corazon_1"
+    }
+  ],
+  "metadata": {
+    "provinceCount": 28,
+    "countryCount": 8,
+    "capitalCount": 8,
+    "playerCountryCount": 6,
+    "neutralCountryCount": 2,
+    "connectionCount": 12,
+    "seaLinkCount": 12,
+    "continentName": "Mil Mareas",
+    "maxHumanPlayers": 6
+  },
+  "notes": [
+    "Generado automáticamente por scripts/guerra7/maps/generate.js; no editar a mano."
+  ],
+  "continent": {
+    "id": "mareas",
+    "name": "Mil Mareas",
+    "mapId": "mareas",
+    "description": "28 provincias · 8 islas · hasta 6 jugadores"
+  }
+}

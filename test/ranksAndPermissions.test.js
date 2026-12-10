@@ -179,32 +179,39 @@ function fifaSocket(id, rank) {
         markSocketAuthenticated(socket, 'vip', true);
         socket.data.isMusWhitelisted = true;
     }
+    // Sello privado «fifero» cargado por el servidor en socket.data.
+    if (rank === 'FIFERO') {
+        markSocketAuthenticated(socket, 'fan', true);
+        socket.data.tags = ['fifero'];
+        socket.data.tagsUser = 'fan';
+    }
     if (rank === 'ADMIN') markSocketAuthenticated(socket, 'xarlie', true);
     return socket;
 }
 
-test('FIFA: la consulta de estadísticas es solo para WHITELIST y ADMIN', () => {
+test('FIFA: la consulta de estadísticas es solo para fiferos y ADMIN', () => {
     const fifa = loadFreshFifa();
     const sockets = {};
-    for (const rank of ['ANONYMOUS', 'REGISTERED', 'WHITELIST', 'ADMIN']) {
+    for (const rank of ['ANONYMOUS', 'REGISTERED', 'WHITELIST', 'FIFERO', 'ADMIN']) {
         sockets[rank] = fifaSocket('fifa-view-' + rank, rank);
         fifa({ emit() {} }, sockets[rank]);
         sockets[rank].trigger('fifa_action', { type: 'getData' });
     }
 
-    for (const rank of ['ANONYMOUS', 'REGISTERED']) {
+    for (const rank of ['ANONYMOUS', 'REGISTERED', 'WHITELIST']) {
         assert.equal(sockets[rank].emitted.some(e => e.event === 'fifa_data'), false, rank);
         assert.ok(sockets[rank].emitted.some(e => e.event === 'fifa_access_denied'), rank);
     }
-    for (const rank of ['WHITELIST', 'ADMIN']) {
+    for (const rank of ['FIFERO', 'ADMIN']) {
         const data = sockets[rank].emitted.find(e => e.event === 'fifa_data')?.payload;
         assert.ok(Array.isArray(data?.matches) && Array.isArray(data?.rooms), rank);
     }
 
-    // Un nombre de la whitelist sin sesión verificada no da acceso.
+    // Un sello sin sesión verificada no da acceso.
     const spoof = createMockSocket('fifa-spoof', { uuid: 'uuid-fifa-spoof' });
-    spoof.data.liveUsername = 'vip';
-    spoof.data.isMusWhitelisted = true; // sin authenticatedUsername no cuenta
+    spoof.data.liveUsername = 'fan';
+    spoof.data.tags = ['fifero']; // sin authenticatedUsername no cuenta
+    spoof.data.tagsUser = 'fan';
     fifa({ emit() {} }, spoof);
     spoof.trigger('fifa_action', { type: 'getData', rank: 'ADMIN', isAdmin: true });
     assert.equal(spoof.emitted.some(e => e.event === 'fifa_data'), false);
@@ -214,7 +221,7 @@ test('FIFA: las escrituras conservan sus permisos y solo difunden datos a quien 
     const fifa = loadFreshFifa();
     const anon = fifaSocket('fifa-w-anon', 'ANONYMOUS');
     const reg = fifaSocket('fifa-w-reg', 'REGISTERED');
-    const vip = fifaSocket('fifa-w-vip', 'WHITELIST');
+    const vip = fifaSocket('fifa-w-vip', 'FIFERO');
     const admin = fifaSocket('fifa-w-admin', 'ADMIN');
     const io = { emit() { throw new Error('no debe difundir a todos'); }, sockets: { sockets: new Map([
         [anon.id, anon], [reg.id, reg], [vip.id, vip], [admin.id, admin]
@@ -232,9 +239,9 @@ test('FIFA: las escrituras conservan sus permisos y solo difunden datos a quien 
     assert.ok(admin.emitted.find(e => e.event === 'fifa_data')?.payload.rooms.includes('Liga Oficial'));
 });
 
-test('FIFA: WHITELIST consulta pero no obtiene privilegios administrativos', () => {
+test('FIFA: el fifero consulta pero no obtiene privilegios administrativos', () => {
     const fifa = loadFreshFifa();
-    const vip = fifaSocket('fifa-a-vip', 'WHITELIST');
+    const vip = fifaSocket('fifa-a-vip', 'FIFERO');
     const admin = fifaSocket('fifa-a-admin', 'ADMIN');
     const io = { emit() {}, sockets: { sockets: new Map([[vip.id, vip], [admin.id, admin]]) } };
     fifa(io, vip);
@@ -255,7 +262,7 @@ test('FIFA: WHITELIST consulta pero no obtiene privilegios administrativos', () 
     vip.trigger('fifa_action', { type: 'backup' });
     assert.equal(vip.emitted.length, before, 'la copia de seguridad sigue siendo de admins de FIFA');
 
-    assert.equal(RANK_POLICIES.WHITELIST.canViewFifaStats, true);
+    assert.equal(RANK_POLICIES.WHITELIST.canViewFifaStats, false, 'la Whitelist ya no da FIFA: lo da el sello');
     assert.equal(RANK_POLICIES.WHITELIST.canAccessAdmin, false);
     assert.equal(RANK_POLICIES.REGISTERED.canViewFifaStats, false);
     assert.equal(RANK_POLICIES.ANONYMOUS.canViewFifaStats, false);
@@ -282,10 +289,10 @@ test('FIFA: los admins propios de FIFA verificados conservan la consulta', () =>
     assert.equal(spoof.emitted.some(e => e.event === 'fifa_data'), false);
 });
 
-test('FIFA: la interfaz bloquea la consulta por debajo de WHITELIST', () => {
+test('FIFA: la interfaz bloquea la consulta a quien no es fifero ni admin', () => {
     const main = fs.readFileSync(path.join(__dirname, '../public/js/main.js'), 'utf8');
     assert.match(main, /if \(!app\.canViewFifaStats\(\)\) \{/);
-    assert.match(main, /return code === 'WHITELIST' \|\| code === 'ADMIN' \|\|/);
+    assert.match(main, /return code === 'ADMIN' \|\| app\.hasTag\('fifero'\) \|\|/);
     assert.match(main, /fifaCard\.onclick = \(\) => app\.selectRoom\('fifa'\)/);
     assert.match(main, /title: 'Liga FIFA',[\s\S]{0,200}unlocked: app\.canViewFifaStats\(\)/);
 });
@@ -539,7 +546,7 @@ test('Perfil al clicar monigote devuelve stats de Mus (rondas, ELO, rachas) e hi
 
 
 // [REG_TEST_WHITELIST_TIERLIST_MUS]
-test('Whitelist en socket.data y acceso estricto a Tier List y Mus por rango', () => {
+test('Whitelist en socket.data y acceso estricto a Tier List y Mus por sello', () => {
     const setupDb = new Database(loadGameIsolated.databasePath);
     setupDb.exec(`
         DROP TABLE IF EXISTS mus_whitelist;
@@ -548,6 +555,9 @@ test('Whitelist en socket.data y acceso estricto a Tier List y Mus por rango', (
         DROP TABLE IF EXISTS mus_matches;
         DROP TABLE IF EXISTS tierlist_quotes;
         DROP TABLE IF EXISTS tierlist_votes;
+        DROP TABLE IF EXISTS user_tags;
+        CREATE TABLE user_tags (username TEXT NOT NULL, tag TEXT NOT NULL, granted_at TEXT, granted_by TEXT, PRIMARY KEY (username, tag));
+        INSERT INTO user_tags (username, tag) VALUES ('tl_user', 'tierlistero'), ('musero_user', 'musero');
         CREATE TABLE mus_whitelist (username TEXT PRIMARY KEY);
         CREATE TABLE mus_rooms (name TEXT PRIMARY KEY, isTournament INTEGER DEFAULT 0, tournamentState TEXT);
         CREATE TABLE mus_players (name TEXT PRIMARY KEY);
@@ -567,7 +577,7 @@ test('Whitelist en socket.data y acceso estricto a Tier List y Mus por rango', (
     assert.equal(getSocketRank(wlSock), RANKS.WHITELIST);
     assert.ok(RANK_POLICIES[getSocketRank(wlSock)].label.includes('Whitelist'));
 
-    // 2. Tier List rechaza ANONYMOUS y REGISTERED, y permite WHITELIST vinculando el voto al usuario autenticado
+    // 2. Tier List rechaza ANONYMOUS, REGISTERED y WHITELIST sin sello, y permite al tierlistero vinculando el voto al usuario autenticado
     delete require.cache[require.resolve('../games/tierlist')];
     const tierlist = loadGameIsolated('tierlist');
     const mockIo = { emit() {} };
@@ -585,18 +595,25 @@ test('Whitelist en socket.data y acceso estricto a Tier List y Mus por rango', (
     regTl.trigger('tierlist_action', { type: 'vote', user: 'vip_user', quoteId: 1, tier: 'S' });
     assert.equal(regTl.emitted.length, 0);
 
+    const wlTl = createMockSocket('tl-wl');
+    markSocketAuthenticated(wlTl, 'vip_user', true);
+    wlTl.data.isMusWhitelisted = true;
+    tierlist.handleSocket(mockIo, wlTl);
+    wlTl.trigger('tierlist_action', { type: 'getData' });
+    assert.equal(wlTl.emitted.length, 0, 'la Whitelist sin sello no entra en la Tier List');
+
     const vipTl = createMockSocket('tl-vip');
-    markSocketAuthenticated(vipTl, 'vip_user', true);
+    markSocketAuthenticated(vipTl, 'tl_user', true);
     tierlist.handleSocket(mockIo, vipTl);
     vipTl.trigger('tierlist_action', { type: 'vote', user: 'suplantado', quoteId: 1, tier: 'A' });
     vipTl.trigger('tierlist_action', { type: 'getData' });
     const tlData = vipTl.emitted.find(e => e.event === 'tierlist_data')?.payload;
     assert.ok(tlData);
     assert.equal(tlData.votes.length, 1);
-    assert.equal(tlData.votes[0].user, 'vip_user');
+    assert.equal(tlData.votes[0].user, 'tl_user');
     assert.equal(tlData.votes[0].tier, 'A');
 
-    // 3. Mus con enforceRegisteredRoomCreation bloquea REGISTERED y permite WHITELIST
+    // 3. Mus con enforceRegisteredRoomCreation bloquea REGISTERED y WHITELIST sin sello, y permite al musero
     delete require.cache[require.resolve('../games/mus')];
     const mus = loadGameIsolated('mus');
 
@@ -604,11 +621,18 @@ test('Whitelist en socket.data y acceso estricto a Tier List y Mus por rango', (
     markSocketAuthenticated(regMus, 'usuario_normal', true);
     mus.handleSocket(mockIo, regMus);
     regMus.trigger('mus_action', { type: 'getData' });
-    assert.ok(regMus.emitted.some(e => e.event === 'mus_msg' && /Whitelist/i.test(e.payload)));
+    assert.ok(regMus.emitted.some(e => e.event === 'mus_msg' && /museros/i.test(e.payload)));
     assert.equal(regMus.emitted.some(e => e.event === 'mus_data'), false);
 
+    const wlMus = createMockSocket('mus-wl', { enforceRooms: true });
+    markSocketAuthenticated(wlMus, 'vip_user', true);
+    wlMus.data.isMusWhitelisted = true;
+    mus.handleSocket(mockIo, wlMus);
+    wlMus.trigger('mus_action', { type: 'getData' });
+    assert.equal(wlMus.emitted.some(e => e.event === 'mus_data'), false, 'la Whitelist sin sello no entra en Mus');
+
     const vipMus = createMockSocket('mus-vip', { enforceRooms: true });
-    markSocketAuthenticated(vipMus, 'vip_user', true);
+    markSocketAuthenticated(vipMus, 'musero_user', true);
     mus.handleSocket(mockIo, vipMus);
     vipMus.trigger('mus_action', { type: 'getData' });
     assert.equal(vipMus.emitted.some(e => e.event === 'mus_data'), true);

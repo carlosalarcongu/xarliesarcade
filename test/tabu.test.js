@@ -65,3 +65,67 @@ test('Tabú rejects malformed actions, invalid teams, and partial out-of-range s
     assert.equal(settings.skipsPerTurn, 4);
     assert.equal(settings.pauseBetweenRounds, true);
 });
+
+test('Tabú unicelular: un solo teléfono, jugadores apuntados, turnos rotando y ganador', (t) => {
+    t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+    const io = new FakeIo();
+    const roomId = `tabu-solo-${++sequence}`;
+    const host = io.connect('tabu-solo-host');
+    tabu.handleJoin(host, 'Móvil', roomId);
+    const state = () => host.latest('updateTabuState');
+
+    // Con dos unidos no se puede activar.
+    const friend = io.connect('tabu-solo-friend');
+    tabu.handleJoin(friend, 'Amiga', roomId);
+    host.trigger('tabu_action', { type: 'setMode', mode: 'SOLO' });
+    assert.equal(state().settings.mode, 'TEAMS');
+    assert.match(host.latest('tabu_error'), /un solo teléfono/);
+    host.trigger('tabu_action', { type: 'kick', targetId: state().players.find(p => p.name === 'Amiga').id });
+
+    host.trigger('tabu_action', { type: 'setMode', mode: 'SOLO' });
+    assert.equal(state().settings.mode, 'SOLO');
+    assert.deepEqual(state().localPlayers.map(p => p.name), ['Móvil'], 'el dueño del teléfono queda apuntado');
+
+    // Nadie más puede unirse mientras la sala es unicelular.
+    const late = io.connect('tabu-solo-late');
+    tabu.handleJoin(late, 'Tardón', roomId);
+    assert.match(late.latest('joinError'), /unicelular/);
+    assert.equal(state().players.length, 1);
+
+    host.trigger('tabu_action', { type: 'addLocalPlayer', name: '  Bea <b> ' });
+    host.trigger('tabu_action', { type: 'addLocalPlayer', name: 'bea b' });
+    host.trigger('tabu_action', { type: 'addLocalPlayer', name: '' });
+    assert.deepEqual(state().localPlayers.map(p => p.name), ['Móvil', 'Bea b']);
+    host.trigger('tabu_action', { type: 'updateSettings', rounds: 1 });
+    host.trigger('tabu_action', { type: 'start' });
+
+    t.mock.timers.tick(5000);
+    assert.equal(state().turnData.status, 'PLAYING');
+    const first = state().localPlayers.find(p => p.id === state().turnData.describerId);
+    assert.equal(first.name, 'Móvil');
+    assert.ok(state().turnData.currentCard, 'el teléfono ve la tarjeta');
+    host.trigger('tabu_action', { type: 'correct' });
+    host.trigger('tabu_action', { type: 'taboo' });
+
+    t.mock.timers.tick(5000);
+    assert.equal(state().localPlayers.find(p => p.id === state().turnData.describerId).name, 'Bea b');
+    host.trigger('tabu_action', { type: 'correct' });
+    host.trigger('tabu_action', { type: 'correct' });
+    host.trigger('tabu_action', { type: 'taboo' });
+
+    const over = host.latest('gameOver');
+    assert.equal(over.solo, true);
+    assert.deepEqual(over.winners, ['Bea b']);
+    assert.equal(over.finalScores.SOLO, 3);
+    assert.deepEqual(over.mvp.map(p => [p.name, p.individualScore]), [['Bea b', 2], ['Móvil', 1]]);
+    assert.equal(JSON.stringify(over).includes('socketId'), false);
+});
+
+test('Tabú por equipos: el final no filtra datos internos de los jugadores', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const source = fs.readFileSync(path.join(__dirname, '..', 'games', 'tabu.js'), 'utf8');
+    assert.match(source, /mvp: mvpList\.map\(p => \(\{ name: p\.name, team: p\.team, individualScore/);
+    const client = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'tabu.js'), 'utf8');
+    assert.match(client, /window\.RoomFinale\.show\(/);
+});

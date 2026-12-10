@@ -272,6 +272,7 @@ socket.on('pintuImpUpdate', (data) => {
     if (!players) return;
     const me = players.find(p => p.id === app.myPlayerId);
     app.pinturilloImp.iAmAdmin = me ? me.isAdmin : false;
+    if (!data.gameInProgress && window.RoomFinale) window.RoomFinale.hideFor('pinturilloImp');
 
     // --- CHAT RENDER ---
     const chatBox = document.getElementById('pintuChatBox');
@@ -412,6 +413,26 @@ socket.on('pintuImpDrawOp', (op) => {
     else { ctx.lineTo(op.x, op.y); ctx.stroke(); }
 });
 socket.on('pintuImpSummary', (d) => {
+    if (app.currentRoom !== 'pinturilloImp' || !d) return;
+    if (window.RoomFinale) {
+        const impostorsWin = d.winner === 'IMPOSTORS';
+        const imps = Array.isArray(d.impostors) ? d.impostors : [];
+        const artists = Array.isArray(d.artists) ? d.artists : [];
+        window.RoomFinale.show({
+            game: 'pinturilloImp',
+            emoji: impostorsWin ? '🎭' : '🎨',
+            title: impostorsWin ? '¡GANAN LOS FALSOS ARTISTAS!' : '¡GANAN LOS ARTISTAS!',
+            subtitle: `La palabra era «${String(d.word || '')}»`,
+            tone: impostorsWin ? 'red' : 'green',
+            winners: impostorsWin ? imps.map(i => i.name) : artists,
+            rowsTitle: 'Falsos artistas',
+            rows: imps.map(i => ({ name: i.name, detail: i.isDead ? 'descubierto' : 'sin descubrir', struck: i.isDead, highlight: impostorsWin && !i.isDead })),
+            isHost: app.pinturilloImp.iAmAdmin === true,
+            lobby: { label: '🔁 Volver al lobby', onClick: () => app.pinturilloImp.send('reset') },
+            waitingText: '⏳ Esperando a que el anfitrión vuelva al lobby...'
+        });
+        return;
+    }
     document.getElementById('pintuImpSummaryModal').classList.remove('hidden');
     document.getElementById('pintuImpSumWord').innerText = d.word;
     document.getElementById('pintuImpSumImpostors').innerHTML = d.impostors.map(i=>`<div>${window.escapeHtml(i.name)}</div>`).join('');

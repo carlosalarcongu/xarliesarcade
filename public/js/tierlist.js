@@ -21,13 +21,11 @@ window.app.tierlist = {
     init: () => {
         const rank = typeof app.getUserRank === 'function' ? app.getUserRank() : { code: 'ANONYMOUS' };
         const lowerName = (app.myPlayerName || "").trim().toLowerCase();
-        const hasAccess = app.isAuthenticatedUser === true && (
-            rank.code === 'ADMIN' ||
-            rank.code === 'WHITELIST' ||
-            (Array.isArray(app.musWhitelist) && app.musWhitelist.some(n => String(n).trim().toLowerCase() === lowerName))
+        const hasAccess = app.isAuthenticatedUser === true && Boolean(lowerName) && (
+            rank.code === 'ADMIN' || (typeof app.hasTag === 'function' && app.hasTag('tierlistero'))
         );
         if (!hasAccess) {
-            alert("No estás en la Whitelist para acceder a la Tier List.");
+            alert("La Tier List es solo para tierlisteros: pide el sello al administrador.");
             app.goBackToHub(false);
             return;
         }

@@ -24,7 +24,10 @@
     --admin-row: #e2e5e9;
     --admin-hover: #d1d5db;
     
-    --modal-bg: rgba(0, 0, 0, 0.75);
+    /* Modo claro: velo claro. Los resultados que se pintan directamente
+       sobre el velo (Lobo, Tabú, Anécdotas, El MÁS, Torres...) usan los
+       colores de texto del modo claro. */
+    --modal-bg: rgba(241, 245, 249, 0.95);
     --modal-card: #f0f2f5;
     
     --chat-bg: rgba(240, 242, 245, 0.95);
@@ -33,7 +36,7 @@
     /* Acentos de color vibrantes */
     --accent-red: #ed4956;
     --accent-gold: #fbad50;
-    --accent-green: #58c322;
+    --accent-green: #2e8b1e; /* #58c322 no llegaba a 3:1 como texto ni con texto blanco (ahora 4,3:1) */
     --accent-blue: #0095f6;
 
     --bg-red-tint: rgba(237, 73, 86, 0.1);
@@ -1332,3 +1335,117 @@ body.light-mode .modal-content:not([style*="background:#1e272e"]):not([style*="b
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
 }
+
+/* Sellos privados en el panel de admin (musero, fifero, tierlistero…). */
+.admin-tag-row { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.admin-tag-chip {
+    width: auto !important; margin: 0 !important; padding: 4px 10px !important;
+    border-radius: 999px !important; font-size: 0.75em !important; font-weight: 800;
+    background: transparent !important; color: var(--text-muted) !important;
+    border: 1px dashed var(--border-input, rgba(148, 163, 184, 0.5)) !important; box-shadow: none !important;
+}
+.admin-tag-chip.is-on {
+    background: rgba(45, 212, 191, 0.18) !important; color: var(--text-main) !important;
+    border: 1px solid #2dd4bf !important;
+}
+
+/* ===== Final de sala común (public/js/roomFinale.js) ===== */
+.room-finale {
+    position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px);
+}
+.room-finale.hidden { display: none; }
+.room-finale .rf-card {
+    position: relative; overflow: hidden; width: 100%; max-width: 440px; max-height: calc(100dvh - 32px); overflow-y: auto;
+    padding: 22px 18px 18px; border-radius: 22px; text-align: center;
+    background: var(--modal-card, #f0f2f5); color: var(--text-main, #262626);
+    border: 2px solid var(--rf-accent, #f59e0b); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    animation: rfPop 0.35s cubic-bezier(.2, 1.4, .4, 1);
+}
+.room-finale.tone-gold { --rf-accent: #f59e0b; }
+.room-finale.tone-red { --rf-accent: #ef4444; }
+.room-finale.tone-blue { --rf-accent: #3b82f6; }
+.room-finale.tone-green { --rf-accent: #22c55e; }
+.room-finale.tone-purple { --rf-accent: #a855f7; }
+.room-finale.tone-neutral { --rf-accent: #64748b; }
+.room-finale .rf-trophy { font-size: 3.4em; line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
+.room-finale .rf-title {
+    margin: 8px 0 4px; font-size: clamp(1.4rem, 6.5vw, 2rem); font-weight: 900; letter-spacing: 0.01em;
+    color: var(--rf-accent) !important; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+}
+.room-finale .rf-subtitle { margin: 0 0 10px; color: var(--text-muted, #6b7280); font-weight: 600; }
+.room-finale .rf-winners { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 6px; }
+.room-finale .rf-winner {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-weight: 900;
+    background: color-mix(in srgb, var(--rf-accent) 18%, transparent); border: 1px solid var(--rf-accent);
+}
+.room-finale .rf-summary { margin-top: 12px; text-align: left; }
+.room-finale .rf-summary-title { margin: 0 0 6px; font-size: 0.95em; color: var(--text-muted, #6b7280) !important; text-align: center; }
+.room-finale .rf-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.room-finale .rf-row {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 12px;
+    background: color-mix(in srgb, var(--text-main, #262626) 6%, transparent);
+}
+.room-finale .rf-row.is-top { background: color-mix(in srgb, var(--rf-accent) 16%, transparent); font-weight: 800; }
+.room-finale .rf-row.is-struck .rf-name { text-decoration: line-through; opacity: 0.6; }
+.room-finale .rf-pos { min-width: 1.6em; text-align: center; font-weight: 900; }
+.room-finale .rf-who { flex: 1; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.room-finale .rf-who .rf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-finale .rf-detail { font-size: 0.82em; color: var(--text-muted, #6b7280); }
+.room-finale .rf-score { font-weight: 900; font-variant-numeric: tabular-nums; }
+.room-finale .rf-actions { display: grid; gap: 8px; margin-top: 16px; }
+.room-finale .rf-btn { width: 100%; margin: 0; padding: 13px 10px; border-radius: 14px; font-weight: 900; font-size: 1em; border: none; }
+.room-finale .rf-primary { background: var(--rf-accent); color: #111; }
+.room-finale.tone-red .rf-primary, .room-finale.tone-blue .rf-primary, .room-finale.tone-purple .rf-primary { color: #fff; }
+.room-finale .rf-secondary { background: #475569; color: #fff; }
+.room-finale .rf-ghost { background: transparent !important; color: var(--text-main, #262626) !important; border: 1px solid var(--border-input, #9ca3af) !important; }
+.room-finale .rf-wait { margin: 0; color: var(--text-muted, #6b7280); font-style: italic; }
+.room-finale .rf-confetti { position: absolute; inset: 0; pointer-events: none; }
+.room-finale .rf-confetti i {
+    position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: 0.9;
+    animation: rfFall 2.6s ease-in forwards;
+}
+@keyframes rfPop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes rfFall { to { transform: translateY(520px) rotate(540deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .room-finale .rf-card { animation: none; }
+    .room-finale .rf-confetti { display: none; }
+}
+
+/* ==========================================================================
+   Fondo de pantalla general (lo elige un admin: lib/appBackground.js).
+   Tintes suaves sobre --bg-main: el texto se lee igual en claro y oscuro.
+   ========================================================================== */
+html[data-app-bg] body::before {
+    background: var(--app-bg-layer) !important;
+    transition: background 0.4s ease;
+}
+html[data-app-bg="aurora"], .admin-bg-option[data-preview="aurora"] { --app-bg-layer:
+    radial-gradient(ellipse at 20% 0%, rgba(46, 213, 115, 0.26) 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 10%, rgba(0, 168, 255, 0.24) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(156, 136, 255, 0.22) 0%, transparent 60%); }
+html[data-app-bg="atardecer"], .admin-bg-option[data-preview="atardecer"] { --app-bg-layer:
+    linear-gradient(180deg, rgba(255, 121, 63, 0.22) 0%, rgba(232, 65, 24, 0.12) 45%, rgba(142, 68, 173, 0.2) 100%); }
+html[data-app-bg="bosque"], .admin-bg-option[data-preview="bosque"] { --app-bg-layer:
+    radial-gradient(circle at 15% 85%, rgba(39, 174, 96, 0.26) 0%, transparent 50%),
+    radial-gradient(circle at 85% 15%, rgba(22, 160, 133, 0.22) 0%, transparent 50%),
+    linear-gradient(180deg, transparent 0%, rgba(30, 90, 50, 0.14) 100%); }
+html[data-app-bg="oceano"], .admin-bg-option[data-preview="oceano"] { --app-bg-layer:
+    radial-gradient(ellipse at 50% 0%, rgba(0, 206, 201, 0.24) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(9, 132, 227, 0.1) 0%, rgba(9, 60, 140, 0.24) 100%); }
+html[data-app-bg="noche"], .admin-bg-option[data-preview="noche"] { --app-bg-layer:
+    radial-gradient(1px 1px at 12% 20%, rgba(255, 255, 255, 0.7) 50%, transparent 100%),
+    radial-gradient(1px 1px at 68% 12%, rgba(255, 255, 255, 0.6) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 82% 44%, rgba(255, 255, 255, 0.6) 50%, transparent 100%),
+    radial-gradient(1px 1px at 30% 66%, rgba(255, 255, 255, 0.5) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 52% 88%, rgba(255, 255, 255, 0.5) 50%, transparent 100%),
+    linear-gradient(180deg, rgba(25, 42, 86, 0.34) 0%, rgba(72, 52, 212, 0.18) 100%); }
+html[data-app-bg="liso"], .admin-bg-option[data-preview="liso"] { --app-bg-layer: none; }
+html[data-app-bg="color"], .admin-bg-option[data-preview="color"] { --app-bg-layer:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--app-bg-color, #6c5ce7) 34%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--app-bg-color, #6c5ce7) 18%, transparent) 100%); }
+
+.admin-bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.admin-bg-option { border: 2px solid var(--border-input, rgba(128, 128, 128, 0.4)) !important; border-radius: 10px; padding: 26px 6px 6px !important; font-size: 0.8rem; color: var(--text-main) !important; background: var(--bg-main) !important; position: relative; overflow: hidden; }
+.admin-bg-option::before { content: ""; position: absolute; inset: 0 0 auto; height: 22px; background: var(--app-bg-layer, none), var(--bg-main); }
+.admin-bg-option.is-active { border-color: #a855f7 !important; box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.35); }

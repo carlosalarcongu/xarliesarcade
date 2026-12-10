@@ -11,7 +11,7 @@
     "test:g7-reconnect": "node --test test/guerra7Reconnection.integration.test.js",
     "bench:g7-network": "node scripts/load/guerra7-network-bench.js",
     "balance:g7": "node scripts/balance/guerra7-balance.js",
-    "map:g7-crater": "node scripts/guerra7/crater-map/generate.js && python3 scripts/guerra7/crater-map/render-preview.py",
+    "map:g7-generated": "node scripts/guerra7/maps/generate.js",
     "validate:g7-maps": "node scripts/guerra7/validate-map.js"
   },
   "dependencies": {

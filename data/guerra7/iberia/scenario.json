@@ -1,0 +1,788 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "g7-iberia",
+  "name": "España peninsular",
+  "mapId": "iberia",
+  "status": "REVIEW",
+  "enabled": false,
+  "campaignStarted": false,
+  "maxHumanPlayers": 10,
+  "participation": {
+    "playableCountryCount": 10,
+    "neutralCountryCount": 2,
+    "maxHumanPlayers": 10,
+    "assignments": [],
+    "assignmentStatus": "pending_design"
+  },
+  "countryStates": [
+    {
+      "countryId": "ib_zone_01",
+      "formalName": "Galicia",
+      "type": "player",
+      "capitalProvinceId": "ib_galicia_1",
+      "provinceIds": [
+        "ib_galicia_1",
+        "ib_galicia_2",
+        "ib_galicia_3",
+        "ib_galicia_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_01",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_02",
+      "formalName": "Cantábrico",
+      "type": "player",
+      "capitalProvinceId": "ib_cantabrico_1",
+      "provinceIds": [
+        "ib_cantabrico_1",
+        "ib_cantabrico_2",
+        "ib_cantabrico_3",
+        "ib_cantabrico_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_02",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_03",
+      "formalName": "Valle del Ebro",
+      "type": "player",
+      "capitalProvinceId": "ib_ebro_2",
+      "provinceIds": [
+        "ib_ebro_1",
+        "ib_ebro_2",
+        "ib_ebro_3",
+        "ib_ebro_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_03",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_04",
+      "formalName": "Cataluña",
+      "type": "player",
+      "capitalProvinceId": "ib_cataluna_3",
+      "provinceIds": [
+        "ib_cataluna_1",
+        "ib_cataluna_2",
+        "ib_cataluna_3",
+        "ib_cataluna_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_04",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_05",
+      "formalName": "León",
+      "type": "player",
+      "capitalProvinceId": "ib_leon_1",
+      "provinceIds": [
+        "ib_leon_1",
+        "ib_leon_2",
+        "ib_leon_3",
+        "ib_leon_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_05",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_06",
+      "formalName": "Castilla",
+      "type": "player",
+      "capitalProvinceId": "ib_castilla_1",
+      "provinceIds": [
+        "ib_castilla_1",
+        "ib_castilla_2",
+        "ib_castilla_3",
+        "ib_castilla_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_06",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_07",
+      "formalName": "Aragón",
+      "type": "player",
+      "capitalProvinceId": "ib_aragon_1",
+      "provinceIds": [
+        "ib_aragon_1",
+        "ib_aragon_2",
+        "ib_aragon_3",
+        "ib_aragon_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_07",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_08",
+      "formalName": "Sureste",
+      "type": "player",
+      "capitalProvinceId": "ib_sureste_2",
+      "provinceIds": [
+        "ib_sureste_1",
+        "ib_sureste_2",
+        "ib_sureste_3",
+        "ib_sureste_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_08",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_09",
+      "formalName": "Extremadura",
+      "type": "player",
+      "capitalProvinceId": "ib_extremadura_2",
+      "provinceIds": [
+        "ib_extremadura_1",
+        "ib_extremadura_2",
+        "ib_extremadura_3",
+        "ib_extremadura_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_09",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_10",
+      "formalName": "Andalucía",
+      "type": "player",
+      "capitalProvinceId": "ib_andalucia_3",
+      "provinceIds": [
+        "ib_andalucia_1",
+        "ib_andalucia_2",
+        "ib_andalucia_3",
+        "ib_andalucia_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_10",
+      "playerAssignment": {
+        "status": "pending_design",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_11",
+      "formalName": "La Corte",
+      "type": "neutral",
+      "capitalProvinceId": "ib_corte_1",
+      "provinceIds": [
+        "ib_corte_1",
+        "ib_corte_2",
+        "ib_corte_3",
+        "ib_corte_4"
+      ],
+      "provinceCount": 4,
+      "initialControllerCountryId": "ib_zone_11",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    },
+    {
+      "countryId": "ib_zone_12",
+      "formalName": "La Mancha",
+      "type": "neutral",
+      "capitalProvinceId": "ib_mancha_1",
+      "provinceIds": [
+        "ib_mancha_1",
+        "ib_mancha_2",
+        "ib_mancha_3"
+      ],
+      "provinceCount": 3,
+      "initialControllerCountryId": "ib_zone_12",
+      "playerAssignment": {
+        "status": "not_applicable",
+        "playerId": null,
+        "playerName": null
+      }
+    }
+  ],
+  "provinceStates": [
+    {
+      "provinceId": "ib_galicia_1",
+      "name": "A Coruña",
+      "homeCountryId": "ib_zone_01",
+      "initialControllerCountryId": "ib_zone_01",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_galicia_2",
+      "name": "Lugo",
+      "homeCountryId": "ib_zone_01",
+      "initialControllerCountryId": "ib_zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_galicia_3",
+      "name": "Ourense",
+      "homeCountryId": "ib_zone_01",
+      "initialControllerCountryId": "ib_zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_galicia_4",
+      "name": "Pontevedra",
+      "homeCountryId": "ib_zone_01",
+      "initialControllerCountryId": "ib_zone_01",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_cantabrico_1",
+      "name": "Asturias",
+      "homeCountryId": "ib_zone_02",
+      "initialControllerCountryId": "ib_zone_02",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_cantabrico_2",
+      "name": "Cantabria",
+      "homeCountryId": "ib_zone_02",
+      "initialControllerCountryId": "ib_zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_cantabrico_3",
+      "name": "Vizcaya",
+      "homeCountryId": "ib_zone_02",
+      "initialControllerCountryId": "ib_zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_cantabrico_4",
+      "name": "Guipúzcoa",
+      "homeCountryId": "ib_zone_02",
+      "initialControllerCountryId": "ib_zone_02",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_ebro_1",
+      "name": "Álava",
+      "homeCountryId": "ib_zone_03",
+      "initialControllerCountryId": "ib_zone_03",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_ebro_2",
+      "name": "Navarra",
+      "homeCountryId": "ib_zone_03",
+      "initialControllerCountryId": "ib_zone_03",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_ebro_3",
+      "name": "La Rioja",
+      "homeCountryId": "ib_zone_03",
+      "initialControllerCountryId": "ib_zone_03",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_ebro_4",
+      "name": "Huesca",
+      "homeCountryId": "ib_zone_03",
+      "initialControllerCountryId": "ib_zone_03",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_cataluna_1",
+      "name": "Lleida",
+      "homeCountryId": "ib_zone_04",
+      "initialControllerCountryId": "ib_zone_04",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_cataluna_2",
+      "name": "Girona",
+      "homeCountryId": "ib_zone_04",
+      "initialControllerCountryId": "ib_zone_04",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_cataluna_3",
+      "name": "Barcelona",
+      "homeCountryId": "ib_zone_04",
+      "initialControllerCountryId": "ib_zone_04",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_cataluna_4",
+      "name": "Tarragona",
+      "homeCountryId": "ib_zone_04",
+      "initialControllerCountryId": "ib_zone_04",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_leon_1",
+      "name": "León",
+      "homeCountryId": "ib_zone_05",
+      "initialControllerCountryId": "ib_zone_05",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_leon_2",
+      "name": "Zamora",
+      "homeCountryId": "ib_zone_05",
+      "initialControllerCountryId": "ib_zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_leon_3",
+      "name": "Salamanca",
+      "homeCountryId": "ib_zone_05",
+      "initialControllerCountryId": "ib_zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_leon_4",
+      "name": "Palencia",
+      "homeCountryId": "ib_zone_05",
+      "initialControllerCountryId": "ib_zone_05",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_castilla_1",
+      "name": "Burgos",
+      "homeCountryId": "ib_zone_06",
+      "initialControllerCountryId": "ib_zone_06",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_castilla_2",
+      "name": "Valladolid",
+      "homeCountryId": "ib_zone_06",
+      "initialControllerCountryId": "ib_zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_castilla_3",
+      "name": "Soria",
+      "homeCountryId": "ib_zone_06",
+      "initialControllerCountryId": "ib_zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_castilla_4",
+      "name": "Segovia",
+      "homeCountryId": "ib_zone_06",
+      "initialControllerCountryId": "ib_zone_06",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_aragon_1",
+      "name": "Zaragoza",
+      "homeCountryId": "ib_zone_07",
+      "initialControllerCountryId": "ib_zone_07",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_aragon_2",
+      "name": "Teruel",
+      "homeCountryId": "ib_zone_07",
+      "initialControllerCountryId": "ib_zone_07",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_aragon_3",
+      "name": "Castellón",
+      "homeCountryId": "ib_zone_07",
+      "initialControllerCountryId": "ib_zone_07",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_aragon_4",
+      "name": "Valencia",
+      "homeCountryId": "ib_zone_07",
+      "initialControllerCountryId": "ib_zone_07",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_sureste_1",
+      "name": "Alicante",
+      "homeCountryId": "ib_zone_08",
+      "initialControllerCountryId": "ib_zone_08",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_sureste_2",
+      "name": "Murcia",
+      "homeCountryId": "ib_zone_08",
+      "initialControllerCountryId": "ib_zone_08",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_sureste_3",
+      "name": "Albacete",
+      "homeCountryId": "ib_zone_08",
+      "initialControllerCountryId": "ib_zone_08",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_sureste_4",
+      "name": "Almería",
+      "homeCountryId": "ib_zone_08",
+      "initialControllerCountryId": "ib_zone_08",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_extremadura_1",
+      "name": "Cáceres",
+      "homeCountryId": "ib_zone_09",
+      "initialControllerCountryId": "ib_zone_09",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_extremadura_2",
+      "name": "Badajoz",
+      "homeCountryId": "ib_zone_09",
+      "initialControllerCountryId": "ib_zone_09",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_extremadura_3",
+      "name": "Huelva",
+      "homeCountryId": "ib_zone_09",
+      "initialControllerCountryId": "ib_zone_09",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_extremadura_4",
+      "name": "Sevilla",
+      "homeCountryId": "ib_zone_09",
+      "initialControllerCountryId": "ib_zone_09",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_andalucia_1",
+      "name": "Cádiz",
+      "homeCountryId": "ib_zone_10",
+      "initialControllerCountryId": "ib_zone_10",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_andalucia_2",
+      "name": "Málaga",
+      "homeCountryId": "ib_zone_10",
+      "initialControllerCountryId": "ib_zone_10",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_andalucia_3",
+      "name": "Granada",
+      "homeCountryId": "ib_zone_10",
+      "initialControllerCountryId": "ib_zone_10",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_andalucia_4",
+      "name": "Jaén",
+      "homeCountryId": "ib_zone_10",
+      "initialControllerCountryId": "ib_zone_10",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_corte_1",
+      "name": "Madrid",
+      "homeCountryId": "ib_zone_11",
+      "initialControllerCountryId": "ib_zone_11",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_corte_2",
+      "name": "Ávila",
+      "homeCountryId": "ib_zone_11",
+      "initialControllerCountryId": "ib_zone_11",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_corte_3",
+      "name": "Guadalajara",
+      "homeCountryId": "ib_zone_11",
+      "initialControllerCountryId": "ib_zone_11",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_corte_4",
+      "name": "Cuenca",
+      "homeCountryId": "ib_zone_11",
+      "initialControllerCountryId": "ib_zone_11",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_mancha_1",
+      "name": "Toledo",
+      "homeCountryId": "ib_zone_12",
+      "initialControllerCountryId": "ib_zone_12",
+      "initialStatus": "homeland",
+      "capital": true
+    },
+    {
+      "provinceId": "ib_mancha_2",
+      "name": "Ciudad Real",
+      "homeCountryId": "ib_zone_12",
+      "initialControllerCountryId": "ib_zone_12",
+      "initialStatus": "homeland",
+      "capital": false
+    },
+    {
+      "provinceId": "ib_mancha_3",
+      "name": "Córdoba",
+      "homeCountryId": "ib_zone_12",
+      "initialControllerCountryId": "ib_zone_12",
+      "initialStatus": "homeland",
+      "capital": false
+    }
+  ],
+  "countryConnections": [
+    {
+      "countryA": "ib_zone_01",
+      "countryB": "ib_zone_02",
+      "provinceAId": "ib_galicia_2",
+      "provinceBId": "ib_cantabrico_1"
+    },
+    {
+      "countryA": "ib_zone_01",
+      "countryB": "ib_zone_05",
+      "provinceAId": "ib_galicia_2",
+      "provinceBId": "ib_leon_1"
+    },
+    {
+      "countryA": "ib_zone_02",
+      "countryB": "ib_zone_03",
+      "provinceAId": "ib_cantabrico_3",
+      "provinceBId": "ib_ebro_1"
+    },
+    {
+      "countryA": "ib_zone_02",
+      "countryB": "ib_zone_05",
+      "provinceAId": "ib_cantabrico_1",
+      "provinceBId": "ib_leon_1"
+    },
+    {
+      "countryA": "ib_zone_02",
+      "countryB": "ib_zone_06",
+      "provinceAId": "ib_cantabrico_2",
+      "provinceBId": "ib_castilla_1"
+    },
+    {
+      "countryA": "ib_zone_03",
+      "countryB": "ib_zone_04",
+      "provinceAId": "ib_ebro_4",
+      "provinceBId": "ib_cataluna_1"
+    },
+    {
+      "countryA": "ib_zone_03",
+      "countryB": "ib_zone_06",
+      "provinceAId": "ib_ebro_1",
+      "provinceBId": "ib_castilla_1"
+    },
+    {
+      "countryA": "ib_zone_03",
+      "countryB": "ib_zone_07",
+      "provinceAId": "ib_ebro_2",
+      "provinceBId": "ib_aragon_1"
+    },
+    {
+      "countryA": "ib_zone_04",
+      "countryB": "ib_zone_07",
+      "provinceAId": "ib_cataluna_4",
+      "provinceBId": "ib_aragon_1"
+    },
+    {
+      "countryA": "ib_zone_05",
+      "countryB": "ib_zone_06",
+      "provinceAId": "ib_leon_2",
+      "provinceBId": "ib_castilla_2"
+    },
+    {
+      "countryA": "ib_zone_05",
+      "countryB": "ib_zone_09",
+      "provinceAId": "ib_leon_3",
+      "provinceBId": "ib_extremadura_1"
+    },
+    {
+      "countryA": "ib_zone_05",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_leon_3",
+      "provinceBId": "ib_corte_2"
+    },
+    {
+      "countryA": "ib_zone_06",
+      "countryB": "ib_zone_07",
+      "provinceAId": "ib_castilla_3",
+      "provinceBId": "ib_aragon_1"
+    },
+    {
+      "countryA": "ib_zone_06",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_castilla_2",
+      "provinceBId": "ib_corte_2"
+    },
+    {
+      "countryA": "ib_zone_07",
+      "countryB": "ib_zone_08",
+      "provinceAId": "ib_aragon_4",
+      "provinceBId": "ib_sureste_1"
+    },
+    {
+      "countryA": "ib_zone_07",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_aragon_1",
+      "provinceBId": "ib_corte_3"
+    },
+    {
+      "countryA": "ib_zone_08",
+      "countryB": "ib_zone_10",
+      "provinceAId": "ib_sureste_2",
+      "provinceBId": "ib_andalucia_4"
+    },
+    {
+      "countryA": "ib_zone_08",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_sureste_3",
+      "provinceBId": "ib_corte_4"
+    },
+    {
+      "countryA": "ib_zone_08",
+      "countryB": "ib_zone_12",
+      "provinceAId": "ib_sureste_3",
+      "provinceBId": "ib_mancha_2"
+    },
+    {
+      "countryA": "ib_zone_09",
+      "countryB": "ib_zone_10",
+      "provinceAId": "ib_extremadura_3",
+      "provinceBId": "ib_andalucia_1"
+    },
+    {
+      "countryA": "ib_zone_09",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_extremadura_1",
+      "provinceBId": "ib_corte_2"
+    },
+    {
+      "countryA": "ib_zone_09",
+      "countryB": "ib_zone_12",
+      "provinceAId": "ib_extremadura_1",
+      "provinceBId": "ib_mancha_1"
+    },
+    {
+      "countryA": "ib_zone_10",
+      "countryB": "ib_zone_12",
+      "provinceAId": "ib_andalucia_2",
+      "provinceBId": "ib_mancha_3"
+    },
+    {
+      "countryA": "ib_zone_11",
+      "countryB": "ib_zone_12",
+      "provinceAId": "ib_corte_1",
+      "provinceBId": "ib_mancha_1"
+    }
+  ],
+  "rules": {
+    "ownership": "same_as_volcanic",
+    "conquest": "same_as_volcanic",
+    "playerAssignment": "same_as_volcanic",
+    "neutralBehavior": "same_as_volcanic",
+    "victoryConditions": "same_as_volcanic",
+    "seaLinks": "crossable_like_borders"
+  },
+  "metadata": {
+    "provinceCount": 47,
+    "countryCount": 12,
+    "capitalCount": 12,
+    "playableCountryCount": 10,
+    "neutralCountryCount": 2,
+    "countryConnectionCount": 24,
+    "provinceConnectionCount": 111,
+    "maxHumanPlayers": 10
+  }
+}

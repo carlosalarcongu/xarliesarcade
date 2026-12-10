@@ -12,8 +12,25 @@ const defaultSettings = {
     totalRounds: 3, 
     turnDuration: 60, 
     skipsPerTurn: 3, 
-    pauseBetweenRounds: false 
+    pauseBetweenRounds: false,
+    // TEAMS: equipos azul/rojo con un móvil por jugador.
+    // SOLO («unicelular»): un único teléfono unido a la sala; se apuntan los
+    // jugadores en él y se lo van pasando. Cada uno describe en su turno.
+    mode: 'TEAMS'
 };
+
+const MODES = new Set(['TEAMS', 'SOLO']);
+const MAX_LOCAL_PLAYERS = 16;
+const MIN_LOCAL_PLAYERS = 2;
+
+function isSolo(room) {
+    return room && room.settings.mode === 'SOLO';
+}
+
+function cleanLocalName(value) {
+    if (typeof value !== 'string') return '';
+    return value.replace(/[<>\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+}
 
 function createRoom(roomId) {
     rooms[roomId] = {
@@ -35,7 +52,9 @@ function createRoom(roomId) {
         },
         turnInterval: null,
         createdAt: Date.now(),
-        inactivityTimer: null
+        inactivityTimer: null,
+        localPlayers: [],
+        localSeq: 0
     };
     return rooms[roomId];
 }
@@ -75,12 +94,15 @@ function broadcastRoom(io, roomId) {
         individualScore: p.individualScore
     }));
 
+    const localPlayers = (room.localPlayers || []).map(p => ({ id: p.id, name: p.name, individualScore: p.individualScore }));
     const { currentCard, ...sharedTurnData } = room.turnData;
     room.players.forEach(player => {
         if (!player.socketId || !player.connected) return;
-        const maySeeCard = player.id === room.turnData.describerId || player.team !== room.turnData.currentTeam;
+        // En unicelular el único teléfono es el de quien describe.
+        const maySeeCard = isSolo(room) || player.id === room.turnData.describerId || player.team !== room.turnData.currentTeam;
         io.to(player.socketId).emit('updateTabuState', {
             players: publicPlayers,
+            localPlayers,
             gameInProgress: room.gameInProgress,
             isPaused: room.isPaused,
             turnData: { ...sharedTurnData, currentCard: maySeeCard ? currentCard : null },
@@ -98,13 +120,15 @@ function performReset(io, roomId) {
     if (room.turnInterval) clearInterval(room.turnInterval);
     
     room.turnData = { 
-        currentTeam: 'BLUE', 
+        currentTeam: isSolo(room) ? 'SOLO' : 'BLUE', 
         roundNumber: 1, 
-        score: { BLUE: 0, RED: 0 }, 
+        score: { BLUE: 0, RED: 0, SOLO: 0 }, 
         teamIndex: { BLUE: 0, RED: 0 },
+        localIndex: -1,
         status: 'LOBBY',
         timer: room.settings.turnDuration
     };
+    (room.localPlayers || []).forEach(p => { p.individualScore = 0; });
     broadcastRoom(io, roomId);
 }
 
@@ -113,6 +137,28 @@ function nextTurn(io, roomId) {
     if (!room) return;
 
     if (room.turnInterval) clearInterval(room.turnInterval);
+
+    // Unicelular: el teléfono pasa al siguiente jugador apuntado; cuando
+    // todos han descrito, empieza otra ronda.
+    if (isSolo(room)) {
+        room.turnData.localIndex = (Number(room.turnData.localIndex) || 0) + 1;
+        if (room.turnData.localIndex >= room.localPlayers.length) {
+            room.turnData.localIndex = 0;
+            room.turnData.roundNumber++;
+            if (room.turnData.roundNumber > room.settings.totalRounds) {
+                endGame(io, roomId);
+                return;
+            }
+            if (room.settings.pauseBetweenRounds) {
+                room.isPaused = true;
+                room.turnData.status = 'PAUSED';
+                broadcastRoom(io, roomId);
+                return;
+            }
+        }
+        startPreTurn(io, roomId);
+        return;
+    }
 
     if (room.turnData.currentTeam === 'BLUE') {
         room.turnData.currentTeam = 'RED';
@@ -139,12 +185,18 @@ function startPreTurn(io, roomId) {
     const room = rooms[roomId];
     if (!room) return;
 
-    const teamMembers = room.players.filter(p => p.team === room.turnData.currentTeam);
-    if (teamMembers.length === 0) return nextTurn(io, roomId); 
+    if (isSolo(room)) {
+        const local = room.localPlayers[room.turnData.localIndex];
+        if (!local) return endGame(io, roomId);
+        room.turnData.describerId = local.id;
+    } else {
+        const teamMembers = room.players.filter(p => p.team === room.turnData.currentTeam);
+        if (teamMembers.length === 0) return nextTurn(io, roomId); 
 
-    let idx = room.turnData.teamIndex[room.turnData.currentTeam] % teamMembers.length;
-    room.turnData.describerId = teamMembers[idx].id;
-    room.turnData.teamIndex[room.turnData.currentTeam]++;
+        let idx = room.turnData.teamIndex[room.turnData.currentTeam] % teamMembers.length;
+        room.turnData.describerId = teamMembers[idx].id;
+        room.turnData.teamIndex[room.turnData.currentTeam]++;
+    }
 
     room.turnData.status = 'PRE_TURN';
     room.turnData.timer = 5;
@@ -234,6 +286,8 @@ function endGame(io, roomId) {
     if (room.turnInterval) clearInterval(room.turnInterval);
     
     room.turnData.status = 'ENDED'; 
+
+    if (isSolo(room)) return endSoloGame(io, roomId, room);
     
     let winner = 'DRAW';
     if (room.turnData.score.BLUE > room.turnData.score.RED) winner = 'BLUE';
@@ -260,14 +314,46 @@ function endGame(io, roomId) {
         })
     });
 
+    // Solo lo necesario para la pantalla final (nunca ids de socket ni uuid).
     io.to('tabu_' + roomId).emit('gameOver', { 
         winner, 
-        finalScores: room.turnData.score,
-        mvp: mvpList
+        finalScores: { BLUE: room.turnData.score.BLUE, RED: room.turnData.score.RED },
+        winners: winner === 'DRAW' ? [] : room.players.filter(p => p.team === winner).map(p => p.name),
+        mvp: mvpList.map(p => ({ name: p.name, team: p.team, individualScore: Number(p.individualScore) || 0 }))
     });
     
     broadcastRoom(io, roomId); 
+    scheduleAutoReset(io, roomId, room);
+}
 
+// Final unicelular: gana quien más tarjetas haya hecho adivinar. Del Arcade
+// solo recibe puntos quien lleva el teléfono (el único unido a la sala): 5.
+function endSoloGame(io, roomId, room) {
+    const ranking = room.localPlayers
+        .map(p => ({ name: p.name, individualScore: Number(p.individualScore) || 0 }))
+        .sort((a, b) => b.individualScore - a.individualScore);
+    const best = ranking.length ? ranking[0].individualScore : 0;
+    const winners = best > 0 ? ranking.filter(p => p.individualScore === best).map(p => p.name) : [];
+
+    activityRewards.awardActivity(io, {
+        game: 'tabu',
+        activityId: room.__pointsActivitySession?.id,
+        roomId,
+        rewards: room.players.map(p => ({ player: p.name, points: 5, reason: 'Partida unicelular de Tabú' }))
+    });
+
+    io.to('tabu_' + roomId).emit('gameOver', {
+        solo: true,
+        winner: winners.length === 1 ? 'SOLO' : 'DRAW',
+        finalScores: { SOLO: Number(room.turnData.score.SOLO) || 0 },
+        winners,
+        mvp: ranking
+    });
+    broadcastRoom(io, roomId);
+    scheduleAutoReset(io, roomId, room);
+}
+
+function scheduleAutoReset(io, roomId, room) {
     if (room.resetTimer) clearTimeout(room.resetTimer);
     room.resetTimer = setTimeout(() => {
         room.resetTimer = null;
@@ -288,6 +374,7 @@ const handleSocket = (io, socket) => {
         if (!me) return;
 
         if (action.type === 'joinTeam') {
+            if (isSolo(room)) return;
             if (room.gameInProgress && room.turnData.status !== 'ENDED') return;
             if (!['BLUE', 'RED'].includes(action.team)) return;
             me.team = action.team; 
@@ -320,8 +407,43 @@ const handleSocket = (io, socket) => {
                 broadcastRoom(io, roomId);
             }
 
+            // Modo de juego: solo en el lobby. Unicelular exige que el anfitrión
+            // sea el único unido a la sala (el teléfono que se irá pasando).
+            if (action.type === 'setMode') {
+                if (room.gameInProgress || !MODES.has(action.mode)) return;
+                if (action.mode === 'SOLO' && room.players.length !== 1) {
+                    return socket.emit('tabu_error', '📱 El modo unicelular se juega con un solo teléfono: tiene que ser el único unido a la sala.');
+                }
+                room.settings.mode = action.mode;
+                room.turnData.currentTeam = action.mode === 'SOLO' ? 'SOLO' : 'BLUE';
+                if (action.mode === 'SOLO' && room.localPlayers.length === 0) {
+                    room.localPlayers.push({ id: 'L' + (++room.localSeq), name: me.name.slice(0, 20), individualScore: 0 });
+                }
+                broadcastRoom(io, roomId);
+                Utils.notifyHubRoomsChanged();
+                return;
+            }
+
+            if (action.type === 'addLocalPlayer') {
+                if (!isSolo(room) || room.gameInProgress) return;
+                const name = cleanLocalName(action.name);
+                if (!name) return socket.emit('tabu_error', 'Escribe un nombre.');
+                if (room.localPlayers.length >= MAX_LOCAL_PLAYERS) return socket.emit('tabu_error', `Como mucho ${MAX_LOCAL_PLAYERS} jugadores.`);
+                if (room.localPlayers.some(p => p.name.toLowerCase() === name.toLowerCase())) return socket.emit('tabu_error', 'Ese nombre ya está apuntado.');
+                room.localPlayers.push({ id: 'L' + (++room.localSeq), name, individualScore: 0 });
+                broadcastRoom(io, roomId);
+                return;
+            }
+
+            if (action.type === 'removeLocalPlayer') {
+                if (!isSolo(room) || room.gameInProgress) return;
+                room.localPlayers = room.localPlayers.filter(p => p.id !== action.id);
+                broadcastRoom(io, roomId);
+                return;
+            }
+
             if (action.type === 'randomizeTeams') {
-                if (room.gameInProgress) return;
+                if (room.gameInProgress || isSolo(room)) return;
                 const shuffled = room.players.sort(() => Math.random() - 0.5);
                 shuffled.forEach((p, index) => {
                     p.team = (index % 2 === 0) ? 'BLUE' : 'RED';
@@ -331,6 +453,28 @@ const handleSocket = (io, socket) => {
 
             if (action.type === 'kick') {
                 handleLeave(action.targetId, roomId, io, true);
+            }
+
+            if (action.type === 'start' && isSolo(room)) {
+                if (room.isPaused) {
+                    room.isPaused = false;
+                    startPreTurn(io, roomId);
+                    return;
+                }
+                if (room.gameInProgress) return;
+                if (room.localPlayers.length < MIN_LOCAL_PLAYERS) {
+                    return socket.emit('tabu_error', `📱 Apunta al menos ${MIN_LOCAL_PLAYERS} jugadores en el teléfono.`);
+                }
+                activityRewards.beginActivitySession(room, 'tabu', roomId);
+                room.turnData.score = { BLUE: 0, RED: 0, SOLO: 0 };
+                room.turnData.roundNumber = 1;
+                room.turnData.currentTeam = 'SOLO';
+                room.turnData.localIndex = -1;
+                room.localPlayers.forEach(p => { p.individualScore = 0; });
+                room.gameInProgress = true; Utils.notifyHubRoomsChanged();
+                room.isPaused = false;
+                nextTurn(io, roomId);
+                return;
             }
 
             if (action.type === 'start') {
@@ -374,10 +518,13 @@ const handleSocket = (io, socket) => {
             }
         }
 
-        if (room.gameInProgress && !room.isPaused && room.turnData.status === 'PLAYING' && me.id === room.turnData.describerId) {
+        // Unicelular: el teléfono (el anfitrión, único unido) marca por quien describe.
+        const holdsTurn = isSolo(room) ? me.isAdmin === true : me.id === room.turnData.describerId;
+        if (room.gameInProgress && !room.isPaused && room.turnData.status === 'PLAYING' && holdsTurn) {
             if (action.type === 'correct') {
                 room.turnData.score[room.turnData.currentTeam]++;
-                me.individualScore++;
+                const scorer = isSolo(room) ? room.localPlayers.find(p => p.id === room.turnData.describerId) : me;
+                if (scorer) scorer.individualScore++;
                 io.to('tabu_' + roomId).emit('playSound', 'correct');
                 pickNewCard(room);
                 broadcastRoom(io, roomId);
@@ -435,6 +582,11 @@ const handleJoin = (socket, nameRaw, targetRoomId) => {
     if (existing) {
         if (!existing.connected) return handleRejoin(socket, existing.id, room.id);
         return socket.emit('joinError', 'Nombre en uso en esta sala.');
+    }
+    if (isSolo(room)) {
+        if (typeof socket.leave === 'function') socket.leave('tabu_' + room.id);
+        Utils.setSocketGameRoom(socket, 'tabu', null);
+        return socket.emit('joinError', '📱 Esta sala de Tabú es unicelular: se juega con un solo teléfono. Pide que te apunten en él.');
     }
 
     const basePlayer = Utils.createPlayer(socket.id, cleanName);

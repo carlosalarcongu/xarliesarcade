@@ -4,12 +4,6 @@ app.impostor = {
     
     send: (type, val) => socket.emit('impostor_action', { type, value: val }),
     
-    vote: (id) => {
-        socket.emit('impostor_action', { type: 'vote', targetId: id });
-    },
-    
-    clearVotes: () => socket.emit('impostor_action', { type: 'clearVotes' }),
-    
     startGame: () => {
         app.impostor.send('startGame', {}); 
     },
@@ -18,8 +12,8 @@ app.impostor = {
     banChat: (e, id) => { if(e) e.stopPropagation(); socket.emit('impostor_action', { type: 'banChat', targetId: id }); },
     resetGame: () => socket.emit('impostor_action', { type: 'reset' }),
     changeImpostors: (v) => socket.emit('impostor_action', { type: 'changeImpostors', value: v }),
-    // El servidor comprueba que quien decide es el administrador de la sala
-    // (o un administrador real de la plataforma); el payload solo lleva el bando.
+    // El servidor comprueba que quien decide es el anfitrión de la sala; el
+    // payload solo lleva el bando.
     verdict: (winner) => {
         if (winner !== 'CIVILS' && winner !== 'IMPOSTORS') return;
         const label = winner === 'CIVILS' ? 'CIVILES GANAN' : 'IMPOSTORES GANAN';
@@ -43,6 +37,12 @@ app.impostor = {
         if (panel) {
             panel.classList.toggle('hidden', !app.impostor.iAmAdmin || Boolean(verdict));
         }
+        // Tras el veredicto: el anfitrión elige otra ronda o volver al lobby.
+        const decided = Boolean(verdict && verdict.winner);
+        const host = app.impostor.iAmAdmin === true;
+        document.getElementById('impostorWaitVerdict')?.classList.toggle('hidden', host || decided);
+        document.getElementById('impostorNextRound')?.classList.toggle('hidden', !host || !decided);
+        document.getElementById('impostorWaitNext')?.classList.toggle('hidden', host || !decided);
     },
     
     backToLobby: () => { 
@@ -147,21 +147,11 @@ socket.on('updateState', (data) => {
         if(adminPanel) adminPanel.classList.remove('hidden');
         if(waitMsg) waitMsg.classList.add('hidden');
         document.querySelector('#impostorAdminPanel .start-btn')?.classList.remove('hidden');
-        
-        ['btnEndVoting','btnClearVotes'].forEach(id => {
-            const btn = document.getElementById(id);
-            if(btn) btn.classList.remove('hidden');
-        });
 
     } else {
         if(adminPanel) adminPanel.classList.remove('hidden');
         document.querySelector('#impostorAdminPanel .start-btn')?.classList.add('hidden');
         if(waitMsg) waitMsg.classList.remove('hidden');
-        
-        ['btnEndVoting','btnClearVotes'].forEach(id => {
-            const btn = document.getElementById(id);
-            if(btn) btn.classList.add('hidden');
-        });
     }
 
     const list = document.getElementById('playerList');
@@ -191,7 +181,6 @@ socket.on('updateState', (data) => {
                 btn.className = "vote-btn";
                 btn.id = `vote_${p.id}`;
                 if(p.isDead) btn.classList.add('dead');
-                if(me && me.votedFor === p.id) btn.classList.add('selected');
                 if(p.isObserver) btn.style.opacity = "0.5";
 
                 const isTurn = settings.silentMode && turnData && turnData.currentTurn === p.id;
@@ -211,28 +200,24 @@ socket.on('updateState', (data) => {
                     html += `<div style="height:15px; margin-bottom:5px;"></div>`;
                 }
 
-                if (p.isDead) html += `<div class="eliminated-text">ELIMINADO<br><span style="color:white">${p.revealedRole || '?'}</span></div>`;
-                else if (!p.isObserver) {
-                    if (p.hasVoted) html += `<div class="voted-tick">✅</div>`;
-                    if (p.votesReceived > 0) html += `<div style="color:#ffa502; font-weight:900; font-size:1.2em;">${p.votesReceived} VOTOS</div>`;
-                }
+                if (p.isObserver) html += `<div style="font-size:0.75em; color:var(--text-muted, #aaa);">👁️ Observa</div>`;
+                if (p.isAdmin) html += `<div style="font-size:0.75em;">👑 Anfitrión</div>`;
+                if (p.connected === false) html += `<div style="font-size:0.75em; color:var(--text-muted, #aaa);">📴 Desconectado</div>`;
 
-                if(app.impostor.iAmAdmin && !p.isObserver) {
-                    html += `<div style="margin-top:5px; display:flex; justify-content:center; gap:5px; z-index:5;">
-                        <button style="padding:2px 5px; background:#444; font-size:0.7em;" onclick="app.impostor.kick(event, '${p.id}')">❌</button>`;
-                    
-                    if(settings.silentMode && !p.isDead) {
+                // En modo silencioso el anfitrión conserva el silenciar del chat
+                // (moderación); expulsar solo se puede fuera de la ronda.
+                if(app.impostor.iAmAdmin && !p.isObserver && (decided || settings.silentMode)) {
+                    html += `<div style="margin-top:5px; display:flex; justify-content:center; gap:5px; z-index:5;">`;
+                    if (decided && p.id !== app.myPlayerId) {
+                        html += `<button style="padding:2px 5px; background:#444; font-size:0.7em;" onclick="app.impostor.kick(event, '${p.id}')">❌</button>`;
+                    }
+                    if(settings.silentMode && !decided) {
                         html += `<button style="padding:2px 5px; background:#e67e22; font-size:0.7em;" onclick="app.impostor.banChat(event, '${p.id}')">🔇</button>`;
                     }
                     html += `</div>`;
                 }
 
                 btn.innerHTML = html;
-                btn.onclick = (e) => { 
-                    if(!decided && e.target.tagName !== 'BUTTON' && !p.isDead && me && !me.isDead && !me.isObserver && !p.isObserver) {
-                        app.impostor.vote(p.id); 
-                    }
-                };
                 voteGrid.appendChild(btn);
             });
         }
@@ -279,7 +264,7 @@ socket.on('updateState', (data) => {
                 btnWord.style.opacity = "0.4";
                 btnWord.innerText = "Ronda Finalizada";
                 
-                turnInd.innerText = "🛑 RONDA FINALIZADA. ¡A VOTAR!";
+                turnInd.innerText = "🛑 PALABRAS DICHAS. ¡A DEBATIR!";
                 turnInd.style.color = "#ff4757";
                 turnInd.style.background = "rgba(255, 71, 87, 0.1)";
 
@@ -314,6 +299,7 @@ socket.on('preGameCountdown', (count) => {
     if (app.currentRoom !== 'impostor') return;
 
     app.showScreen('impostorGame'); 
+    document.getElementById('summaryModal')?.classList.add('hidden');
     document.getElementById('roleCard').classList.add('hidden'); 
     document.getElementById('voteSection').classList.add('hidden');
     document.getElementById('impostorSilentArea').classList.add('hidden');
@@ -360,22 +346,22 @@ socket.on('privateRole', (data) => {
     const word = document.getElementById('myRoleWord');
     const info = document.getElementById('myRoleInfo');
 
-    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-
+    // Los colores van en la hoja de estilos (impostor.ejs) y siguen el tema
+    // claro/oscuro aunque se cambie con la carta ya repartida.
     title.innerText = data.role;
-    title.style.color = isDark ? 'white' : '#262626'; 
+    title.style.color = '';
 
     word.innerText = data.word;
-    word.style.color = isDark ? '#ffeaa7' : '#4a148c'; // Dark purple for light mode
-    
+    word.style.color = '';
+
+    info.style.color = '';
     if (data.role === 'IMPOSTOR') {
         info.innerText = data.hint ? `Tu Pista: ${data.hint}` : "Engaña a todos.";
-        if(data.hint) info.style.color = "#ffa502";
-        else info.style.color = "#ccc";
+        info.classList.toggle('is-hint', Boolean(data.hint));
     }
     else {
         info.innerText = "Encuentra al impostor.";
-        info.style.color = "#ccc";
+        info.classList.remove('is-hint');
     }
 
     const starter = document.getElementById('starterName');
@@ -418,6 +404,7 @@ socket.on('impostorVerdictError', (msg) => {
 });
 
 socket.on('resetGame', () => {
+    if (app.currentRoom !== 'impostor') return;
     document.getElementById('summaryModal').classList.add('hidden');
     document.getElementById('roleCard').classList.remove('hidden'); 
     app.showScreen('impostorLobby');

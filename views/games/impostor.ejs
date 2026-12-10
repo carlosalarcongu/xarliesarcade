@@ -54,8 +54,8 @@
 
         <div id="roleCard" class="blur-content" onclick="app.impostor.toggleRole()">
             <h1 id="myRoleTitle">...</h1>
-            <p id="myRoleWord" style="font-size: 2em; font-weight: 900; color: #ffeaa7; margin: 10px 0;">...</p>
-            <p id="myRoleInfo" style="font-size: 0.9em; color: #ccc;">...</p>
+            <p id="myRoleWord" style="font-size: 2em; font-weight: 900; margin: 10px 0;">...</p>
+            <p id="myRoleInfo" style="font-size: 0.9em;">...</p>
         </div>
         <div class="card-note">👆 Clicar o mantener para ver rol</div>
         
@@ -64,23 +64,24 @@
         </div>
 
         <div id="voteSection" class="hidden" style="width:100%">
-            <h3 style="color:#ff4757">🗳️ ¡VOTAR AL IMPOSTOR!</h3>
-            
             <div id="impostorVerdictBanner" class="hidden impostor-verdict-banner" role="status"></div>
 
             <div id="impostorVerdictPanel" class="hidden impostor-verdict-panel">
-                <div class="impostor-verdict-label">Resultado de la partida (solo el administrador):</div>
+                <div class="impostor-verdict-label">👑 Cuando acabéis la ronda, da la victoria:</div>
                 <div class="impostor-verdict-buttons">
                     <button type="button" id="btnVerdictCivils" class="impostor-verdict-btn civils" onclick="app.impostor.verdict('CIVILS')">🧑‍🤝‍🧑 CIVILES GANAN</button>
                     <button type="button" id="btnVerdictImpostors" class="impostor-verdict-btn impostors" onclick="app.impostor.verdict('IMPOSTORS')">😈 IMPOSTORES GANAN</button>
                 </div>
             </div>
+            <p id="impostorWaitVerdict" class="hidden impostor-wait-note">⏳ Debatid en voz alta. El anfitrión dará la victoria al acabar.</p>
 
-            <div style="display:flex; justify-content:flex-end; margin-bottom:10px; gap: 5px;">
-                 <button id="btnEndVoting" class="kick-btn hidden" style="width:auto; font-size:0.8em; padding:5px 10px;" onclick="app.impostor.resetGame()">⏹️ Finalizar</button>
-                 <button id="btnClearVotes" class="kick-btn hidden" style="width:auto; font-size:0.8em; padding:5px 10px; background:#555;" onclick="app.impostor.clearVotes()">Limpiar Votos</button>
+            <div id="impostorNextRound" class="hidden impostor-next-round">
+                <button type="button" id="btnImpNextRound" class="impostor-next-btn" onclick="app.impostor.startGame()">🔁 OTRA RONDA</button>
+                <button type="button" id="btnImpToLobby" class="impostor-lobby-btn" onclick="app.impostor.resetGame()">⚙️ Volver al lobby</button>
             </div>
-            
+            <p id="impostorWaitNext" class="hidden impostor-wait-note">⏳ Esperando a que el anfitrión empiece otra ronda...</p>
+
+            <h3 class="impostor-roster-title">Jugadores</h3>
             <div id="voteGrid" class="vote-grid"></div>
         </div>
 
@@ -134,10 +135,21 @@
         margin: 0 0 12px;
         padding: 12px;
         border-radius: 14px;
-        background: rgba(15, 23, 42, 0.55);
+        /* Opaco: legible igual sobre el fondo claro y el oscuro. */
+        background: rgba(15, 23, 42, 0.9);
         border: 1px solid rgba(255, 255, 255, 0.15);
     }
-    #impostorGame .impostor-verdict-label { font-size: 0.85em; color: #cbd5e1; margin-bottom: 8px; }
+    /* Carta de rol: colores según el tema (antes los fijaba impostor.js al
+       recibir el rol y no cambiaban al pasar de claro a oscuro). */
+    #impostorGame #myRoleTitle { color: var(--text-main) !important; }
+    #impostorGame #myRoleWord { color: #4a148c !important; }
+    #impostorGame #myRoleInfo { color: var(--text-muted) !important; }
+    #impostorGame #myRoleInfo.is-hint { color: #9a5200 !important; }
+    @media (prefers-color-scheme: dark) {
+        #impostorGame #myRoleWord { color: #ffeaa7 !important; }
+        #impostorGame #myRoleInfo.is-hint { color: #ffa502 !important; }
+    }
+    #impostorGame .impostor-verdict-label { font-size: 0.85em; color: #e2e8f0 !important; margin-bottom: 8px; }
     #impostorGame .impostor-verdict-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     #impostorGame .impostor-verdict-btn {
         width: 100%; margin: 0; padding: 14px 8px; border-radius: 12px;
@@ -153,4 +165,12 @@
     #impostorGame .impostor-verdict-banner.civils { background: linear-gradient(135deg, #16a34a, #15803d); }
     #impostorGame .impostor-verdict-banner.impostors { background: linear-gradient(135deg, #dc2626, #991b1b); }
     #summaryModal .impostor-summary-winner { font-size: 1.6em; font-weight: 900; margin: 6px 0 4px; color: #fff; }
+    #impostorGame .impostor-wait-note { color: var(--text-muted, #94a3b8); font-style: italic; margin: 0 0 12px; }
+    #impostorGame .impostor-next-round { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin: 0 0 12px; }
+    #impostorGame .impostor-next-round.hidden { display: none; }
+    #impostorGame .impostor-next-btn, #impostorGame .impostor-lobby-btn { width: 100%; margin: 0; padding: 12px 8px; border-radius: 12px; font-weight: 900; }
+    #impostorGame .impostor-next-btn { background: linear-gradient(180deg, #f59e0b, #d97706); color: #111; }
+    #impostorGame .impostor-lobby-btn { background: #475569; color: #fff; }
+    #impostorGame .impostor-roster-title { margin: 6px 0 8px; color: var(--text-main, #fff); }
+    #impostorGame .vote-btn { cursor: default; }
 </style>

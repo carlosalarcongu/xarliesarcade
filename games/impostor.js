@@ -68,8 +68,6 @@ function broadcastRoom(io, roomId) {
         isDead: p.isDead,
         isObserver: !!p.isObserver,
         connected: p.connected,
-        hasVoted: !!p.votedFor,
-        votesReceived: room.players.filter(v => v.votedFor === p.id).length,
         revealedRole: (p.isDead && room.turnData[p.id]) ? room.turnData[p.id].role : null,
         gameWord: p.gameWord 
     }));
@@ -94,12 +92,17 @@ function broadcastRoom(io, roomId) {
 // Veredicto de la partida: CIVILES GANAN o IMPOSTORES GANAN.
 const VERDICTS = Object.freeze({ CIVILS: 'CIVILS', IMPOSTORS: 'IMPOSTORS' });
 
-// Solo el administrador de la sala (flag del servidor: creador o heredero al
-// irse este) o un administrador real de la plataforma presente en la sala.
-// Nada del payload interviene: ni nombres ni isAdmin enviados por el cliente.
+// Solo el anfitrión de la sala (flag del servidor: creador o heredero al irse
+// este). Nada del payload interviene: ni nombres ni isAdmin del cliente.
 function canDecideVerdict(socket, me) {
     if (!me || me.socketId !== socket.id || me.connected === false) return false;
-    return me.isAdmin === true || isSocketAdmin(socket);
+    return me.isAdmin === true;
+}
+
+// Ronda abierta: empezada y sin veredicto. Mientras dura, lo único que puede
+// hacer el anfitrión es dar la victoria a civiles o impostores.
+function roundOpen(room) {
+    return Boolean(room.gameInProgress && !room.verdict);
 }
 
 function buildSummary(room) {
@@ -140,7 +143,8 @@ const handleSocket = (io, socket) => {
         const me = room.players.find(p => p.uuid === socket.data.uuid);
         if (!me) return; 
 
-        if (action.type === 'updateSettings' && me.isAdmin) {
+        if (action.type === 'updateSettings' && me.isAdmin && !roundOpen(room)) {
+            if (!action.value || typeof action.value !== 'object') return;
             if (action.value.category) room.settings.category = action.value.category;
             if (typeof action.value.hints !== 'undefined') room.settings.hints = !!action.value.hints;
             if (typeof action.value.silent !== 'undefined') room.settings.silentMode = !!action.value.silent;
@@ -199,7 +203,9 @@ const handleSocket = (io, socket) => {
             }
         }
 
+        // Nueva ronda: desde el lobby o directamente tras el veredicto.
         if (action.type === 'startGame' && me.isAdmin) {
+            if (roundOpen(room)) return;
             if (room.players.length < 3) return; 
 
             io.to('impostor_' + roomId).emit('preGameCountdown', 3);
@@ -283,7 +289,7 @@ const handleSocket = (io, socket) => {
         if (action.type === 'verdict') {
             if (!room.gameInProgress || room.verdict) return;
             if (!canDecideVerdict(socket, me)) {
-                return socket.emit('impostorVerdictError', 'Solo el administrador de la sala puede decidir el resultado.');
+                return socket.emit('impostorVerdictError', 'Solo el anfitrión de la sala puede dar la victoria.');
             }
             const winner = action.winner === VERDICTS.CIVILS || action.winner === VERDICTS.IMPOSTORS
                 ? action.winner
@@ -322,26 +328,10 @@ const handleSocket = (io, socket) => {
             return;
         }
 
-        if (action.type === 'vote' && room.gameInProgress && !room.verdict && !me.isDead && !me.isObserver) {
-            me.votedFor = (me.votedFor === action.targetId) ? null : action.targetId;
-            
-            if (room.settings.silentMode && me.votedFor) {
-                const target = room.players.find(p => p.id === action.targetId);
-                if (target) {
-                    room.chatHistory.push({
-                        name: me.name,
-                        text: `ha votado a ${target.name}`,
-                        type: 'system_vote'
-                    });
-                    if(room.chatHistory.length > 60) room.chatHistory.shift();
-                }
-            }
-            
-            broadcastRoom(io, roomId);
-        }
-
         if (me.isAdmin) {
-             if (action.type === 'kick') handleLeave(action.targetId, roomId, io, true); 
+             // Expulsar, cambiar impostores o volver al lobby: solo fuera de una
+             // ronda abierta (en el lobby o tras el veredicto).
+             if (action.type === 'kick' && !roundOpen(room)) handleLeave(action.targetId, roomId, io, true); 
              
              if (action.type === 'banChat') {
                 const p = room.players.find(pl => pl.id === action.targetId);
@@ -357,12 +347,7 @@ const handleSocket = (io, socket) => {
                 }
              }
 
-             if (action.type === 'clearVotes') { 
-                 room.players.forEach(p => p.votedFor = null); 
-                 broadcastRoom(io, roomId); 
-             }
-             
-             if (action.type === 'reset') {
+             if (action.type === 'reset' && !roundOpen(room)) {
                 room.gameInProgress = false; Utils.notifyHubRoomsChanged();
                 room.verdict = null;
                 room.chatHistory = [];
@@ -374,7 +359,7 @@ const handleSocket = (io, socket) => {
                 broadcastRoom(io, roomId);
             }
              
-             if (action.type === 'changeImpostors') {
+             if (action.type === 'changeImpostors' && !roundOpen(room) && Number.isInteger(action.value)) {
                 room.settings.impostors = Math.max(0, Math.min(room.players.length, room.settings.impostors + action.value));
                 broadcastRoom(io, roomId);
              }

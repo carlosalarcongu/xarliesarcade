@@ -49,11 +49,14 @@ No hay linter ni build para el servidor ni para `public/js/`.
 ## Funcionalidades
 
 - **Autenticación:** nicks protegidos con Argon2id, alta con aprobación manual de un admin, sesión persistente con `arcade_session_token` (tabla `sessions`) y recuperación de contraseña por email.
-- **Rangos** (`lib/socketAuthorization.js`): `ANONYMOUS`(0), `REGISTERED`(1), `WHITELIST`(2, incluido en `mus_whitelist`) y `ADMIN`(3, lista fija de super admins). Se derivan solo de la verificación de contraseña en el servidor.
+- **Rangos** (`lib/socketAuthorization.js`): `ANONYMOUS`, `REGISTERED`, `HABITUAL`, `WHITELIST` (incluido en `mus_whitelist`) y `ADMIN` (lista fija de super admins). Se derivan solo de la verificación de contraseña en el servidor. Junto al nombre no se muestra ningún símbolo de rango. **Habitual** se da solo al cumplir `HABITUAL_GOAL` (`lib/rankPerks.js`, `lib/habitualAuto.js`); el admin puede darlo o quitarlo a mano y, si lo quita, no vuelve solo (`habitual_overrides`).
+- **Sellos privados** (`lib/userTags.js`): `musero`, `fifero`, `tierlistero`. No son rangos: dan acceso a Mus, FIFA y Tier List (sustituyen a la Whitelist para eso), solo los ven la propia cuenta y el admin, y se ponen/quitan desde el panel. Para añadir uno basta una entrada en `TAGS`.
 - **Puntos y rankings:** economía de puntos/recompensas (`lib/playerPoints.js`, `accountPoints.js`, `activityRewards.js`), tienda de cosméticos, estadísticas por sala, ranking de Contexto, ELO/WR de Mus y clasificación de campaña de Guerra 7.
 - **Salas y websockets:** casi toda la lógica va por Socket.IO, con salas en memoria. `lib/socketEventGuard.js` limita los paquetes a 256 KiB y aplica un token bucket por conexión. El hub en vivo permite monitorizar y cerrar salas.
 - **API HTTP (mínima):** `/` (SPA), `/api/guerra7/{scenario,world,battles}`, `/api/maps/volcanic` y `/api/guerra7/maps[/:mapId/{geometry,world,scenario}]`.
-- **Panel de administración** (`views/partials/admin.ejs` + handlers en `server.js`): aprobación de cuentas, BD, analytics, whitelist de Mus, desbloqueo de artículos y anuncios.
+- **Panel de administración** (`views/partials/admin.ejs` + handlers en `server.js` + `public/js/adminPanel.js`): aprobación de cuentas, BD, analytics, sellos, Habitual manual, desbloqueo de artículos, anuncios y **fondo de pantalla general** (`lib/appBackground.js`: fondos predefinidos o color propio, guardado en `app_background.json`, ignorado por git, y difundido con `app:background`).
+- **Temas claro/oscuro:** `public/js/settings.js` reescribe las reglas `prefers-color-scheme` según el tema elegido (cambia en caliente). `public/css/theme-legibility.css` (se carga el último) corrige colores en línea ilegibles en cada modo; **no se edita a mano**: se genera con `node scripts/build-theme-legibility.js` (los arreglos concretos van en `scripts/theme-legibility.extra.css`).
+- **Final de sala:** `public/js/roomFinale.js` muestra el ganador y el podio al terminar las salas.
 - **Avatares** (`public/js/avatar.js`, `lib/userAvatars.js`): solo para `REGISTERED` o superior.
 - **Versión:** `version.json` (`temporada.juegos.misc.fixes`), igual que en `package.json`. Los commits de release siguen el formato `Release vX.Y.Z.W`.
 
@@ -63,11 +66,11 @@ Todos los juegos tienen tres piezas: backend `games/<clave>.js`, vista `views/ga
 
 | Juego | Clave / archivo | Descripción | Multi |
 | :--- | :--- | :--- | :---: |
-| El Impostor | `impostor` | Palabra secreta; el impostor no la conoce (con pista opcional) | ✅ |
+| El Impostor | `impostor` | Palabra secreta; el impostor no la conoce (con pista opcional). Empezada la ronda, el anfitrión da la victoria a civiles o impostores | ✅ |
 | El Lobo | `lobo` | Hombres lobo con roles nocturnos (Vidente, Niña, Cupido, Cazador) | ✅ |
 | El Falso Artista | `pinturilloImp` (vista `pinturillo`) | Lienzo compartido en tiempo real; el impostor dibuja a ciegas | ✅ |
 | Dark Stories | `darkstories` | Misterios macabros con progreso por jugador en SQLite | ✅ |
-| Tabú | `tabu` | Adivinar sin decir las palabras prohibidas; por equipos y con catálogo en BD | ✅ |
+| Tabú | `tabu` | Adivinar sin decir las palabras prohibidas; por equipos y con catálogo en BD. Modo **unicelular**: un solo teléfono unido a la sala, que va rotando; los 5 puntos del Arcade son solo para esa cuenta | ✅ |
 | Cifras y Letras | `cifrasyletras` (vista `cyl`) | Cálculo con 6 números y palabra más larga con 12 letras | ✅ |
 | Contexto | `contexto` | Adivinar una palabra por proximidad semántica (API externa); ranking persistente | ✅ |
 | Trivial | `trivial` (+ `trivial_data.js`) | Tablero tipo rueda de 42 casillas y 6 categorías | ✅ |
@@ -81,11 +84,11 @@ Todos los juegos tienen tres piezas: backend `games/<clave>.js`, vista `views/ga
 | Sudoku | `sudoku` | Sudoku diario; bonus de +20 pts para el primero | ❌ |
 | PERFILIA | `perfilia` + `lib/perfilia/` + `perfilia-view.js` | Dilemas: un protagonista elige en secreto y los demás predicen; carrera con LA LÍNEA ROJA, ladrillo/MODO EXPLOSIVO y comodín; mazo en `data/perfilia/cards.json`; empieza en beta (Whitelist) | ✅ |
 | UNANIMIX | `unanimix` + `lib/unanimix/` + `unanimix-view.js` | Asociación de palabras: todos reciben el mismo tema y escriben 8 palabras; cada palabra suma 1 punto por cada otro jugador que la escribió (sin distinguir mayúsculas, tildes ni signos); mazo de 55 tarjetas en `data/unanimix/cards.json`; sin puntos del Arcade; empieza en beta (Whitelist) | ✅ |
-| Guerra 7 | `guerra7` + `lib/guerra7/` + `guerra7*.js` cliente | Estrategia por clanes: lobby, 8 clanes únicos por sala, campaña de 7 a 40 min (10 por defecto) sobre mapa (volcánico por defecto o «El Cráter», elegido por el anfitrión) y batallas en tiempo real; usa `guerra7_*.json`, `volcanic_provinces.*` y `data/guerra7/crater/` | ✅ |
-| Mus | `mus` + `mus-frontend/` | Gestor de estadísticas (WR/ELO), simulador de lances, oráculo y torneos con PDF; requiere `WHITELIST` | Gestión |
+| Guerra 7 | `guerra7` + `lib/guerra7/` + `guerra7*.js` cliente | Estrategia por clanes: lobby, 8 clanes únicos por sala, campaña de 7 a 40 min (10 por defecto) y dificultad de la IA (Fácil/Normal/Difícil/Extremo, `RULES.aiDifficulty`; cambia la IA de batalla, la agresividad, los premios en xarcoins y, en Difícil/Extremo, la victoria por tiempo con más del 60 %), ambas con selector −/+; 3 mapas elegidos por el anfitrión en un desplegable con vista previa (volcánico, España peninsular y Archipiélago); ametrallador e instructor de palomas al conquistar capitales; usa `guerra7_*.json`, `volcanic_provinces.*` y `data/guerra7/<mapa>/` | ✅ |
+| Mus | `mus` + `mus-frontend/` | Gestor de estadísticas (WR/ELO), simulador de lances, oráculo y torneos con PDF; requiere el sello `musero` | Gestión |
 | Torneos | `torneos` (+ `lib/tournamentChallenges.js`) | Eliminatorias, liguillas y grupos; contrarreloj de Sudoku/Wordle/Contexto, premio en xarcoins y acta en PDF | Gestión |
 | FIFA | `fifa` | Registro de salas, jugadores y marcadores | Gestión |
-| Tier List | `tierlist` | Clasificación colaborativa S–D con multimedia (`public/tier_media/`); requiere `WHITELIST` | ✅ |
+| Tier List | `tierlist` | Clasificación colaborativa S–D con multimedia (`public/tier_media/`); requiere el sello `tierlistero` | ✅ |
 | Give | `give` | Canje de XP de Minecraft por objetos y teletransportes vía RCON | Utilidad |
 | Feedback | `feedback` | Buzón de sugerencias y palabras nuevas, con moderación | Utilidad |
 | Analytics | `analytics` | Telemetría de uso (solo admin) | Utilidad |

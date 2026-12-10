@@ -1,0 +1,100 @@
+
+/* --- Ajustes concretos (scripts/theme-legibility.extra.css) ------------- */
+
+/* Equipo azul, «Guardar» de la Tier List y «Apuntar» del Tabú unicelular:
+   texto oscuro sobre el azul y el verde claros. */
+html body .team-btn.team-blue,
+html body #tierEditModal button[style*="var(--accent-blue)"],
+html body .tabu-solo-add {
+    color: #0f172a !important;
+    text-shadow: none !important;
+}
+
+/* Etiquetas de la Tier List: texto negro sobre los colores claros y
+   blanco sobre los oscuros (marrón, morado, rojo, azul fuerte). */
+html body .tier-label[style*="background: rgb(109, 76, 65)"],
+html body .tier-label[style*="background:#6d4c41" i],
+html body .tier-label[style*="background: #6d4c41" i] {
+    color: #ffffff !important;
+}
+
+/* Sudoku: «Pista» sobre azul intenso, con texto blanco. */
+html body #sudokuHintBtn {
+    color: #ffffff !important;
+}
+
+/* Mus: «Guardar partida» sobre ámbar, con su texto oscuro. */
+html body #musAddMatchModal .main-btn[style*="#fbbf24"] {
+    color: #111827 !important;
+    text-shadow: none !important;
+}
+
+/* Trivial: «Cerrar» del panel de administración sobre gris oscuro. */
+html body #trivAdminPanel button[style*="background:#555"] {
+    color: #ffffff !important;
+}
+
+@media (prefers-color-scheme: light) {
+    /* Botones con el gris de los bordes de fondo (FIFA: «Cancelar»). */
+    html body .main-btn[style*="var(--border-input)"] {
+        color: var(--text-main) !important;
+        text-shadow: none !important;
+    }
+
+    html body .analytics-title {
+        color: #1d5fa8 !important;
+    }
+
+    /* Impostor: indicador de turno en modo silencioso. */
+    html body #turnIndicator {
+        color: #8a5a00 !important;
+    }
+
+    /* Tienda de Minecraft: el título de cada categoría, en su color pero
+       más oscuro sobre el tinte claro. */
+    html body #give-categories-view .give-cat-title {
+        filter: brightness(0.58) saturate(1.3);
+        text-shadow: none !important;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    /* Mus: botones secundarios (Cancelar, PDF, Eliminar, Pasar a eliminatorias). */
+    html body #musScreen .kick-btn:nth-child(odd) {
+        color: #e2e8f0 !important;
+        border-color: #94a3b8 !important;
+        box-shadow: 0 4px 0 #475569 !important;
+    }
+
+    html body #musScreen .kick-btn:nth-child(even) {
+        color: #ffb0a5 !important;
+        border-color: #ff8f80 !important;
+    }
+
+    /* Tarjetas «de papel» (fondo claro en línea): en modo oscuro el cristal
+       oscuro tapa ese fondo, así que su texto pasa a claro. */
+    html body .card:is([style*="background:#ecf0f1" i], [style*="background: #ecf0f1" i], [style*="background:#fff" i], [style*="background: #fff" i], [style*="background:white" i], [style*="background: white" i]) {
+        color: var(--text-main) !important;
+    }
+
+    /* Tienda de Minecraft: títulos de categoría algo más claros. */
+    html body #give-categories-view .give-cat-title {
+        filter: brightness(1.3);
+    }
+
+    html body .torneos-challenge-head .torneos-result-title {
+        color: #a5b4fc !important;
+    }
+
+    /* Tabú: marcador rojo sobre el panel oscuro. */
+    html body #tabuScoreRedBox {
+        color: #ff7675 !important;
+    }
+}
+
+/* Mus: sus ventanas conservan el tapete; sobre el velo claro, opacas. */
+@media (prefers-color-scheme: light) {
+    html body #musScreen .modal-overlay > .card {
+        background-color: rgba(11, 46, 28, 0.94) !important;
+    }
+}

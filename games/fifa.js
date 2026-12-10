@@ -3,13 +3,13 @@ const fs = require('fs');
 const Database = require('better-sqlite3');
 const {
     isSocketAdmin,
-    isSocketRegistered,
-    getSocketRank,
-    RANK_POLICIES
+    isSocketRegistered
 } = require('../lib/socketAuthorization');
 const FIFA_ADMINS = new Set(['fifero', 'xarlie']);
 
 const db = new Database(path.join(__dirname, '../arcade.db'));
+const UserTags = require('../lib/userTags');
+UserTags.ensureSchema(db);
 const FEEDBACK_FILE = path.join(__dirname, '../feedback_log.txt');
 
 // 1. Crear las tablas si no existen
@@ -44,17 +44,17 @@ const getFullFifaData = () => {
     };
 };
 
-// Consulta de estadísticas: solo WHITELIST y ADMIN (permiso de lectura; no
-// concede borrar, copias ni administración). El rango sale del principal
-// verificado del socket, nunca del payload.
+// Consulta de estadísticas: solo «fiferos» (sello privado que da el
+// administrador) y administradores (permiso de lectura; no concede borrar,
+// copias ni administración). Sale de la cuenta verificada del socket, nunca
+// del payload.
 function canViewFifaStats(socket) {
-    // Los administradores de FIFA verificados (p. ej. fifero) conservan la consulta.
-    if (isSocketAdmin(socket, FIFA_ADMINS)) return true;
-    const policy = RANK_POLICIES[getSocketRank(socket)];
-    return Boolean(policy && policy.canViewFifaStats);
+    // Los administradores de FIFA verificados conservan la consulta.
+    if (isSocketAdmin(socket, FIFA_ADMINS) || isSocketAdmin(socket)) return true;
+    return UserTags.socketHasTag(db, socket, 'fifero');
 }
 
-const FIFA_ACCESS_DENIED = '🔒 Las estadísticas de FIFA son solo para usuarios de la Whitelist.';
+const FIFA_ACCESS_DENIED = '🔒 Las estadísticas de FIFA son solo para fiferos: pide el sello al administrador.';
 
 // Tras un cambio, los datos solo se envían a quien puede consultarlos.
 function broadcastFifaData(io, socket) {

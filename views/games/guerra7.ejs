@@ -32,14 +32,25 @@
         aria-label="Campaña multijugador de Eldoria"
     >
         <div class="g7-campaign-shell">
-            <!-- Sala, fase, duración y copiar en una sola franja. -->
+            <!-- Sala, fase, duración, dificultad y copiar en una sola franja.
+                 Duración y dificultad: selector con flechas − / + (el
+                 anfitrión, en el lobby). -->
             <div class="g7-campaign-room-bar">
                 <div>
                     <span class="g7-section-kicker">SALA MULTIJUGADOR</span>
                     <strong id="g7CampaignRoomCode">Conectando...</strong>
                 </div>
                 <span id="g7CampaignPhase" class="g7-campaign-phase">CARGANDO SALA</span>
-                <span class="g7-campaign-duration-chip" id="g7CampaignDurationChip" title="Duración de la campaña">⏱ 10:00</span>
+                <span class="g7-campaign-stepper" role="group" aria-label="Duración de la guerra">
+                    <button type="button" class="g7-campaign-step" data-g7-action="duration-step" data-step="-1" aria-label="Menos tiempo de guerra">−</button>
+                    <span class="g7-campaign-duration-chip" id="g7CampaignDurationChip" title="Duración de la campaña" aria-live="polite">⏱ 10:00</span>
+                    <button type="button" class="g7-campaign-step" data-g7-action="duration-step" data-step="1" aria-label="Más tiempo de guerra">+</button>
+                </span>
+                <span class="g7-campaign-stepper" role="group" aria-label="Dificultad de la IA">
+                    <button type="button" class="g7-campaign-step" data-g7-action="difficulty-step" data-step="-1" aria-label="IA más fácil">−</button>
+                    <span class="g7-campaign-duration-chip g7-campaign-difficulty-chip" id="g7CampaignDifficultyChip" title="Dificultad de la IA" aria-live="polite">IA · Normal</span>
+                    <button type="button" class="g7-campaign-step" data-g7-action="difficulty-step" data-step="1" aria-label="IA más difícil">+</button>
+                </span>
                 <button type="button" data-g7-action="copy-room" id="g7CampaignCopyRoom">
                     COPIAR SALA
                 </button>
@@ -96,16 +107,7 @@
                         <div id="g7CampaignMapChoice" class="g7-campaign-map-choice"></div>
                     </div>
 
-                    <div class="g7-campaign-duration-block">
-                        <div class="g7-campaign-card-heading">
-                            <div>
-                                <span class="g7-section-kicker">RELOJ DE GUERRA</span>
-                                <h3>Duración de la guerra</h3>
-                            </div>
-                        </div>
-                        <div id="g7CampaignDurationChoice" class="g7-campaign-duration-choice" role="group" aria-label="Duración de la guerra en minutos"></div>
-                        <p id="g7CampaignDurationNote" class="g7-campaign-help"></p>
-                    </div>
+                    <p id="g7CampaignDifficultyNote" class="g7-campaign-help g7-campaign-difficulty-note"></p>
 
 
                 </section>

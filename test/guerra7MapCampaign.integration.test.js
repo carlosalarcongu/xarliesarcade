@@ -1,10 +1,9 @@
 'use strict';
 
-// Campaña sobre el mapa «El Cráter» con sockets reales: el anfitrión elige
-// el mapa en el lobby, entran seis jugadores (el séptimo no), cada uno
-// elige una nación distinta y la guerra reparte los doce países con las
-// reglas de siempre (elegibles libres → IA de campaña existente; neutrales
-// → IA defensiva). El volcánico sigue siendo el mapa por defecto.
+// Campaña sobre el Archipiélago con sockets reales: el anfitrión elige el
+// mapa en el lobby, entran seis jugadores (el séptimo no), cada uno elige
+// una nación distinta y la guerra reparte los ocho países (neutrales → IA
+// defensiva). El volcánico sigue siendo el mapa por defecto.
 
 const { describe, before, after, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,7 +25,7 @@ async function waitState(client, predicate, since = client.mark()) {
     return client.waitFor('guerra7CampaignState', predicate, { since, timeoutMs: 4000 });
 }
 
-describe('Guerra 7 · campaña en el mapa del Cráter', () => {
+describe('Guerra 7 · campaña en el mapa del Archipiélago', () => {
     let server;
     let clients = [];
     let roomId;
@@ -39,7 +38,7 @@ describe('Guerra 7 · campaña en el mapa del Cráter', () => {
         await server.close();
     });
 
-    test('una sala nueva usa el mapa volcánico y ofrece el Cráter', async () => {
+    test('una sala nueva usa el mapa volcánico y ofrece los demás', async () => {
         const host = await server.connect(NAMES[0]);
         clients.push(host);
         const joined = await join(host, NAMES[0]);
@@ -49,8 +48,8 @@ describe('Guerra 7 · campaña en el mapa del Cráter', () => {
         assert.equal(state.mapId, 'volcanic');
         assert.equal(state.maxHumanPlayers, 4);
         assert.equal(state.nations.length, 6);
-        assert.deepEqual(state.mapOptions.map(m => m.id), ['volcanic', 'crater']);
-        assert.equal(state.mapOptions.find(m => m.id === 'crater').maxHumanPlayers, 6);
+        assert.deepEqual(state.mapOptions.map(m => m.id), ['volcanic', 'iberia', 'mareas']);
+        assert.equal(state.mapOptions.find(m => m.id === 'mareas').maxHumanPlayers, 6);
     });
 
     test('solo el anfitrión cambia el mapa y se borran las naciones elegidas', async () => {
@@ -64,7 +63,7 @@ describe('Guerra 7 · campaña en el mapa del Cráter', () => {
         await waitState(host, s => s.players.some(p => p.nationId === 'redoria'), since);
 
         since = guest.mark();
-        action(guest, { type: 'setMap', mapId: 'crater' });
+        action(guest, { type: 'setMap', mapId: 'mareas' });
         const error = await guest.waitFor('guerra7CampaignError', () => true, { since });
         assert.match(String(error), /anfitrión/);
 
@@ -73,14 +72,14 @@ describe('Guerra 7 · campaña en el mapa del Cráter', () => {
         assert.match(String(await host.waitFor('guerra7CampaignError', () => true, { since })), /no disponible/);
 
         since = host.mark();
-        action(host, { type: 'setMap', mapId: 'crater' });
-        const state = await waitState(host, s => s.mapId === 'crater', since);
+        action(host, { type: 'setMap', mapId: 'mareas' });
+        const state = await waitState(host, s => s.mapId === 'mareas', since);
 
         assert.equal(state.maxHumanPlayers, 6);
-        assert.equal(state.nations.length, 12);
-        assert.equal(state.provinces.length, 40);
-        assert.equal(state.playableNationIds.length, 8);
-        assert.equal(state.nations.filter(n => !n.playable).length, 4);
+        assert.equal(state.nations.length, 8);
+        assert.equal(state.provinces.length, 28);
+        assert.equal(state.playableNationIds.length, 6);
+        assert.equal(state.nations.filter(n => !n.playable).length, 2);
         assert.ok(state.players.every(p => p.nationId === null), 'las naciones del volcánico se descartan');
     });
 
@@ -130,24 +129,23 @@ describe('Guerra 7 · campaña en el mapa del Cráter', () => {
         assert.equal(new Set(final.players.map(p => p.nationId)).size, 6);
     });
 
-    test('al iniciar, 6 países humanos, 2 elegibles libres con la IA de siempre y 4 neutrales', async () => {
+    test('al iniciar, 6 países humanos y 2 neutrales con IA defensiva', async () => {
         const host = clients[0];
         const since = host.mark();
         action(host, { type: 'startWar' });
         const state = await host.waitFor('guerra7CampaignStarted', () => true, { since, timeoutMs: 4000 });
 
-        assert.equal(state.mapId, 'crater');
-        assert.equal(state.teams.length, 12);
-        assert.equal(state.provinces.length, 40);
+        assert.equal(state.mapId, 'mareas');
+        assert.equal(state.teams.length, 8);
+        assert.equal(state.provinces.length, 28);
 
         const humans = state.teams.filter(t => t.playerId);
         const freePlayable = state.teams.filter(t => !t.playerId && !t.isNeutral);
         const neutrals = state.teams.filter(t => t.isNeutral);
 
         assert.equal(humans.length, 6);
-        assert.equal(freePlayable.length, 2);
-        assert.ok(freePlayable.every(t => t.isBot && t.botRole === 'campaign'), 'misma regla que en el volcánico');
-        assert.equal(neutrals.length, 4);
+        assert.equal(freePlayable.length, 0);
+        assert.equal(neutrals.length, 2);
         assert.ok(neutrals.every(t => t.isBot && t.botRole === 'defensive'));
 
         // Cada país empieza con sus provincias y su capital.
@@ -158,12 +156,12 @@ describe('Guerra 7 · campaña en el mapa del Cráter', () => {
             assert.equal(capital.ownerCountryId, team.zoneId);
             assert.equal(capital.capital, true);
         }
-        assert.equal(state.provinces.filter(p => p.capital).length, 12);
+        assert.equal(state.provinces.filter(p => p.capital).length, 8);
     });
 });
 
-test('Cráter: los ataques usan las adyacencias del mapa de la sala', () => {
-    const map = MapRegistry.getMap('crater');
+test('Archipiélago: los ataques usan las adyacencias del mapa de la sala', () => {
+    const map = MapRegistry.getMap('mareas');
     const attacker = map.nations.find(n => n.playable);
     const ownIds = new Set(attacker.provinceIds);
 
@@ -175,7 +173,7 @@ test('Cráter: los ataques usan las adyacencias del mapa de la sala', () => {
 
     const room = {
         id: 'G7-UNIT-0001',
-        mapId: 'crater',
+        mapId: 'mareas',
         phase: 'ACTIVE',
         campaignStartedAt: Date.now() - 10 * 60 * 1000,
         players: [],

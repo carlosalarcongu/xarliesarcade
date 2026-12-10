@@ -1,0 +1,634 @@
+{
+  "schemaVersion": "1.0",
+  "mapId": "iberia",
+  "modelStatus": "REVIEW",
+  "campaignStatus": "NOT_CONFIGURED",
+  "rules": {
+    "ownershipSystem": "same_as_volcanic",
+    "playerAssignment": "same_as_volcanic",
+    "neutralCountryBehavior": "same_as_volcanic"
+  },
+  "countries": [
+    {
+      "id": "ib_zone_01",
+      "displayName": "Galicia",
+      "shortName": "Galicia",
+      "color": "#1F4E8C",
+      "colorFamily": "Azul atlántico",
+      "type": "player",
+      "order": 1,
+      "formalName": "Galicia",
+      "capitalProvinceId": "ib_galicia_1",
+      "capitalProvinceName": "A Coruña",
+      "provinceIds": [
+        "ib_galicia_1",
+        "ib_galicia_2",
+        "ib_galicia_3",
+        "ib_galicia_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_02",
+          "ib_zone_05"
+        ]
+      },
+      "demonym": "gallega",
+      "emblem": "🐚",
+      "motto": "Donde acaba la tierra empieza la leyenda.",
+      "chronicle": "Galicia tiene su corte en A Coruña.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Cantábrico, León."
+    },
+    {
+      "id": "ib_zone_02",
+      "displayName": "Cantábrico",
+      "shortName": "Cantábrico",
+      "color": "#1E6B52",
+      "colorFamily": "Verde húmedo",
+      "type": "player",
+      "order": 2,
+      "formalName": "Cantábrico",
+      "capitalProvinceId": "ib_cantabrico_1",
+      "capitalProvinceName": "Asturias",
+      "provinceIds": [
+        "ib_cantabrico_1",
+        "ib_cantabrico_2",
+        "ib_cantabrico_3",
+        "ib_cantabrico_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_01",
+          "ib_zone_03",
+          "ib_zone_05",
+          "ib_zone_06"
+        ]
+      },
+      "demonym": "cantábrica",
+      "emblem": "⛰️",
+      "motto": "Montaña y mar, nunca de rodillas.",
+      "chronicle": "Cantábrico tiene su corte en Asturias.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Galicia, Valle del Ebro, León, Castilla."
+    },
+    {
+      "id": "ib_zone_03",
+      "displayName": "Valle del Ebro",
+      "shortName": "Valle del Ebro",
+      "color": "#5C3A1E",
+      "colorFamily": "Castaño",
+      "type": "player",
+      "order": 3,
+      "formalName": "Valle del Ebro",
+      "capitalProvinceId": "ib_ebro_2",
+      "capitalProvinceName": "Navarra",
+      "provinceIds": [
+        "ib_ebro_1",
+        "ib_ebro_2",
+        "ib_ebro_3",
+        "ib_ebro_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_02",
+          "ib_zone_04",
+          "ib_zone_06",
+          "ib_zone_07"
+        ]
+      },
+      "demonym": "riberana",
+      "emblem": "🍇",
+      "motto": "El río da y el río defiende.",
+      "chronicle": "Valle del Ebro tiene su corte en Navarra.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Cantábrico, Cataluña, Castilla, Aragón."
+    },
+    {
+      "id": "ib_zone_04",
+      "displayName": "Cataluña",
+      "shortName": "Cataluña",
+      "color": "#A0283C",
+      "colorFamily": "Carmín",
+      "type": "player",
+      "order": 4,
+      "formalName": "Cataluña",
+      "capitalProvinceId": "ib_cataluna_3",
+      "capitalProvinceName": "Barcelona",
+      "provinceIds": [
+        "ib_cataluna_1",
+        "ib_cataluna_2",
+        "ib_cataluna_3",
+        "ib_cataluna_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_03",
+          "ib_zone_07"
+        ]
+      },
+      "demonym": "catalana",
+      "emblem": "🛡️",
+      "motto": "Entre los Pirineos y el mar.",
+      "chronicle": "Cataluña tiene su corte en Barcelona.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Valle del Ebro, Aragón."
+    },
+    {
+      "id": "ib_zone_05",
+      "displayName": "León",
+      "shortName": "León",
+      "color": "#5B2C83",
+      "colorFamily": "Púrpura real",
+      "type": "player",
+      "order": 5,
+      "formalName": "León",
+      "capitalProvinceId": "ib_leon_1",
+      "capitalProvinceName": "León",
+      "provinceIds": [
+        "ib_leon_1",
+        "ib_leon_2",
+        "ib_leon_3",
+        "ib_leon_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_01",
+          "ib_zone_02",
+          "ib_zone_06",
+          "ib_zone_09",
+          "ib_zone_11"
+        ]
+      },
+      "demonym": "leonesa",
+      "emblem": "🦁",
+      "motto": "Viejo reino, nueva guerra.",
+      "chronicle": "León tiene su corte en León.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Galicia, Cantábrico, Castilla, Extremadura, La Corte."
+    },
+    {
+      "id": "ib_zone_06",
+      "displayName": "Castilla",
+      "shortName": "Castilla",
+      "color": "#8C6A0C",
+      "colorFamily": "Ocre de trigo",
+      "type": "player",
+      "order": 6,
+      "formalName": "Castilla",
+      "capitalProvinceId": "ib_castilla_1",
+      "capitalProvinceName": "Burgos",
+      "provinceIds": [
+        "ib_castilla_1",
+        "ib_castilla_2",
+        "ib_castilla_3",
+        "ib_castilla_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_02",
+          "ib_zone_03",
+          "ib_zone_05",
+          "ib_zone_07",
+          "ib_zone_11"
+        ]
+      },
+      "demonym": "castellana",
+      "emblem": "🏰",
+      "motto": "Tierra de castillos.",
+      "chronicle": "Castilla tiene su corte en Burgos.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Cantábrico, Valle del Ebro, León, Aragón, La Corte."
+    },
+    {
+      "id": "ib_zone_07",
+      "displayName": "Aragón",
+      "shortName": "Aragón",
+      "color": "#B8471B",
+      "colorFamily": "Naranja quemado",
+      "type": "player",
+      "order": 7,
+      "formalName": "Aragón",
+      "capitalProvinceId": "ib_aragon_1",
+      "capitalProvinceName": "Zaragoza",
+      "provinceIds": [
+        "ib_aragon_1",
+        "ib_aragon_2",
+        "ib_aragon_3",
+        "ib_aragon_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_03",
+          "ib_zone_04",
+          "ib_zone_06",
+          "ib_zone_08",
+          "ib_zone_11"
+        ]
+      },
+      "demonym": "aragonesa",
+      "emblem": "🐉",
+      "motto": "Del Moncayo al mar.",
+      "chronicle": "Aragón tiene su corte en Zaragoza.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Valle del Ebro, Cataluña, Castilla, Sureste, La Corte."
+    },
+    {
+      "id": "ib_zone_08",
+      "displayName": "Sureste",
+      "shortName": "Sureste",
+      "color": "#0E6E7A",
+      "colorFamily": "Turquesa",
+      "type": "player",
+      "order": 8,
+      "formalName": "Sureste",
+      "capitalProvinceId": "ib_sureste_2",
+      "capitalProvinceName": "Murcia",
+      "provinceIds": [
+        "ib_sureste_1",
+        "ib_sureste_2",
+        "ib_sureste_3",
+        "ib_sureste_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_07",
+          "ib_zone_10",
+          "ib_zone_11",
+          "ib_zone_12"
+        ]
+      },
+      "demonym": "surestina",
+      "emblem": "🌴",
+      "motto": "Sol, huerta y acero.",
+      "chronicle": "Sureste tiene su corte en Murcia.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Aragón, Andalucía, La Corte, La Mancha."
+    },
+    {
+      "id": "ib_zone_09",
+      "displayName": "Extremadura",
+      "shortName": "Extremadura",
+      "color": "#3F5E1A",
+      "colorFamily": "Verde encina",
+      "type": "player",
+      "order": 9,
+      "formalName": "Extremadura",
+      "capitalProvinceId": "ib_extremadura_2",
+      "capitalProvinceName": "Badajoz",
+      "provinceIds": [
+        "ib_extremadura_1",
+        "ib_extremadura_2",
+        "ib_extremadura_3",
+        "ib_extremadura_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_05",
+          "ib_zone_10",
+          "ib_zone_11",
+          "ib_zone_12"
+        ]
+      },
+      "demonym": "extremeña",
+      "emblem": "🌳",
+      "motto": "Tierra de conquistadores.",
+      "chronicle": "Extremadura tiene su corte en Badajoz.",
+      "strategicProfile": "Nación de 4 provincias. Limita con León, Andalucía, La Corte, La Mancha."
+    },
+    {
+      "id": "ib_zone_10",
+      "displayName": "Andalucía",
+      "shortName": "Andalucía",
+      "color": "#7A1F5C",
+      "colorFamily": "Ciruela",
+      "type": "player",
+      "order": 10,
+      "formalName": "Andalucía",
+      "capitalProvinceId": "ib_andalucia_3",
+      "capitalProvinceName": "Granada",
+      "provinceIds": [
+        "ib_andalucia_1",
+        "ib_andalucia_2",
+        "ib_andalucia_3",
+        "ib_andalucia_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "unassigned",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_08",
+          "ib_zone_09",
+          "ib_zone_12"
+        ]
+      },
+      "demonym": "andaluza",
+      "emblem": "🌞",
+      "motto": "Del Estrecho a Sierra Nevada.",
+      "chronicle": "Andalucía tiene su corte en Granada.",
+      "strategicProfile": "Nación de 4 provincias. Limita con Sureste, Extremadura, La Mancha."
+    },
+    {
+      "id": "ib_zone_11",
+      "displayName": "La Corte",
+      "shortName": "La Corte",
+      "color": "#5A5560",
+      "colorFamily": "Pizarra",
+      "type": "neutral",
+      "order": 11,
+      "formalName": "La Corte",
+      "capitalProvinceId": "ib_corte_1",
+      "capitalProvinceName": "Madrid",
+      "provinceIds": [
+        "ib_corte_1",
+        "ib_corte_2",
+        "ib_corte_3",
+        "ib_corte_4"
+      ],
+      "provinceCount": 4,
+      "control": {
+        "status": "neutral",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_05",
+          "ib_zone_06",
+          "ib_zone_07",
+          "ib_zone_08",
+          "ib_zone_09",
+          "ib_zone_12"
+        ]
+      },
+      "demonym": "cortesana",
+      "emblem": "👑",
+      "motto": "La capital no toma partido.",
+      "chronicle": "La Corte tiene su corte en Madrid.",
+      "strategicProfile": "País neutral de 4 provincias. Limita con León, Castilla, Aragón, Sureste, Extremadura, La Mancha."
+    },
+    {
+      "id": "ib_zone_12",
+      "displayName": "La Mancha",
+      "shortName": "La Mancha",
+      "color": "#6B5A33",
+      "colorFamily": "Pardo manchego",
+      "type": "neutral",
+      "order": 12,
+      "formalName": "La Mancha",
+      "capitalProvinceId": "ib_mancha_1",
+      "capitalProvinceName": "Toledo",
+      "provinceIds": [
+        "ib_mancha_1",
+        "ib_mancha_2",
+        "ib_mancha_3"
+      ],
+      "provinceCount": 3,
+      "control": {
+        "status": "neutral",
+        "playerId": null,
+        "playerName": null
+      },
+      "diplomacy": {
+        "status": "pending_design",
+        "connectedCountryIds": [
+          "ib_zone_08",
+          "ib_zone_09",
+          "ib_zone_10",
+          "ib_zone_11"
+        ]
+      },
+      "demonym": "manchega",
+      "emblem": "🌾",
+      "motto": "Molinos, no gigantes.",
+      "chronicle": "La Mancha tiene su corte en Toledo.",
+      "strategicProfile": "País neutral de 3 provincias. Limita con Sureste, Extremadura, Andalucía, La Corte."
+    }
+  ],
+  "interCountryConnections": [
+    {
+      "countryA": "ib_zone_01",
+      "countryB": "ib_zone_02",
+      "provinceAId": "ib_galicia_2",
+      "provinceBId": "ib_cantabrico_1"
+    },
+    {
+      "countryA": "ib_zone_01",
+      "countryB": "ib_zone_05",
+      "provinceAId": "ib_galicia_2",
+      "provinceBId": "ib_leon_1"
+    },
+    {
+      "countryA": "ib_zone_02",
+      "countryB": "ib_zone_03",
+      "provinceAId": "ib_cantabrico_3",
+      "provinceBId": "ib_ebro_1"
+    },
+    {
+      "countryA": "ib_zone_02",
+      "countryB": "ib_zone_05",
+      "provinceAId": "ib_cantabrico_1",
+      "provinceBId": "ib_leon_1"
+    },
+    {
+      "countryA": "ib_zone_02",
+      "countryB": "ib_zone_06",
+      "provinceAId": "ib_cantabrico_2",
+      "provinceBId": "ib_castilla_1"
+    },
+    {
+      "countryA": "ib_zone_03",
+      "countryB": "ib_zone_04",
+      "provinceAId": "ib_ebro_4",
+      "provinceBId": "ib_cataluna_1"
+    },
+    {
+      "countryA": "ib_zone_03",
+      "countryB": "ib_zone_06",
+      "provinceAId": "ib_ebro_1",
+      "provinceBId": "ib_castilla_1"
+    },
+    {
+      "countryA": "ib_zone_03",
+      "countryB": "ib_zone_07",
+      "provinceAId": "ib_ebro_2",
+      "provinceBId": "ib_aragon_1"
+    },
+    {
+      "countryA": "ib_zone_04",
+      "countryB": "ib_zone_07",
+      "provinceAId": "ib_cataluna_4",
+      "provinceBId": "ib_aragon_1"
+    },
+    {
+      "countryA": "ib_zone_05",
+      "countryB": "ib_zone_06",
+      "provinceAId": "ib_leon_2",
+      "provinceBId": "ib_castilla_2"
+    },
+    {
+      "countryA": "ib_zone_05",
+      "countryB": "ib_zone_09",
+      "provinceAId": "ib_leon_3",
+      "provinceBId": "ib_extremadura_1"
+    },
+    {
+      "countryA": "ib_zone_05",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_leon_3",
+      "provinceBId": "ib_corte_2"
+    },
+    {
+      "countryA": "ib_zone_06",
+      "countryB": "ib_zone_07",
+      "provinceAId": "ib_castilla_3",
+      "provinceBId": "ib_aragon_1"
+    },
+    {
+      "countryA": "ib_zone_06",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_castilla_2",
+      "provinceBId": "ib_corte_2"
+    },
+    {
+      "countryA": "ib_zone_07",
+      "countryB": "ib_zone_08",
+      "provinceAId": "ib_aragon_4",
+      "provinceBId": "ib_sureste_1"
+    },
+    {
+      "countryA": "ib_zone_07",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_aragon_1",
+      "provinceBId": "ib_corte_3"
+    },
+    {
+      "countryA": "ib_zone_08",
+      "countryB": "ib_zone_10",
+      "provinceAId": "ib_sureste_2",
+      "provinceBId": "ib_andalucia_4"
+    },
+    {
+      "countryA": "ib_zone_08",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_sureste_3",
+      "provinceBId": "ib_corte_4"
+    },
+    {
+      "countryA": "ib_zone_08",
+      "countryB": "ib_zone_12",
+      "provinceAId": "ib_sureste_3",
+      "provinceBId": "ib_mancha_2"
+    },
+    {
+      "countryA": "ib_zone_09",
+      "countryB": "ib_zone_10",
+      "provinceAId": "ib_extremadura_3",
+      "provinceBId": "ib_andalucia_1"
+    },
+    {
+      "countryA": "ib_zone_09",
+      "countryB": "ib_zone_11",
+      "provinceAId": "ib_extremadura_1",
+      "provinceBId": "ib_corte_2"
+    },
+    {
+      "countryA": "ib_zone_09",
+      "countryB": "ib_zone_12",
+      "provinceAId": "ib_extremadura_1",
+      "provinceBId": "ib_mancha_1"
+    },
+    {
+      "countryA": "ib_zone_10",
+      "countryB": "ib_zone_12",
+      "provinceAId": "ib_andalucia_2",
+      "provinceBId": "ib_mancha_3"
+    },
+    {
+      "countryA": "ib_zone_11",
+      "countryB": "ib_zone_12",
+      "provinceAId": "ib_corte_1",
+      "provinceBId": "ib_mancha_1"
+    }
+  ],
+  "metadata": {
+    "provinceCount": 47,
+    "countryCount": 12,
+    "capitalCount": 12,
+    "playerCountryCount": 10,
+    "neutralCountryCount": 2,
+    "connectionCount": 24,
+    "seaLinkCount": 0,
+    "continentName": "Península Ibérica",
+    "maxHumanPlayers": 10
+  },
+  "notes": [
+    "Generado automáticamente por scripts/guerra7/maps/generate.js; no editar a mano."
+  ],
+  "continent": {
+    "id": "iberia",
+    "name": "Península Ibérica",
+    "mapId": "iberia",
+    "description": "47 provincias · 12 regiones · hasta 10 jugadores"
+  }
+}
