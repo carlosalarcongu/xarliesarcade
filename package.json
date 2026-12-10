@@ -1,6 +1,6 @@
 {
   "name": "juego-impostor",
-  "version": "1.2.3.3",
+  "version": "1.2.3.4",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
