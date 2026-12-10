@@ -63,7 +63,7 @@ test('Guerra 7: las estadísticas básicas coinciden con el documento v0.4', () 
 });
 
 test('Guerra 7: las unidades especiales respetan sus estadísticas', () => {
-    assert.equal(UNITS.shield_archer.health, 45);
+    assert.equal(UNITS.shield_archer.health, 40);
     assert.equal(UNITS.shield_archer.abilities[0].parameters.damageReduction, 0.2);
 
     assert.equal(UNITS.spiked_squire.abilities[0].parameters.intervalDistanceM, 0.5);
@@ -170,6 +170,13 @@ test('Guerra 7: selección inicial y validación del ejército funcionan', () =>
 
     assert.equal(initial.length, 5);
     assert.equal(getDefaultSelectedUnitId(initial), 'warrior');
+
+    // Un corredor no sale por defecto: en automático haría perder la batalla.
+    for (const clanId of Object.keys(CLANS)) {
+        const unitId = getDefaultSelectedUnitId(getInitialUnitIdsForClan(clanId));
+        assert.notEqual(UNITS[unitId].role, 'front_runner', clanId);
+    }
+    assert.equal(getDefaultSelectedUnitId(['hare']), 'hare', 'si solo hay corredores, sale el corredor');
 
     assert.deepEqual(
         validateArmySelection(initial, initial),

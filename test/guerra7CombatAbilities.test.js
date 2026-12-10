@@ -499,5 +499,5 @@ test('Guerra 7: los efectos activos modifican el daño recibido', () => {
 
     // Escudo pasivo: 0,8. Efecto activo: 0,5.
     assert.equal(result.damage, 6.8);
-    assert.equal(target.currentHealth, 38.2);
+    assert.equal(target.currentHealth, 33.2);
 });

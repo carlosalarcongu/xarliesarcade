@@ -47,7 +47,7 @@ test('el Clan de la Montaña trae el golem y la catapulta', () => {
     assert.deepEqual(getInitialUnitIdsForClan('montana'), ['warrior', 'archer', 'squire', 'golem', 'catapult']);
 
     const golem = UNITS.golem;
-    assert.ok(golem.speedMps <= 0.1, 'el golem es lentísimo');
+    assert.ok(golem.speedMps <= 0.4, 'el golem es lento');
     assert.ok(golem.damage < UNITS.warrior.damage, 'y hace poco daño');
     assert.equal(golem.attack.mode, 'boulder');
     assert.equal(golem.abilities[0].parameters.knockbackM, 5);
@@ -55,7 +55,7 @@ test('el Clan de la Montaña trae el golem y la catapulta', () => {
     const catapult = UNITS.catapult;
     assert.equal(catapult.speedMps, 0);
     assert.equal(catapult.capabilities.deployOffsetM, 1);
-    assert.equal(catapult.attack.cooldownMs, 7000);
+    assert.equal(catapult.attack.cooldownMs, 5000);
     assert.equal(catapult.abilities[0].parameters.radiusM, 2);
     assert.equal(catapult.abilities[0].parameters.secondaryDamageMultiplier, 1);
 });

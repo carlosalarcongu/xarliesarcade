@@ -13,6 +13,15 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.4',
+            date: '10 de diciembre de 2026',
+            items: [
+                '⚔️ Guerra 7 más equilibrada: Liebres y Palomas tardan más en reclutarse, y el Golem y la Catapulta de la Montaña por fin pintan algo.',
+                '🛡️ El Arquero con escudo pierde un poco de vida.',
+                '🤖 En automático ya no se manda por defecto a una Liebre o una Paloma, y la IA más difícil juega mejor.'
+            ]
+        },
+        {
             version: '1.2.3.3',
             date: '10 de diciembre de 2026',
             items: [

@@ -62,7 +62,9 @@ test('sin amenazas, ataca por un carril libre con la tropa que antes puntúa', (
     const decision = ai.decide(battle, 'defender');
 
     assert.equal(decision.mode, 'attack');
-    assert.equal(decision.unitId, 'hare', 'la Liebre es la que más impactos por minuto consigue');
+    // Con la Liebre a 2 s de recarga, el Guerrero (1,5 s) es el que más
+    // impactos por minuto consigue.
+    assert.equal(decision.unitId, 'warrior', 'la tropa que más impactos por minuto consigue');
 });
 
 test('elige contramedidas según la amenaza', () => {

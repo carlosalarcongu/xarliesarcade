@@ -184,7 +184,7 @@ test('Guerra 7: el arquero con escudo reduce un 20% el daño recibido', () => {
     });
 
     assert.equal(result.damage, 13.6);
-    assert.equal(archer.currentHealth, 31.4);
+    assert.equal(archer.currentHealth, 26.4);
 });
 
 test('Guerra 7: el mago genera daño secundario en un radio de un metro', () => {

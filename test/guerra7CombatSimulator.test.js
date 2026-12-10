@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 const {
     CLANS,
+    UNITS,
     getInitialUnitIdsForClan
 } = require('../lib/guerra7/combatConfig');
 
@@ -278,7 +279,7 @@ test('Guerra 7: la velocidad ×2 acelera movimiento y temporizadores', () => {
     assert.equal(result.advancedSimulationMs, 400);
     assert.equal(battle.elapsedMs, 400);
     assert.equal(launched.unit.x, 1.2);
-    assert.equal(battle.teams[0].launchCooldowns.hare, 600);
+    assert.equal(battle.teams[0].launchCooldowns.hare, UNITS.hare.launchCooldownMs - 400);
 });
 
 test('Guerra 7: una liebre alcanza el frente y suma exactamente un 2%', () => {
@@ -366,7 +367,7 @@ test('Guerra 7: Espartaco proporciona dos cargas separadas por sesenta segundos'
         'selected_unit_cooldown'
     );
 
-    simulator.advanceBattle(battle, 1000);
+    simulator.advanceBattle(battle, UNITS.hare.launchCooldownMs);
 
     const first = simulator.activateSpartacus(battle, 'red');
 
