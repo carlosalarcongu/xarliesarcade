@@ -1721,18 +1721,6 @@
         observeCampaign();
     }
 
-    async function copyRoom() {
-        const roomName = state?.roomName || state?.roomId;
-        if (!roomName) return;
-
-        try {
-            await navigator.clipboard.writeText(roomName);
-            feedback(`Sala ${roomName} copiada.`);
-        } catch (_) {
-            window.prompt('Copia el nombre de la sala:', roomName);
-        }
-    }
-
     function leave() {
         const playerId = window.app?.myPlayerId;
         const roomId = window.app?.currentRoomId;
@@ -1799,9 +1787,7 @@
 
                 const action = button.dataset.g7Action;
 
-                if (action === 'copy-room') {
-                    copyRoom();
-                } else if (action === 'toggle-map-menu') {
+                if (action === 'toggle-map-menu') {
                     setMapMenuOpen(!mapMenuOpen);
                 } else if (action === 'set-map') {
                     setMapMenuOpen(false);

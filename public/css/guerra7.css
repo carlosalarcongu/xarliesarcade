@@ -10184,7 +10184,7 @@ html body #guerra7Screen #g7CampaignEntry .g7-campaign-clans .g7-campaign-clan-b
     width: 100%;
     height: auto !important;
     min-height: 0 !important;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 4 / 5;
     margin: 0 !important;
     padding: 9px 8px 8px !important;
     overflow: hidden;
@@ -10240,12 +10240,14 @@ html body #guerra7Screen #g7CampaignEntry .g7-campaign-clans .g7-clan-troop smal
     max-width: 100%;
     min-height: 2.4em;
     overflow: hidden;
-    font-size: 9.5px !important;
+    font-size: 9px !important;
     font-weight: 700;
+    letter-spacing: 0 !important;
     line-height: 1.2;
+    overflow-wrap: normal;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
     opacity: .85;
 }
 
@@ -10331,4 +10333,37 @@ html body #guerra7Screen #g7CampaignEntry .g7-campaign-clans .g7-clan-perk {
     html body #guerra7Screen #g7CampaignEntry .g7-map-option-status {
         color: #8a4f12 !important;
     }
+}
+
+/* Tiempo y dificultad juntos: la dificultad siempre a la derecha del
+   tiempo, sin saltar de línea entre ellos. */
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-settings {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+}
+
+/* En móviles estrechos los dos selectores caben en una línea. */
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-settings .g7-campaign-stepper {
+    gap: 2px;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-settings .g7-campaign-step {
+    min-width: 26px;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-settings .g7-campaign-duration-chip {
+    width: 5.8em;
+    padding: 5px 4px;
+    font-size: 10.5px;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-settings .g7-campaign-difficulty-chip {
+    width: 7.8em;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clans .g7-clan-troops {
+    gap: 3px;
 }

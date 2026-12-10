@@ -53,7 +53,7 @@ test('las flechas de duración y dificultad no se mueven al cambiar el valor', (
     assert.match(read('public/js/guerra7-campaign.js'), /button\.disabled = !enabled \|\| index < 0/);
 });
 
-test('tarjetas de clan cuadradas con retratos de sus tropas y un resumen corto', () => {
+test('tarjetas de clan algo más altas que anchas con retratos de sus tropas y un resumen corto', () => {
     for (const clan of Object.values(CLANS)) {
         assert.ok(clan.doctrine.summary && clan.doctrine.summary.length <= 30, clan.id);
     }
@@ -63,5 +63,5 @@ test('tarjetas de clan cuadradas con retratos de sus tropas y un resumen corto',
     assert.match(source, /xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
     assert.match(source, /'g7-clan-perk', clan\.doctrine\?\.summary/);
     const css = read('public/css/guerra7.css');
-    assert.match(css, /\.g7-campaign-clan-button \{[^}]*aspect-ratio: 1 \/ 1;[^}]*border-radius: 16px/);
+    assert.match(css, /\.g7-campaign-clan-button \{[^}]*aspect-ratio: 4 \/ 5;[^}]*border-radius: 16px/);
 });

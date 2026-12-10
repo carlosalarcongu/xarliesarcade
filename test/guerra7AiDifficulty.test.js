@@ -404,7 +404,10 @@ test('lobby: duración y dificultad con flechas − / + en la barra de la sala',
     const view = fs.readFileSync(require.resolve('../views/games/guerra7.ejs'), 'utf8');
     const client = fs.readFileSync(require.resolve('../public/js/guerra7-campaign.js'), 'utf8');
 
-    const bar = view.match(/class="g7-campaign-room-bar">[\s\S]*?id="g7CampaignCopyRoom"/)[0];
+    const bar = view.match(/class="g7-campaign-room-bar">[\s\S]*?id="g7TutorialReset"/)[0];
+    // Dificultad a la derecha del tiempo, en el mismo grupo; sin «Copiar sala».
+    assert.match(bar, /class="g7-campaign-settings">[\s\S]*duration-step[\s\S]*difficulty-step/);
+    assert.doesNotMatch(view, /copy-room|g7CampaignCopyRoom/);
     assert.equal((bar.match(/data-g7-action="duration-step"/g) || []).length, 2);
     assert.equal((bar.match(/data-g7-action="difficulty-step"/g) || []).length, 2);
     assert.match(bar, /id="g7CampaignDifficultyChip"/);
