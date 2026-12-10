@@ -13,6 +13,18 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.5',
+            date: '10 de diciembre de 2026',
+            items: [
+                '🦅 Guerra 7 estrena tropas: el Halcón (Cielo) y el Trampero (Cazador) cazan Liebres y Palomas, el Hondero (Cavernícola) lanza piedras y el Abanderado (Clero) anima a los suyos a pegar más fuerte.',
+                '🐏 Nueva recompensa de capital: el Ariete, lento pero que golpea el frente por dos.',
+                '👋 Se despiden Judas, el Curandero, el Escudero con clavos y el Guerrero sin escudo.',
+                '⚖️ Clanes más igualados: ninguno arrasa ni se queda atrás.',
+                '🚪 «Salir de sala» ahora te saca de verdad y deja tu hueco libre; si vuelves, entras si queda sitio. «Consejos» está justo a su derecha.',
+                '🗺️ El nombre de cada nación aparece sobre su capital en el mapa.'
+            ]
+        },
+        {
             version: '1.2.3.4',
             date: '10 de diciembre de 2026',
             items: [

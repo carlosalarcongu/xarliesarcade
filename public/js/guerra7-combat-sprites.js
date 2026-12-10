@@ -50,6 +50,11 @@
         const isCatapult = profile === 'catapult';
         const isGunner = profile === 'machine_gunner';
         const isTrainer = profile === 'dove_trainer';
+        const isFalcon = profile === 'falcon';
+        const isSlinger = profile === 'slinger';
+        const isBearer = profile === 'standard_bearer';
+        const isTrapper = profile === 'trapper';
+        const isRam = profile === 'battering_ram';
 
         const hasShield =
             profile.includes('shield') ||
@@ -60,7 +65,83 @@
 
         let figure = '';
 
-        if (isGunner) {
+        if (isFalcon) {
+            // Halcón: ave de presa en vuelo, alas abiertas con las puntas
+            // del color del equipo y garras por delante.
+            figure = `
+                <path d="M -22 -12 Q -10 -22 -2 -10 Q 6 -24 22 -16 Q 12 -8 4 -4 L -4 -4 Q -12 -6 -22 -12 Z"
+                    fill="#8a6a46" stroke="${dark}" stroke-width="1.6"/>
+                <path d="M -22 -12 L -15 -11 M 22 -16 L 15 -13" stroke="${fill}" stroke-width="3" stroke-linecap="round"/>
+                <ellipse cx="0" cy="-4" rx="6" ry="8" fill="#b08a5c" stroke="${dark}" stroke-width="1.4"/>
+                <circle cx="5" cy="-12" r="4.5" fill="#6d5236" stroke="${dark}" stroke-width="1.3"/>
+                <path d="M 9 -12 L 13 -10 L 9 -9 Z" fill="#e8b84a" stroke="${dark}" stroke-width=".8"/>
+                <circle cx="6" cy="-13" r="1" fill="#151515"/>
+                <path d="M -2 4 L -3 9 M 2 4 L 4 9" stroke="#e8b84a" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M -6 2 L -11 8 L -4 6 Z" fill="${dark}"/>
+            `;
+        } else if (isSlinger) {
+            // Hondero: pieles, melena y una honda girando sobre la cabeza.
+            figure = `
+                <path d="M -6 18 L -7 6 M 5 18 L 6 6" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+                <path d="M -10 7 L -9 -10 Q 0 -14 9 -10 L 10 7 Z"
+                    fill="#8b6a45" stroke="${dark}" stroke-width="1.7"/>
+                <path d="M -9 -4 L 9 -2 M -8 2 L 9 4" stroke="${fill}" stroke-width="2"/>
+                <circle cx="0" cy="-18" r="7" fill="${light}" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M -8 -20 Q -6 -28 1 -27 Q 9 -27 8 -19 L 6 -22 L 3 -20 L 0 -23 L -3 -20 L -6 -23 Z"
+                    fill="#4a3424" stroke="${dark}" stroke-width="1"/>
+                <path d="M 6 -8 L 12 -24" stroke="${fill}" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M 12 -24 Q 20 -36 26 -26" fill="none" stroke="#6d5236" stroke-width="1.4"/>
+                <circle cx="26" cy="-25" r="2.6" fill="#8f8a84" stroke="${dark}" stroke-width="1"/>
+            `;
+        } else if (isBearer) {
+            // Abanderado: túnica, asta alta y un estandarte del color del
+            // equipo con una estrella.
+            figure = `
+                <path d="M -6 18 L -7 6 M 5 18 L 6 6" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+                <path d="M -11 8 L -9 -11 Q 0 -15 9 -11 L 11 8 Z"
+                    fill="#e9e2cf" stroke="${dark}" stroke-width="1.7"/>
+                <path d="M 0 -11 L 0 8" stroke="${fill}" stroke-width="3"/>
+                <circle cx="0" cy="-19" r="7" fill="${light}" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M -8 -21 Q 0 -29 8 -21 Z" fill="${armor}" stroke="${dark}" stroke-width="1.2"/>
+                <path d="M 12 18 L 12 -38" stroke="#8a6a3c" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M 12 -37 L 30 -33 L 25 -27 L 30 -21 L 12 -21 Z"
+                    fill="${fill}" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M 19 -32 L 20.5 -29 L 23.5 -29 L 21 -27 L 22 -24 L 19 -26 L 16.5 -24 L 17.5 -27 L 15 -29 L 18 -29 Z"
+                    fill="#ffe08a"/>
+                <path d="M 6 -6 L 12 -10" stroke="${light}" stroke-width="3" stroke-linecap="round"/>
+            `;
+        } else if (isTrapper) {
+            // Trampero: gorro de piel, capa verde y una red plegada en la mano.
+            figure = `
+                <path d="M -6 18 L -7 6 M 5 18 L 6 6" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+                <path d="M -12 8 L -10 -11 Q 0 -15 10 -11 L 12 8 Z"
+                    fill="#4f6b3c" stroke="${dark}" stroke-width="1.7"/>
+                <path d="M -10 -4 L 10 -4" stroke="${fill}" stroke-width="2.4"/>
+                <circle cx="0" cy="-18" r="7" fill="${light}" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M -9 -19 Q -8 -29 1 -29 Q 10 -28 9 -19 Z" fill="#7a5a38" stroke="${dark}" stroke-width="1.2"/>
+                <path d="M -9 -19 L -14 -12" stroke="#7a5a38" stroke-width="3" stroke-linecap="round"/>
+                <path d="M 7 -6 L 15 -10" stroke="${fill}" stroke-width="3.4" stroke-linecap="round"/>
+                <circle cx="20" cy="-12" r="7" fill="none" stroke="#d8c79a" stroke-width="1.3"/>
+                <path d="M 13 -12 L 27 -12 M 20 -19 L 20 -5 M 15 -17 L 25 -7 M 15 -7 L 25 -17"
+                    stroke="#d8c79a" stroke-width=".9"/>
+            `;
+        } else if (isRam) {
+            // Ariete: tronco con cabeza de hierro sobre un carro con ruedas
+            // y un techo de madera del color del equipo.
+            figure = `
+                <path d="M -22 2 L 18 2 L 22 -2 L 22 8 L 18 6 L -22 6 Z"
+                    fill="#7a5532" stroke="${dark}" stroke-width="1.6"/>
+                <path d="M 18 -3 L 28 -1 L 28 9 L 18 11 Z" fill="#5e6266" stroke="${dark}" stroke-width="1.5"/>
+                <path d="M -20 -2 L -16 -18 L 14 -18 L 18 -2 Z"
+                    fill="${armor}" stroke="${dark}" stroke-width="1.6"/>
+                <path d="M -16 -18 L 0 -26 L 14 -18" fill="${fill}" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M -18 8 L -18 14 M 14 8 L 14 14" stroke="${dark}" stroke-width="2"/>
+                <circle cx="-14" cy="15" r="5" fill="#5b3d22" stroke="${dark}" stroke-width="1.4"/>
+                <circle cx="10" cy="15" r="5" fill="#5b3d22" stroke="${dark}" stroke-width="1.4"/>
+                <circle cx="-14" cy="15" r="1.4" fill="${light}"/>
+                <circle cx="10" cy="15" r="1.4" fill="${light}"/>
+            `;
+        } else if (isGunner) {
             // Ametrallador: casco, cinta de balas cruzada y un arma de cañón
             // largo apoyada en la cadera.
             figure = `
@@ -370,7 +451,12 @@
         golem: 'Golem',
         catapult: 'Catapulta',
         machine_gunner: 'Ametrallador',
-        dove_trainer: 'Instructor'
+        dove_trainer: 'Instructor',
+        falcon: 'Halcón',
+        slinger: 'Hondero',
+        standard_bearer: 'Abanderado',
+        trapper: 'Trampero',
+        battering_ram: 'Ariete'
     });
 
     function getUnitShortName(unit) {
@@ -792,6 +878,60 @@
                 <path d="M31 22 L41 17" stroke="#7a5a8c" stroke-width="3.4" stroke-linecap="round"/>
                 <ellipse cx="42" cy="13" rx="5" ry="3.5" fill="#efe9dc" stroke="#38251a" stroke-width="1"/>
                 <path d="M46 13 L48 14 L46 15 Z" fill="#e0a348"/>`;
+
+        figures.falcon = `
+                <ellipse cx="24" cy="45" rx="10" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M3 18 Q14 6 21 19 Q30 4 45 13 Q35 22 27 26 L20 26 Q11 24 3 18 Z"
+                    fill="#8a6a46" stroke="#3a2818" stroke-width="1.5"/>
+                <ellipse cx="24" cy="27" rx="6" ry="9" fill="#b08a5c" stroke="#3a2818" stroke-width="1.3"/>
+                <circle cx="29" cy="17" r="4.5" fill="#6d5236" stroke="#3a2818" stroke-width="1.2"/>
+                <path d="M33 17 L37 19 L33 20 Z" fill="#e8b84a"/>
+                <circle cx="30" cy="16" r="1" fill="#151515"/>
+                <path d="M22 36 L21 42 M26 36 L28 42" stroke="#e8b84a" stroke-width="1.6" stroke-linecap="round"/>`;
+        figures.slinger = `
+                <ellipse cx="24" cy="45" rx="12" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M18 30 L16 43 M29 30 L31 43" stroke="#38251a" stroke-width="3"/>
+                <path d="M15 19 Q24 14 33 19 L32 32 L16 32 Z"
+                    fill="#8b6a45" stroke="#3a2818" stroke-width="1.6"/>
+                <circle cx="24" cy="12" r="6" fill="#d0aa83" stroke="#38251a" stroke-width="1.2"/>
+                <path d="M17 11 Q18 3 25 4 Q32 4 31 11 L29 9 L26 11 L24 8 L21 11 L19 8 Z" fill="#4a3424"/>
+                <path d="M31 21 L36 8" stroke="#8b6a45" stroke-width="3" stroke-linecap="round"/>
+                <path d="M36 8 Q42 0 46 7" fill="none" stroke="#6d5236" stroke-width="1.3"/>
+                <circle cx="45" cy="7" r="2.4" fill="#8f8a84" stroke="#3a3632" stroke-width="1"/>`;
+        figures.standard_bearer = `
+                <ellipse cx="24" cy="45" rx="12" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M18 30 L16 43 M29 30 L31 43" stroke="#38251a" stroke-width="3"/>
+                <path d="M14 19 Q24 14 33 19 L33 33 L15 33 Z"
+                    fill="#e9e2cf" stroke="#3a2818" stroke-width="1.6"/>
+                <path d="M24 17 L24 33" stroke="#b03a3a" stroke-width="2.4"/>
+                <circle cx="24" cy="12" r="6" fill="#d0aa83" stroke="#38251a" stroke-width="1.2"/>
+                <path d="M36 44 L36 2" stroke="#8a6a3c" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M36 3 L47 6 L43 10 L47 14 L36 14 Z" fill="#b03a3a" stroke="#3a2818" stroke-width="1.1"/>
+                <circle cx="40" cy="8.5" r="1.8" fill="#ffe08a"/>`;
+        figures.trapper = `
+                <ellipse cx="24" cy="45" rx="12" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M18 30 L16 43 M29 30 L31 43" stroke="#38251a" stroke-width="3"/>
+                <path d="M13 19 Q24 14 34 19 L34 33 L14 33 Z"
+                    fill="#4f6b3c" stroke="#2c3324" stroke-width="1.6"/>
+                <circle cx="24" cy="12" r="6" fill="#d0aa83" stroke="#38251a" stroke-width="1.2"/>
+                <path d="M17 11 Q18 3 25 3 Q32 4 31 11 Z" fill="#7a5a38"/>
+                <path d="M17 11 L13 17" stroke="#7a5a38" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="40" cy="22" r="6.5" fill="none" stroke="#b8a674" stroke-width="1.3"/>
+                <path d="M33.5 22 L46.5 22 M40 15.5 L40 28.5 M35.5 17.5 L44.5 26.5 M35.5 26.5 L44.5 17.5"
+                    stroke="#b8a674" stroke-width=".9"/>`;
+        figures.battering_ram = `
+                <ellipse cx="24" cy="45" rx="16" ry="2"
+                    fill="#38251a" opacity=".22"/>
+                <path d="M4 26 L38 26 L38 31 L4 31 Z" fill="#7a5532" stroke="#3a2818" stroke-width="1.4"/>
+                <path d="M38 24 L46 26 L46 31 L38 33 Z" fill="#5e6266" stroke="#2a2c30" stroke-width="1.3"/>
+                <path d="M6 24 L10 10 L34 10 L38 24 Z" fill="#9c7447" stroke="#3a2818" stroke-width="1.5"/>
+                <path d="M10 10 L22 4 L34 10" fill="#b03a3a" stroke="#3a2818" stroke-width="1.2"/>
+                <circle cx="12" cy="38" r="5" fill="#5b3d22" stroke="#3a2818" stroke-width="1.3"/>
+                <circle cx="32" cy="38" r="5" fill="#5b3d22" stroke="#3a2818" stroke-width="1.3"/>`;
 
         const figure = figures[profileId] || figures.warrior;
 

@@ -416,8 +416,21 @@
 
 
 
+    // Nombre que se muestra sobre la capital de cada país: el de la nación
+    // de la sala si la hay (campaña), o el del país en el mapa.
+    function capitalNationName(zoneId) {
+        const team = campaignState?.teams?.find(item => item.zoneId === zoneId);
+        const nation = campaignState?.nations?.find(item => item.zoneId === zoneId);
+        return team?.nationName || nation?.name || countryById(zoneId)?.displayName || '';
+    }
+
     function applyCampaignPresentation() {
         if (!mapData) return;
+
+        for (const label of document.querySelectorAll('#g7CapitalLayer .g7-capital-nation')) {
+            const name = capitalNationName(label.dataset.capitalZoneId);
+            if (label.textContent !== name) label.textContent = name;
+        }
 
         const polygons = Array.from(
             document.querySelectorAll('#g7ProvinceLayer .g7-province')
@@ -980,6 +993,17 @@
                     });
                     symbol.textContent = '♜';
                     group.appendChild(symbol);
+
+                    // Nombre de la nación encima de su capital (lobby y guerra).
+                    const nationLabel = createSvgElement('text', {
+                        x,
+                        y: y - 34,
+                        class: 'g7-capital-nation',
+                        'data-capital-zone-id': province.zoneId
+                    });
+                    nationLabel.textContent = capitalNationName(province.zoneId);
+                    group.appendChild(nationLabel);
+
                     capitalLayer.appendChild(group);
                 }
             }

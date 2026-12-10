@@ -195,65 +195,87 @@ test('Guerra 7: permisos, sala, cuatro plazas, clanes y seis naciones', () => {
 });
 
 
-test('Guerra 7: volver al hub conserva la plaza y permite recuperar la sesión', () => {
+test('Guerra 7: «Salir de Sala» libera la plaza y quien vuelve entra como nuevo', () => {
     const io = createIo();
+    const host = createSocket('detach-host', io);
+    game.handleSocket(io, host);
+    game.handleJoin(host, 'anfitrion', 'NEW', {});
+    const roomId = lastEvent(host, 'joinedSuccess')?.payload?.roomId;
+
     const first = createSocket('detach-first', io);
-
     game.handleSocket(io, first);
-    game.handleJoin(first, 'capitan', 'NEW', {});
-
+    game.handleJoin(first, 'capitan', roomId, {});
     const joined = lastEvent(first, 'joinedSuccess')?.payload;
+    assert.ok(joined?.playerId);
 
-    assert.ok(joined?.roomId);
-    assert.match(
-        joined.roomId,
-        /^G7-(REDUNSON|GRENUNSON|BLUNOSON|VIENZSON|YELUNSON|ORENSON)-[A-F0-9]{4}$/
-    );
+    first.handlers.get('guerra7_campaign_detach')({ playerId: joined.playerId, roomId });
 
-    const detach = first.handlers.get('guerra7_campaign_detach');
-    assert.equal(typeof detach, 'function');
+    assert.equal(lastEvent(first, 'guerra7CampaignDetached')?.payload?.success, true);
+    assert.equal(first.joinedRooms.has('guerra7_' + roomId), false);
 
-    detach({
-        playerId: joined.playerId,
-        roomId: joined.roomId
-    });
+    host.handlers.get('guerra7_campaign_sync')();
+    const state = lastEvent(host, 'guerra7CampaignState')?.payload;
+    assert.equal(state.players.some(item => item.id === joined.playerId), false, 'ya no está en la sala');
 
-    assert.equal(
-        lastEvent(first, 'guerra7CampaignDetached')?.payload?.success,
-        true
-    );
-
-    assert.equal(
-        first.joinedRooms.has('guerra7_' + joined.roomId),
-        false
-    );
-
+    // La plaza antigua no se puede recuperar...
     const second = createSocket('detach-second', io);
     game.handleSocket(io, second);
+    game.handleRejoin(second, joined.playerId, roomId, { resumeToken: joined.resumeToken });
+    assert.notEqual(lastEvent(second, 'joinedSuccess')?.payload?.isRejoin, true);
 
-    game.handleRejoin(
-        second,
-        joined.playerId,
-        joined.roomId,
-        { resumeToken: joined.resumeToken }
-    );
+    // ...pero puede volver a unirse si hay hueco.
+    game.handleJoin(second, 'capitan', roomId, {});
+    const again = lastEvent(second, 'joinedSuccess')?.payload;
+    assert.equal(again?.roomId, roomId);
+    assert.notEqual(again?.playerId, joined.playerId);
 
-    const resumed = lastEvent(second, 'joinedSuccess')?.payload;
+    game.forceCloseRoom(io, roomId);
+});
 
-    assert.equal(resumed?.isRejoin, true);
-    assert.equal(resumed?.playerId, joined.playerId);
-    assert.equal(resumed?.roomId, joined.roomId);
+test('Guerra 7: salir en plena guerra deja la nación a la IA para quien llegue', async () => {
+    const io = createIo();
+    const host = createSocket('leave-host', io);
+    game.handleSocket(io, host);
+    game.handleJoin(host, 'anfitrion', 'NEW', {});
+    const roomId = lastEvent(host, 'joinedSuccess')?.payload?.roomId;
 
-    const sync = second.handlers.get('guerra7_campaign_sync');
-    sync();
+    const quitter = createSocket('leave-quitter', io);
+    game.handleSocket(io, quitter);
+    game.handleJoin(quitter, 'desertor', roomId, {});
+    const joined = lastEvent(quitter, 'joinedSuccess')?.payload;
 
-    const state = lastEvent(second, 'guerra7CampaignState')?.payload;
-    const player = state?.players.find(item => item.id === joined.playerId);
+    sendAction(host, { type: 'selectClan', clanId: 'cazador' });
+    sendAction(host, { type: 'selectNation', nationId: 'redoria' });
+    sendAction(quitter, { type: 'selectClan', clanId: 'cielo' });
+    sendAction(quitter, { type: 'selectNation', nationId: 'verdalia' });
+    sendAction(host, { type: 'startWar' });
+    await new Promise(resolve => setTimeout(resolve, 5100));
 
-    assert.equal(player?.connected, true);
-    assert.equal(player?.abandoned, false);
+    host.handlers.get('guerra7_campaign_sync')();
+    const before = lastEvent(host, 'guerra7CampaignState')?.payload;
+    const quitterTeam = before.teams.find(team => team.playerId === joined.playerId);
+    assert.ok(quitterTeam, 'el desertor tiene nación');
 
-    game.forceCloseRoom(io, joined.roomId);
+    quitter.handlers.get('guerra7_campaign_detach')({ playerId: joined.playerId, roomId });
+
+    host.handlers.get('guerra7_campaign_sync')();
+    const after = lastEvent(host, 'guerra7CampaignState')?.payload;
+    const freed = after.teams.find(team => team.nationId === quitterTeam.nationId);
+    assert.equal(freed.isBot, true);
+    assert.equal(freed.playerId, null);
+
+    const newcomer = createSocket('leave-newcomer', io);
+    game.handleSocket(io, newcomer);
+    game.handleJoin(newcomer, 'relevo', roomId, {});
+    const late = lastEvent(newcomer, 'joinedSuccess')?.payload;
+    assert.ok(late?.playerId);
+    sendAction(newcomer, { type: 'claimNation', nationId: quitterTeam.nationId });
+    newcomer.handlers.get('guerra7_campaign_sync')();
+    const claimed = lastEvent(newcomer, 'guerra7CampaignState')?.payload
+        .teams.find(team => team.nationId === quitterTeam.nationId);
+    assert.equal(claimed.playerId, late.playerId);
+
+    game.forceCloseRoom(io, roomId);
 });
 
 test('Guerra 7: un participante puede reclamar una nación de IA tras comenzar la guerra', async () => {
@@ -335,10 +357,10 @@ test('Guerra 7: un participante puede reclamar una nación de IA tras comenzar l
     game.forceCloseRoom(io, roomId);
 });
 
-test('Guerra 7: el cliente conserva las credenciales al volver al hub', () => {
+test('Guerra 7: el cliente olvida las credenciales al salir de la sala', () => {
     const client = require('node:fs').readFileSync('public/js/guerra7-campaign.js', 'utf8');
     assert.match(client, /guerra7_campaign_detach/);
-    assert.match(client, /Conservamos localStorage/);
+    assert.match(client, /localStorage\.removeItem\('guerra7' \+ suffix\)/);
     assert.match(client, /claim-nation/);
 });
 

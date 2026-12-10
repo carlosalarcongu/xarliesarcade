@@ -55,8 +55,8 @@ function place(battle, teamId, unitTypeId, x, { speed } = {}) {
     return unit;
 }
 
-test('tropas de capital: dos, sin clan y fuera de los ejércitos iniciales', () => {
-    assert.deepEqual(CAPITAL_REWARD_UNIT_IDS, ['machine_gunner', 'dove_trainer']);
+test('tropas de capital: tres, sin clan y fuera de los ejércitos iniciales', () => {
+    assert.deepEqual(CAPITAL_REWARD_UNIT_IDS, ['machine_gunner', 'dove_trainer', 'battering_ram']);
     assert.deepEqual([...RULES.capitalRewards.unitIds], CAPITAL_REWARD_UNIT_IDS);
     assert.equal(RULES.capitalRewards.enabled, true);
 
@@ -78,6 +78,9 @@ test('tropas de capital: dos, sin clan y fuera de los ejércitos iniciales', () 
     assert.equal(UNITS.dove_trainer.attack, null);
     assert.equal(UNITS.dove_trainer.abilities[0].type, 'summon_units');
     assert.equal(UNITS.dove_trainer.abilities[0].parameters.unitTypeId, 'dove');
+    // El ariete no ataca y su impacto en el frente vale doble.
+    assert.equal(UNITS.battering_ram.attack, null);
+    assert.equal(UNITS.battering_ram.capabilities.frontImpactMultiplier, 2);
 });
 
 test('ametrallador: sin haber disparado no cae; al quedarse sin blancos, sí', () => {
@@ -177,7 +180,7 @@ test('capital: la primera conquista da una tropa al azar y entra en el hueco lib
     assert.equal(winner.selectedUnitIds.length, RULES.army.maximumSelectedUnitTypes);
 });
 
-test('capital: la segunda da la que falta; con las dos, coronas', () => {
+test('capital: las siguientes dan las que faltan; con todas, coronas', () => {
     const winner = team();
     const first = manager.grantCapitalReward(winner, () => 0);
     assert.equal(first.unitId, 'machine_gunner');
@@ -190,15 +193,18 @@ test('capital: la segunda da la que falta; con las dos, coronas', () => {
     assert.ok(!winner.selectedUnitIds.includes('dove_trainer'));
 
     const third = manager.grantCapitalReward(winner, () => 0);
-    assert.equal(third.unitId, null);
-    assert.equal(third.crowns, RULES.rewards.duplicateCapturedUnit);
+    assert.equal(third.unitId, 'battering_ram');
+
+    const fourth = manager.grantCapitalReward(winner, () => 0);
+    assert.equal(fourth.unitId, null);
+    assert.equal(fourth.crowns, RULES.rewards.duplicateCapturedUnit);
     assert.equal(winner.crowns, RULES.rewards.duplicateCapturedUnit);
 });
 
 test('capital: el azar real elige entre las que faltan; los neutrales no reciben nada', () => {
     const seen = new Set();
     for (let i = 0; i < 40; i++) seen.add(manager.grantCapitalReward(team()).unitId);
-    assert.deepEqual([...seen].sort(), ['dove_trainer', 'machine_gunner']);
+    assert.deepEqual([...seen].sort(), ['battering_ram', 'dove_trainer', 'machine_gunner']);
 
     assert.equal(manager.grantCapitalReward(team({ isNeutral: true })), null);
     assert.equal(manager.grantCapitalReward(null), null);

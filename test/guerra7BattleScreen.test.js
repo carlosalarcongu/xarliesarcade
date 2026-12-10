@@ -51,9 +51,9 @@ test('sin botones de «ver resultado»: solo se retoman batallas en curso', () =
     assert.match(campaign, /battle\.viewerSide &&\s*battle\.status === 'ACTIVE'/);
 });
 
-test('«Salir de Sala» siempre desconecta de la sala conservando la plaza', () => {
+test('«Salir de Sala» siempre avisa al servidor y libera la plaza', () => {
     assert.match(campaign, /\/\/ Siempre se avisa:[^\n]*\n[^\n]*\n\s*socket\.emit\('guerra7_campaign_detach', \{/);
-    assert.match(campaign, /Conservamos localStorage: permite recuperar la misma plaza/);
+    assert.match(campaign, /Volver a entrar ocupa un hueco libre/);
 });
 
 test('el mapa no tiene la cabecera «Teatro de operaciones · Territorios conocidos»', () => {
@@ -111,9 +111,10 @@ test('mapa de la sala: sin leyenda ni rótulo de campaña, con selector de Arcad
     assert.match(css, /#g7CampaignTerritoryInfo\.g7-arcadepedia-off \{\s*display: none !important;/);
 });
 
-test('«Consejos» va en la franja de la sala y no hay botones de sonido ni vibración', () => {
-    const bar = view.slice(view.indexOf('class="g7-campaign-room-bar"'), view.indexOf('id="g7CampaignFeedback"'));
-    assert.match(bar, /id="g7TutorialReset"[^>]*>Consejos<\/button>/);
+test('«Consejos» va a la derecha de «Salir de Sala» y no hay botones de sonido ni vibración', () => {
+    const actions = view.slice(view.indexOf('class="g7-header-actions"'), view.indexOf('class="g7-landing-summary"'));
+    assert.match(actions, /Salir de Sala[\s\S]*id="g7TutorialReset"[^>]*>Consejos<\/button>/);
+    assert.equal((view.match(/id="g7TutorialReset"/g) || []).length, 1);
     assert.doesNotMatch(view, /Ver tutorial/);
     assert.doesNotMatch(view, /g7ToggleSound|g7ToggleVibration|g7-experience-controls/);
 });
@@ -123,4 +124,18 @@ test('modo claro de la sala: tarjetas claras y textos oscuros', () => {
     assert.match(light, /prefers-color-scheme: light/);
     assert.match(light, /\.g7-campaign-shell \{[^}]*background: linear-gradient\(180deg, #fffdf8, #f4ecdf\)/);
     assert.match(light, /\.g7-info-card \.g7-tag \{[^}]*color: #3f3426/);
+});
+
+test('el nombre de cada nación aparece sobre su capital (lobby y guerra)', () => {
+    const map = require('node:fs').readFileSync('public/js/guerra7.js', 'utf8');
+    const css = require('node:fs').readFileSync('public/css/guerra7.css', 'utf8');
+    assert.match(map, /class: 'g7-capital-nation'/);
+    assert.match(map, /nationLabel\.textContent = capitalNationName\(province\.zoneId\)/);
+    // Se actualiza con los nombres de la sala en cada estado.
+    assert.match(map, /function applyCampaignPresentation\(\) \{[\s\S]*?#g7CapitalLayer \.g7-capital-nation/);
+    assert.match(css, /\.g7-capital-nation \{[^}]*paint-order: stroke;/);
+});
+
+test('no se muestra el texto de premios de la dificultad de la IA', () => {
+    assert.doesNotMatch(campaign, /difficultyRewardText|· premio|resto sin premio/);
 });

@@ -726,18 +726,8 @@
         renderStepper('duration-step', host && lobby, index, options.length);
     }
 
-    // Dificultad de la IA (solo el anfitrión, en el lobby), con su premio.
-    function difficultyRewardText(option) {
-        if (!option) return '';
-        const places = (option.placements || [])
-            .map((points, index) => `${index + 1}.º ${points}`)
-            .join(' · ');
-        const rest = Number(option.others) > 0
-            ? ` · resto ${option.others}`
-            : ' · resto sin premio';
-        return `${places}${rest} xarcoins`;
-    }
-
+    // Dificultad de la IA (solo el anfitrión, en el lobby). Sin texto de
+    // premios: no se muestran los xarcoins de cada puesto.
     function renderDifficultyChoice(host, lobby) {
         const options = Array.isArray(state?.aiDifficultyOptions) ? state.aiDifficultyOptions : [];
         const index = Math.max(0, options.findIndex(option => option.id === state?.aiDifficulty));
@@ -747,7 +737,7 @@
         if (chip && option) {
             chip.textContent = `IA · ${option.name}`;
             chip.dataset.level = option.id;
-            chip.title = `Dificultad de la IA: ${option.name}. Premio: ${difficultyRewardText(option)}.`;
+            chip.title = `Dificultad de la IA: ${option.name}.`;
         }
 
         renderStepper('difficulty-step', host && lobby, index, options.length);
@@ -755,10 +745,10 @@
         const note = get('g7CampaignDifficultyNote');
         if (note && option) {
             const rule = option.attackTimeVictoryPercent
-                ? ` Sus ataques ganan por tiempo con más del ${option.attackTimeVictoryPercent} %.`
+                ? `IA ${option.name.toLowerCase()}: sus ataques ganan por tiempo con más del ${option.attackTimeVictoryPercent} %.`
                 : '';
-            note.textContent = `IA ${option.name.toLowerCase()} · premio ${difficultyRewardText(option)}.${rule}`;
-            note.hidden = !lobby;
+            note.textContent = rule;
+            note.hidden = !lobby || !rule;
         }
     }
 
@@ -1238,12 +1228,9 @@
 
         const note = get('g7CampaignRewardNote');
         if (note) {
-            const level = (state?.aiDifficultyOptions || [])
-                .find(option => option.id === result?.aiDifficulty);
-            const levelText = level ? `IA ${level.name.toLowerCase()}: ${difficultyRewardText(level)}. ` : '';
             note.textContent = rewards.size
-                ? `${levelText}Los xarcoins se suman a tu cuenta una sola vez por campaña.`
-                : levelText;
+                ? 'Los xarcoins se suman a tu cuenta una sola vez por campaña.'
+                : '';
         }
 
         const rematch = get('g7CampaignRematch');
@@ -1726,14 +1713,17 @@
         const roomId = window.app?.currentRoomId;
 
         // Siempre se avisa: el servidor identifica al jugador por su
-        // conexión, lo marca como desconectado y le guarda la plaza.
+        // conexión y lo saca de la sala (la plaza queda libre).
         socket.emit('guerra7_campaign_detach', {
             ...(playerId ? { playerId } : {}),
             ...(roomId ? { roomId } : {})
         });
 
-        // Conservamos localStorage: permite recuperar la misma plaza
-        // y el mismo país al volver a entrar.
+        // La plaza ya no existe: se olvidan las credenciales guardadas para
+        // no intentar recuperarla. Volver a entrar ocupa un hueco libre.
+        for (const suffix of ['_playerId', '_roomId', '_resumeToken']) {
+            try { localStorage.removeItem('guerra7' + suffix); } catch (_) { /* sin almacenamiento */ }
+        }
         resetLocalCampaign();
     }
 

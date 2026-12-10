@@ -14,9 +14,18 @@ const {
     validateArmySelection
 } = require('../lib/guerra7/combatConfig');
 
-test('Guerra 7: existen ocho clanes y veintiuna unidades (19 de clan o comunes y 2 de capital)', () => {
+test('Guerra 7: existen ocho clanes y veintidós unidades en juego (19 de clan o comunes y 3 de capital) y 4 retiradas', () => {
     assert.equal(Object.keys(CLANS).length, 8);
-    assert.equal(Object.keys(UNITS).length, 21);
+    const active = Object.values(UNITS).filter(unit => !unit.retired);
+    assert.equal(active.length, 22);
+    assert.deepEqual(
+        Object.values(UNITS).filter(unit => unit.retired).map(unit => unit.id).sort(),
+        ['healer', 'judas', 'spiked_squire', 'unshielded_warrior']
+    );
+    // Ningún clan trae una tropa retirada.
+    for (const clan of Object.values(CLANS)) {
+        for (const id of clan.initialUnitIds) assert.equal(UNITS[id].retired, false, `${clan.id}: ${id}`);
+    }
     assert.equal(COMMON_UNIT_IDS.length, 3);
 });
 

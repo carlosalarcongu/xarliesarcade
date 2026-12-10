@@ -23,13 +23,14 @@ function findClan(unitIds) {
 }
 
 function makeTeam(id, unitIds = ['warrior']) {
-    const clanId = findClan(unitIds);
-    assert.ok(clanId, `No existe clan para ${unitIds.join(', ')}`);
+    // Las tropas retiradas (curandero, escudero con clavos, Judas) ya no
+    // están en ningún clan, pero el motor sigue sabiendo usarlas.
+    const clanId = findClan(unitIds) || 'cazador';
 
     return {
         id,
         clanId,
-        unlockedUnitIds: getInitialUnitIdsForClan(clanId),
+        unlockedUnitIds: [...new Set([...getInitialUnitIdsForClan(clanId), ...unitIds])],
         selectedUnitIds: [...unitIds],
         selectedUnitId: unitIds[0],
         autoLaunch: false

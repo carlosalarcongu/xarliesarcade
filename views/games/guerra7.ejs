@@ -4,10 +4,14 @@
 
     <header class="g7-header" aria-label="Guerra 7">
         <div class="g7-header-top g7-landing-top">
-            <button type="button" class="g7-back-button g7-exit-button"
-                onclick="window.guerra7Campaign ? window.guerra7Campaign.leave() : app.showScreen('hubScreen')">
-                Salir de Sala
-            </button>
+            <!-- «Consejos» va a la derecha de «Salir de Sala». -->
+            <div class="g7-header-actions">
+                <button type="button" class="g7-back-button g7-exit-button"
+                    onclick="window.guerra7Campaign ? window.guerra7Campaign.leave() : app.showScreen('hubScreen')">
+                    Salir de Sala
+                </button>
+                <button type="button" id="g7TutorialReset" class="g7-campaign-tutorial-button g7-header-tips">Consejos</button>
+            </div>
 
             <div class="g7-landing-summary">
                 <h1 id="g7Title" class="g7-title-card">GUERRA 7</h1>
@@ -54,7 +58,6 @@
                     <button type="button" class="g7-campaign-step" data-g7-action="difficulty-step" data-step="1" aria-label="IA más difícil">+</button>
                 </span>
                 </span>
-                <button type="button" id="g7TutorialReset" class="g7-campaign-tutorial-button">Consejos</button>
             </div>
 
             <div id="g7CampaignFeedback" class="g7-campaign-feedback" role="status" aria-live="polite">

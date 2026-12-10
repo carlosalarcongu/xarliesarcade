@@ -1985,11 +1985,9 @@ function handleSocket(io, socket) {
             return;
         }
 
-        // El participante conserva su plaza, nación y credenciales.
-        // Solo queda desconectado temporalmente de la interfaz
-        // (en el lobby, durante LOBBY_DISCONNECT_GRACE_MS).
-        markPlayerDisconnected(io, room, player);
-
+        // «Salir de Sala» abandona de verdad: deja libre la plaza (en el
+        // lobby desaparece; en plena guerra su nación pasa a la IA). Si
+        // vuelve a entrar, ocupa un hueco libre como un jugador nuevo.
         socket.leave(ROOM_PREFIX + room.id);
         Utils.setSocketGameRoom(socket, GAME_KEY, null);
 
@@ -1997,7 +1995,7 @@ function handleSocket(io, socket) {
             socket.data.guerra7PlayerId = null;
         }
 
-        notifyRoomChanged(io, room);
+        handleLeave(player.id, room.id, io);
 
         socket.emit('guerra7CampaignDetached', {
             success: true,
