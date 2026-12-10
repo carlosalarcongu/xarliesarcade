@@ -1721,7 +1721,7 @@
 
         const backdrop = get('g7MapImage');
         if (backdrop) {
-            backdrop.setAttribute('href', `/img/games/${image.file || 'volcanicMap.png'}`);
+            backdrop.setAttribute('href', `/img/games/${image.file || 'volcanicMap.webp'}`);
             backdrop.setAttribute('width', MAP_WIDTH);
             backdrop.setAttribute('height', MAP_HEIGHT);
         }

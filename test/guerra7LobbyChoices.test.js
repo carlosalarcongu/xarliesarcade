@@ -30,7 +30,7 @@ test('solo quedan el volcánico, España y el Archipiélago; los borrados no dej
 
 test('cada mapa ofrece una vista previa que existe', () => {
     for (const option of MapRegistry.listMapOptions()) {
-        assert.match(option.previewImage, /^\/img\/games\/\w+Map\.(png|svg)$/, option.id);
+        assert.match(option.previewImage, /^\/img\/games\/\w+Map\.(png|svg|webp)$/, option.id);
         assert.ok(fs.existsSync(path.join(root, 'public', option.previewImage)), option.previewImage);
     }
 });

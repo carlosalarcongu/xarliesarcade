@@ -1273,16 +1273,29 @@
                 }
                 node = created;
             } else {
-                node.setAttribute(
-                    'transform',
+                // Solo se toca el DOM si algo cambia (rendimiento en
+                // navegadores lentos o en ahorro de batería).
+                const transform =
                     `translate(${px + facing * attackMotion.lunge} ${py})` +
                         (geometry.unitScale && geometry.unitScale !== 1
                             ? ` scale(${geometry.unitScale})`
-                            : '')
-                );
-                node.querySelector('.g7-melee-swing')
-                    ?.setAttribute('opacity', String(attackMotion.swing || 0));
+                            : '');
+                if (node.g7Transform !== transform) {
+                    node.setAttribute('transform', transform);
+                    node.g7Transform = transform;
+                }
+                const swingOpacity = String(attackMotion.swing || 0);
+                if (node.g7Swing !== swingOpacity) {
+                    if (node.g7SwingNode === undefined) {
+                        node.g7SwingNode = node.querySelector('.g7-melee-swing');
+                    }
+                    node.g7SwingNode?.setAttribute('opacity', swingOpacity);
+                    node.g7Swing = swingOpacity;
+                }
             }
+
+            // El brillo del tajo solo se pinta mientras se ve.
+            node.classList.toggle('is-swinging', (attackMotion.swing || 0) > 0.01);
 
             node.classList.toggle('is-walking', walking && !animation);
             node.classList.toggle('is-attacking', animation?.kind === 'attacker');
@@ -1380,8 +1393,14 @@
                         <path d="M -4 -4 L 1 -1 L -1 4" fill="none" stroke="#5d5852" stroke-width="1.5"/>
                     </g>
                 ` : `
-                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}"
-                        filter="url(#g7ProjectileGlow)">
+                    <g data-g7-proj-id="${escapeHtml(id)}" transform="translate(${x} ${y})${projectileScale}">
+                        <path class="g7-projectile-halo"
+                            d="M ${-direction * 11} 0 L ${direction * 9} 0"
+                            fill="none"
+                            stroke="${color}"
+                            stroke-width="9"
+                            stroke-opacity=".22"
+                            stroke-linecap="round"/>
                         <path
                             d="M ${-direction * 11} 0
                                L ${direction * 9} 0
@@ -1402,7 +1421,11 @@
                     group.appendChild(created);
                 }
             } else {
-                node.setAttribute('transform', `translate(${x} ${y})${projectileScale}`);
+                const transform = `translate(${x} ${y})${projectileScale}`;
+                if (node.g7Transform !== transform) {
+                    node.setAttribute('transform', transform);
+                    node.g7Transform = transform;
+                }
             }
         }
 
@@ -1535,6 +1558,13 @@
             updateBattleClock();
             updateScoreboardProgress();
             updateCooldownWheels();
+            return;
+        }
+
+        // Modo ligero (guerra7-perf.js): ~30 fps y medición de fluidez.
+        if (window.guerra7Perf && !window.guerra7Perf.frame(performance.now())) {
+            unitAnimationFrame =
+                requestAnimationFrame(animateUnitMovement);
             return;
         }
 

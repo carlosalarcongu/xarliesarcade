@@ -13,6 +13,15 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.6',
+            date: '10 de diciembre de 2026',
+            items: [
+                '🚀 Guerra 7 va más fluida, sobre todo en Firefox y con el ahorro de batería.',
+                '🪶 Nuevo modo ligero automático: si el juego va a tirones, quita efectos de brillo y animaciones de adorno para que las batallas no se atasquen.',
+                '🗺️ El mapa volcánico carga mucho antes (pesa casi diez veces menos).'
+            ]
+        },
+        {
             version: '1.2.3.5',
             date: '10 de diciembre de 2026',
             items: [

@@ -2665,6 +2665,12 @@
 
 .g7-melee-swing {
     stroke-dasharray: 30 12;
+    /* Sin filtro mientras no se ve: cada tropa lleva su tajo y el filtro
+       costaba mucho en Firefox aunque estuviera transparente. */
+    filter: none;
+}
+
+.g7-unit-sprite.is-swinging .g7-melee-swing {
     filter: drop-shadow(0 0 4px rgba(255,205,120,.7));
 }
 
@@ -9724,9 +9730,9 @@ html body #guerra7Screen #g7CampaignMapSlot .g7-map-controls button {
     border-radius: 50% !important;
     color: #fff2d2 !important;
     border: 1px solid rgba(243, 222, 174, .55) !important;
-    background: rgba(20, 17, 13, .62) !important;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
+    /* Fondo opaco en lugar de desenfoque: el desenfoque se recalculaba al
+       mover el mapa. */
+    background: rgba(20, 17, 13, .8) !important;
     box-shadow: 0 4px 14px rgba(0, 0, 0, .35) !important;
 }
 
@@ -10404,4 +10410,25 @@ html body #guerra7Screen #g7CampaignEntry .g7-campaign-settings .g7-campaign-dif
 
 html body #guerra7Screen #g7CampaignEntry .g7-campaign-clans .g7-clan-troops {
     gap: 3px;
+}
+
+
+/* ==========================================================================
+   Modo ligero (guerra7-perf.js): Firefox, «reducir movimiento», ahorro de
+   datos o batallas a tirones. Fuera filtros, desenfoques y animaciones
+   decorativas; la partida no cambia.
+   ========================================================================== */
+
+html.g7-lite #guerra7Screen *,
+html.g7-lite #guerra7Screen *::before,
+html.g7-lite #guerra7Screen *::after {
+    filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+html.g7-lite #guerra7Screen .g7-unit-sprite:not(.is-dying) .g7-unit-body,
+html.g7-lite #guerra7Screen .g7-unit-sprite .g7-unit-shadow,
+html.g7-lite #guerra7Screen .g7-war-chevron {
+    animation: none !important;
 }

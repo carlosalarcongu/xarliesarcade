@@ -151,7 +151,7 @@ test('cliente: carga el mapa volcánico por defecto', async () => {
 
     assert.equal(env.api.getActiveMapId(), 'volcanic');
     assert.equal(env.doc.getElementById('g7ProvinceLayer').children.length, 16);
-    assert.equal(env.doc.getElementById('g7MapImage').getAttribute('href'), '/img/games/volcanicMap.png');
+    assert.equal(env.doc.getElementById('g7MapImage').getAttribute('href'), '/img/games/volcanicMap.webp');
     assert.equal(env.doc.getElementById('g7MapOverlay').getAttribute('display'), 'none');
     assert.equal(env.doc.getElementById('g7NeutralHatchLayer').children.length, 0);
     assert.ok(!env.requested.some(url => url.includes('/maps/iberia')), 'no descarga España si no se usa');
