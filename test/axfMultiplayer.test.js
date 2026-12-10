@@ -377,22 +377,30 @@ test('multijugador: clasificación, Xarcoins una sola vez (5 + 5 al ganador) y r
     const setup = await setupRoom(3, 'fin');
     await ok(setup.host, { type: 'settings', settings: { rounds: 1 } });
     await ok(setup.host, { type: 'start' });
-    // El jugador 1 siempre acierta: gana.
+    // El jugador 1 siempre acierta (normalmente gana).
     await playWholeGame(setup, (i, room) => (i === 1 ? room.game.turns[room.game.index].note : 1));
 
     const snapshot = await state(setup.clients[2]);
     assert.equal(snapshot.phase, 'FINISHED');
     const standings = snapshot.game.standings;
-    assert.equal(standings[0].name, 'fin1');
-    assert.equal(standings[0].winner, true);
+    // Las notas son al azar: quien acierta siempre suele ganar, pero como
+    // protagonista puede puntuar en negativo. Ganan los de mayor total.
+    const best = Math.max(...standings.map(row => row.totalPoints));
+    assert.equal(standings[0].totalPoints, best);
+    for (const row of standings) assert.equal(row.winner, row.totalPoints === best, row.name);
     assert.ok(standings.every(row => row.protagonistTurns === 1));
     assert.ok(snapshot.game.stats.predictionCount === 6);
 
+    // Las notas son al azar: a veces otro jugador empata en cabeza y también
+    // gana. 5 por jugar a todos y 5 más a cada ganador.
+    const winners = new Set(standings.filter(row => row.winner).map(row => row.name));
+    assert.ok(winners.size >= 1);
+    const expected = ['fin0', 'fin1', 'fin2'].map(name => [name, winners.has(name) ? 10 : 5]);
     const rewards = server.game._computeRewards(roomOf(setup));
-    assert.deepEqual(rewards.map(r => [r.player, r.points]).sort(), [['fin0', 5], ['fin1', 10], ['fin2', 5]]);
-    assert.deepEqual(snapshot.rewards.map(r => r.points).sort(), [10, 5, 5]);
+    assert.deepEqual(rewards.map(r => [r.player, r.points]).sort(), expected);
+    assert.deepEqual(snapshot.rewards.map(r => r.points).sort(), expected.map(row => row[1]).sort());
     if (rewardsDbEnabled()) {
-        assert.equal(pointsFor(setup.roomId).reduce((sum, row) => sum + row.points, 0), 20);
+        assert.equal(pointsFor(setup.roomId).reduce((sum, row) => sum + row.points, 0), 15 + 5 * winners.size);
     }
 
     // Revancha: vuelve al lobby con la misma configuración y no repite pagos.
