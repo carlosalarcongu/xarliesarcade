@@ -13,6 +13,16 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.3.0.0',
+            date: '11 de diciembre de 2026',
+            items: [
+                '🔨 Nuevo juego: SUBASTAX. Todos empezáis con 20 monedas y pujáis en secreto por cartas de una única temática. Gana la puja más alta y paga lo que ofreció.',
+                '🃏 15 temáticas con más de 20 cartas cada una (manos de mus, tipos de gol, coches, películas, videojuegos…) y LIBRE, con vuestra propia lista.',
+                '📱 Modo UNICELULAR: un solo móvil que pasa de mano en mano, con una pantalla privada para cada puja.',
+                '🪙 No hay un ganador: cada uno se lleva su colección, y todos ganáis 5 Xarcoins al completar la partida.'
+            ]
+        },
+        {
             version: '1.2.3.15',
             date: '11 de diciembre de 2026',
             items: [
