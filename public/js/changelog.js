@@ -13,13 +13,20 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.15',
+            date: '11 de diciembre de 2026',
+            items: [
+                '🤖 Guerra 7: «AUTO» junto al nombre de un jugador en batalla solo aparece cuando la IA lleva su ejército, no por tener el lanzamiento automático.'
+            ]
+        },
+        {
             version: '1.2.3.14',
             date: '11 de diciembre de 2026',
             items: [
                 '⚔️ Guerra 7: las espadas de ataque aparecen grandes y animadas en el centro de la provincia, y las flechas de las guerras son más pequeñas.',
                 '🎨 En batalla cada ejército lleva el color de su nación y el campo se tiñe del color del país que defiende.',
                 '🏹 Las tropas a distancia disparan 1 metro más lejos, y en el cuerpo a cuerpo las tropas ya no se solapan.',
-                '🪖 El ejército bajo el mapa muestra la imagen de cada soldado, y en batalla «AUTO» indica qué jugador lucha en automático.'
+                '🪖 El ejército bajo el mapa muestra la imagen de cada soldado, y en batalla «AUTO» indica qué jugador tiene a la IA al mando.'
             ]
         },
         {

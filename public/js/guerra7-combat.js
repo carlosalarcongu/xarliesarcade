@@ -686,7 +686,7 @@
             : 'Rival CPU';
     }
 
-    // Jugador de la sala cuyo bando lleva la IA o el lanzamiento automático:
+    // Jugador de la sala cuyo bando lleva la IA (no el lanzamiento automático):
     // «AUTO» junto a su nombre. Si él tiene las riendas, nada.
     function battleAutoTag(team) {
         if (!campaignAdapter || !team) return '';
@@ -695,7 +695,7 @@
             ? campaignAdapter.attackerIsRoomPlayer
             : campaignAdapter.defenderIsRoomPlayer;
         if (!isRoomPlayer) return '';
-        return team.isCpu === true || team.autoLaunch === true ? ' · AUTO' : '';
+        return team.isCpu === true ? ' · AUTO' : '';
     }
 
     function withUserName(team) {
