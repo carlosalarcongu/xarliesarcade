@@ -36,6 +36,7 @@ function fakeElement(tag) {
                 if (on) this.set.add(name); else this.set.delete(name);
                 return on;
             },
+            add(...names) { for (const name of names) this.set.add(name); },
             contains(name) { return this.set.has(name); }
         },
         get textContent() {
@@ -130,7 +131,7 @@ test('retomar: los botones se actualizan en su sitio, sin rehacerse cada 100 ms'
     assert.equal(panel.children.length, 1);
     const button = panel.children[0];
     assert.match(button.textContent, /RETOMAR ATAQUE/);
-    assert.match(button.textContent, /Provincia A · 55 % · 2:00/);
+    assert.match(button.textContent, /Provincia A55 %2:00/, 'provincia, avance y tiempo (los «·» los pone el CSS)');
 
     const mutations = panel.mutations;
     for (let i = 0; i < 10; i++) {
@@ -158,7 +159,7 @@ test('retomar: no se ofrece la batalla abierta; defensa y peligro se distinguen'
     assert.match(defense.textContent, /RETOMAR DEFENSA/);
     assert.match(defense.textContent, /30 %/, 'avance desde el punto de vista del defensor');
     assert.ok(defense.classList.contains('is-danger'));
-    assert.match(defense.getAttribute('aria-label'), /RETOMAR DEFENSA: Provincia B, 30 % de avance/);
+    assert.match(defense.getAttribute('aria-label'), /Retomar defensa: Provincia B, 30 % de avance/);
 
     ui.click(defense);
     assert.deepEqual(ctx.opened, ['B']);
@@ -195,6 +196,31 @@ test('retomar mando: se bloquea al pulsar y se recupera si el servidor no respon
     button.dataset.pendingUntil = String(Date.now() - 1);
     ui.render();
     assert.equal(button.disabled, false);
+});
+
+test('tomar defensas: a la derecha de los ataques, con texto completo y resumido', () => {
+    const { ctx, ui } = loadPanel();
+    ctx.battles = [
+        battle('E', { attackerNationId: 'verdalia', defenderNationId: 'redoria', provinceId: 'p-e', mapProgress: 45 }),
+        battle('F', { attackerAutomatic: true }),
+        battle('G', { attackerNationId: 'verdalia', defenderNationId: 'redoria', defenderPlayerId: 'otro' })
+    ];
+    ui.render();
+
+    const panel = ui.panel();
+    assert.equal(panel.children.length, 2, 'la defensa que ya dirige otro no se ofrece');
+    const [attack, defense] = panel.children;
+    assert.equal(attack.dataset.kind, 'auto');
+    assert.ok(attack.classList.contains('is-attack'));
+    assert.equal(defense.dataset.kind, 'defend');
+    assert.ok(defense.classList.contains('is-defense'));
+    assert.match(defense.textContent, /TOMAR MANDO DE LA DEFENSA/);
+    assert.match(defense.textContent, /DEFENSA/);
+    assert.match(defense.textContent, /55 %/, 'avance desde el punto de vista del defensor');
+
+    ui.click(defense);
+    assert.deepEqual(ctx.sent, [{ type: 'defendProvince', provinceId: 'p-e' }]);
+    assert.equal(defense.disabled, true);
 });
 
 test('retomar: una batalla que acaba de terminar no se abre', () => {

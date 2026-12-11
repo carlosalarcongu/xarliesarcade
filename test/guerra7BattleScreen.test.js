@@ -48,7 +48,7 @@ test('el resumen final solo tiene ganador, bandos, coronas y la tropa a elegir c
 
 test('sin botones de «ver resultado»: solo se retoman batallas en curso', () => {
     assert.doesNotMatch(campaign, /VER RESULTADO/);
-    assert.match(campaign, /battle\.viewerSide &&\s*battle\.status === 'ACTIVE'/);
+    assert.match(campaign, /\(battles \|\| \[\]\)\.filter\(battle => battle\.status === 'ACTIVE'\)/);
 });
 
 test('«Salir de Sala» siempre avisa al servidor y libera la plaza', () => {

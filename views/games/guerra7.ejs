@@ -60,6 +60,22 @@
                 </span>
             </div>
 
+            <!-- Durante la guerra: tu país, tu clan y tu puesto actual. -->
+            <div id="g7CampaignMyStatus" class="g7-campaign-my-status" hidden>
+                <span class="g7-my-status-item g7-my-status-nation" title="Tu país">
+                    <span class="g7-my-status-swatch" id="g7MyStatusSwatch" aria-hidden="true"></span>
+                    <strong id="g7MyStatusNation">—</strong>
+                </span>
+                <span class="g7-my-status-item g7-my-status-clan" title="Tu clan">
+                    <span aria-hidden="true">⚑</span>
+                    <strong id="g7MyStatusClan">—</strong>
+                </span>
+                <span class="g7-my-status-item g7-my-status-rank" title="Tu puesto actual en la clasificación">
+                    <span aria-hidden="true">🏆</span>
+                    <strong id="g7MyStatusRank">—</strong>
+                </span>
+            </div>
+
             <div id="g7CampaignFeedback" class="g7-campaign-feedback" role="status" aria-live="polite">
 
             </div>
@@ -397,17 +413,19 @@
                     <button type="button" onclick="window.guerra7.resetView()" aria-label="Restablecer vista">⌖</button>
                 </div>
 
+                <!-- Arcadepedia, incrustada en el mapa: muestra u oculta el
+                     archivo cartográfico al tocar una provincia. -->
+                <button
+                    type="button"
+                    id="g7ArcadepediaToggle"
+                    class="g7-arcadepedia-toggle"
+                    aria-pressed="true"
+                    aria-controls="g7CampaignTerritoryInfo"
+                    title="Mostrar u ocultar la Arcadepedia al tocar una provincia"
+                >Arcadepedia</button>
+
             </div>
 
-            <!-- Arcadepedia: muestra u oculta el archivo cartográfico al tocar una provincia. -->
-            <button
-                type="button"
-                id="g7ArcadepediaToggle"
-                class="g7-arcadepedia-toggle"
-                aria-pressed="true"
-                aria-controls="g7CampaignTerritoryInfo"
-                title="Mostrar u ocultar la Arcadepedia al tocar una provincia"
-            >Arcadepedia</button>
         </section>
 
 

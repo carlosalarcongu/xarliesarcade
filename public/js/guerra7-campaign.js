@@ -1539,16 +1539,62 @@
             return;
         }
 
-        if (button.dataset.kind === 'open') {
+        if (button.dataset.kind.startsWith('open-')) {
             void openCampaignBattleFromMap(battle);
             return;
         }
 
-        // Retomar el mando: se bloquea mientras llega la respuesta; si el
-        // servidor lo rechaza, vuelve a estar disponible a los 4 s.
+        // Retomar un ataque o tomar una defensa: se bloquea mientras llega
+        // la respuesta; si el servidor lo rechaza, vuelve a estar
+        // disponible a los 4 s.
         button.disabled = true;
         button.dataset.pendingUntil = String(Date.now() + RESUME_PENDING_MS);
-        send({ type: 'resumeAttack', battleId: battle.battleId });
+
+        if (button.dataset.kind === 'defend') {
+            send({ type: 'defendProvince', provinceId: battle.provinceId });
+        } else {
+            send({ type: 'resumeAttack', battleId: battle.battleId });
+        }
+    }
+
+    // Textos de cada botón: completo si cabe, resumido si hay poco sitio
+    // (lo decide el CSS con consultas de contenedor).
+    const BATTLE_ACCESS_LABELS = {
+        auto: { icon: '⚔', long: 'RETOMAR MANDO DEL ATAQUE', short: 'ATAQUE', aria: 'Retomar el mando del ataque' },
+        'open-attacker': { icon: '⚔', long: 'RETOMAR ATAQUE', short: 'ATAQUE', aria: 'Retomar ataque' },
+        defend: { icon: '🛡', long: 'TOMAR MANDO DE LA DEFENSA', short: 'DEFENSA', aria: 'Tomar el mando de la defensa' },
+        'open-defender': { icon: '🛡', long: 'RETOMAR DEFENSA', short: 'DEFENSA', aria: 'Retomar defensa' }
+    };
+
+    function buildBattleAccessButton(entry) {
+        const button = element('button', 'g7-campaign-battle-resume');
+        button.type = 'button';
+        button.dataset.key = entry.key;
+        button.dataset.kind = entry.kind;
+        button.dataset.battleId = entry.battle.battleId;
+        button.classList.add(entry.side === 'defender' ? 'is-defense' : 'is-attack');
+        button.classList.toggle('is-automatic', entry.kind === 'auto');
+
+        const title = element('span', 'g7-campaign-battle-resume-title');
+        title.append(
+            element('span', 'g7-resume-icon', ''),
+            element('span', 'g7-resume-long', ''),
+            element('span', 'g7-resume-short', '')
+        );
+
+        const meta = element('span', 'g7-campaign-battle-resume-meta');
+        meta.append(
+            element('span', 'g7-resume-province', ''),
+            element('span', 'g7-resume-progress', ''),
+            element('span', 'g7-resume-time', '')
+        );
+
+        button.append(title, meta);
+        return button;
+    }
+
+    function setNodeText(node, text) {
+        if (node && node.textContent !== text) node.textContent = text;
     }
 
     function renderCampaignBattleAccess() {
@@ -1568,31 +1614,39 @@
 
         const me = myPlayer();
         const myTeam = state?.teams?.find(team => team.playerId === me?.id) || null;
-        const entries = [];
+        const attacks = [];
+        const defenses = [];
+        const active = (battles || []).filter(battle => battle.status === 'ACTIVE');
 
-        // Batallas que dirijo y no tengo abiertas (la abierta ya está en
-        // pantalla): solo en curso, las terminadas no ofrecen nada.
-        for (const battle of battles || []) {
-            if (
-                battle.viewerSide &&
-                battle.status === 'ACTIVE' &&
-                battle.battleId !== currentOpenCampaignBattleId
-            ) {
-                entries.push({ key: `open:${battle.battleId}`, kind: 'open', battle, side: battle.viewerSide });
+        for (const battle of active) {
+            // Batallas que dirijo y no tengo abiertas (la abierta ya está en
+            // pantalla).
+            if (battle.viewerSide && battle.battleId !== currentOpenCampaignBattleId) {
+                const entry = {
+                    key: `open:${battle.battleId}`,
+                    kind: `open-${battle.viewerSide}`,
+                    battle,
+                    side: battle.viewerSide
+                };
+                (battle.viewerSide === 'defender' ? defenses : attacks).push(entry);
+                continue;
+            }
+
+            if (!myTeam || battle.viewerSide) continue;
+
+            // Ataques de mi país que siguen en automático.
+            if (battle.attackerAutomatic && battle.attackerNationId === myTeam.nationId) {
+                attacks.push({ key: `auto:${battle.battleId}`, kind: 'auto', battle, side: 'attacker' });
+            }
+
+            // Defensas de mi país que dirige la IA.
+            if (battle.defenderNationId === myTeam.nationId && !battle.defenderPlayerId) {
+                defenses.push({ key: `defend:${battle.battleId}`, kind: 'defend', battle, side: 'defender' });
             }
         }
 
-        // Ataques de mi país que siguen en automático.
-        for (const battle of battles || []) {
-            if (
-                battle.status === 'ACTIVE' &&
-                battle.attackerAutomatic &&
-                myTeam &&
-                battle.attackerNationId === myTeam.nationId
-            ) {
-                entries.push({ key: `auto:${battle.battleId}`, kind: 'auto', battle, side: 'attacker' });
-            }
-        }
+        // Ataques a la izquierda y defensas a su derecha, en una sola línea.
+        const entries = [...attacks, ...defenses];
 
         const existing = new Map(
             [...panel.children].map(child => [child.dataset.key, child])
@@ -1601,41 +1655,35 @@
         entries.forEach((entry, index) => {
             let button = existing.get(entry.key);
             existing.delete(entry.key);
-
-            if (!button) {
-                button = element('button', 'g7-campaign-battle-resume');
-                button.type = 'button';
-                button.dataset.key = entry.key;
-                button.dataset.kind = entry.kind;
-                button.dataset.battleId = entry.battle.battleId;
-                button.classList.toggle('is-automatic', entry.kind === 'auto');
-                button.append(
-                    element('span', 'g7-campaign-battle-resume-title', ''),
-                    element('span', 'g7-campaign-battle-resume-meta', '')
-                );
-            }
+            if (!button) button = buildBattleAccessButton(entry);
 
             const { battle, side } = entry;
+            const labels = BATTLE_ACCESS_LABELS[entry.kind];
             const province = battle.provinceName || 'Provincia';
             const progress = battleProgressFor(battle, side);
             const remaining = battleRemainingText(battle);
-            const title = entry.kind === 'auto'
-                ? '⚔ RETOMAR MANDO · ATAQUE EN AUTOMÁTICO'
-                : side === 'defender' ? '🛡 RETOMAR DEFENSA' : '⚔ RETOMAR ATAQUE';
-            const meta = `${province} · ${progress} %${remaining ? ` · ${remaining}` : ''}`;
 
             const [titleNode, metaNode] = button.children;
-            if (titleNode.textContent !== title) titleNode.textContent = title;
-            if (metaNode.textContent !== meta) metaNode.textContent = meta;
+            const [iconNode, longNode, shortNode] = titleNode.children;
+            const [provinceNode, progressNode, timeNode] = metaNode.children;
 
-            const label = `${title.replace(/^[^A-ZÁÉÍÓÚ]+/, '')}: ${province}, ${progress} % de avance${remaining ? `, quedan ${remaining}` : ''}`;
+            setNodeText(iconNode, labels.icon);
+            setNodeText(longNode, labels.long);
+            setNodeText(shortNode, labels.short);
+            setNodeText(provinceNode, province);
+            setNodeText(progressNode, `${progress} %`);
+            setNodeText(timeNode, remaining);
+            timeNode.hidden = !remaining;
+
+            const label = `${labels.aria}: ${province}, ${progress} % de avance${remaining ? `, quedan ${remaining}` : ''}`;
             if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+            if (button.title !== label) button.title = label;
 
             // Aviso visual si la batalla se está perdiendo.
             button.classList.toggle('is-danger', progress < 40);
 
             const pendingUntil = Number(button.dataset.pendingUntil) || 0;
-            const pending = entry.kind === 'auto' && pendingUntil > Date.now();
+            const pending = entry.kind !== `open-${side}` && pendingUntil > Date.now();
             if (!pending && button.dataset.pendingUntil) delete button.dataset.pendingUntil;
             if (button.disabled !== pending) button.disabled = pending;
 
@@ -1647,7 +1695,39 @@
 
         for (const stale of existing.values()) stale.remove();
 
+        panel.dataset.count = String(entries.length);
         panel.hidden = entries.length === 0;
+    }
+
+    // Franja bajo la sala durante la guerra: país, clan y puesto actual.
+    function renderMyStatus() {
+        const strip = get('g7CampaignMyStatus');
+        if (!strip) return;
+
+        const me = myPlayer();
+        const myTeam = state?.teams?.find(team => team.playerId === me?.id) || null;
+        const visible = state?.phase === 'ACTIVE' && Boolean(myTeam);
+
+        strip.hidden = !visible;
+        if (!visible) return;
+
+        const clanId = myTeam.clanId || me?.clanId || null;
+        const clan = catalog?.clans?.find(item => item.id === clanId) || null;
+        const position = Number(state.viewerPosition);
+
+        const setText = (id, text) => {
+            const node = get(id);
+            if (node && node.textContent !== text) node.textContent = text;
+        };
+
+        setText('g7MyStatusNation', myTeam.nationName || '—');
+        setText('g7MyStatusClan', clan?.name || '—');
+        setText('g7MyStatusRank', Number.isInteger(position) && position > 0 ? `${position}.º` : '—');
+
+        const swatch = get('g7MyStatusSwatch');
+        if (swatch) swatch.style.background = nationColor(myTeam);
+
+        strip.classList.toggle('is-eliminated', Boolean(myTeam.eliminated));
     }
 
     // Compara con lo último observado y avisa de lo que ha cambiado.
@@ -1698,6 +1778,7 @@
         renderModes();
         renderNations();
         renderStandings();
+        renderMyStatus();
         renderElimination();
         renderClans();
         renderStartButton();

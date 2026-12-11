@@ -94,11 +94,11 @@ test('Guerra 7: sincroniza la sala sin esperar a la cartografía', () => {
 
 test('Guerra 7: invalida la caché de los recursos modificados', () => {
     const mapVersion = '20261210-lite1';
-    const campaignVersion = '20261211-armas1';
+    const campaignVersion = '20261211-mando1';
 
     assert.ok(scripts.includes('/js/guerra7.js?v=' + mapVersion));
     assert.ok(scripts.includes('/js/guerra7-campaign.js?v=' + campaignVersion));
-    assert.ok(head.includes('/css/guerra7.css?v=20261211-armas1'));
+    assert.ok(head.includes('/css/guerra7.css?v=20261211-mando1'));
 });
 
 

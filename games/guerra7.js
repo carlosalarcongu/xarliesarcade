@@ -529,6 +529,15 @@ function getPublicState(room, viewerId = null) {
 
     const standings = CampaignStandings.buildCampaignStandings(room);
 
+    // Puesto en directo de quien mira (mismas reglas que la clasificación
+    // final), para la franja de estado durante la guerra.
+    let viewerPosition = null;
+    if (viewerId && room.phase === 'ACTIVE') {
+        const row = CampaignOutcome.buildStandings(room)
+            .find(item => item.playerId === viewerId);
+        viewerPosition = row ? row.position : null;
+    }
+
     return {
         roomId: room.id,
         roomName: room.roomName,
@@ -540,6 +549,7 @@ function getPublicState(room, viewerId = null) {
         players,
         teams,
         standings,
+        viewerPosition,
         finalResult: room.finalResult
             ? {
                 reason: room.finalResult.reason,

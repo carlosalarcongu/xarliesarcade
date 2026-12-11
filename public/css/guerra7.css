@@ -10459,3 +10459,207 @@ html.g7-lite #guerra7Screen .g7-war-chevron {
     70% { opacity: .55; }
     100% { opacity: 1; }
 }
+
+/* ==========================================================================
+   GUERRA 7 · GUERRA EN CURSO: TU ESTADO Y BOTONES DE MANDO
+   ========================================================================== */
+
+/* Franja bajo la sala: país, clan y puesto actual. */
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-my-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+    min-width: 0;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-my-status[hidden] {
+    display: none !important;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-my-status-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 4px 9px;
+    color: #f2d5a5;
+    font-size: 12px;
+    line-height: 1.2;
+    border: 1px solid rgba(226, 157, 83, .35);
+    border-radius: 999px;
+    background: rgba(24, 20, 16, .55);
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-my-status-item strong {
+    overflow: hidden;
+    color: inherit !important;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* País y clan se reparten el espacio; el puesto no se encoge. */
+html body #guerra7Screen #g7CampaignEntry :is(.g7-my-status-nation, .g7-my-status-clan) {
+    flex: 0 1 auto;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-my-status-rank {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-my-status-swatch {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .55);
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-my-status.is-eliminated {
+    opacity: .6;
+}
+
+@media (prefers-color-scheme: light) {
+    html body #guerra7Screen #g7CampaignEntry .g7-my-status-item {
+        color: #3b2f22 !important;
+        border-color: #d9c6a6;
+        background: #fffaf2;
+    }
+
+    html body #guerra7Screen #g7CampaignEntry .g7-my-status-swatch {
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, .35);
+    }
+}
+
+/* Botones de mando: una sola línea que ocupa todo el ancho. Ataques (rojo)
+   a la izquierda y defensas a su derecha. Cada botón es un contenedor: si
+   tiene poco sitio, su texto se resume. */
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 6px;
+}
+
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess[hidden] {
+    display: none !important;
+}
+
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-campaign-battle-resume {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch !important;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 5px 8px;
+    white-space: nowrap;
+}
+
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess :is(.g7-campaign-battle-resume-title, .g7-campaign-battle-resume-meta) {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess :is(.g7-resume-long, .g7-resume-short, .g7-resume-province) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-short {
+    display: none;
+}
+
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess :is(.g7-resume-icon, .g7-resume-progress, .g7-resume-time) {
+    flex: 0 0 auto;
+}
+
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-progress::before,
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-time::before {
+    content: "·";
+    margin-right: 4px;
+    opacity: .7;
+}
+
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-time[hidden] {
+    display: none;
+}
+
+@container (max-width: 205px) {
+    html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-long { display: none; }
+    html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-short { display: inline; }
+}
+
+@container (max-width: 130px) {
+    html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-time { display: none; }
+}
+
+@container (max-width: 58px) {
+    html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-short { display: none; }
+    html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-campaign-battle-resume-meta { justify-content: center; }
+    html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-campaign-battle-resume-title { justify-content: center; }
+    html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-province { display: none; }
+    html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-resume-progress::before { content: none; }
+}
+
+/* Ataque: rojo. Defensa: azul acero. */
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-campaign-battle-resume.is-attack {
+    color: #fff1e6 !important;
+    background: linear-gradient(180deg, #9a2f22, #631a12) !important;
+    border-color: #e0714f !important;
+}
+
+html body #guerra7Screen #g7CampaignEntry #g7CampaignBattleAccess .g7-campaign-battle-resume.is-defense {
+    color: #eaf4ff !important;
+    background: linear-gradient(180deg, #2c5277, #1a3250) !important;
+    border-color: #79a9d6 !important;
+}
+
+/* Arcadepedia incrustada en el mapa (abajo a la izquierda), más pequeña. */
+html body #guerra7Screen .g7-map-frame #g7ArcadepediaToggle {
+    position: absolute;
+    left: 10px;
+    bottom: 12px;
+    z-index: 4;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    width: auto !important;
+    min-height: 28px;
+    margin: 0 !important;
+    padding: 0 10px 0 6px !important;
+    color: #f3dcb2 !important;
+    background: rgba(20, 17, 13, .8) !important;
+    border: 1px solid rgba(243, 222, 174, .55) !important;
+    border-radius: 999px !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .35) !important;
+    font: 800 10px/1 inherit;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+html body #guerra7Screen .g7-map-frame #g7ArcadepediaToggle::before {
+    content: "";
+    width: 22px;
+    height: 13px;
+    border-radius: 999px;
+    background:
+        radial-gradient(circle at 6.5px 6.5px, #cfc3b0 4.5px, transparent 5px),
+        #4a4036;
+    transition: background .15s ease;
+}
+
+html body #guerra7Screen .g7-map-frame #g7ArcadepediaToggle.is-on::before {
+    background:
+        radial-gradient(circle at 15.5px 6.5px, #fff6df 4.5px, transparent 5px),
+        #d08a22;
+}
