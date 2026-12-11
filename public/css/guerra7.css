@@ -10427,8 +10427,21 @@ html.g7-lite #guerra7Screen *::after {
     backdrop-filter: none !important;
 }
 
-html.g7-lite #guerra7Screen .g7-unit-sprite:not(.is-dying) .g7-unit-body,
+html.g7-lite #guerra7Screen .g7-unit-sprite:not(.is-dying):not(.is-splashed) .g7-unit-body,
 html.g7-lite #guerra7Screen .g7-unit-sprite .g7-unit-shadow,
 html.g7-lite #guerra7Screen .g7-war-chevron {
     animation: none !important;
+}
+
+/* Destello de los impactos de área (mago, catapulta): se ve a quién alcanzó. */
+.g7-unit-sprite.is-splashed .g7-unit-body {
+    animation: g7AreaFlash .45s ease-out;
+}
+
+@keyframes g7AreaFlash {
+    0% { opacity: 1; }
+    25% { opacity: .35; }
+    50% { opacity: 1; }
+    70% { opacity: .55; }
+    100% { opacity: 1; }
 }

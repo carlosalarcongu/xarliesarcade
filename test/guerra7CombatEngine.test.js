@@ -199,8 +199,9 @@ test('Guerra 7: una unidad que no bloquea permite el paso enemigo', () => {
 
 test('Guerra 7: el arquero encuentra enemigos dentro de su alcance y tolerancia', () => {
     const archer = unit('archer', 'archer', 'red', 0, 1, 1);
-    const inRange = unit('in', 'warrior', 'blue', 0, 4.05, -1);
-    const outOfRange = unit('out', 'warrior', 'blue', 0, 4.1, -1);
+    // Alcance 4 m (+0,05 de tolerancia) desde x = 1.
+    const inRange = unit('in', 'warrior', 'blue', 0, 5.05, -1);
+    const outOfRange = unit('out', 'warrior', 'blue', 0, 5.1, -1);
     const otherLane = unit('other', 'warrior', 'blue', 1, 2, -1);
     const ally = unit('ally', 'warrior', 'red', 0, 2, 1);
 

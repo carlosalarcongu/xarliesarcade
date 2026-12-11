@@ -13,6 +13,17 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.9',
+            date: '11 de diciembre de 2026',
+            items: [
+                '🎲 Al ganar un ataque o una defensa puede tocarte una tropa por suerte: el Espadachín o el Caballo mareado.',
+                '⚔️ El Espadachín ataca más rápido cuanto más le pegan; el Caballo mareado cruza a los enemigos golpeando a todos.',
+                '🏹 El Arquero dispara más lejos, pero aguanta menos.',
+                '✨ Los ataques de área del Mago y la Catapulta hacen destellar a todos los enemigos alcanzados.',
+                '📖 El Libro de tropas ahora muestra el alcance de las tropas que atacan a distancia.'
+            ]
+        },
+        {
             version: '1.2.3.8',
             date: '10 de diciembre de 2026',
             items: [

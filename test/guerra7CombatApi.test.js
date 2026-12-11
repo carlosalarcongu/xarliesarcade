@@ -85,7 +85,7 @@ function authHeaders(token) {
     };
 }
 
-test('Guerra 7 API: publica el catálogo de ocho clanes y veintidós unidades (sin las retiradas)', async t => {
+test('Guerra 7 API: publica el catálogo de ocho clanes y veinticuatro unidades (sin las retiradas)', async t => {
     const { baseUrl } = await createTestServer(t);
     const response = await fetch(`${baseUrl}/catalog`);
 
@@ -94,7 +94,7 @@ test('Guerra 7 API: publica el catálogo de ocho clanes y veintidós unidades (s
     const catalog = await response.json();
 
     assert.equal(catalog.clans.length, 8);
-    assert.equal(catalog.units.length, 22);
+    assert.equal(catalog.units.length, 24);
     assert.ok(!catalog.units.some(unit => ['judas', 'healer', 'spiked_squire', 'unshielded_warrior'].includes(unit.id)));
     assert.equal(catalog.rules.maximumSelectedUnitTypes, 6);
     assert.equal(catalog.rules.initialUnlockedUnitTypes, 5);

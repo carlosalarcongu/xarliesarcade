@@ -1943,7 +1943,12 @@
             // Tropa de capital: llega al conquistar una capital.
             socket.on('guerra7CapitalReward', payload => {
                 const province = String(payload?.provinceName || 'la capital');
-                if (payload?.unitName) {
+                if (payload?.random && payload?.unitName) {
+                    feedback(
+                        `🎲 ¡Suerte! Tras la batalla de ${province} se te une: ${payload.unitName}.` +
+                        (payload.autoSelected ? ' Ya está en tu ejército.' : ' Añádela desde tu ejército.')
+                    );
+                } else if (payload?.unitName) {
                     feedback(
                         `🏰 Al tomar ${province} se te une: ${payload.unitName}.` +
                         (payload.autoSelected ? ' Ya está en tu ejército.' : ' Añádela desde tu ejército.')

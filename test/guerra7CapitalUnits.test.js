@@ -213,7 +213,7 @@ test('capital: el azar real elige entre las que faltan; los neutrales no reciben
 test('capital: solo al conquistar una capital (no al defender ni en provincias normales)', () => {
     const source = fs.readFileSync(require.resolve('../lib/guerra7/campaignBattleManager'), 'utf8');
     assert.match(source, /outcome === 'attacker_victory' && province\.capital\s*\?\s*grantCapitalReward\(winnerTeam\)/);
-    assert.match(source, /capitalReward\s*\n\s*};/);
+    assert.match(source, /capitalReward,\s*\n\s*randomReward\s*\n\s*};/);
     const game = fs.readFileSync(require.resolve('../games/guerra7.js'), 'utf8');
     assert.match(game, /guerra7CapitalReward/);
 });

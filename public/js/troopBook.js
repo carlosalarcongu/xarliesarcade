@@ -13,7 +13,7 @@
     // Orden del libro: comunes, las de cada clan y las de capital.
     const DEFINITIONS = Object.freeze({
         warrior: 'El soldado de siempre: avanza por su carril y lucha cuerpo a cuerpo con el primer enemigo que encuentra. Barato y rápido de reclutar.',
-        archer: 'Dispara flechas desde atrás. Cada flecha va a por un enemigo concreto; si ese enemigo cae antes, la flecha se pierde.',
+        archer: 'Dispara flechas desde lejos, pero aguanta poco. Cada flecha va a por un enemigo concreto; si ese enemigo cae antes, la flecha se pierde.',
         squire: 'Un muro con patas: no ataca, pero aguanta muchísimo y frena a los enemigos mientras los tuyos les pegan.',
         shield_archer: 'Arquero que lleva escudo: recibe menos daño que un arquero normal, a cambio de tardar algo más en reclutarse.',
         trapper: 'Lanza redes que dejan a su objetivo quieto un momento. Va primero a por Liebres y Palomas, para que no se cuelen.',
@@ -33,7 +33,9 @@
         catapult: 'Se queda quieta al principio del carril y lanza piedras lejos que dañan a todos los enemigos de alrededor del impacto.',
         machine_gunner: 'Recompensa de capital. Dispara ráfagas muy rápidas, pero si se queda sin enemigos a los que disparar, cae.',
         dove_trainer: 'Recompensa de capital. No ataca: suelta palomas que corren hacia el frente.',
-        battering_ram: 'Recompensa de capital. Lento y resistente, no ataca; si llega al final, empuja el frente el doble que cualquier otra tropa.'
+        battering_ram: 'Recompensa de capital. Lento y resistente, no ataca; si llega al final, empuja el frente el doble que cualquier otra tropa.',
+        swordsman: 'Tropa aleatoria: puede tocarte al ganar un ataque o una defensa. Pega flojo, pero cada golpe que recibe le hace atacar un 20 % más rápido.',
+        dizzy_horse: 'Tropa aleatoria: puede tocarte al ganar un ataque o una defensa. Corre sin frenar, atraviesa a los enemigos y hace 6 de daño a cada uno con el que se cruza.'
     });
 
     const ORDER = Object.freeze(Object.keys(DEFINITIONS));
@@ -70,6 +72,8 @@
             const unit = units.get(id);
             const group = unit.capitalReward
                 ? 'Recompensa de capital'
+                : unit.randomReward
+                    ? 'Tropa aleatoria'
                 : common.has(id) || unit.shared
                     ? 'Común a todos los clanes'
                     : clans.get(unit.clanId)?.name || 'Tropa de clan';
@@ -81,9 +85,13 @@
                 definition: DEFINITIONS[id],
                 unit,
                 stats: [
-                    ['Vida', String(unit.health)],
+                    ['Vida', String(unit.health).replace('.', ',')],
                     ['Daño', unit.damage > 0 ? String(unit.damage) : '—'],
                     ['Ataque', attackLabel(unit)],
+                    // Alcance: solo para las que atacan a distancia.
+                    ...(unit.attack && unit.attack.mode !== 'melee' && Number(unit.attack.rangeM) > 0
+                        ? [['Alcance', `${String(unit.attack.rangeM).replace('.', ',')} m`]]
+                        : []),
                     ['Velocidad', speedLabel(unit.speedMps)],
                     ['Recluta cada', seconds(unit.launchCooldownMs)]
                 ]

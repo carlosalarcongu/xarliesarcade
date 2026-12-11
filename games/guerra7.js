@@ -733,6 +733,25 @@ function notifyCapitalRewards(io, room, finished) {
             autoSelected: reward.autoSelected
         });
     }
+
+    // Tropa aleatoria ganada (atacando o defendiendo).
+    for (const item of finished) {
+        const reward = item.result?.randomReward;
+        if (!reward) continue;
+
+        const team = room.teams.find(other => other.zoneId === reward.zoneId);
+        const player = team?.playerId ? room.players.find(other => other.id === team.playerId) : null;
+        const socket = player?.socketId ? getSocketById(io, player.socketId) : null;
+
+        socket?.emit('guerra7CapitalReward', {
+            provinceName: item.result.provinceName,
+            unitId: reward.unitId,
+            unitName: reward.unitName,
+            crowns: 0,
+            autoSelected: reward.autoSelected,
+            random: true
+        });
+    }
 }
 
 // Tras cada batalla resuelta: eliminaciones y fin anticipado

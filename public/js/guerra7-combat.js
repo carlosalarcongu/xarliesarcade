@@ -971,11 +971,26 @@
         );
     }
 
+    // Destellos de los impactos de área: id de tropa -> hasta cuándo.
+    const AREA_FLASH_MS = 450;
+    const areaFlashes = new Map();
+
     function registerCombatEvents(sourceSnapshot) {
         const events = sourceSnapshot?.recentEvents || [];
         const now = performance.now();
 
         for (const event of events) {
+            // Impacto de área: destello en el objetivo y en los alcanzados.
+            if (event.type === 'projectile_hit') {
+                const key = `${event.atMs}:hit:${event.attackerId}:${event.targetId}`;
+                if (seenCombatEventKeys.has(key)) continue;
+                seenCombatEventKeys.add(key);
+                for (const id of [event.targetId, ...(event.splashIds || [])]) {
+                    if (id) areaFlashes.set(String(id), now + AREA_FLASH_MS);
+                }
+                continue;
+            }
+
             // Arqueros y magos también tienen gesto de ataque al disparar.
             if (event.type !== 'melee_attack' && event.type !== 'projectile_launched') continue;
 
@@ -1300,6 +1315,9 @@
             node.classList.toggle('is-walking', walking && !animation);
             node.classList.toggle('is-attacking', animation?.kind === 'attacker');
             node.classList.toggle('is-hit', animation?.kind === 'target');
+            const flashUntil = areaFlashes.get(id);
+            if (flashUntil && flashUntil < now) areaFlashes.delete(id);
+            node.classList.toggle('is-splashed', Boolean(flashUntil && flashUntil >= now));
         }
 
         // Bajas: animación de muerte antes de quitarlas. Las que llegan al

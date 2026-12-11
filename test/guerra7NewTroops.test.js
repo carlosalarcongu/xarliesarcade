@@ -100,3 +100,47 @@ test('el impacto del ariete en el frente vale doble', () => {
     assert.equal(battle.progressPercent - before, 4);
     assert.equal(battle.teams[0].stats.frontImpacts, 2);
 });
+
+test('espadachín: cada golpe recibido acorta su recarga un 20 % (hasta ×3)', () => {
+    const { applyDamage, getMeleeCooldownMs } = require('../lib/guerra7/combatAttacks');
+    const battle = battleWith(['swordsman'], ['warrior']);
+    const sword = add(battle, { id: 's', type: 'swordsman', teamId: 'red', x: 5, direction: 1 });
+    assert.equal(getMeleeCooldownMs(sword), 1000);
+    applyDamage(sword, 1, { sourceTeamId: 'blue' });
+    assert.equal(getMeleeCooldownMs(sword), Math.round(1000 / 1.2));
+    for (let i = 0; i < 20; i += 1) applyDamage(sword, 1, { sourceTeamId: 'blue' });
+    assert.equal(sword.frenzyStacks, 10);
+    assert.equal(getMeleeCooldownMs(sword), Math.round(1000 / 3));
+});
+
+test('caballo mareado: no frena y daña una vez a cada enemigo que cruza', () => {
+    const battle = battleWith(['dizzy_horse'], ['squire']);
+    const horse = add(battle, { id: 'h', type: 'dizzy_horse', teamId: 'red', x: 3, direction: 1 });
+    const a = add(battle, { id: 'a', type: 'squire', teamId: 'blue', x: 4, direction: -1 });
+    const b = add(battle, { id: 'b', type: 'squire', teamId: 'blue', x: 5, direction: -1 });
+    a.speedMps = 0; b.speedMps = 0;
+    for (let i = 0; i < 30; i += 1) sim.advanceBattle(battle, 50);
+    assert.ok(horse.x > 5, `sigue avanzando (x = ${horse.x})`);
+    assert.equal(a.currentHealth, UNITS.squire.health - 6);
+    assert.equal(b.currentHealth, UNITS.squire.health - 6);
+});
+
+test('tropas aleatorias: a veces, tras ganar, y nunca repetidas', () => {
+    const manager = require('../lib/guerra7/campaignBattleManager');
+    const team = { clanId: 'cazador', unlockedUnitIds: getInitialUnitIdsForClan('cazador'), selectedUnitIds: ['warrior'] };
+    assert.equal(manager.grantRandomReward(team, () => 0.99), null, 'sin suerte no sale');
+    const first = manager.grantRandomReward(team, () => 0, () => 0);
+    const second = manager.grantRandomReward(team, () => 0, () => 0);
+    assert.deepEqual([first.unitId, second.unitId].sort(), ['dizzy_horse', 'swordsman']);
+    assert.equal(manager.grantRandomReward(team, () => 0, () => 0), null, 'ya las tiene');
+    assert.equal(manager.grantRandomReward({ isNeutral: true }, () => 0), null);
+});
+
+test('los impactos de área llegan al cliente con los alcanzados para el destello', () => {
+    const { compactSnapshot } = require('../lib/guerra7/battleWire');
+    const wire = compactSnapshot({ elapsedMs: 1000, units: [], projectiles: [], recentEvents: [
+        { atMs: 900, type: 'projectile_hit', sourceUnitId: 'm', targetUnitId: 't', area: true, splash: [{ unitId: 'n' }] },
+        { atMs: 900, type: 'projectile_hit', sourceUnitId: 'a', targetUnitId: 'x', splash: [] }
+    ] });
+    assert.deepEqual(wire.recentEvents, [{ atMs: 900, type: 'projectile_hit', attackerId: 'm', targetId: 't', splashIds: ['n'] }]);
+});

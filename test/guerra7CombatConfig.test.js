@@ -14,10 +14,10 @@ const {
     validateArmySelection
 } = require('../lib/guerra7/combatConfig');
 
-test('Guerra 7: existen ocho clanes y veintidós unidades en juego (19 de clan o comunes y 3 de capital) y 4 retiradas', () => {
+test('Guerra 7: existen ocho clanes y veinticuatro unidades en juego (19 de clan o comunes, 3 de capital y 2 aleatorias) y 4 retiradas', () => {
     assert.equal(Object.keys(CLANS).length, 8);
     const active = Object.values(UNITS).filter(unit => !unit.retired);
-    assert.equal(active.length, 22);
+    assert.equal(active.length, 24);
     assert.deepEqual(
         Object.values(UNITS).filter(unit => unit.retired).map(unit => unit.id).sort(),
         ['healer', 'judas', 'spiked_squire', 'unshielded_warrior']
@@ -62,8 +62,9 @@ test('Guerra 7: las estadísticas básicas coinciden con el documento v0.4', () 
         }
     );
 
-    assert.equal(UNITS.archer.health, 35);
-    assert.equal(UNITS.archer.attack.rangeM, 3);
+    // Dic 2026: más alcance a cambio de menos vida.
+    assert.equal(UNITS.archer.health, 26);
+    assert.equal(UNITS.archer.attack.rangeM, 4);
     assert.equal(UNITS.archer.attack.projectileSpeedMps, 2);
 
     assert.equal(UNITS.squire.health, 150);

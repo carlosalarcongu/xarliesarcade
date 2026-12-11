@@ -55,6 +55,8 @@
         const isBearer = profile === 'standard_bearer';
         const isTrapper = profile === 'trapper';
         const isRam = profile === 'battering_ram';
+        const isSwordsman = profile === 'swordsman';
+        const isDizzyHorse = profile === 'dizzy_horse';
 
         const hasShield =
             profile.includes('shield') ||
@@ -65,7 +67,35 @@
 
         let figure = '';
 
-        if (isFalcon) {
+        if (isSwordsman) {
+            // Espadachín: capa al viento y espada larga en alto.
+            figure = `
+                <path d="M -6 18 L -7 6 M 5 18 L 6 6" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+                <path d="M -9 -10 Q -18 0 -14 12 L -6 6 Z" fill="${fill}" stroke="${dark}" stroke-width="1.3"/>
+                <path d="M -10 7 L -8 -10 Q 0 -14 8 -10 L 10 7 Z" fill="#d9d2c3" stroke="${dark}" stroke-width="1.7"/>
+                <path d="M -8 -2 L 9 -2" stroke="${fill}" stroke-width="2.6"/>
+                <circle cx="0" cy="-18" r="7" fill="${light}" stroke="${dark}" stroke-width="1.4"/>
+                <path d="M -8 -20 Q -7 -27 0 -27 Q 8 -27 8 -20 Z" fill="#3a2a1c"/>
+                <path d="M 7 -6 L 13 -12" stroke="${light}" stroke-width="3" stroke-linecap="round"/>
+                <path d="M 12 -11 L 28 -36" stroke="#e8ecef" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M 9 -14 L 16 -8" stroke="#b08a3c" stroke-width="2.4" stroke-linecap="round"/>
+            `;
+        } else if (isDizzyHorse) {
+            // Caballo mareado: caballo sin jinete con ojos en espiral y
+            // estrellitas girando sobre la cabeza.
+            figure = `
+                <path d="M -16 4 L -18 18 M -8 6 L -9 18 M 8 6 L 9 18 M 15 4 L 17 18" stroke="${dark}" stroke-width="3.4" stroke-linecap="round"/>
+                <path d="M -20 -6 Q -18 -14 -4 -13 L 12 -12 Q 18 -10 17 2 Q 10 8 -14 7 Q -21 4 -20 -6 Z" fill="#8a5a36" stroke="${dark}" stroke-width="1.7"/>
+                <path d="M -6 -12 L 6 -12" stroke="${fill}" stroke-width="3"/>
+                <path d="M 12 -12 L 18 -26 Q 26 -28 28 -20 L 22 -12 Z" fill="#8a5a36" stroke="${dark}" stroke-width="1.6"/>
+                <path d="M 13 -14 Q 14 -24 19 -27" fill="none" stroke="#3a2418" stroke-width="2.4"/>
+                <circle cx="23" cy="-21" r="2.6" fill="#fff" stroke="${dark}" stroke-width=".8"/>
+                <path d="M 23 -21 m -1.2 0 a 1.2 1.2 0 1 1 1.2 1.2" fill="none" stroke="${dark}" stroke-width=".8"/>
+                <path d="M 14 -34 l 1.4 2.8 l 3 .4 l -2.2 2 l .6 3 l -2.8 -1.5 l -2.8 1.5 l .6 -3 l -2.2 -2 l 3 -.4 Z" fill="#ffe08a"/>
+                <path d="M 27 -32 l 1 2 l 2.2 .3 l -1.6 1.4 l .4 2.2 l -2 -1.1 l -2 1.1 l .4 -2.2 l -1.6 -1.4 l 2.2 -.3 Z" fill="#ffe08a"/>
+                <path d="M -20 -6 Q -27 -2 -25 8" fill="none" stroke="#3a2418" stroke-width="2.6" stroke-linecap="round"/>
+            `;
+        } else if (isFalcon) {
             // Halcón: ave de presa en vuelo, alas abiertas con las puntas
             // del color del equipo y garras por delante.
             figure = `
@@ -456,7 +486,9 @@
         slinger: 'Hondero',
         standard_bearer: 'Abanderado',
         trapper: 'Trampero',
-        battering_ram: 'Ariete'
+        battering_ram: 'Ariete',
+        swordsman: 'Espadachín',
+        dizzy_horse: 'Caballo'
     });
 
     function getUnitShortName(unit) {
@@ -923,6 +955,23 @@
                 <circle cx="40" cy="22" r="6.5" fill="none" stroke="#b8a674" stroke-width="1.3"/>
                 <path d="M33.5 22 L46.5 22 M40 15.5 L40 28.5 M35.5 17.5 L44.5 26.5 M35.5 26.5 L44.5 17.5"
                     stroke="#b8a674" stroke-width=".9"/>`;
+        figures.swordsman = `
+                <ellipse cx="24" cy="45" rx="12" ry="2" fill="#38251a" opacity=".22"/>
+                <path d="M18 30 L16 43 M29 30 L31 43" stroke="#38251a" stroke-width="3"/>
+                <path d="M14 19 Q8 30 11 40 L17 33 Z" fill="#7a3a8c"/>
+                <path d="M15 19 Q24 14 33 19 L32 32 L16 32 Z" fill="#d9d2c3" stroke="#3a2818" stroke-width="1.6"/>
+                <circle cx="24" cy="12" r="6" fill="#d0aa83" stroke="#38251a" stroke-width="1.2"/>
+                <path d="M17 11 Q18 4 25 4 Q31 5 31 11 Z" fill="#3a2a1c"/>
+                <path d="M31 22 L44 3" stroke="#c9ced3" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M29 20 L35 25" stroke="#b08a3c" stroke-width="2.2" stroke-linecap="round"/>`;
+        figures.dizzy_horse = `
+                <ellipse cx="24" cy="45" rx="16" ry="2" fill="#38251a" opacity=".22"/>
+                <path d="M10 32 L9 43 M17 33 L17 43 M30 33 L30 43 M37 32 L38 43" stroke="#3a2418" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M6 24 Q8 17 20 18 L34 19 Q40 21 39 30 Q32 35 12 34 Q5 31 6 24 Z" fill="#8a5a36" stroke="#3a2418" stroke-width="1.5"/>
+                <path d="M34 19 L39 8 Q46 7 47 13 L41 20 Z" fill="#8a5a36" stroke="#3a2418" stroke-width="1.4"/>
+                <circle cx="42" cy="12" r="2.2" fill="#fff" stroke="#3a2418" stroke-width=".7"/>
+                <path d="M36 4 l 1 2 l 2.2 .3 l -1.6 1.4 l .4 2.2 l -2 -1.1 l -2 1.1 l .4 -2.2 l -1.6 -1.4 l 2.2 -.3 Z" fill="#e8b84a"/>
+                <path d="M6 24 Q1 27 3 34" fill="none" stroke="#3a2418" stroke-width="2.2" stroke-linecap="round"/>`;
         figures.battering_ram = `
                 <ellipse cx="24" cy="45" rx="16" ry="2"
                     fill="#38251a" opacity=".22"/>
