@@ -13,6 +13,15 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.11',
+            date: '11 de diciembre de 2026',
+            items: [
+                '🏆 En plena guerra de Guerra 7 ves bajo la sala tu país, tu clan y tu puesto actual en la clasificación.',
+                '🛡️ Nuevos botones para tomar el mando de tus defensas, a la derecha de los de retomar ataques, todos en una sola línea que se adapta a la pantalla.',
+                '🗺️ El interruptor de la Arcadepedia ahora está dentro del mapa, más pequeño.'
+            ]
+        },
+        {
             version: '1.2.3.10',
             date: '11 de diciembre de 2026',
             items: [
