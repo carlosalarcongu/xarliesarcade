@@ -105,131 +105,111 @@ test('todos empiezan con 20 monedas y la primera carta ya está en la mesa', () 
     assert.equal(g.auction.number, 1);
 });
 
-test('pujas: cero, máximo, superior al saldo, decimales y puja bloqueada', () => {
+const uniGame = (options = {}) => game({ mode: 'unicelular', ...options });
+
+test('subir la puja: +1 a +4 sobre la actual, sin pasarse del saldo ni superarse a sí mismo', () => {
     const g = game();
-    assert.throws(() => Engine.submitBid(g, 'p1', 21), { code: 'over_budget' });
-    assert.throws(() => Engine.submitBid(g, 'p1', -1), { code: 'invalid_bid' });
-    assert.throws(() => Engine.submitBid(g, 'p1', 2.5), { code: 'invalid_bid' });
-    assert.throws(() => Engine.submitBid(g, 'p1', '5'), { code: 'invalid_bid' });
-    assert.throws(() => Engine.submitBid(g, 'intruso', 1), { code: 'not_player' });
-    assert.equal(Engine.submitBid(g, 'p1', 20), 20);
-    assert.throws(() => Engine.submitBid(g, 'p1', 3), { code: 'already_bid' });
-    assert.equal(Engine.submitBid(g, 'p2', 0), 0);
+    assert.throws(() => Engine.raise(g, 'p1', 5), { code: 'invalid_step' });
+    assert.throws(() => Engine.raise(g, 'p1', 0), { code: 'invalid_step' });
+    assert.throws(() => Engine.raise(g, 'p1', '1'), { code: 'invalid_step' });
+    assert.throws(() => Engine.raise(g, 'intruso', 1), { code: 'not_player' });
+    assert.equal(Engine.raise(g, 'p1', 1), 1);
+    assert.throws(() => Engine.raise(g, 'p1', 1), { code: 'already_leading' });
+    assert.equal(Engine.raise(g, 'p2', 4), 5);
+    assert.equal(Engine.raise(g, 'p3', 2), 7);
+    assert.equal(g.auction.leaderId, 'p3');
+    // Nadie paga mientras se puja.
+    assert.ok(g.players.every(player => player.coins === 20));
 });
 
-test('las pujas son privadas hasta revelar; luego se ven todas a la vez', () => {
+test('la puja que veía el jugador debe seguir vigente (dos pulsaciones a la vez)', () => {
     const g = game();
-    Engine.submitBid(g, 'p1', 7);
-    const before = JSON.stringify(Engine.getView(g, 'p2'));
-    assert.doesNotMatch(before, /"amount"/);
-    assert.equal(Engine.getView(g, 'p2').auction.bids, null);
-    assert.deepEqual(Engine.getView(g, 'p2').auction.submitted, ['p1']);
-    assert.equal(Engine.getView(g, 'p1').auction.myBids.main, 7, 'cada uno ve la suya');
-    assert.equal(Engine.getView(g, null).auction.myBids, null, 'vista neutra sin pujas');
-
-    assert.throws(() => Engine.reveal(g), { code: 'missing_bids' });
-    Engine.submitBid(g, 'p2', 3);
-    Engine.submitBid(g, 'p3', 0);
-    Engine.reveal(g);
-    const after = Engine.getView(g, 'p2').auction;
-    assert.deepEqual(after.bids.map(item => item.amount), [7, 3, 0]);
-    assert.equal(after.outcome.type, 'win');
-    assert.equal(after.outcome.winnerName, 'Jugador 1');
+    Engine.raise(g, 'p1', 1, { expected: 0 });
+    assert.throws(() => Engine.raise(g, 'p2', 1, { expected: 0 }), { code: 'stale_bid' });
+    assert.equal(Engine.raise(g, 'p2', 1, { expected: 1 }), 2);
 });
 
-test('adjudicación: el ganador paga su puja exacta, una sola vez', () => {
+test('no se puede pujar más que el saldo', () => {
     const g = game();
-    Engine.submitBid(g, 'p1', 7);
-    Engine.submitBid(g, 'p2', 6);
-    Engine.submitBid(g, 'p3', 0);
-    Engine.reveal(g);
-    // Revelar no cobra.
-    assert.equal(g.players[0].coins, 20);
-    Engine.confirm(g);
-    assert.equal(g.players[0].coins, 13);
-    assert.equal(g.players[0].spent, 7);
-    assert.equal(g.players[1].coins, 20, 'la puja perdedora no cuesta');
-    assert.equal(g.players[0].collection.length, 1);
-    assert.equal(g.players[0].collection[0].price, 7);
-    assert.throws(() => Engine.confirm(g), { code: 'not_revealed' }, 'no se adjudica dos veces');
-    assert.equal(g.players[0].coins, 13);
-    assert.throws(() => Engine.reveal(g), { code: 'not_bidding' });
+    Engine.raise(g, 'p1', 4); Engine.raise(g, 'p2', 4); Engine.raise(g, 'p1', 4);
+    Engine.raise(g, 'p2', 4); Engine.raise(g, 'p1', 4); // 20
+    assert.throws(() => Engine.raise(g, 'p2', 1), { code: 'over_budget' });
+    Engine.close(g);
+    assert.equal(g.players[0].coins, 0);
+    Engine.next(g);
+    assert.throws(() => Engine.raise(g, 'p1', 1), { code: 'over_budget' }, 'sin monedas no se puja');
 });
 
-test('todos pasan: sin comprador y nadie pierde monedas', () => {
+test('la puja es pública: todos ven la puja actual, quién la lleva y las últimas subidas', () => {
     const g = game();
-    for (const id of ['p1', 'p2', 'p3']) Engine.submitBid(g, id, 0);
-    assert.equal(Engine.reveal(g).type, 'none');
-    Engine.confirm(g);
+    Engine.raise(g, 'p1', 2);
+    Engine.raise(g, 'p2', 1);
+    for (const viewer of ['p1', 'p3', null]) {
+        const view = Engine.getView(g, viewer).auction;
+        assert.equal(view.highBid, 3);
+        assert.equal(view.leaderName, 'Jugador 2');
+        assert.deepEqual(view.log.map(item => item.amount), [2, 3]);
+    }
+    const mine = Engine.getView(g, 'p2').auction.canRaise;
+    assert.ok(mine.every(item => !item.ok), 'quien lleva la puja no puede subirla');
+    assert.deepEqual(Engine.getView(g, 'p1').auction.canRaise.map(item => item.amount), [4, 5, 6, 7]);
+});
+
+test('cerrar la puja: el que la lleva paga su puja exacta, una sola vez', () => {
+    const g = game();
+    Engine.raise(g, 'p1', 3);
+    Engine.raise(g, 'p2', 4);
+    const outcome = Engine.close(g);
+    assert.deepEqual([outcome.type, outcome.winnerId, outcome.price], ['win', 'p2', 7]);
+    assert.equal(g.players[1].coins, 13);
+    assert.equal(g.players[1].spent, 7);
+    assert.equal(g.players[0].coins, 20, 'el que pierde no paga');
+    assert.equal(g.players[1].collection[0].price, 7);
+    assert.throws(() => Engine.close(g), { code: 'not_bidding' }, 'no se adjudica dos veces');
+    assert.throws(() => Engine.raise(g, 'p1', 1), { code: 'not_bidding' });
+    assert.equal(g.players[1].coins, 13);
+});
+
+test('sin pujas: sin comprador y nadie pierde monedas', () => {
+    const g = game();
+    assert.equal(Engine.close(g).type, 'none');
     assert.ok(g.players.every(player => player.coins === 20));
     assert.equal(g.history[0].unsold, true);
 });
 
-test('empate: desempate solo entre empatados, superando la puja y dentro del saldo', () => {
+test('si se va quien lleva la puja, vuelve a la mejor oferta de los que siguen', () => {
     const g = game();
-    Engine.submitBid(g, 'p1', 5);
-    Engine.submitBid(g, 'p2', 5);
-    Engine.submitBid(g, 'p3', 2);
-    assert.equal(Engine.reveal(g).type, 'tie');
-    assert.throws(() => Engine.confirm(g), { code: 'tie_pending' });
-    Engine.openTiebreak(g);
-    assert.throws(() => Engine.openTiebreak(g), { code: 'no_tie' });
-    assert.throws(() => Engine.submitBid(g, 'p3', 9), { code: 'not_in_tiebreak' });
-    assert.throws(() => Engine.submitBid(g, 'p1', 5), { code: 'tiebreak_low' });
-    assert.throws(() => Engine.submitBid(g, 'p1', 21), { code: 'over_budget' });
-    Engine.submitBid(g, 'p1', 8);
-    assert.equal(Engine.getView(g, 'p2').auction.tiebreak.bids, null, 'desempate secreto');
-    Engine.submitBid(g, 'p2', 0);
-    const outcome = Engine.reveal(g);
-    assert.deepEqual([outcome.type, outcome.winnerId, outcome.price], ['win', 'p1', 8]);
-    Engine.confirm(g);
-    assert.equal(g.players[0].coins, 12);
-    assert.equal(g.players[1].coins, 20);
+    Engine.raise(g, 'p1', 2);
+    Engine.raise(g, 'p2', 3);
+    Engine.removePlayer(g, 'p2');
+    assert.equal(g.auction.highBid, 2);
+    assert.equal(g.auction.leaderId, 'p1');
+    Engine.close(g);
+    assert.equal(g.players[0].coins, 18);
 });
 
-test('empate repetido o sin oferta superior: el artículo queda sin adjudicar', () => {
-    const g = game();
-    Engine.submitBid(g, 'p1', 5);
-    Engine.submitBid(g, 'p2', 5);
-    Engine.submitBid(g, 'p3', 0);
-    Engine.reveal(g);
-    Engine.openTiebreak(g);
-    Engine.submitBid(g, 'p1', 9);
-    Engine.submitBid(g, 'p2', 9);
-    assert.deepEqual(Engine.reveal(g), { type: 'none', reason: 'tie_again' });
-    Engine.confirm(g);
-    assert.ok(g.players.every(player => player.coins === 20));
-
-    // Empate con todo el saldo: nadie puede superar.
+test('UNICELULAR: no se sube pulsando; el anfitrión asigna por el precio acordado', () => {
+    const g = uniGame();
+    assert.throws(() => Engine.raise(g, 'p1', 1), { code: 'not_multi' });
+    assert.throws(() => Engine.close(g), { code: 'not_multi' });
+    assert.throws(() => Engine.assign(g, 'p2', 0), { code: 'invalid_price' });
+    assert.throws(() => Engine.assign(g, 'p2', 21), { code: 'over_budget' });
+    assert.throws(() => Engine.assign(g, 'p2', 2.5), { code: 'invalid_price' });
+    assert.throws(() => Engine.assign(g, 'nadie', 3), { code: 'invalid_player' });
+    Engine.assign(g, 'p2', 6);
+    assert.deepEqual(g.players.map(player => player.coins), [20, 14, 20]);
+    assert.throws(() => Engine.assign(g, 'p1', 1), { code: 'not_bidding' });
     Engine.next(g);
-    Engine.submitBid(g, 'p1', 20);
-    Engine.submitBid(g, 'p2', 20);
-    Engine.submitBid(g, 'p3', 0);
-    assert.equal(Engine.reveal(g).type, 'none');
-});
-
-test('solo puede desempatar quien tiene saldo para superar la puja', () => {
-    const g = game();
-    // p2 gasta 15 antes.
-    Engine.submitBid(g, 'p1', 0); Engine.submitBid(g, 'p2', 15); Engine.submitBid(g, 'p3', 0);
-    Engine.reveal(g); Engine.confirm(g); Engine.next(g);
-    Engine.submitBid(g, 'p1', 5); Engine.submitBid(g, 'p2', 5); Engine.submitBid(g, 'p3', 0);
-    const outcome = Engine.reveal(g);
-    assert.deepEqual(outcome.able, ['p1']);
-    Engine.openTiebreak(g);
-    assert.throws(() => Engine.submitBid(g, 'p2', 6), { code: 'already_bid' }, 'retirado de antemano');
-    Engine.submitBid(g, 'p1', 6);
-    assert.equal(Engine.reveal(g).winnerId, 'p1');
+    assert.equal(Engine.assign(g, null).type, 'none');
+    assert.throws(() => game().phase && Engine.assign(game(), 'p1', 1), { code: 'not_uni' });
 });
 
 test('la partida termina tras el número de subastas, sin ganador absoluto', () => {
     const g = game();
     for (let i = 0; i < 8; i += 1) {
-        Engine.submitBid(g, 'p1', i < 4 ? 2 : 0);
-        Engine.submitBid(g, 'p2', i === 5 ? 9 : 0);
-        Engine.submitBid(g, 'p3', 0);
-        Engine.reveal(g);
-        Engine.confirm(g);
+        if (i < 4) Engine.raise(g, 'p1', 2);
+        if (i === 5) { Engine.raise(g, 'p2', 4); Engine.raise(g, 'p3', 4); Engine.raise(g, 'p2', 1); }
+        Engine.close(g);
         Engine.next(g);
     }
     assert.equal(g.phase, 'FINISHED');
@@ -241,23 +221,8 @@ test('la partida termina tras el número de subastas, sin ganador absoluto', () 
     assert.equal(sum.curiosities.highestBid.value, 9);
     assert.equal(sum.curiosities.unsold, 3);
     assert.equal(sum.curiosities.biggestPurchase.player, 'Jugador 2');
+    assert.equal(sum.curiosities.hottest.raises, 3);
+    assert.equal(sum.players.find(item => item.id === 'p3').favourite.won, false);
     assert.doesNotMatch(JSON.stringify(view), /winnerOfGame|podium|ranking/i);
     assert.throws(() => Engine.next(g), { code: 'not_resolved' });
-});
-
-test('un jugador que se va cuenta como pase y no bloquea la subasta', () => {
-    const g = game();
-    Engine.submitBid(g, 'p1', 3);
-    Engine.submitBid(g, 'p2', 1);
-    Engine.removePlayer(g, 'p3');
-    assert.equal(Engine.reveal(g).winnerId, 'p1');
-});
-
-test('un desconectado no bloquea: al revelar su puja cuenta como cero', () => {
-    const g = game();
-    Engine.submitBid(g, 'p1', 3);
-    Engine.submitBid(g, 'p2', 1);
-    Engine.setConnected(g, 'p3', false);
-    assert.equal(Engine.reveal(g).winnerId, 'p1');
-    assert.equal(g.auction.bids.p3, 0);
 });

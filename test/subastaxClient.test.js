@@ -2,7 +2,7 @@
 
 // SUBASTAX · etapa 6: la vista (public/js/subastax-view.js) es pura y se
 // prueba en Node con estados reales del motor: pantallas, escapado del
-// texto, atriles con 20 monedas y privacidad de UNICELULAR en el HTML.
+// texto, atriles con 20 monedas, puja en directo y asignación de UNICELULAR.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -58,11 +58,8 @@ function wrap(game, viewerId, { host = true, mode = 'multi' } = {}) {
 
 test('pantallas según la fase', () => {
     assert.equal(View.screenOf(wrap(null, 'p1')), 'lobby');
-    const game = newGame();
-    assert.equal(View.screenOf(wrap(game, 'p1')), 'table');
-    const uni = newGame('unicelular');
-    assert.equal(View.screenOf(wrap(uni, null, { mode: 'unicelular' }), { actingId: 'p2' }), 'uni-bid');
-    assert.equal(View.screenOf(wrap(uni, null, { mode: 'unicelular' }), { saved: true }), 'uni-saved');
+    assert.equal(View.screenOf(wrap(newGame(), 'p1')), 'table');
+    assert.equal(View.screenOf(wrap(newGame('unicelular'), null, { mode: 'unicelular' })), 'table');
 });
 
 test('lobby: todas las temáticas, LIBRE y el número de subastas', () => {
@@ -79,63 +76,66 @@ test('lobby: todas las temáticas, LIBRE y el número de subastas', () => {
     assert.match(View.renderLobby(libre), /data-sx-action="start" disabled/);
 });
 
-test('mesa: carta, mazo, 20 monedas por atril, nombres escapados y puja propia', () => {
+test('mesa: carta, mazo, 20 monedas por atril, nombres escapados y botones de subir', () => {
     const game = newGame();
-    const html = View.renderTable(wrap(game, 'p1'), { local: { amount: 3 } });
+    const html = View.renderTable(wrap(game, 'p1'));
     assert.ok(html.includes(game.auction.card.name));
     assert.match(html, /<strong>7<\/strong> en el mazo/);
     assert.equal((html.match(/class="sx-coin" style/g) || []).length, 60, '3 atriles × 20 monedas');
     assert.doesNotMatch(html, /<b>Eva<\/b>/);
     assert.match(html, /&lt;b&gt;Eva&lt;\/b&gt;/);
-    assert.match(html, /Confirmar puja de 3/);
-
-    Engine.submitBid(game, 'p1', 3);
-    const after = View.renderTable(wrap(game, 'p1'));
-    assert.match(after, /Tu puja: <b>3 monedas/);
-    assert.doesNotMatch(View.renderTable(wrap(game, 'p2', { host: false })), /3 monedas/, 'otro jugador no la ve');
+    assert.match(html, /Sin pujas/);
+    assert.match(html, /sx-raise__main" data-sx-action="raise" data-step="1" data-expected="0"/);
+    for (const step of [2, 3, 4]) assert.match(html, new RegExp(`data-step="${step}" data-expected="0">\\+${step}`));
+    assert.match(html, /Cerrar sin pujas/);
 });
 
-test('revelación, adjudicación y monedas gastadas en el atril', () => {
+test('la puja actual se ve en directo y quien la lleva no puede subirla', () => {
     const game = newGame();
-    Engine.submitBid(game, 'p1', 5);
-    Engine.submitBid(game, 'p2', 2);
-    Engine.submitBid(game, 'p3', 0);
-    Engine.reveal(game);
-    let html = View.renderTable(wrap(game, 'p1'));
-    assert.match(html, /Confirmar adjudicación/);
-    assert.match(html, /Puja más alta:/);
-    Engine.confirm(game);
-    html = View.renderTable(wrap(game, 'p1'), { spentAnim: { p1: 5 } });
+    Engine.raise(game, 'p2', 3);
+    const other = View.renderTable(wrap(game, 'p1'));
+    assert.match(other, /sx-live__amount">3 /);
+    assert.match(other, /<strong>Beto<\/strong>/);
+    assert.match(other, /Pujar 4 /);
+    assert.match(other, /Adjudicar a Beto por 3/);
+    const leader = View.renderTable(wrap(game, 'p2', { host: false }));
+    assert.match(leader, /La llevas tú/);
+    assert.match(leader, /data-step="1" data-expected="3" disabled/);
+    assert.doesNotMatch(leader, /Adjudicar a/, 'solo el anfitrión cierra');
+});
+
+test('adjudicación: sello de vendido y monedas que se van del atril', () => {
+    const game = newGame();
+    Engine.raise(game, 'p2', 4);
+    Engine.raise(game, 'p1', 1);
+    Engine.close(game);
+    const html = View.renderTable(wrap(game, 'p1'), { spentAnim: { p1: 5 } });
     assert.match(html, /is-sold/);
+    assert.match(html, /🔨 Adjudicada/);
     assert.equal((html.match(/is-leaving/g) || []).length, 5, 'animación de 5 monedas');
     assert.match(html, /Siguiente artículo/);
 });
 
-test('UNICELULAR: el móvil nunca muestra pujas ajenas y la pantalla privada pide confirmación', () => {
+test('UNICELULAR: sin botones de subir; el anfitrión elige ganador y precio', () => {
     const game = newGame('unicelular');
-    Engine.submitBid(game, 'p1', 9);
     const state = wrap(game, null, { mode: 'unicelular' });
-    const table = View.renderTable(state);
-    assert.doesNotMatch(table, /9 monedas|Tu puja/);
-    assert.match(table, /Pasad el móvil/);
-    assert.match(table, /data-player="p1" disabled/);
-    const gate = View.renderUniBid(state, { actingId: 'p2' });
-    assert.match(gate, /Turno de Beto/);
-    assert.doesNotMatch(gate, /Confirmar puja/);
-    const open = View.renderUniBid(state, { actingId: 'p2', confirmed: true, amount: 4 });
-    assert.match(open, /Confirmar puja de 4/);
-    assert.doesNotMatch(open, /\b9\b monedas/);
-    assert.match(View.renderUniSaved(), /Pasa el móvil/);
+    let html = View.renderTable(state);
+    assert.doesNotMatch(html, /data-sx-action="raise"/);
+    assert.match(html, /Pujad en voz alta/);
+    assert.match(html, /data-sx-action="pickWinner" data-player="p2"/);
+    assert.match(html, /sin adjudicar/);
+    html = View.renderTable(state, { local: { assignId: 'p2', price: 6 } });
+    assert.match(html, /Adjudicar a Beto por 6/);
+    const guest = wrap(game, null, { mode: 'unicelular', host: false });
+    assert.doesNotMatch(View.renderTable(guest), /pickWinner/);
 });
 
 test('final: colecciones y curiosidades sin podio ni ganador', () => {
     const game = newGame();
     for (let i = 0; i < 8; i += 1) {
-        Engine.submitBid(game, 'p1', i < 2 ? 3 : 0);
-        Engine.submitBid(game, 'p2', 0);
-        Engine.submitBid(game, 'p3', i === 4 ? 7 : 0);
-        Engine.reveal(game);
-        Engine.confirm(game);
+        if (i < 2) Engine.raise(game, 'p1', 3);
+        if (i === 4) { Engine.raise(game, 'p3', 4); Engine.raise(game, 'p2', 1); Engine.raise(game, 'p3', 2); }
+        Engine.close(game);
         Engine.next(game);
     }
     const state = wrap(game, 'p1');

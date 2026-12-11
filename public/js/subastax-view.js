@@ -28,16 +28,11 @@
 
     // --- Pantalla -----------------------------------------------------------------------
 
-    // local: { actingId, saved } (solo UNICELULAR).
-    function screenOf(state, local = {}) {
+    function screenOf(state) {
         if (!state) return 'loading';
         if (state.phase === 'LOBBY' || !state.game) return 'lobby';
         const game = state.game;
         if (game.phase === 'FINISHED') return 'final';
-        if (isUni(state)) {
-            if (local.saved) return 'uni-saved';
-            if (local.actingId && (game.phase === 'BIDDING' || game.phase === 'TIEBREAK')) return 'uni-bid';
-        }
         return 'table';
     }
 
@@ -103,18 +98,16 @@
         const game = state.game;
         const meId = isUni(state) ? null : state.me?.id;
         const auction = game.auction;
-        const bidding = game.phase === 'BIDDING' || game.phase === 'TIEBREAK';
-        const inBidding = bidding && auction?.bidders.includes(player.id);
-        const done = inBidding && auction.submitted.includes(player.id);
+        const leading = game.phase === 'BIDDING' && auction?.leaderId === player.id;
         const status = player.left ? 'Se fue'
             : !player.connected && !isUni(state) ? 'Desconectado'
-                : inBidding ? (done ? 'Puja lista 🔒' : 'Pensando…') : '';
+                : leading ? `Gana con ${auction.highBid}` : '';
         const winner = auction?.outcome?.type === 'win' && auction.outcome.winnerId === player.id;
         const classes = ['sx-lectern'];
         if (player.id === meId) classes.push('is-me');
         if (player.left) classes.push('is-left');
-        if (winner && game.phase !== 'BIDDING') classes.push('is-winner');
-        if (done) classes.push('is-ready');
+        if (winner && game.phase === 'RESOLVED') classes.push('is-winner');
+        if (leading) classes.push('is-leading');
         return `<section class="${classes.join(' ')}" data-player="${esc(player.id)}">
             <header class="sx-lectern__head">
                 <span class="sx-lectern__avatar">${opts.avatar ? opts.avatar(player.name, 36) : ''}</span>
@@ -194,13 +187,13 @@
             <section class="sx-panel sx-panel--hero">
                 <div class="sx-hero-cards" aria-hidden="true"><span></span><span></span><span></span></div>
                 <h2>Mesa de subastas</h2>
-                <p>Todos empezáis con <b>${o.startingCoins} monedas</b>. Pujad en secreto por cartas de una única temática y construid vuestra colección. Aquí no hay un ganador: cada uno se lleva lo suyo.</p>
+                <p>Todos empezáis con <b>${o.startingCoins} monedas</b>. Pujad en directo por cartas de una única temática y construid vuestra colección. Aquí no hay un ganador: cada uno se lleva lo suyo.</p>
             </section>
 
             <section class="sx-panel">
                 <h3>Modalidad</h3>
                 <div class="sx-chips">${modes}</div>
-                <p class="sx-help">${uni ? 'Un solo móvil que pasa de mano en mano. Cada puja se hace en una pantalla privada que se oculta antes de pasarlo.' : 'Cada jugador con su dispositivo, en esta misma sala.'}</p>
+                <p class="sx-help">${uni ? 'Una sola pantalla para todos: pujáis hablando y el anfitrión asigna cada carta al ganador.' : 'Cada jugador con su dispositivo: la puja se sube en directo desde cada móvil.'}</p>
             </section>
 
             <section class="sx-panel">
@@ -242,10 +235,10 @@
             <summary>¿Cómo se juega?</summary>
             <ol>
                 <li>El anfitrión elige <b>una temática</b> y cuántas cartas se subastan.</li>
-                <li>Sale una carta del mazo. Cada uno ofrece en secreto entre 0 (pasar) y sus monedas. La puja confirmada no se cambia.</li>
-                <li>El anfitrión revela todas las pujas a la vez. Gana la más alta y paga exactamente lo que ofreció; los demás no pagan nada.</li>
-                <li>Empate en cabeza: solo los empatados vuelven a pujar en secreto, superando su oferta. Si vuelven a empatar o nadie supera, la carta queda sin adjudicar.</li>
-                <li>Si todos pasan, nadie la compra y nadie pierde monedas.</li>
+                <li>Sale una carta del mazo y la puja es abierta: todos veis en directo cuánto va y quién la lleva.</li>
+                <li>Multijugador: sube la puja con el botón grande (+1) o los pequeños (+2, +3, +4), sin pasarte de tus monedas. El anfitrión la cierra cuando nadie sube más.</li>
+                <li>Unicelular: una sola pantalla para todos. Pujáis en voz alta y el anfitrión asigna la carta al ganador por el precio acordado.</li>
+                <li>Quien gana paga su puja; los demás no pagan nada. Si nadie puja, la carta queda sin adjudicar.</li>
                 <li>Las ${o.startingCoins} monedas son solo de esta partida: no son Xarcoins.</li>
                 <li>Al final no hay podio: cada uno enseña su colección.</li>
             </ol>
@@ -254,94 +247,77 @@
 
     // --- Mesa ---------------------------------------------------------------------------
 
-    function bidPicker(max, { min = 0, value = 0, title = '', note = '' } = {}) {
-        const v = Math.max(0, Math.min(max, value));
-        const quick = [...new Set([0, Math.max(min, 1), Math.ceil(max / 4), Math.ceil(max / 2), max])].filter(n => n === 0 || (n >= min && n <= max)).sort((a, b) => a - b);
-        return `<div class="sx-bid" data-sx-max="${max}" data-sx-min="${min}">
-            ${title ? `<h3>${title}</h3>` : ''}
-            ${note ? `<p class="sx-help">${note}</p>` : ''}
-            <div class="sx-bid__value">
-                <button type="button" class="sx-btn sx-btn--round" data-sx-action="bidStep" data-step="-1" aria-label="Una moneda menos"${v <= 0 ? ' disabled' : ''}>−</button>
-                <output class="sx-bid__amount" aria-live="polite"><b>${v}</b><small>${v === 1 ? 'moneda' : 'monedas'}</small></output>
-                <button type="button" class="sx-btn sx-btn--round" data-sx-action="bidStep" data-step="1" aria-label="Una moneda más"${v >= max ? ' disabled' : ''}>+</button>
-            </div>
-            <div class="sx-bid__risk" aria-hidden="true">${Array.from({ length: max }, (_, i) => `<span class="sx-coin${i < v ? ' is-risk' : ' is-safe'}"></span>`).join('')}</div>
-            <div class="sx-chips sx-chips--center">${quick.map(n => `<button type="button" class="sx-chip${n === v ? ' is-on' : ''}" data-sx-action="bidSet" data-value="${n}">${n === 0 ? 'Paso' : n === max ? `Todo (${n})` : n}</button>`).join('')}</div>
-            <button type="button" class="sx-btn sx-btn--gold sx-btn--wide" data-sx-action="sendBid"${v > 0 && v < min ? ' disabled' : ''}>${v === 0 ? 'Confirmar: paso' : `Confirmar puja de ${v}`}</button>
-            <p class="sx-help">Una vez confirmada no se puede cambiar.</p>
-        </div>`;
-    }
-
-    function outcomeBanner(state) {
+    // Marcador de la puja en directo.
+    function liveBid(state) {
         const auction = state.game.auction;
+        const sold = state.game.phase === 'RESOLVED';
         const outcome = auction.outcome;
-        if (!outcome) return '';
-        const resolved = state.game.phase === 'RESOLVED';
-        if (outcome.type === 'win') {
-            return `<div class="sx-outcome sx-outcome--win">${resolved ? '🔨 Adjudicada a' : 'Puja más alta:'} <b>${esc(outcome.winnerName)}</b> por <b>${outcome.price}</b> ${COIN}${outcome.viaTiebreak ? ' <em>(desempate)</em>' : ''}</div>`;
+        if (sold) {
+            return outcome?.type === 'win'
+                ? `<div class="sx-live sx-live--sold"><small>🔨 Adjudicada</small><strong>${esc(outcome.winnerName)}</strong><b>${outcome.price} ${COIN}</b></div>`
+                : '<div class="sx-live sx-live--none"><small>Sin adjudicar</small><strong>Nadie se la ha llevado</strong></div>';
         }
-        if (outcome.type === 'tie') {
-            const names = outcome.tied.map(id => esc(playerById(state, id)?.name || '')).join(', ');
-            return `<div class="sx-outcome sx-outcome--tie">Empate a <b>${outcome.price}</b> entre ${names}. ${outcome.able.length < outcome.tied.length ? 'Quien no tiene saldo para superar queda fuera.' : ''}</div>`;
+        if (!auction.leaderId) {
+            return `<div class="sx-live sx-live--empty"><small>Puja actual</small><strong>Sin pujas</strong><span>${isUni(state) ? 'Pujad en voz alta' : 'Abre la puja con 1 moneda o más'}</span></div>`;
         }
-        const text = outcome.reason === 'all_passed' ? 'Todos han pasado: nadie la compra.'
-            : outcome.reason === 'tie_again' ? 'Nuevo empate: la carta queda sin adjudicar.'
-                : 'Nadie puede superar la oferta: queda sin adjudicar.';
-        return `<div class="sx-outcome sx-outcome--none">${text}</div>`;
-    }
-
-    function bidsBoard(state) {
-        const auction = state.game.auction;
-        if (!auction.bids) return '';
-        const max = Math.max(0, ...auction.bids.map(item => item.amount));
-        const row = (item, extra = '') => `<li class="${item.amount === max && max > 0 ? 'is-top' : ''}${extra}" style="--d:${0}"><span>${esc(item.name)}</span><b>${item.amount === 0 ? 'Paso' : `${item.amount} ${COIN}`}</b></li>`;
-        const main = [...auction.bids].sort((a, b) => b.amount - a.amount);
-        const tie = auction.tiebreak?.bids ? [...auction.tiebreak.bids].sort((a, b) => b.amount - a.amount) : null;
-        return `<div class="sx-bids">
-            <h4>Pujas</h4>
-            <ol class="sx-bids__list">${main.map((item, i) => row(item).replace('--d:0', `--d:${i}`)).join('')}</ol>
-            ${tie ? `<h4>Desempate</h4><ol class="sx-bids__list">${tie.map((item, i) => `<li style="--d:${i}"><span>${esc(item.name)}</span><b>${item.amount === 0 ? 'Se retira' : `${item.amount} ${COIN}`}</b></li>`).join('')}</ol>` : ''}
+        const meLeads = !isUni(state) && auction.leaderId === state.me?.id;
+        return `<div class="sx-live${meLeads ? ' is-mine' : ''}" data-sx-bid="${auction.highBid}:${esc(auction.leaderId)}">
+            <small>Puja actual</small>
+            <b class="sx-live__amount">${auction.highBid} ${COIN}</b>
+            <strong>${meLeads ? 'La llevas tú' : esc(auction.leaderName)}</strong>
         </div>`;
     }
 
-    function myBidArea(state, local) {
-        const game = state.game;
-        const auction = game.auction;
-        if (isUni(state)) return uniPassPanel(state);
-        const me = playerById(state, state.me?.id);
-        if (!me || me.left) return '<p class="sx-help sx-center">Estás mirando la subasta.</p>';
-        if (game.phase === 'BIDDING') {
-            if (auction.myBids?.main !== null && auction.myBids?.main !== undefined) {
-                return `<div class="sx-locked">🔒 Tu puja: <b>${auction.myBids.main === 0 ? 'paso' : `${auction.myBids.main} monedas`}</b><small>Esperando a los demás…</small></div>`;
-            }
-            return bidPicker(me.coins, { value: local.amount ?? 0, title: '¿Cuánto ofreces?' });
-        }
-        if (game.phase === 'TIEBREAK') {
-            const tb = auction.tiebreak;
-            if (!tb.ids.includes(me.id)) return '<p class="sx-help sx-center">Desempate en curso entre los empatados…</p>';
-            if (auction.myBids?.tiebreak !== null && auction.myBids?.tiebreak !== undefined) {
-                return `<div class="sx-locked">🔒 Tu desempate: <b>${auction.myBids.tiebreak === 0 ? 'te retiras' : `${auction.myBids.tiebreak} monedas`}</b><small>Esperando…</small></div>`;
-            }
-            return bidPicker(me.coins, { min: tb.previous + 1, value: local.amount ?? 0, title: 'Desempate', note: `Supera tu oferta de ${tb.previous} (como mucho ${me.coins}) o retírate con 0.` });
-        }
-        return '';
+    function bidLog(state) {
+        const log = state.game.auction.log;
+        if (!log.length || state.game.mode === 'unicelular') return '';
+        return `<ol class="sx-log" aria-label="Últimas pujas">${[...log].reverse().map((item, i) => `<li class="${i === 0 ? 'is-top' : ''}"><span>${esc(item.name)}</span><b>${item.amount}</b></li>`).join('')}</ol>`;
     }
 
-    // UNICELULAR: lista de quién falta. Tocar tu nombre abre tu pantalla privada.
-    function uniPassPanel(state) {
+    // MULTIJUGADOR: botón grande +1 y pequeños +2, +3, +4.
+    function raisePanel(state) {
         const game = state.game;
-        if (game.phase !== 'BIDDING' && game.phase !== 'TIEBREAK') return '';
-        const auction = game.auction;
-        const people = auction.bidders.map(id => playerById(state, id)).filter(Boolean);
-        return `<div class="sx-pass">
-            <h3>📱 Pasad el móvil</h3>
-            <p class="sx-help">${game.phase === 'TIEBREAK' ? 'Desempate: solo pujan los empatados.' : 'Cada uno toca su nombre, puja en privado y devuelve el móvil.'}</p>
-            <div class="sx-pass__list">${people.map(p => {
-                const done = auction.submitted.includes(p.id);
-                return `<button type="button" class="sx-pass__who${done ? ' is-done' : ''}" data-sx-action="actAs" data-player="${esc(p.id)}"${done ? ' disabled' : ''}>
-                    <strong>${esc(p.name)}</strong><small>${done ? 'Puja guardada 🔒' : 'Toca para pujar'}</small>
-                </button>`;
-            }).join('')}</div>
+        if (game.phase !== 'BIDDING') return '';
+        const me = playerById(state, state.me?.id);
+        const steps = game.auction.canRaise;
+        if (!me || me.left || !steps) return '<p class="sx-help sx-center">Estás mirando la subasta.</p>';
+        const [first, ...rest] = steps;
+        const leading = game.auction.leaderId === me.id;
+        const hint = leading ? 'Vas ganando: espera a que alguien te supere.'
+            : !first.ok ? `No te llega para pujar ${first.amount} (tienes ${me.coins}).`
+                : `Tienes ${me.coins} monedas.`;
+        return `<div class="sx-raise">
+            <button type="button" class="sx-btn sx-btn--gold sx-raise__main" data-sx-action="raise" data-step="1" data-expected="${game.auction.highBid}"${first.ok ? '' : ' disabled'}>
+                <span>Subir 1</span><b>Pujar ${first.amount} ${COIN}</b>
+            </button>
+            <div class="sx-raise__more">${rest.map(item => `<button type="button" class="sx-btn sx-raise__small" data-sx-action="raise" data-step="${item.step}" data-expected="${game.auction.highBid}"${item.ok ? '' : ' disabled'}>+${item.step}<small>${item.amount}</small></button>`).join('')}</div>
+            <p class="sx-help sx-center">${esc(hint)}</p>
+        </div>`;
+    }
+
+    // UNICELULAR: una pantalla para todos; se puja hablando y el anfitrión
+    // asigna la carta. local: { assignId, price }.
+    function assignPanel(state, local = {}) {
+        const game = state.game;
+        if (game.phase !== 'BIDDING') return '';
+        if (!isHost(state)) return '<p class="sx-help sx-center">El anfitrión asigna la carta cuando acabéis de pujar.</p>';
+        const players = game.players.filter(player => !player.left);
+        const chosen = players.find(player => player.id === local.assignId) || null;
+        const max = chosen ? chosen.coins : 0;
+        const price = chosen ? Math.max(1, Math.min(max, local.price || 1)) : 0;
+        return `<div class="sx-assign">
+            <h3>¿Quién se la lleva?</h3>
+            <p class="sx-help">Pujad en voz alta. Cuando nadie suba más, elegid al ganador y su precio.</p>
+            <div class="sx-assign__who">${players.map(player => `<button type="button" class="sx-assign__player${player.id === local.assignId ? ' is-on' : ''}" data-sx-action="pickWinner" data-player="${esc(player.id)}"${player.coins < 1 ? ' disabled' : ''}>
+                <strong>${esc(player.name)}</strong><small>${player.coins} ${COIN}</small>
+            </button>`).join('')}</div>
+            ${chosen ? `<div class="sx-bid__value">
+                <button type="button" class="sx-btn sx-btn--round" data-sx-action="priceStep" data-step="-1" aria-label="Una moneda menos"${price <= 1 ? ' disabled' : ''}>−</button>
+                <output class="sx-bid__amount" aria-live="polite"><b>${price}</b><small>${price === 1 ? 'moneda' : 'monedas'}</small></output>
+                <button type="button" class="sx-btn sx-btn--round" data-sx-action="priceStep" data-step="1" aria-label="Una moneda más"${price >= max ? ' disabled' : ''}>+</button>
+            </div>
+            <button type="button" class="sx-btn sx-btn--gold sx-btn--wide" data-sx-action="assign">Adjudicar a ${esc(chosen.name)} por ${price}</button>` : ''}
+            <button type="button" class="sx-btn sx-btn--ghost sx-btn--wide" data-sx-action="assignNone">Nadie la quiere: sin adjudicar</button>
         </div>`;
     }
 
@@ -350,15 +326,10 @@
         const game = state.game;
         const auction = game.auction;
         let main = '';
-        if (game.phase === 'BIDDING' || game.phase === 'TIEBREAK') {
-            const waiting = auction.pendingConnected.length;
-            const offline = auction.pending.length - waiting;
-            main = `<button type="button" class="sx-btn sx-btn--gold" data-sx-action="reveal"${waiting ? ' disabled' : ''}>Revelar pujas</button>
-                <span class="sx-help">${waiting ? `Faltan ${waiting}` : 'Todos han pujado'}${offline ? ` · ${offline} sin conexión contará${offline === 1 ? '' : 'n'} como pase` : ''}</span>`;
-        } else if (game.phase === 'REVEAL') {
-            main = auction.outcome?.type === 'tie'
-                ? '<button type="button" class="sx-btn sx-btn--gold" data-sx-action="tiebreak">Abrir desempate</button>'
-                : `<button type="button" class="sx-btn sx-btn--gold" data-sx-action="confirm">${auction.outcome?.type === 'win' ? 'Confirmar adjudicación' : 'Marcar sin adjudicar'}</button>`;
+        if (game.phase === 'BIDDING' && game.mode !== 'unicelular') {
+            main = auction.leaderId
+                ? `<button type="button" class="sx-btn sx-btn--gold" data-sx-action="close">🔨 Adjudicar a ${esc(auction.leaderName)} por ${auction.highBid}</button>`
+                : '<button type="button" class="sx-btn" data-sx-action="close">Cerrar sin pujas</button>';
         } else if (game.phase === 'RESOLVED') {
             main = `<button type="button" class="sx-btn sx-btn--gold" data-sx-action="next">${auction.number >= game.totalAuctions ? 'Ver colecciones finales' : 'Siguiente artículo'}</button>`;
         }
@@ -368,20 +339,16 @@
     function phaseLine(state) {
         const game = state.game;
         const auction = game.auction;
-        const label = {
-            BIDDING: 'Pujas abiertas',
-            TIEBREAK: 'Desempate',
-            REVEAL: 'Pujas reveladas',
-            RESOLVED: auction.outcome?.type === 'win' ? 'Adjudicada' : 'Sin adjudicar'
-        }[game.phase] || '';
+        const label = game.phase === 'BIDDING' ? 'Puja abierta'
+            : auction.outcome?.type === 'win' ? 'Adjudicada' : 'Sin adjudicar';
         return `<div class="sx-phase"><span>Subasta <b>${auction.number}</b> de ${game.totalAuctions}</span><span class="sx-phase__tag sx-phase__tag--${game.phase.toLowerCase()}">${label}</span></div>`;
     }
 
     function renderTable(state, opts = {}) {
         const game = state.game;
         const auction = game.auction;
-        const revealed = game.phase === 'REVEAL' || game.phase === 'RESOLVED';
         const sold = game.phase === 'RESOLVED' && auction.outcome?.type === 'win';
+        const uni = isUni(state);
         return `<div class="sx-table">
             ${themeBadge(game.theme)}
             ${phaseLine(state)}
@@ -391,47 +358,12 @@
                     ${card(auction.card, game.theme, { extra: `${opts.fresh ? 'is-drawn' : ''}${sold ? ' is-sold' : ''}` })}
                 </div>
             </div>
-            ${revealed ? `<div class="sx-reveal">${outcomeBanner(state)}${bidsBoard(state)}</div>` : ''}
-            <div class="sx-action">${myBidArea(state, opts.local || {})}</div>
+            <div class="sx-livebox${opts.bump ? ' is-bump' : ''}">${liveBid(state)}${bidLog(state)}</div>
+            <div class="sx-action">${uni ? assignPanel(state, opts.local || {}) : raisePanel(state)}</div>
             ${hostBar(state)}
             <h3 class="sx-section-title">Atriles</h3>
             ${lecterns(state, opts)}
             ${history(game)}
-        </div>`;
-    }
-
-    // --- UNICELULAR: pantallas privadas ------------------------------------------------
-
-    function renderUniBid(state, local = {}) {
-        const game = state.game;
-        const player = playerById(state, local.actingId);
-        if (!player) return '';
-        const tb = game.phase === 'TIEBREAK' ? game.auction.tiebreak : null;
-        if (!local.confirmed) {
-            return `<div class="sx-private sx-private--gate">
-                <span class="sx-private__eye" aria-hidden="true">🙈</span>
-                <h2>Turno de ${esc(player.name)}</h2>
-                <p>Comprueba que nadie más mira la pantalla.</p>
-                <button type="button" class="sx-btn sx-btn--gold sx-btn--wide" data-sx-action="uniReady">Soy ${esc(player.name)}: mostrar mi puja</button>
-                <button type="button" class="sx-btn sx-btn--ghost" data-sx-action="cancelActAs">No soy yo</button>
-            </div>`;
-        }
-        return `<div class="sx-private">
-            <div class="sx-private__head"><strong>${esc(player.name)}</strong><span>${player.coins} ${COIN} disponibles</span></div>
-            ${card(game.auction.card, game.theme, { size: 'mid' })}
-            ${bidPicker(player.coins, tb
-                ? { min: tb.previous + 1, value: local.amount ?? 0, title: 'Desempate', note: `Supera ${tb.previous} (como mucho ${player.coins}) o retírate con 0.` }
-                : { value: local.amount ?? 0, title: '¿Cuánto ofreces?' })}
-            <button type="button" class="sx-btn sx-btn--ghost" data-sx-action="cancelActAs">Volver sin pujar</button>
-        </div>`;
-    }
-
-    function renderUniSaved() {
-        return `<div class="sx-private sx-private--gate">
-            <span class="sx-private__eye" aria-hidden="true">🔒</span>
-            <h2>Puja guardada</h2>
-            <p>Ya no se ve en esta pantalla. Pasa el móvil al siguiente jugador.</p>
-            <button type="button" class="sx-btn sx-btn--gold sx-btn--wide" data-sx-action="passOn">Hecho: pasar el móvil</button>
         </div>`;
     }
 
@@ -447,7 +379,8 @@
         if (curious.highestBid) facts.push(['🔥', 'Puja más alta', `${names(curious.highestBid.players)} (${curious.highestBid.value})`]);
         if (curious.biggestPurchase) facts.push(['💎', 'Mayor inversión', `${esc(curious.biggestPurchase.player)}: ${esc(curious.biggestPurchase.card)} por ${curious.biggestPurchase.value}`]);
         if (curious.mostCoinsKept) facts.push(['🐷', 'Más monedas guardadas', `${names(curious.mostCoinsKept.players)} (${curious.mostCoinsKept.value})`]);
-        if (curious.mostPasses) facts.push(['🙅', 'Más pases', `${names(curious.mostPasses.players)} (${curious.mostPasses.value})`]);
+        if (curious.hottest) facts.push(['⚔️', 'Carta más disputada', `${esc(curious.hottest.card)} (${curious.hottest.raises} pujas)`]);
+        if (curious.mostPasses) facts.push(['🙅', 'Más veces sin pujar', `${names(curious.mostPasses.players)} (${curious.mostPasses.value})`]);
         facts.push(['📦', 'Sin adjudicar', String(curious.unsold ?? 0)]);
 
         const byId = new Map((sum?.players || []).map(item => [item.id, item]));
@@ -498,8 +431,6 @@
         screenOf,
         renderLobby,
         renderTable,
-        renderUniBid,
-        renderUniSaved,
         renderFinal,
         themeBadge,
         coinRack

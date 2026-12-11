@@ -1,12 +1,11 @@
 // SUBASTAX · cliente. Recibe el estado del servidor (subastax:state), lo
 // pinta con SubastaxView y envía las intenciones del jugador
-// (subastax:action). No decide nada: el servidor valida pujas, empates,
-// adjudicaciones, presupuestos y recompensas.
+// (subastax:action). No decide nada: el servidor valida cada subida,
+// adjudicación, presupuesto y recompensa. La subasta es abierta: cada
+// subida llega a todos al momento.
 //
-// UNICELULAR: el móvil guarda en memoria solo quién lo tiene y la cantidad
-// marcada (hasta confirmar). Al confirmar o cancelar, la pantalla se rehace
-// desde cero: en el DOM nunca queda la puja del jugador anterior, y el
-// servidor tampoco la devuelve.
+// UNICELULAR: una pantalla para todos. Solo se guarda en local a quién va a
+// asignar el anfitrión la carta y por cuánto (hasta adjudicarla).
 (function initSubastaxClient() {
     if (typeof window === 'undefined' || typeof socket === 'undefined') return;
 
@@ -16,10 +15,9 @@
     const sx = {
         state: null,
         stepKey: null,
-        amount: 0,
-        actingId: null,
-        confirmed: false,
-        saved: false,
+        assignId: null,
+        price: 1,
+        lastBid: null,
         lastCard: null,
         lastCoins: new Map(),
         spentAnim: {},
@@ -85,10 +83,8 @@
         const key = game ? `${state.roomId}:${game.auction?.number}:${game.phase}` : `${state.roomId}:lobby`;
         if (key === sx.stepKey) return;
         sx.stepKey = key;
-        sx.amount = 0;
-        sx.actingId = null;
-        sx.confirmed = false;
-        sx.saved = false;
+        sx.assignId = null;
+        sx.price = 1;
         wipe();
     }
 
@@ -104,28 +100,31 @@
     }
 
     function local() {
-        return { actingId: sx.actingId, saved: sx.saved, confirmed: sx.confirmed, amount: sx.amount };
+        return { assignId: sx.assignId, price: sx.price };
     }
 
     function render() {
         const state = sx.state;
         if (!state) return;
         syncStep(state);
-        const screen = View.screenOf(state, local());
+        const screen = View.screenOf(state);
         const root = $(SCREEN_ID);
         if (root) root.dataset.screen = screen;
 
         setHtml('subastaxRoomTag', state.roomId ? `Sala <strong>${View.escapeHtml(state.roomId)}</strong>` : '');
         const cardId = state.game?.auction?.card?.id || null;
         const fresh = Boolean(cardId && cardId !== sx.lastCard);
-        const opts = { avatar, local: local(), fresh, spentAnim: sx.spentAnim };
+        // Pulso del marcador cuando cambia la puja.
+        const bidKey = state.game?.auction ? `${cardId}:${state.game.auction.highBid}:${state.game.auction.leaderId}` : null;
+        const bump = Boolean(bidKey && sx.lastBid && bidKey !== sx.lastBid && state.game.auction.leaderId);
+        if (bump) vibrate(15);
+        sx.lastBid = bidKey;
+        const opts = { avatar, local: local(), fresh, bump, spentAnim: sx.spentAnim };
 
         let main = '';
         switch (screen) {
             case 'lobby': main = View.renderLobby(state, opts); break;
             case 'table': main = View.renderTable(state, opts); break;
-            case 'uni-bid': main = View.renderUniBid(state, local()); break;
-            case 'uni-saved': main = View.renderUniSaved(); break;
             case 'final': main = View.renderFinal(state, opts); break;
             default: main = '<p class="sx-help">Cargando…</p>';
         }
@@ -152,22 +151,6 @@
         }
     }
 
-    function pickerLimits() {
-        const box = document.querySelector(`#${SCREEN_ID} .sx-bid`);
-        return box ? { max: Number(box.dataset.sxMax) || 0, min: Number(box.dataset.sxMin) || 0 } : { max: 0, min: 0 };
-    }
-
-    function setAmount(value) {
-        const { max, min } = pickerLimits();
-        let next = Math.max(0, Math.min(max, value));
-        // En el desempate solo valen 0 (retirarse) o más que la oferta anterior.
-        if (min > 0 && next > 0 && next < min) next = value > sx.amount ? min : 0;
-        if (min > max && next > 0) next = 0;
-        sx.amount = next;
-        vibrate(10);
-        render();
-    }
-
     async function onClick(event) {
         const button = event.target.closest('[data-sx-action]');
         if (!button || button.disabled || !$(SCREEN_ID)?.contains(button)) return;
@@ -189,56 +172,44 @@
                 if (confirm('¿Expulsar a este jugador?')) send('kick', { playerId: button.dataset.player });
                 return;
             case 'start':
-            case 'reveal':
-            case 'tiebreak':
-            case 'confirm':
+            case 'close':
             case 'next':
             case 'rematch':
                 send(action);
                 return;
-            case 'bidStep':
-                setAmount(sx.amount + Number(button.dataset.step || 0));
-                return;
-            case 'bidSet':
-                sx.amount = Number(button.dataset.value) || 0;
-                setAmount(sx.amount);
-                return;
-            case 'sendBid': {
-                const payload = { amount: sx.amount };
-                if (sx.actingId) payload.playerId = sx.actingId;
-                const reply = await send('bid', payload);
-                // La cantidad se olvida pase lo que pase.
-                sx.amount = 0;
-                if (reply.ok && sx.actingId) {
-                    sx.actingId = null;
-                    sx.confirmed = false;
-                    sx.saved = true;
-                }
-                wipe();
-                render();
+            // Subir la puja: se manda la puja que se veía para no subir de
+            // más si otro ha pujado justo antes.
+            case 'raise': {
+                const step = Number(button.dataset.step);
+                const expected = Number(button.dataset.expected);
+                const reply = await act('raise', { step, expected });
+                if (reply.ok) vibrate(20);
                 return;
             }
             // --- UNICELULAR ---
-            case 'actAs':
-                sx.actingId = button.dataset.player;
-                sx.confirmed = false;
-                sx.amount = 0;
-                wipe();
+            case 'pickWinner':
+                sx.assignId = button.dataset.player;
+                sx.price = 1;
                 render();
                 return;
-            case 'uniReady':
-                sx.confirmed = true;
-                wipe();
+            case 'priceStep': {
+                const player = state.game?.players.find(item => item.id === sx.assignId);
+                if (!player) return;
+                sx.price = Math.max(1, Math.min(player.coins, sx.price + Number(button.dataset.step || 0)));
                 render();
                 return;
-            case 'cancelActAs':
-            case 'passOn':
-                sx.actingId = null;
-                sx.confirmed = false;
-                sx.saved = false;
-                sx.amount = 0;
-                wipe();
-                render();
+            }
+            case 'assign': {
+                if (!sx.assignId) return;
+                const player = state.game?.players.find(item => item.id === sx.assignId);
+                if (!player) return;
+                const price = Math.max(1, Math.min(player.coins, sx.price));
+                if (!confirm(`¿Adjudicar «${state.game.auction.card.name}» a ${player.name} por ${price}?`)) return;
+                send('assign', { playerId: sx.assignId, price });
+                return;
+            }
+            case 'assignNone':
+                if (confirm('¿Dejar la carta sin adjudicar?')) send('assign', { playerId: null });
                 return;
             default:
         }
@@ -270,10 +241,9 @@
         sx.cache.clear();
         sx.stepKey = null;
         sx.lastScreen = null;
-        sx.actingId = null;
-        sx.saved = false;
-        sx.confirmed = false;
-        sx.amount = 0;
+        sx.assignId = null;
+        sx.price = 1;
+        sx.lastBid = null;
         sx.lastCard = null;
         sx.lastCoins.clear();
         socket.emit('subastax:sync', () => {});

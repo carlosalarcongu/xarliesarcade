@@ -1,6 +1,6 @@
 'use strict';
 
-// SUBASTAX · etapas 4, 5 y 7: salas, temática única, privacidad de pujas,
+// SUBASTAX · etapas 4, 5 y 7: salas, temática única, subasta abierta,
 // control del anfitrión, UNICELULAR, reconexión, Xarcoins y nueva partida,
 // con un servidor Socket.IO real y una SQLite temporal (nunca arcade.db).
 
@@ -56,14 +56,11 @@ function pointsFor(roomId) {
     }
 }
 
-// Juega una subasta completa: pujas según amounts[i] (o 0), revela,
-// confirma y pasa a la siguiente.
-async function playAuction(setup, amounts) {
-    for (let i = 0; i < setup.clients.length; i += 1) {
-        await ok(setup.clients[i], { type: 'bid', amount: amounts[i] ?? 0 });
-    }
-    await ok(setup.host, { type: 'reveal' });
-    await ok(setup.host, { type: 'confirm' });
+// Juega una subasta: subidas en orden [[índiceCliente, paso], ...], el
+// anfitrión cierra y pasa a la siguiente.
+async function playAuction(setup, raises = []) {
+    for (const [index, step] of raises) await ok(setup.clients[index], { type: 'raise', step });
+    await ok(setup.host, { type: 'close' });
     await ok(setup.host, { type: 'next' });
 }
 
@@ -121,99 +118,81 @@ test('LIBRE: no se puede empezar sin nombre y 20 artículos', async () => {
 
 // --- Pujas ---------------------------------------------------------------------------------
 
-test('pujas privadas, bloqueadas y validadas en el servidor; revelación simultánea', async () => {
+test('subasta abierta: cada subida llega a todos al momento, validada en el servidor', async () => {
     const setup = await setupRoom(3, 'puja');
     await ok(setup.host, { type: 'settings', settings: { auctions: 8 } });
     await ok(setup.host, { type: 'start' });
 
-    assert.equal((await act(setup.clients[1], { type: 'bid', amount: 21 })).code, 'over_budget');
-    assert.equal((await act(setup.clients[1], { type: 'bid', amount: '3' })).code, 'invalid_bid');
-    // Pujar por otro no sirve en multijugador: se ignora el id y cuenta como propia.
-    const reply = await ok(setup.clients[1], { type: 'bid', amount: 7, playerId: setup.sessions[2].playerId });
-    assert.equal(reply.amount, undefined, 'la respuesta no repite la cantidad');
-    assert.equal((await act(setup.clients[1], { type: 'bid', amount: 2 })).code, 'already_bid');
+    assert.equal((await act(setup.clients[1], { type: 'raise', step: 5 })).code, 'invalid_step');
+    assert.equal((await act(setup.clients[1], { type: 'raise', step: '1' })).code, 'invalid_step');
+    // Otro jugador lo ve en su siguiente estado, sin pedir nada.
+    const since = setup.clients[2].mark();
+    await ok(setup.clients[1], { type: 'raise', step: 3, playerId: setup.sessions[2].playerId });
+    const pushed = await setup.clients[2].waitFor('subastax:state', payload => payload.game?.auction?.highBid === 3, { since });
+    assert.equal(pushed.game.auction.leaderId, setup.sessions[1].playerId, 'el id del mensaje se ignora: puja por sí mismo');
+    assert.equal((await act(setup.clients[1], { type: 'raise', step: 1 })).code, 'already_leading');
 
-    const other = await state(setup.clients[2]);
-    assert.doesNotMatch(JSON.stringify(other.game), /"amount"/, 'nadie ve pujas ajenas antes de revelar');
-    assert.deepEqual(other.game.auction.submitted, [setup.sessions[1].playerId]);
-    assert.equal((await state(setup.clients[1])).game.auction.myBids.main, 7);
+    // Dos pulsaciones a la vez sobre la misma puja: la segunda se rechaza.
+    await ok(setup.clients[2], { type: 'raise', step: 1, expected: 3 });
+    assert.equal((await act(setup.host, { type: 'raise', step: 1, expected: 3 })).code, 'stale_bid');
+    await ok(setup.host, { type: 'raise', step: 4, expected: 4 });
 
-    assert.equal((await act(setup.clients[1], { type: 'reveal' })).code, 'not_host');
-    assert.equal((await act(setup.host, { type: 'reveal' })).code, 'missing_bids');
-    await ok(setup.host, { type: 'bid', amount: 0 });
-    await ok(setup.clients[2], { type: 'bid', amount: 20 });
-    await ok(setup.host, { type: 'reveal' });
+    assert.equal((await act(setup.clients[1], { type: 'close' })).code, 'not_host');
+    let snapshot = await state(setup.clients[1]);
+    assert.equal(snapshot.game.auction.highBid, 8);
+    assert.deepEqual(snapshot.game.auction.log.map(item => item.amount), [3, 4, 8]);
+    assert.equal(snapshot.game.players[0].coins, 20, 'pujar no cobra');
 
-    const revealed = await state(setup.clients[1]);
-    assert.equal(revealed.game.auction.bids.length, 3);
-    assert.equal(revealed.game.auction.outcome.winnerId, setup.sessions[2].playerId);
-    assert.equal(revealed.game.players[2].coins, 20, 'revelar no cobra');
-
-    await ok(setup.host, { type: 'confirm' });
-    assert.equal((await act(setup.host, { type: 'confirm' })).code, 'not_revealed', 'no se adjudica dos veces');
-    const after = await state(setup.clients[1]);
-    assert.equal(after.game.players[2].coins, 0);
-    assert.equal(after.game.players[2].collection.length, 1);
-    assert.equal(after.game.players[1].coins, 20);
+    await ok(setup.host, { type: 'close' });
+    assert.equal((await act(setup.host, { type: 'close' })).code, 'not_bidding', 'no se adjudica dos veces');
+    snapshot = await state(setup.clients[1]);
+    assert.equal(snapshot.game.players[0].coins, 12);
+    assert.equal(snapshot.game.players[0].collection.length, 1);
+    assert.equal(snapshot.game.players[1].coins, 20);
 });
 
-test('empate: desempate solo entre los empatados', async () => {
-    const setup = await setupRoom(3, 'tie');
+test('nadie puede pujar por encima de sus monedas', async () => {
+    const setup = await setupRoom(2, 'tope');
     await ok(setup.host, { type: 'start' });
-    await ok(setup.host, { type: 'bid', amount: 4 });
-    await ok(setup.clients[1], { type: 'bid', amount: 4 });
-    await ok(setup.clients[2], { type: 'bid', amount: 1 });
-    await ok(setup.host, { type: 'reveal' });
-    assert.equal((await state(setup.host)).game.auction.outcome.type, 'tie');
-    await ok(setup.host, { type: 'tiebreak' });
-    assert.equal((await act(setup.clients[2], { type: 'bid', amount: 9 })).code, 'not_in_tiebreak');
-    assert.equal((await act(setup.host, { type: 'bid', amount: 4 })).code, 'tiebreak_low');
-    await ok(setup.host, { type: 'bid', amount: 6 });
-    await ok(setup.clients[1], { type: 'bid', amount: 0 });
-    await ok(setup.host, { type: 'reveal' });
-    await ok(setup.host, { type: 'confirm' });
-    const snapshot = await state(setup.host);
-    assert.equal(snapshot.game.players[0].coins, 14);
-    assert.equal(snapshot.game.players[0].collection.length, 1);
+    for (let i = 0; i < 5; i += 1) await ok(setup.clients[i % 2], { type: 'raise', step: 4 });
+    assert.equal((await act(setup.clients[1], { type: 'raise', step: 1 })).code, 'over_budget');
 });
 
 test('acciones desconocidas, mal formadas o fuera de turno se rechazan', async () => {
     const setup = await setupRoom(2, 'evil');
     assert.equal((await act(setup.host, { type: 'giveCoins', amount: 99 })).code, 'invalid');
     assert.equal((await act(setup.host, { type: '__proto__' })).code, 'invalid');
-    assert.equal((await act(setup.host, { type: 'bid', amount: 3 })).code, 'not_now');
+    assert.equal((await act(setup.host, { type: 'raise', step: 1 })).code, 'not_now');
     assert.equal((await act(setup.clients[1], { type: 'start' })).code, 'not_host');
     await ok(setup.host, { type: 'start' });
     assert.equal((await act(setup.host, { type: 'next' })).code, 'not_resolved');
-    assert.equal((await act(setup.host, { type: 'confirm' })).code, 'not_revealed');
+    assert.equal((await act(setup.host, { type: 'assign', playerId: null })).code, 'not_uni');
     assert.equal((await act(setup.clients[1], { type: 'kick', playerId: setup.sessions[0].playerId })).code, 'not_host');
     const outsider = await server.connect('evil-out');
-    assert.equal((await act(outsider, { type: 'bid', amount: 1 })).code, 'no_session');
+    assert.equal((await act(outsider, { type: 'raise', step: 1 })).code, 'no_session');
 });
 
 // --- Reconexión -----------------------------------------------------------------------------
 
-test('reconexión: conserva plaza, monedas, colección y puja confirmada (sin poder cambiarla)', async () => {
+test('reconexión: conserva plaza, monedas, colección y la puja que llevaba', async () => {
     const setup = await setupRoom(2, 'recon');
     await ok(setup.host, { type: 'start' });
-    await playAuction(setup, [3, 0]);
-    await ok(setup.clients[1], { type: 'bid', amount: 5 });
+    await playAuction(setup, [[0, 3]]);
+    await ok(setup.clients[1], { type: 'raise', step: 2 });
 
     setup.clients[1].terminate();
     await tick(80);
-    // El anfitrión no puede revelar sin él... salvo que siga desconectado:
-    // su puja ya está, así que solo falta la del anfitrión.
     const again = await server.connect('recon1-b');
     const result = await rejoin(again, setup.sessions[1]);
     assert.equal(result.ok, true);
     const snapshot = await state(again);
     assert.equal(snapshot.game.auction.number, 2);
-    assert.equal(snapshot.game.auction.myBids.main, 5);
-    assert.equal((await act(again, { type: 'bid', amount: 1 })).code, 'already_bid');
+    assert.equal(snapshot.game.auction.leaderId, setup.sessions[1].playerId);
+    assert.equal(snapshot.game.auction.highBid, 2);
     assert.equal(snapshot.game.players[0].coins, 17);
     assert.equal(snapshot.game.players[0].collection.length, 1);
+    assert.equal((await act(again, { type: 'raise', step: 1 })).code, 'already_leading');
 
-    // Un token falso no recupera la plaza.
     const thief = await server.connect('recon-thief');
     const stolen = await rejoin(thief, { ...setup.sessions[1], resumeToken: 'f'.repeat(64) });
     assert.equal(stolen.ok, false);
@@ -225,7 +204,7 @@ test('partida completa: 5 Xarcoins para cada uno una sola vez, sin ganador, y nu
     const setup = await setupRoom(3, 'fin');
     await ok(setup.host, { type: 'settings', settings: { auctions: 8, themeId: 'mus' } });
     await ok(setup.host, { type: 'start' });
-    for (let i = 0; i < 8; i += 1) await playAuction(setup, [i % 3 === 0 ? 2 : 0, i % 3 === 1 ? 2 : 0, 0]);
+    for (let i = 0; i < 8; i += 1) await playAuction(setup, i % 3 === 0 ? [[0, 2]] : i % 3 === 1 ? [[1, 2]] : []);
 
     const snapshot = await state(setup.host);
     assert.equal(snapshot.phase, 'FINISHED');
@@ -258,7 +237,7 @@ test('si se quedan menos de dos jugadores la partida se cierra sin Xarcoins', as
 
 // --- UNICELULAR -------------------------------------------------------------------------------
 
-test('UNICELULAR: un móvil, pujas que nunca vuelven al dispositivo y colecciones separadas', async () => {
+test('UNICELULAR: una pantalla para todos; el anfitrión asigna cada carta por el precio acordado', async () => {
     const setup = await setupRoom(1, 'uni');
     const device = setup.host;
     await ok(device, { type: 'settings', settings: { mode: 'unicelular', auctions: 8 } });
@@ -275,22 +254,16 @@ test('UNICELULAR: un móvil, pujas que nunca vuelven al dispositivo y coleccione
     await ok(device, { type: 'start' });
 
     const ids = roomOf(setup).game.players.map(player => player.id);
-    assert.equal((await act(device, { type: 'bid', amount: 3 })).code, 'invalid_player', 'hay que decir quién puja');
-    const reply = await ok(device, { type: 'bid', amount: 9, playerId: ids[1] });
-    assert.deepEqual(Object.keys(reply), ['ok']);
-    snapshot = await state(device);
-    assert.equal(snapshot.game.auction.myBids, null);
-    assert.doesNotMatch(JSON.stringify(snapshot.game), /"amount"/, 'la puja de Ana no vuelve al móvil');
-    assert.deepEqual(snapshot.game.auction.submitted, [ids[1]]);
-    assert.equal((await act(device, { type: 'bid', amount: 1, playerId: ids[1] })).code, 'already_bid');
-
-    await ok(device, { type: 'bid', amount: 2, playerId: ids[0] });
-    await ok(device, { type: 'bid', amount: 0, playerId: ids[2] });
-    await ok(device, { type: 'reveal' });
-    await ok(device, { type: 'confirm' });
+    assert.equal((await act(device, { type: 'raise', step: 1 })).code, 'not_multi', 'en UNICELULAR no se sube pulsando');
+    assert.equal((await act(device, { type: 'assign', playerId: ids[1], price: 21 })).code, 'over_budget');
+    await ok(device, { type: 'assign', playerId: ids[1], price: 9 });
+    assert.equal((await act(device, { type: 'assign', playerId: ids[2], price: 1 })).code, 'not_bidding');
+    await ok(device, { type: 'next' });
+    await ok(device, { type: 'assign', playerId: null });
     snapshot = await state(device);
     assert.deepEqual(snapshot.game.players.map(player => player.coins), [20, 11, 20]);
     assert.equal(snapshot.game.players[1].collection.length, 1);
+    assert.equal(snapshot.game.history[1].unsold, true);
 });
 
 test('UNICELULAR: solo la plaza del dueño del móvil cobra, y solo con cuenta', async () => {
@@ -305,10 +278,7 @@ test('UNICELULAR: solo la plaza del dueño del móvil cobra, y solo con cuenta',
     await ok(owner, { type: 'start' });
     const ids = roomOf(setup).game.players.map(player => player.id);
     for (let i = 0; i < 8; i += 1) {
-        await ok(owner, { type: 'bid', amount: 1, playerId: ids[0] });
-        await ok(owner, { type: 'bid', amount: 0, playerId: ids[1] });
-        await ok(owner, { type: 'reveal' });
-        await ok(owner, { type: 'confirm' });
+        await ok(owner, { type: 'assign', playerId: ids[i % 2], price: 1 });
         await ok(owner, { type: 'next' });
     }
     const snapshot = await state(owner);
@@ -320,11 +290,8 @@ test('UNICELULAR: solo la plaza del dueño del móvil cobra, y solo con cuenta',
     await ok(anon.host, { type: 'settings', settings: { mode: 'unicelular', auctions: 8 } });
     await ok(anon.host, { type: 'addLocal', name: 'Pepe' });
     await ok(anon.host, { type: 'start' });
-    const anonIds = roomOf(anon).game.players.map(player => player.id);
     for (let i = 0; i < 8; i += 1) {
-        for (const id of anonIds) await ok(anon.host, { type: 'bid', amount: 0, playerId: id });
-        await ok(anon.host, { type: 'reveal' });
-        await ok(anon.host, { type: 'confirm' });
+        await ok(anon.host, { type: 'assign', playerId: null });
         await ok(anon.host, { type: 'next' });
     }
     assert.deepEqual((await state(anon.host)).rewards, []);
@@ -334,7 +301,7 @@ test('la recompensa no se duplica aunque se repita el cierre', async () => {
     const setup = await setupRoom(2, 'dup');
     await ok(setup.host, { type: 'settings', settings: { auctions: 8 } });
     await ok(setup.host, { type: 'start' });
-    for (let i = 0; i < 8; i += 1) await playAuction(setup, [0, 0]);
+    for (let i = 0; i < 8; i += 1) await playAuction(setup);
     const room = roomOf(setup);
     // Forzar un segundo cierre de la misma partida.
     server.game._awardRewards(room);

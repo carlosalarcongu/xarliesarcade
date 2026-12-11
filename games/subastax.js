@@ -8,13 +8,15 @@
 // El servidor es la única autoridad: el cliente envía intenciones y recibe
 // su propia vista. Sin temporizadores de juego: el anfitrión avanza.
 //
+// La subasta es abierta: todos ven en tiempo real la puja ganadora.
+//
 // Modalidades:
-//  - MULTIJUGADOR: cada jugador en su dispositivo. Una puja solo vuelve a
-//    su autor hasta la revelación.
-//  - UNICELULAR: un solo dispositivo (el del anfitrión) que pasa de mano en
-//    mano. El anfitrión ocupa la primera plaza (su propia identidad) y añade
-//    jugadores locales con un nombre. Ninguna puja vuelve al dispositivo
-//    antes de revelar (ni siquiera en la respuesta a la acción).
+//  - MULTIJUGADOR: cada jugador en su dispositivo sube la puja (+1, +2, +3 o
+//    +4) y el anfitrión la cierra cuando nadie sube más.
+//  - UNICELULAR: una sola pantalla que ven todos. Se puja hablando y el
+//    anfitrión asigna cada carta al jugador y por el precio acordados. El
+//    anfitrión ocupa la primera plaza (su propia identidad) y añade
+//    jugadores locales con un nombre.
 //
 // Xarcoins: 5 por partida completada, iguales para todos. En UNICELULAR solo
 // se puede verificar la identidad del dueño del dispositivo, así que solo
@@ -269,7 +271,6 @@ function buildState(room, viewer) {
     const uni = mode === MODES.UNICELULAR;
     const game = room.game;
     const theme = currentTheme(room);
-    // En UNICELULAR la vista del dispositivo es neutra (sin pujas propias).
     const viewerId = uni ? null : (viewer && inGame(room, viewer.id) ? viewer.id : null);
     const participants = lobbyParticipants(room);
 
@@ -437,19 +438,6 @@ function isPlainObject(value) {
     return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-// En UNICELULAR el dispositivo del anfitrión actúa por la plaza indicada;
-// en multijugador, cada socket solo por la suya (se ignora cualquier id).
-function actorFor(room, player, payload) {
-    if (room.game.mode === MODES.UNICELULAR) {
-        requireHost(room, player);
-        const id = typeof payload.playerId === 'string' ? payload.playerId : '';
-        if (!room.game.players.some(item => item.id === id && !item.left)) throw actionError('invalid_player', 'Jugador no válido.');
-        return id;
-    }
-    if (!inGame(room, player.id)) throw actionError('not_player', 'No juegas en esta partida.');
-    return player.id;
-}
-
 function afterGameStep(room) {
     if (room.game.phase === Engine.PHASES.FINISHED) finishGame(room, { completed: Engine.isComplete(room.game) });
 }
@@ -519,30 +507,29 @@ const ACTIONS = {
         startGame(room);
     },
 
-    // La respuesta nunca incluye la cantidad: en UNICELULAR el siguiente
-    // jugador no puede recuperarla del dispositivo.
-    bid(room, player, payload) {
+    // MULTIJUGADOR: subir la puja actual 1, 2, 3 o 4 monedas. `expected`
+    // es la puja que veía el jugador (si cambió entretanto, se rechaza).
+    raise(room, player, payload) {
         requirePlaying(room);
-        const actor = actorFor(room, player, payload);
-        Engine.submitBid(room.game, actor, payload.amount);
+        if (!inGame(room, player.id)) throw actionError('not_player', 'No juegas en esta partida.');
+        const expected = Number.isInteger(payload.expected) ? payload.expected : undefined;
+        Engine.raise(room.game, player.id, payload.step, { expected });
     },
 
-    reveal(room, player) {
+    // MULTIJUGADOR: el anfitrión cierra la puja y adjudica a quien la lleva.
+    close(room, player) {
         requireHost(room, player);
         requirePlaying(room);
-        Engine.reveal(room.game);
+        Engine.close(room.game);
     },
 
-    tiebreak(room, player) {
+    // UNICELULAR: se puja hablando y el anfitrión asigna la carta por el
+    // precio acordado (playerId null = sin adjudicar).
+    assign(room, player, payload) {
         requireHost(room, player);
         requirePlaying(room);
-        Engine.openTiebreak(room.game);
-    },
-
-    confirm(room, player) {
-        requireHost(room, player);
-        requirePlaying(room);
-        Engine.confirm(room.game);
+        const target = typeof payload.playerId === 'string' && payload.playerId ? payload.playerId : null;
+        Engine.assign(room.game, target, payload.price);
     },
 
     next(room, player) {
