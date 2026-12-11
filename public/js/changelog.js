@@ -13,6 +13,15 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.3.1.0',
+            date: '11 de diciembre de 2026',
+            items: [
+                '🔨 SUBASTAX ahora es una subasta abierta: todos veis en directo la puja ganadora y quién la lleva.',
+                '⬆️ Sube la puja con el botón grande (+1) o con los pequeños (+2, +3, +4). El anfitrión adjudica cuando nadie sube más.',
+                '📱 Modo UNICELULAR: una sola pantalla para todos. Pujáis hablando y el anfitrión asigna cada carta al ganador por el precio acordado.'
+            ]
+        },
+        {
             version: '1.3.0.0',
             date: '11 de diciembre de 2026',
             items: [
