@@ -13,6 +13,14 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.12',
+            date: '11 de diciembre de 2026',
+            items: [
+                '📖 El libro de Guerra 7 ahora parece un libro de verdad: tapa de cuero, páginas de pergamino y, en pantallas grandes, dos páginas abiertas.',
+                '🛡️ Nueva sección de clanes en el libro: la doctrina, las tropas propias, las ventajas, las desventajas y cómo jugar cada clan.'
+            ]
+        },
+        {
             version: '1.2.3.11',
             date: '11 de diciembre de 2026',
             items: [
