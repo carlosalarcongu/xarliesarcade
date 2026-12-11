@@ -13,6 +13,16 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.10',
+            date: '11 de diciembre de 2026',
+            items: [
+                '⚡ Dos clanes nuevos sin tropas propias: el Clan del Rayo recluta, avanza y ataca más deprisa, y el Clan Titán tiene mucha más vida y daño, pero es más lento en todo.',
+                '🎲 El clan al azar ya no es un botón: el anfitrión elige en la sala si los clanes se escogen a mano o se reparten al azar, igual que las naciones.',
+                '🏹 Los arqueros tensan el arco y cargan la flecha antes de cada disparo.',
+                '⚔️ Cada soldado cuerpo a cuerpo golpea con su arma: tajo de espada, mazazo con polvo, espada larga o sable a caballo.'
+            ]
+        },
+        {
             version: '1.2.3.9',
             date: '11 de diciembre de 2026',
             items: [
