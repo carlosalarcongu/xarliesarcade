@@ -40,7 +40,38 @@ test('el libro se abre desde la pantalla previa a la sala, solo en Guerra 7', ()
     assert.match(login, /id="loginTroopBook"[^>]*class="[^"]*hidden[^"]*"[\s\S]*?ArcadeTroopBook\.open\(\)/);
     assert.match(main, /getElementById\('loginTroopBook'\)\?\.classList\.toggle\('hidden', room !== 'guerra7'\)/);
     assert.match(scripts, /\/js\/troopBook\.js\?v=/);
-    // Estilo general del Arcade (el de Novedades) y sin innerHTML.
-    assert.match(source, /'cl-overlay tb-overlay hidden'/);
+    // Estilo propio de libro (troopBook.css) y sin innerHTML.
+    assert.match(source, /'tb-overlay hidden'/);
+    assert.match(fs.readFileSync('views/partials/head.ejs', 'utf8'), /\/css\/troopBook\.css\?v=/);
     assert.doesNotMatch(source, /innerHTML/);
+});
+
+test('cada clan tiene su página: emblema, ventajas, desventajas y cómo jugarlo', () => {
+    assert.deepEqual([...Book.CLAN_ORDER].sort(), Object.keys(CLANS).sort());
+
+    for (const id of Book.CLAN_ORDER) {
+        const guide = Book.CLAN_GUIDES[id];
+        assert.ok(guide.emblem, id);
+        assert.ok(guide.pros.length >= 2 && guide.cons.length >= 2, id);
+        assert.ok(guide.howTo.length > 40, id);
+    }
+
+    const pages = Book.buildClanPages({ units: active, clans: Object.values(CLANS) });
+    assert.equal(pages.length, Object.keys(CLANS).length);
+
+    const montana = pages.find(page => page.id === 'montana');
+    assert.equal(montana.doctrine.name, CLANS.montana.doctrine.name);
+    assert.deepEqual(montana.troops.map(unit => unit.id), CLANS.montana.exclusiveUnitIds);
+
+    // Clanes sin tropas propias: se dice con qué tropas juegan.
+    const rayo = pages.find(page => page.id === 'rayo');
+    assert.equal(rayo.troops.length, 0);
+    assert.deepEqual(rayo.commonTroops, ['warrior', 'archer', 'squire'].map(unitId => UNITS[unitId].name));
+});
+
+test('las guías nombran las tropas como el juego', () => {
+    const text = JSON.stringify(Book.CLAN_GUIDES);
+    for (const wrong of ['Portaestandarte', 'Gólem', 'a caballo']) {
+        assert.ok(!text.includes(wrong), wrong);
+    }
 });

@@ -1,8 +1,11 @@
-// Libro de tropas de Guerra 7: se abre desde la pantalla previa a la sala
-// («📖 Libro de tropas»). Una página por tropa, con «Anterior»/«Siguiente»,
-// índice y flechas del teclado; usa el estilo general del Arcade (el de
-// Novedades). Las cifras salen del catálogo del juego, así que se mantienen
-// al día solas; aquí solo van las definiciones.
+// Libro de guerra de Guerra 7: se abre desde la pantalla previa a la sala
+// («📖 Libro de tropas y clanes»). Tiene aspecto de libro (tapa de cuero,
+// páginas de pergamino y, en pantallas anchas, dos páginas enfrentadas) y
+// dos secciones con marcapáginas: Tropas (una página por tropa) y Clanes
+// (doctrina, tropas propias, ventajas, desventajas y cómo jugarlo). Se
+// navega con «Anterior»/«Siguiente», el índice y las flechas del teclado.
+// Las cifras salen del catálogo del juego, así que se mantienen al día
+// solas; aquí solo van los textos.
 (function (root, factory) {
     const api = factory();
     if (typeof module === 'object' && module.exports) module.exports = api;
@@ -99,12 +102,203 @@
         });
     }
 
-    const state = { pages: [], index: 0, overlay: null, loading: null };
+    // Guía de cada clan: emblema, ventajas, desventajas y cómo jugarlo. La
+    // doctrina, el lema y las tropas propias salen del catálogo.
+    const CLAN_GUIDES = Object.freeze({
+        cazador: {
+            emblem: '🏹',
+            pros: [
+                'Sus tiradores disparan medio metro más lejos que los de cualquier otro clan.',
+                'El Trampero deja quietos a sus objetivos y va primero a por Liebres y Palomas.',
+                'El Arquero con escudo aguanta bastante más que un arquero normal.'
+            ],
+            cons: [
+                'Flojo cuerpo a cuerpo: necesita que algo aguante delante de sus tiradores.',
+                'El Arquero con escudo tarda más en reclutarse.',
+                'El Trampero hace muy poco daño por sí solo.'
+            ],
+            howTo: 'Pon Escuderos delante para que el enemigo se detenga justo donde tus tiradores le alcanzan, y dispara desde atrás. Guarda un Trampero para el carril por el que se cuelan Liebres o Palomas.'
+        },
+        colosal: {
+            emblem: '🛡️',
+            pros: [
+                'Sus tropas con escudo tienen un 25 % más de vida: sus escuderos son casi imposibles de tumbar.',
+                'El Escudero pesado cierra un carril él solo durante mucho tiempo.',
+                'La Liebre empuja el frente si consigue colarse hasta el final.'
+            ],
+            cons: [
+                'Sus dos tropas propias no hacen daño: el daño lo ponen Guerreros y Arqueros.',
+                'El Escudero pesado es lentísimo y tarda mucho en reclutarse.',
+                'La Liebre cae con cualquier golpe, y Tramperos y Halcones la cazan.'
+            ],
+            howTo: 'Juega a la defensa: cierra el carril más peligroso con un Escudero pesado y pon Arqueros detrás. Cuando el rival se quede sin tropas en un carril, suelta Liebres para empujar el frente.'
+        },
+        cavernicola: {
+            emblem: '🪨',
+            pros: [
+                'Su cuerpo a cuerpo hace un 15 % más de daño, también el de sus Guerreros.',
+                'El Guerrero con maza pega como nadie: cada mazazo es devastador.',
+                'El Hondero aguanta más que un arquero normal.'
+            ],
+            cons: [
+                'El Guerrero con maza es lento y frágil: si cae antes de llegar, se pierde.',
+                'El Hondero tiene poco alcance y menos daño que un arquero.',
+                'Sufre contra rivales que disparan desde lejos.'
+            ],
+            howTo: 'Abre camino con Escuderos y Guerreros, y manda detrás al Guerrero con maza para que llegue entero al choque. Los Honderos, en segunda fila, rematan a lo que se acerque.'
+        },
+        clero: {
+            emblem: '✨',
+            pros: [
+                'Todas sus tropas tienen un 10 % más de vida.',
+                'El Mago daña a su objetivo y también a los enemigos que tiene al lado.',
+                'El Abanderado hace que los aliados que tiene cerca peguen más fuerte.'
+            ],
+            cons: [
+                'Sus tropas propias hacen poco daño solas; el Abanderado ni siquiera ataca.',
+                'Su ventaja es pequeña y repartida: le cuesta romper un frente bien defendido.',
+                'Es uno de los clanes más difíciles de llevar.'
+            ],
+            howTo: 'Concentra fuerzas en un solo carril: Guerreros delante, el Abanderado justo detrás y Magos para castigar cuando el rival amontone tropas. Un grupo bendecido gana a tropas sueltas.'
+        },
+        bosque: {
+            emblem: '🌲',
+            pros: [
+                'Todas sus tropas avanzan un 10 % más deprisa.',
+                'El Guerrero con caballo llega antes al combate y aguanta más que uno a pie.',
+                'Reacciona rápido: llega a tiempo de tapar un carril que se está perdiendo.'
+            ],
+            cons: [
+                'Sus jinetes tardan más en reclutarse que un Guerrero.',
+                'El Arquero con caballo alcanza menos que el Arquero normal.',
+                'Contra un muro de Escuderos, la velocidad sirve de poco.'
+            ],
+            howTo: 'Usa la velocidad para llegar primero: ataca los carriles vacíos y, cuando un carril se hunda, manda jinetes a taparlo antes de que el frente retroceda.'
+        },
+        cielo: {
+            emblem: '🕊️',
+            pros: [
+                'Recluta tropas un 10 % más rápido que los demás.',
+                'La Paloma vuela rápido, atraviesa a los enemigos y empuja el frente si llega al final.',
+                'El Halcón caza Liebres y Palomas enemigas antes que nada.'
+            ],
+            cons: [
+                'La Paloma cae con cualquier golpe y el Halcón tiene poca vida.',
+                'Los Tramperos y los Halcones del rival lo frenan mucho.',
+                'Sus tropas propias no aguantan un choque frontal.'
+            ],
+            howTo: 'Satura el campo: recluta sin parar y ten siempre tropas en todos los carriles. Suelta Palomas cuando un carril del rival quede vacío y deja los Halcones para limpiar las tropas rápidas enemigas.'
+        },
+        ilusionista: {
+            emblem: '🎭',
+            pros: [
+                'Todas sus tropas hacen un 10 % más de daño.',
+                'Engaña al rival: su Guerrero parece un arquero y su Paloma parece un jinete.',
+                'Sus tropas propias se reclutan muy deprisa.'
+            ],
+            cons: [
+                'Sus tropas propias tienen las cifras de las normales: si el rival descubre el truco, pierde la sorpresa.',
+                'Su Paloma disfrazada cae con cualquier golpe.',
+                'No tiene ninguna tropa especialmente resistente.'
+            ],
+            howTo: 'Juega con la sorpresa: manda Guerreros con aspecto de arquero donde el rival espere arqueros, y Palomas con aspecto de jinete por carriles que crea cubiertos. Cambia de carril a menudo para que no te lea.'
+        },
+        montana: {
+            emblem: '⛰️',
+            pros: [
+                'Todas sus tropas tienen un 15 % más de vida.',
+                'La roca del Golem rueda por todo el carril, golpea a cada enemigo y lo empuja hacia atrás.',
+                'La Catapulta castiga grupos de enemigos desde muy lejos.'
+            ],
+            cons: [
+                'El Golem y la Catapulta tardan muchísimo en reclutarse.',
+                'Es lento: las Liebres y las Palomas se le cuelan.',
+                'La Catapulta no se mueve de su sitio.'
+            ],
+            howTo: 'Ten paciencia: aguanta con Escuderos y Guerreros mientras llegan el Golem y la Catapulta, y colócalos en el carril más cargado. Una sola roca bien lanzada deshace un ataque entero.'
+        },
+        rayo: {
+            emblem: '⚡',
+            pros: [
+                'Todo es más rápido: recluta, avanza y ataca un 6 % más deprisa.',
+                'No tiene puntos débiles: la mejora sirve para cualquier tropa.',
+                'Las tropas que ganes en capitales o por suerte también se aprovechan de la mejora.'
+            ],
+            cons: [
+                'No tiene tropas propias: empieza solo con Guerrero, Arquero y Escudero.',
+                'La mejora es pequeña: no gana choques por sí sola.',
+                'Al principio, el rival sabe exactamente con qué juegas.'
+            ],
+            howTo: 'Presión constante: saca más tropas por minuto que tu rival y gana los carriles por número. Llega antes a los choques y no dejes ningún carril vacío.'
+        },
+        titan: {
+            emblem: '🗿',
+            pros: [
+                'Todas sus tropas tienen un 50 % más de vida y hacen un 40 % más de daño.',
+                'Gana casi cualquier choque de uno contra uno.',
+                'Sus Escuderos aguantan muchísimo.'
+            ],
+            cons: [
+                'Recluta, avanza y ataca un 10 % más despacio.',
+                'No tiene tropas propias: empieza solo con Guerrero, Arquero y Escudero.',
+                'Saca menos tropas: las Liebres y las Palomas se cuelan por los carriles vacíos.'
+            ],
+            howTo: 'No te disperses: elige bien los carriles y gana los choques con tropas más fuertes. Si el rival manda tropas rápidas, guarda un Arquero en cada carril para frenarlas.'
+        }
+    });
+
+    const CLAN_ORDER = Object.freeze(Object.keys(CLAN_GUIDES));
+
+    // Páginas de clanes a partir del catálogo de la API.
+    function buildClanPages(catalog) {
+        const units = new Map((catalog?.units || []).map(unit => [unit.id, unit]));
+        const clans = new Map((catalog?.clans || []).map(clan => [clan.id, clan]));
+        const common = (catalog?.rules?.commonUnitIds || ['warrior', 'archer', 'squire'])
+            .map(id => units.get(id)?.name)
+            .filter(Boolean);
+
+        return CLAN_ORDER.filter(id => clans.has(id)).map(id => {
+            const clan = clans.get(id);
+            const guide = CLAN_GUIDES[id];
+            return {
+                id,
+                name: clan.name,
+                motto: clan.motto || '',
+                emblem: guide.emblem,
+                doctrine: clan.doctrine || null,
+                troops: (clan.exclusiveUnitIds || []).map(unitId => units.get(unitId)).filter(Boolean),
+                commonTroops: common,
+                pros: guide.pros,
+                cons: guide.cons,
+                howTo: guide.howTo
+            };
+        });
+    }
+
+    const SECTIONS = Object.freeze({
+        troops: { label: 'Tropas', kicker: 'TOMO I · TROPAS' },
+        clans: { label: 'Clanes', kicker: 'TOMO II · CLANES' }
+    });
+
+    const state = {
+        pages: { troops: [], clans: [] },
+        section: 'troops',
+        index: 0,
+        overlay: null,
+        loading: null,
+        loaded: false
+    };
 
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
         if (text != null) node.textContent = text;
+        return node;
+    }
+
+    function button(className, text) {
+        const node = el('button', className, text);
+        node.type = 'button';
         return node;
     }
 
@@ -123,34 +317,56 @@
     }
 
     function build() {
-        const overlay = el('div', 'cl-overlay tb-overlay hidden');
+        const overlay = el('div', 'tb-overlay hidden');
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
         overlay.setAttribute('aria-labelledby', 'tbTitle');
 
-        const dialog = el('div', 'cl-dialog tb-dialog');
-        const head = el('div', 'cl-head');
-        const title = el('h2', 'cl-title', '📖 Libro de tropas');
+        // Tapa de cuero con el lomo a la izquierda y, dentro, el pergamino.
+        const book = el('div', 'tb-book');
+        const paper = el('div', 'tb-paper');
+
+        const head = el('header', 'tb-head');
+        const titles = el('div', 'tb-titles');
+        const kicker = el('span', 'tb-kicker', '');
+        const title = el('h2', 'tb-title', 'Libro de guerra');
         title.id = 'tbTitle';
-        const closeBtn = el('button', 'cl-close', '✕');
-        closeBtn.type = 'button';
-        closeBtn.setAttribute('aria-label', 'Cerrar');
-        head.append(title, closeBtn);
+        titles.append(kicker, title);
+        const closeBtn = button('tb-close', '✕');
+        closeBtn.setAttribute('aria-label', 'Cerrar el libro');
+        head.append(titles, closeBtn);
+
+        // Marcapáginas de las dos secciones.
+        const tabs = el('div', 'tb-tabs');
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', 'Secciones del libro');
+        const tabButtons = {};
+        for (const [id, section] of Object.entries(SECTIONS)) {
+            const tab = button(`tb-tab tb-tab-${id}`, section.label);
+            tab.setAttribute('role', 'tab');
+            tab.dataset.section = id;
+            tab.addEventListener('click', () => showSection(id));
+            tabButtons[id] = tab;
+            tabs.append(tab);
+        }
 
         const index = el('select', 'tb-index');
-        index.setAttribute('aria-label', 'Ir a una tropa');
+        index.setAttribute('aria-label', 'Ir a una página');
 
         const page = el('div', 'tb-page');
-        const nav = el('div', 'cl-nav');
-        const prev = el('button', 'cl-btn', '◀ Anterior');
-        prev.type = 'button';
-        const count = el('span', 'cl-count');
-        const next = el('button', 'cl-btn', 'Siguiente ▶');
-        next.type = 'button';
+        page.setAttribute('role', 'tabpanel');
+        page.setAttribute('aria-live', 'polite');
+
+        const nav = el('nav', 'tb-nav');
+        nav.setAttribute('aria-label', 'Pasar página');
+        const prev = button('tb-btn', '◀ Anterior');
+        const count = el('span', 'tb-count');
+        const next = button('tb-btn', 'Siguiente ▶');
         nav.append(prev, count, next);
 
-        dialog.append(head, index, page, nav);
-        overlay.append(dialog);
+        paper.append(head, tabs, index, page, nav);
+        book.append(paper);
+        overlay.append(book);
         document.body.append(overlay);
 
         closeBtn.addEventListener('click', close);
@@ -164,29 +380,22 @@
             else if (event.key === 'ArrowRight' && event.target !== index) go(state.index + 1);
         });
 
-        Object.assign(state, { overlay, closeBtn, indexSelect: index, page, prev, next, count });
+        Object.assign(state, { overlay, closeBtn, kicker, tabButtons, indexSelect: index, page, prev, next, count });
     }
 
-    function paint() {
-        const { page, indexSelect: index, prev, next, count, pages } = state;
-        page.replaceChildren();
+    // Una página doble: izquierda (retrato y nombre) y derecha (texto).
+    function spread(left, right) {
+        const leftLeaf = el('section', 'tb-leaf tb-leaf-left');
+        const rightLeaf = el('section', 'tb-leaf tb-leaf-right');
+        leftLeaf.append(...left);
+        rightLeaf.append(...right);
+        return [leftLeaf, rightLeaf];
+    }
 
-        if (!pages.length) {
-            page.append(el('p', 'tb-definition', 'No se ha podido cargar el libro. Inténtalo de nuevo en un momento.'));
-            prev.disabled = true;
-            next.disabled = true;
-            count.textContent = '';
-            return;
-        }
-
-        const entry = pages[state.index];
-        const top = el('div', 'tb-top');
-        const figure = el('div', 'tb-portrait');
+    function troopSpread(entry) {
+        const figure = el('div', 'tb-medallion');
         const portrait = portraitFor(entry.unit);
         if (portrait) figure.append(portrait);
-        const heading = el('div', 'tb-heading');
-        heading.append(el('div', 'cl-version tb-name', entry.name), el('span', 'cl-badge tb-group', entry.group));
-        top.append(figure, heading);
 
         const stats = el('dl', 'tb-stats');
         for (const [label, value] of entry.stats) {
@@ -195,14 +404,113 @@
             stats.append(item);
         }
 
-        page.append(top, el('p', 'cl-item tb-definition', entry.definition), stats);
+        return spread(
+            [figure, el('h3', 'tb-name', entry.name), el('span', 'tb-ribbon', entry.group)],
+            [el('p', 'tb-prose tb-dropcap', entry.definition), el('h4', 'tb-subhead', 'Cifras'), stats]
+        );
+    }
 
-        if (index.options.length !== pages.length) {
+    function list(className, items) {
+        const node = el('ul', `tb-list ${className}`);
+        for (const item of items) node.append(el('li', null, item));
+        return node;
+    }
+
+    function clanSpread(entry) {
+        const crest = el('div', 'tb-medallion tb-crest', entry.emblem);
+        crest.setAttribute('aria-hidden', 'true');
+
+        const doctrine = el('div', 'tb-doctrine');
+        if (entry.doctrine) {
+            doctrine.append(
+                el('span', 'tb-doctrine-label', `Doctrina · ${entry.doctrine.name}`),
+                el('p', null, entry.doctrine.description)
+            );
+        }
+
+        const troops = el('div', 'tb-troops');
+        if (entry.troops.length) {
+            for (const unit of entry.troops) {
+                const troop = el('div', 'tb-troop');
+                const frame = el('span', 'tb-troop-portrait');
+                const portrait = portraitFor(unit);
+                if (portrait) frame.append(portrait);
+                troop.append(frame, el('small', null, unit.name));
+                troops.append(troop);
+            }
+        } else {
+            const names = entry.commonTroops;
+            const listed = names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : names.join('');
+            troops.append(el('p', 'tb-no-troops', `Sin tropas propias: juega con ${listed}.`));
+        }
+
+        return spread(
+            [
+                crest,
+                el('h3', 'tb-name', entry.name),
+                el('p', 'tb-motto', entry.motto ? `«${entry.motto}»` : ''),
+                doctrine,
+                el('h4', 'tb-subhead', 'Tropas propias'),
+                troops
+            ],
+            [
+                el('h4', 'tb-subhead tb-subhead-pro', 'Ventajas'),
+                list('tb-pros', entry.pros),
+                el('h4', 'tb-subhead tb-subhead-con', 'Desventajas'),
+                list('tb-cons', entry.cons),
+                el('h4', 'tb-subhead', 'Cómo jugarlo'),
+                el('p', 'tb-prose tb-dropcap', entry.howTo)
+            ]
+        );
+    }
+
+    function currentPages() {
+        return state.pages[state.section] || [];
+    }
+
+    function paint(direction = 0) {
+        const { page, indexSelect: index, prev, next, count, kicker, tabButtons } = state;
+        const pages = currentPages();
+
+        kicker.textContent = SECTIONS[state.section].kicker;
+        for (const [id, tab] of Object.entries(tabButtons)) {
+            const active = id === state.section;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', String(active));
+        }
+
+        page.replaceChildren();
+        page.classList.remove('tb-turn-next', 'tb-turn-prev');
+
+        if (!pages.length) {
+            page.append(el('p', 'tb-prose', 'No se ha podido cargar el libro. Inténtalo de nuevo en un momento.'));
+            index.replaceChildren();
+            prev.disabled = true;
+            next.disabled = true;
+            count.textContent = '';
+            return;
+        }
+
+        const entry = pages[state.index];
+        page.append(...(state.section === 'clans' ? clanSpread(entry) : troopSpread(entry)));
+        page.scrollTop = 0;
+
+        // Animación de pasar página (el CSS la quita si se reduce el movimiento).
+        if (direction) {
+            void page.offsetWidth;
+            page.classList.add(direction > 0 ? 'tb-turn-next' : 'tb-turn-prev');
+        }
+
+        if (index.dataset.section !== state.section) {
             index.replaceChildren(...pages.map((item, i) => {
-                const option = el('option', null, `${item.name} · ${item.group}`);
+                const label = state.section === 'clans'
+                    ? `${item.name} · ${item.doctrine?.name || ''}`
+                    : `${item.name} · ${item.group}`;
+                const option = el('option', null, label);
                 option.value = String(i);
                 return option;
             }));
+            index.dataset.section = state.section;
         }
         index.value = String(state.index);
         prev.disabled = state.index <= 0;
@@ -211,25 +519,40 @@
     }
 
     function go(position) {
-        if (!state.pages.length) return;
-        state.index = Math.max(0, Math.min(state.pages.length - 1, position));
-        paint();
+        const pages = currentPages();
+        if (!pages.length) return;
+        const target = Math.max(0, Math.min(pages.length - 1, position));
+        if (target === state.index) return;
+        const direction = Math.sign(target - state.index);
+        state.index = target;
+        paint(direction);
+    }
+
+    function showSection(section) {
+        if (!SECTIONS[section] || section === state.section) return;
+        state.section = section;
+        state.index = 0;
+        paint(1);
     }
 
     async function load() {
-        if (state.pages.length) return;
+        if (state.loaded) return;
         state.loading ||= fetch('/api/guerra7/battles/catalog')
             .then(response => (response.ok ? response.json() : null))
-            .then(catalog => { state.pages = buildPages(catalog); })
-            .catch(() => { state.pages = []; })
+            .then(catalog => {
+                state.pages = { troops: buildPages(catalog), clans: buildClanPages(catalog) };
+                state.loaded = state.pages.troops.length > 0;
+            })
+            .catch(() => { state.pages = { troops: [], clans: [] }; })
             .finally(() => { state.loading = null; });
         await state.loading;
     }
 
-    async function open() {
+    async function open(section = 'troops') {
         if (typeof document === 'undefined') return;
         if (!state.overlay) build();
         state.lastFocus = document.activeElement;
+        state.section = SECTIONS[section] ? section : 'troops';
         state.index = 0;
         await load();
         paint();
@@ -243,5 +566,5 @@
         if (state.lastFocus && typeof state.lastFocus.focus === 'function') state.lastFocus.focus();
     }
 
-    return { DEFINITIONS, ORDER, buildPages, speedLabel, open, close };
+    return { DEFINITIONS, ORDER, CLAN_GUIDES, CLAN_ORDER, buildPages, buildClanPages, speedLabel, open, close };
 }));

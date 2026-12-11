@@ -51,31 +51,3 @@
 .cl-overlay .cl-btn:disabled { opacity: 0.4; cursor: default; }
 .cl-count { font-size: 0.85rem; font-weight: 800; color: var(--text-muted); white-space: nowrap; }
 
-/* Libro de tropas de Guerra 7 (mismo estilo que Novedades). */
-.tb-dialog { max-height: min(640px, 92vh); }
-.tb-overlay .tb-index {
-    width: 100%; margin: 12px 0 4px; padding: 8px 10px; min-height: 40px;
-    border-radius: var(--btn-radius, 12px); border: 1px solid var(--border-card);
-    background: var(--bg-card); color: var(--text-main); font-size: 0.9rem; font-weight: 700;
-}
-.tb-page { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 8px; }
-.tb-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.tb-portrait {
-    flex: 0 0 72px; width: 72px; height: 72px; border-radius: 14px;
-    background: var(--bg-card); border: 1px solid var(--border-card);
-    display: grid; place-items: center;
-}
-.tb-portrait svg { width: 60px; height: 60px; }
-.tb-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
-.tb-name { line-height: 1.1; }
-.tb-stats {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
-    gap: 6px; margin: 4px 0 0;
-}
-.tb-stat {
-    padding: 7px 10px; border-radius: 10px;
-    background: var(--bg-card); border: 1px solid var(--border-card);
-}
-.tb-stat dt { font-size: 0.72rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
-.tb-stat dd { margin: 2px 0 0; font-size: 0.95rem; font-weight: 800; color: var(--text-main); }
-#loginScreen .tb-open-btn { margin-top: 16px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-card); box-shadow: none; }

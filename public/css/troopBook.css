@@ -1,0 +1,564 @@
+/* ==========================================================================
+   GUERRA 7 · LIBRO DE GUERRA (tropas y clanes)
+   Un libro de verdad: tapa de cuero con lomo y filete dorado, páginas de
+   pergamino y, en pantallas anchas, dos páginas enfrentadas. Botones y
+   rótulos con el estilo del lobby de Guerra 7. Se ve igual en modo claro
+   y oscuro (es un objeto, no una superficie de la interfaz).
+   ========================================================================== */
+
+.tb-overlay {
+    --tb-ink: #3a2a1a;
+    --tb-ink-soft: #6b5238;
+    --tb-gold: #c9974f;
+    --tb-gold-dark: #8a5a1f;
+    --tb-red: #8e2a1f;
+    --tb-green: #2f5a3a;
+    --tb-paper: #f3e6c8;
+
+    position: fixed;
+    inset: 0;
+    z-index: 10070;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background:
+        radial-gradient(ellipse at 50% 40%, rgba(156, 99, 55, .28), transparent 60%),
+        rgba(6, 7, 8, .82);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+}
+
+.tb-overlay.hidden { display: none !important; }
+
+/* Tapa de cuero. El lomo es la franja de la izquierda. */
+.tb-overlay .tb-book {
+    position: relative;
+    display: flex;
+    width: min(880px, 100%);
+    height: min(720px, 94vh);
+    height: min(720px, 94dvh);
+    padding: 12px 12px 12px 26px;
+    border-radius: 6px 16px 16px 6px;
+    background:
+        radial-gradient(ellipse at 30% 10%, rgba(255, 220, 160, .1), transparent 55%),
+        repeating-linear-gradient(35deg, rgba(0, 0, 0, .05) 0 2px, transparent 2px 5px),
+        linear-gradient(145deg, #4a2c1a, #2a170d 70%, #1e1009);
+    box-shadow:
+        inset 0 0 0 2px #1e1009,
+        inset 0 0 0 4px rgba(201, 151, 79, .55),
+        0 26px 70px rgba(0, 0, 0, .65);
+    color: var(--tb-ink);
+    text-align: left;
+}
+
+/* Lomo con nervios dorados. */
+.tb-overlay .tb-book::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 18px;
+    border-radius: 6px 0 0 6px;
+    background:
+        repeating-linear-gradient(180deg, transparent 0 18%, rgba(201, 151, 79, .7) 18% 19.2%, transparent 19.2% 21%, rgba(201, 151, 79, .7) 21% 22.2%, transparent 22.2% 40%),
+        linear-gradient(90deg, #1a0d07, #3b2214 60%, #22130b);
+    box-shadow: inset -2px 0 4px rgba(0, 0, 0, .55);
+}
+
+/* Pergamino, con el borde de las hojas apiladas a la derecha y abajo. */
+.tb-overlay .tb-paper {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 14px 16px 12px;
+    border-radius: 3px 10px 10px 3px;
+    background:
+        radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(139, 94, 42, .22) 100%),
+        radial-gradient(circle at 18% 22%, rgba(160, 110, 50, .08), transparent 30%),
+        radial-gradient(circle at 80% 75%, rgba(160, 110, 50, .07), transparent 28%),
+        var(--tb-paper);
+    box-shadow:
+        inset 10px 0 14px -10px rgba(80, 50, 20, .55),
+        2px 2px 0 #e4d2a8,
+        4px 4px 0 #d6c093,
+        6px 6px 0 #c7ae7f;
+    font-family: Georgia, 'Times New Roman', serif;
+}
+
+.tb-overlay .tb-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 6px;
+}
+
+.tb-overlay .tb-titles { display: grid; gap: 2px; min-width: 0; }
+
+/* Rótulo pequeño en mayúsculas, como los del lobby. */
+.tb-overlay .tb-kicker,
+.tb-overlay .tb-ribbon,
+.tb-overlay .tb-subhead,
+.tb-overlay .tb-doctrine-label,
+.tb-overlay .tb-stat dt {
+    font-family: inherit;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+}
+
+.tb-overlay .tb-kicker { color: var(--tb-gold-dark); }
+
+.tb-overlay .tb-title {
+    margin: 0;
+    color: var(--tb-ink);
+    font-family: Georgia, serif;
+    font-size: clamp(1.35rem, 4.5vw, 1.8rem);
+    letter-spacing: .04em;
+    line-height: 1.05;
+}
+
+.tb-overlay .tb-close {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(138, 90, 31, .55);
+    background: transparent;
+    color: var(--tb-ink-soft);
+    box-shadow: none;
+    font: 700 1rem/1 Georgia, serif;
+    cursor: pointer;
+}
+
+.tb-overlay .tb-close:hover { background: rgba(138, 90, 31, .12); }
+
+/* Marcapáginas: cintas de tela con la punta en V. */
+.tb-overlay .tb-tabs {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 8px;
+    border-bottom: 1px solid rgba(138, 90, 31, .35);
+}
+
+.tb-overlay .tb-tab {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 96px;
+    min-height: 34px;
+    margin: 0;
+    padding: 6px 14px 12px;
+    border: 0;
+    border-radius: 0;
+    color: #fff4dc;
+    background: var(--tb-red);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+    box-shadow: none;
+    font: 800 .72rem/1 Georgia, serif;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    opacity: .55;
+    cursor: pointer;
+    transition: opacity .15s ease, padding .15s ease;
+}
+
+.tb-overlay .tb-tab-clans { background: var(--tb-green); }
+.tb-overlay .tb-tab.is-active { opacity: 1; padding-bottom: 16px; }
+.tb-overlay .tb-tab:hover { opacity: .85; }
+
+.tb-overlay .tb-index {
+    width: 100%;
+    min-height: 38px;
+    margin: 0 0 6px;
+    padding: 6px 10px;
+    border: 1px solid rgba(138, 90, 31, .45);
+    border-radius: 6px;
+    background: rgba(255, 250, 238, .55);
+    color: var(--tb-ink);
+    font: 700 .9rem Georgia, serif;
+}
+
+/* Páginas: una columna en móvil, dos enfrentadas en pantalla ancha. */
+.tb-overlay .tb-page {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 2px;
+    transform-origin: left center;
+}
+
+.tb-overlay .tb-leaf { min-width: 0; }
+
+.tb-overlay .tb-leaf-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(138, 90, 31, .3);
+}
+
+.tb-overlay .tb-leaf-left::after {
+    content: "❦";
+    margin-top: 8px;
+    color: var(--tb-gold-dark);
+    font-size: 1.1rem;
+    opacity: .75;
+}
+
+@media (min-width: 720px) {
+    .tb-overlay .tb-page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: 0;
+        background:
+            linear-gradient(90deg, transparent calc(46.5% - 14px), rgba(80, 50, 20, .16) 46.5%, transparent calc(46.5% + 14px));
+    }
+
+    .tb-overlay .tb-leaf { padding: 6px 22px; overflow-y: auto; }
+
+    .tb-overlay .tb-leaf-left {
+        justify-content: center;
+        margin: 0;
+        border-bottom: 0;
+    }
+}
+
+/* Medallón con marco dorado: retrato de la tropa o emblema del clan. */
+.tb-overlay .tb-medallion {
+    display: grid;
+    place-items: center;
+    width: 112px;
+    height: 112px;
+    margin: 4px 0 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #fbf2dc, #e2cc9c 70%, #cdb07a);
+    box-shadow:
+        0 0 0 3px #f3e6c8,
+        0 0 0 5px var(--tb-gold),
+        0 0 0 6px var(--tb-gold-dark),
+        0 6px 14px rgba(80, 50, 20, .35);
+}
+
+.tb-overlay .tb-medallion svg { width: 84px; height: 84px; }
+.tb-overlay .tb-crest { font-size: 3.4rem; line-height: 1; }
+
+.tb-overlay .tb-name {
+    margin: 4px 0 6px;
+    color: var(--tb-ink);
+    font-family: Georgia, serif;
+    font-size: clamp(1.3rem, 4.5vw, 1.65rem);
+    line-height: 1.1;
+}
+
+.tb-overlay .tb-ribbon {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 3px;
+    color: #fff4dc;
+    background: var(--tb-red);
+    box-shadow: 0 2px 0 rgba(80, 30, 20, .35);
+}
+
+.tb-overlay .tb-motto {
+    margin: 0 0 10px;
+    color: var(--tb-ink-soft);
+    font-style: italic;
+    font-size: 1rem;
+}
+
+.tb-overlay .tb-doctrine {
+    width: 100%;
+    margin: 0 0 6px;
+    padding: 8px 12px;
+    border: 1px solid rgba(138, 90, 31, .4);
+    border-radius: 6px;
+    background: rgba(255, 250, 238, .5);
+    text-align: left;
+}
+
+.tb-overlay .tb-doctrine:empty { display: none; }
+.tb-overlay .tb-doctrine-label { color: var(--tb-green); }
+.tb-overlay .tb-doctrine p { margin: 4px 0 0; font-size: .95rem; line-height: 1.4; color: var(--tb-ink); }
+
+.tb-overlay .tb-subhead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 6px;
+    color: var(--tb-gold-dark);
+}
+
+.tb-overlay .tb-leaf-left .tb-subhead { justify-content: center; width: 100%; }
+
+.tb-overlay .tb-subhead::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(138, 90, 31, .45), transparent);
+}
+
+.tb-overlay .tb-leaf-left .tb-subhead::before {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: linear-gradient(270deg, rgba(138, 90, 31, .45), transparent);
+}
+
+.tb-overlay .tb-subhead-pro { color: var(--tb-green); }
+.tb-overlay .tb-subhead-con { color: var(--tb-red); }
+
+.tb-overlay .tb-prose {
+    margin: 0 0 6px;
+    color: var(--tb-ink);
+    font-size: 1rem;
+    line-height: 1.55;
+}
+
+/* Capitular. */
+.tb-overlay .tb-dropcap::first-letter {
+    float: left;
+    margin: 4px 6px 0 0;
+    color: var(--tb-red);
+    font-family: Georgia, serif;
+    font-size: 2.6rem;
+    font-weight: 700;
+    line-height: .8;
+}
+
+.tb-overlay .tb-list {
+    display: grid;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tb-overlay .tb-list li {
+    position: relative;
+    padding-left: 20px;
+    color: var(--tb-ink);
+    font-size: .95rem;
+    line-height: 1.45;
+}
+
+.tb-overlay .tb-list li::before {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-weight: 700;
+}
+
+.tb-overlay .tb-pros li::before { content: "✦"; color: var(--tb-green); }
+.tb-overlay .tb-cons li::before { content: "✖"; color: var(--tb-red); }
+
+/* Cifras con puntos guía, como en un índice. */
+.tb-overlay .tb-stats { display: grid; gap: 4px; margin: 0; }
+
+.tb-overlay .tb-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.tb-overlay .tb-stat dt { flex: 0 0 auto; color: var(--tb-ink-soft); }
+
+.tb-overlay .tb-stat::after { content: none; }
+
+.tb-overlay .tb-stat dd {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    gap: 6px;
+    margin: 0;
+    color: var(--tb-ink);
+    font-weight: 700;
+    font-size: .98rem;
+}
+
+.tb-overlay .tb-stat dd::before {
+    content: "";
+    flex: 1 1 auto;
+    min-width: 12px;
+    border-bottom: 2px dotted rgba(107, 82, 56, .45);
+    transform: translateY(-3px);
+}
+
+/* Tropas propias de un clan. */
+.tb-overlay .tb-troops {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.tb-overlay .tb-troop {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    width: 96px;
+}
+
+.tb-overlay .tb-troop-portrait {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #fbf2dc, #dcc493);
+    box-shadow: 0 0 0 2px var(--tb-gold), 0 3px 8px rgba(80, 50, 20, .3);
+}
+
+.tb-overlay .tb-troop-portrait svg { width: 46px; height: 46px; }
+
+.tb-overlay .tb-troop small {
+    color: var(--tb-ink);
+    font-size: .78rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.tb-overlay .tb-no-troops {
+    margin: 0;
+    color: var(--tb-ink-soft);
+    font-style: italic;
+    font-size: .92rem;
+}
+
+/* Pie: botones como los del lobby de Guerra 7. */
+.tb-overlay .tb-nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(138, 90, 31, .35);
+}
+
+.tb-overlay .tb-btn {
+    width: 100%;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid rgba(226, 157, 83, .6);
+    border-radius: 8px;
+    color: #f2d5a5;
+    background: linear-gradient(145deg, #2a2d30, #15181a);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: .78rem !important;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.tb-overlay .tb-btn:hover:not(:disabled) { border-color: #ffc477; filter: brightness(1.15); }
+.tb-overlay .tb-btn:disabled { opacity: .35; cursor: default; }
+
+.tb-overlay .tb-count {
+    color: var(--tb-ink-soft);
+    font-style: italic;
+    font-size: .95rem;
+    white-space: nowrap;
+}
+
+.tb-overlay .tb-count::before { content: "— "; }
+.tb-overlay .tb-count::after { content: " —"; }
+.tb-overlay .tb-count:empty::before,
+.tb-overlay .tb-count:empty::after { content: none; }
+
+.tb-overlay :is(.tb-btn, .tb-tab, .tb-close, .tb-index):focus-visible {
+    outline: 2px solid var(--tb-gold-dark);
+    outline-offset: 2px;
+}
+
+/* Pasar página. */
+@keyframes tb-turn-next {
+    from { opacity: .25; transform: perspective(1200px) rotateY(-14deg) translateX(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes tb-turn-prev {
+    from { opacity: .25; transform: perspective(1200px) rotateY(14deg) translateX(-14px); }
+    to { opacity: 1; transform: none; }
+}
+
+.tb-overlay .tb-page.tb-turn-next { animation: tb-turn-next .28s ease-out; }
+.tb-overlay .tb-page.tb-turn-prev { animation: tb-turn-prev .28s ease-out; transform-origin: right center; }
+
+@media (prefers-reduced-motion: reduce) {
+    .tb-overlay .tb-page.tb-turn-next,
+    .tb-overlay .tb-page.tb-turn-prev { animation: none; }
+}
+
+/* Móvil estrecho: tapa más fina. */
+@media (max-width: 420px) {
+    .tb-overlay { padding: 8px; }
+    .tb-overlay .tb-book { padding: 8px 8px 8px 20px; }
+    .tb-overlay .tb-book::before { width: 13px; }
+    .tb-overlay .tb-paper { padding: 12px 12px 10px; }
+    .tb-overlay .tb-btn { font-size: .7rem; letter-spacing: .04em; }
+}
+
+/* Botón de la pantalla previa a la sala. */
+#loginScreen .tb-open-btn {
+    margin-top: 16px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-card);
+    box-shadow: none;
+}
+
+/* Las reglas generales del Arcade (listas como tarjetas, desplegables de
+   cristal y esquinas de botón con !important) no deben entrar en el libro. */
+.tb-overlay ul.tb-list li {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 0 0 20px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--tb-ink) !important;
+    font-weight: 400 !important;
+}
+
+.tb-overlay ul.tb-list {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+}
+
+body .tb-overlay select.tb-index {
+    background: rgba(255, 250, 238, .6) !important;
+    color: var(--tb-ink) !important;
+    border: 1px solid rgba(138, 90, 31, .45) !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+body .tb-overlay select.tb-index option {
+    background-color: #fbf3e0;
+    color: #3a2a1a;
+}
+
+.tb-overlay button.tb-close { border-radius: 50% !important; }
+.tb-overlay button.tb-tab { border-radius: 0 !important; }
+.tb-overlay button.tb-btn { border-radius: 8px !important; }
+.tb-overlay button.tb-btn:disabled { background: linear-gradient(145deg, #2a2d30, #15181a); }
