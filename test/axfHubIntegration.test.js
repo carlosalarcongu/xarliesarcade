@@ -39,7 +39,7 @@ test('el menú abre la pantalla, recupera la sesión y muestra las reglas', () =
     const main = read('public/js/main.js');
     assert.match(main, /'axfScreen'/);
     assert.match(main, /data\.room === 'axf'[\s\S]{0,120}app\.showScreen\('axfScreen'\)[\s\S]{0,60}app\.axf\?\.init\?\.\(\)/);
-    assert.match(main, /const rooms = \[[^\]]*'axf'\];/, 'findActiveSession incluye A-X-F');
+    assert.match(main, /const rooms = \[[^\]]*'axf'(, '\w+')*\];/, 'findActiveSession incluye A-X-F');
     assert.match(main, /axf: `🎨 A-X-F/);
     assert.match(main, /10 − 2 × distancia/);
     assert.match(read('public/js/analytics.js'), /axf: 'A-X-F'/);

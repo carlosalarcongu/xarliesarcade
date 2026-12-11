@@ -320,7 +320,7 @@ const FRIEND_ROOM_LABELS = Object.freeze({
     give: 'Give', orden: 'Orden', contexto: 'Contexto', wordle: 'Wordle', sudoku: 'Sudoku',
     consejo: 'Consejo de Sabios', fiesta: 'Fiesta', trivial: 'Trivial', fifa: 'FIFA', torres: 'Torres',
     darkstories: 'Dark Stories', beber: 'Beber', tierlist: 'Tier List', feedback: 'Feedback',
-    torneos: 'Torneos', guerra7: 'Guerra 7', perfilia: 'PERFILIA', unanimix: 'UNANIMIX', axf: 'A-X-F'
+    torneos: 'Torneos', guerra7: 'Guerra 7', perfilia: 'PERFILIA', unanimix: 'UNANIMIX', axf: 'A-X-F', subastax: 'SUBASTAX'
 });
 const friends = createFriends({
     db,
@@ -436,7 +436,8 @@ const gamesModules = {
     guerra7: require('./games/guerra7'),
     perfilia: require('./games/perfilia'),
     unanimix: require('./games/unanimix'),
-    axf: require('./games/axf')
+    axf: require('./games/axf'),
+    subastax: require('./games/subastax')
 };
 
 Object.keys(gamesModules).forEach(key => {
@@ -554,7 +555,7 @@ io.on('connection', (socket) => {
 
     const ROOM_GAMES_WITH_LOBBY = new Set([
         'impostor', 'lobo', 'anecdotas', 'elmas', 'tabu',
-        'pinturilloImp', 'cifrasyletras', 'orden', 'torres', 'guerra7', 'perfilia', 'unanimix', 'axf'
+        'pinturilloImp', 'cifrasyletras', 'orden', 'torres', 'guerra7', 'perfilia', 'unanimix', 'axf', 'subastax'
     ]);
 
     socket.use((packet, next) => {
@@ -2198,6 +2199,7 @@ io.on('connection', (socket) => {
                 perfilia: 'perfilia_',
                 unanimix: 'unanimix_',
                 axf: 'axf_',
+                subastax: 'subastax_',
                 tabu: 'tabu_',
                 pinturilloImp: 'pintu_',
                 cifrasyletras: 'cyl_',

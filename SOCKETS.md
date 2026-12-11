@@ -208,3 +208,26 @@ Entrada con `joinRoom { room: 'axf', name, roomId }` (`'NEW'` crea sala) y recon
 | `rematch` / `kick` | anfitrión | vuelve al lobby con la misma configuración / expulsa en el lobby |
 
 Xarcoins (`activityRewards`, una vez por `gameId`): solo multijugador con 2 o más participantes y partida completa; 5 por participar y 5 más a los ganadores (empate: todos).
+
+## SUBASTAX
+
+Entrada con `joinRoom { room: 'subastax', name, roomId }` (`'NEW'` crea sala) y reconexión con `rejoin { savedRoom: 'subastax', savedId, savedRoomId, resumeToken }`, igual que A-X-F (token guardado como hash y rotado; una cuenta verificada recupera su plaza; `sessionExpired` con `ROOM_NOT_FOUND`, `INVALID_SESSION`, `ACCOUNT_MISMATCH` o `KICKED`). De 2 a 6 jugadores; nadie entra con la partida empezada ni en una sala UNICELULAR. La sala y la plaza salen del socket. Cada acción se limita a 8 KiB (cabe la lista de LIBRE) y a una ráfaga de 20 (8 por segundo). Sin temporizadores de juego.
+
+| Evento | Dirección | Datos |
+| :--- | :--- | :--- |
+| `subastax:action` | cliente → servidor (ack `{ ok, code?, error? }`) | `{ type, ... }` (tabla siguiente). El ack de `bid` nunca repite la cantidad |
+| `subastax:sync` | cliente → servidor (ack) | — ; reenvía `subastax:state` |
+| `subastax:state` | servidor → cada jugador | `{ roomId, phase: LOBBY/PLAYING/FINISHED, me, hostPlayerId, settings: { mode, auctions, themeId, freeLabel, freeItems (solo al anfitrión en el lobby), theme, themeReady, themeError, freeItemCount }, options, players[], localPlayers[], participants[], rewardNote, rewards, game }`. En `game.auction`: `submitted`/`pending` dan quién ha pujado, sin cantidades; `myBids` solo al autor (nunca en UNICELULAR); `bids`, `tiebreak.bids` y `outcome` solo tras revelar; `game.summary` al terminar |
+| `subastax:replaced` | servidor → socket anterior | la plaza se ha abierto en otra conexión |
+
+| `type` | Quién | Datos |
+| :--- | :--- | :--- |
+| `settings` | anfitrión, en el lobby | `{ settings: { mode?, auctions? (8-20), themeId?, freeLabel?, freeItems? } }`; bloqueado al empezar. LIBRE exige nombre (2-40) y al menos 20 artículos distintos |
+| `addLocal` / `removeLocal` | anfitrión, lobby UNICELULAR | `{ name }` / `{ playerId }` |
+| `start` | anfitrión | — ; congela la temática y baraja el mazo (`crypto.randomInt`) |
+| `bid` | cada jugador (en UNICELULAR, el anfitrión con `playerId`) | `{ amount }` entero de 0 al saldo; una vez por fase; en el desempate, 0 o más que la puja anterior |
+| `reveal` | anfitrión | con todas las pujas de los conectados (los desconectados cuentan como pase) |
+| `tiebreak` / `confirm` / `next` | anfitrión | abre el desempate / adjudica (único punto en que se cobra) / siguiente carta o final |
+| `rematch` / `kick` | anfitrión | vuelve al lobby (se puede cambiar de temática; todos vuelven a 20 monedas) / expulsa en el lobby |
+
+Xarcoins (`activityRewards`, una vez por `gameId`): 5 a cada participante al completar todas las subastas. En UNICELULAR solo la plaza del dueño del móvil y solo si tiene cuenta. Si quedan menos de dos jugadores, la partida se cierra sin Xarcoins.

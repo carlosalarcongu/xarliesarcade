@@ -130,7 +130,7 @@ test('modo beta: solo Whitelist y Admin ven y entran; el resto no', async () => 
 
 test('PERFILIA empieza en beta y lo conserva al desactivarlo y reactivarlo', async () => {
     const { visibility } = setup();
-    assert.deepEqual([...DEFAULT_BETA], ['perfilia', 'unanimix', 'axf']);
+    assert.deepEqual([...DEFAULT_BETA], ['perfilia', 'unanimix', 'axf', 'subastax']);
     assert.equal(visibility.isBeta('perfilia'), true);
     const normal = new FakeSocket(false);
     assert.equal(visibility.canEnter('perfilia', normal), false);

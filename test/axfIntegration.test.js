@@ -15,7 +15,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('el servidor carga el módulo y lo trata como juego con sala', () => {
     const server = read('server.js');
     assert.match(server, /axf: require\('\.\/games\/axf'\)/);
-    assert.match(server, /'perfilia', 'unanimix', 'axf'\n\s*\]\);/, 'cuenta como sala creada (límite de anónimos)');
+    assert.match(server, /'perfilia', 'unanimix', 'axf'(, '\w+')*\n\s*\]\);/, 'cuenta como sala creada (límite de anónimos)');
     assert.match(server, /axf: 'axf_'/, 'leaveGame saca el socket de su sala');
     assert.match(server, /axf: 'A-X-F'/);
     const game = read('games/axf.js');

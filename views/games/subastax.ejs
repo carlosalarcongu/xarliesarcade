@@ -1,0 +1,23 @@
+<div id="subastaxScreen" class="hidden sx" data-screen="none">
+    <header class="sx-header">
+        <button type="button" class="sx-icon-btn" onclick="if (confirm('¿Salir de SUBASTAX? Si la partida ha empezado, pierdes tu plaza.')) app.goBackToHub(true)" title="Salir" aria-label="Salir">✕</button>
+        <div class="sx-logo" aria-label="SUBASTAX">
+            <span class="sx-logo__gavel" aria-hidden="true">🔨</span>
+            <span>
+                <span class="sx-logo__text">SUBASTAX</span>
+                <span class="sx-logo__tagline">20 monedas · una temática · tu colección</span>
+            </span>
+        </div>
+        <div class="sx-header__tools">
+            <span id="subastaxRoomTag" class="sx-room-tag"></span>
+            <button type="button" class="sx-icon-btn" onclick="app.showRules()" title="Reglas" aria-label="Reglas">?</button>
+        </div>
+    </header>
+
+    <div class="sx-body">
+        <div id="subastaxTop" class="hidden"></div>
+        <div id="subastaxMain"></div>
+    </div>
+
+    <div id="subastaxToasts" class="sx-toasts" role="status" aria-live="polite"></div>
+</div>
