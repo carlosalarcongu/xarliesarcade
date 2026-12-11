@@ -498,6 +498,8 @@ const collectLiveConnectedUsers = () => {
     return users;
 };
 
+emailNotifications.setOnlineUsersProvider(collectLiveConnectedUsers);
+
 const emitAdminLiveStatusToAdmins = () => {
     const payload = {
         onlineCount: io.engine.clientsCount,
