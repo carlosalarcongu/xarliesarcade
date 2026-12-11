@@ -559,11 +559,14 @@
                 continue;
             }
 
-            const point = province.labelPoint || province.centroid;
+            const attack = showAttack;
+
+            // El ataque va en el centro de la provincia, grande y animado.
+            const point = attack
+                ? (province.centroid || province.labelPoint)
+                : (province.labelPoint || province.centroid);
 
             if (!point) continue;
-
-            const attack = showAttack;
 
             const marker = createSvgElement('g', {
                 class: 'g7-campaign-action-marker ' +
@@ -579,24 +582,43 @@
 
             const x = point[0] * MAP_WIDTH;
             // Bajo el estandarte del jugador, si la provincia lo tiene.
-            const y = point[1] * MAP_HEIGHT + (bannerProvinceIds.has(province.id) ? 92 : 40) * MAP_WIDTH / 1086;
+            const y = attack
+                ? point[1] * MAP_HEIGHT
+                : point[1] * MAP_HEIGHT + (bannerProvinceIds.has(province.id) ? 92 : 40) * MAP_WIDTH / 1086;
 
-            marker.appendChild(createSvgElement('circle', {
-                cx: x,
-                cy: y,
+            // Las espadas: grandes, al 60 % de opacidad y con un vaivén.
+            const holder = attack
+                ? createSvgElement('g', {
+                    class: 'g7-attack-swords',
+                    transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(2.1 * MAP_WIDTH / 1086).toFixed(2)})`
+                })
+                : marker;
+            const cx = attack ? 0 : x;
+            const cy = attack ? 0 : y;
+            const inner = attack
+                ? createSvgElement('g', { class: 'g7-attack-swords-anim' })
+                : marker;
+            if (attack) {
+                holder.appendChild(inner);
+                marker.appendChild(holder);
+            }
+
+            inner.appendChild(createSvgElement('circle', {
+                cx,
+                cy,
                 r: 31,
                 class: 'g7-campaign-action-marker-disc'
             }));
 
             const symbol = createSvgElement('text', {
-                x,
-                y: y + 12,
+                x: cx,
+                y: cy + 12,
                 class: 'g7-campaign-action-marker-symbol',
                 'text-anchor': 'middle'
             });
 
             symbol.textContent = attack ? '\u2694' : '\u{1F6E1}';
-            marker.appendChild(symbol);
+            inner.appendChild(symbol);
 
             const activate = event => {
                 event.preventDefault();
@@ -780,7 +802,7 @@
                         class: 'g7-war-chevron',
                         d: 'M -16 -19 L 11 0 L -16 19 L -7 0 Z',
                         fill: attackerColor,
-                        transform: `translate(${(source.x + ux * t).toFixed(1)} ${(source.y + uy * t).toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${(1.5 * unit).toFixed(2)})`,
+                        transform: `translate(${(source.x + ux * t).toFixed(1)} ${(source.y + uy * t).toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${(0.95 * unit).toFixed(2)})`,
                         style: `animation-delay:${(index * 0.22).toFixed(2)}s`
                     });
                     group.appendChild(chevron);

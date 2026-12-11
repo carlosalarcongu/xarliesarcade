@@ -121,6 +121,45 @@
             </g>`;
     }
 
+    // Colores de nación de la batalla en curso (campaña). Sin ellos se usan
+    // el rojo del atacante y el azul del defensor.
+    let teamColors = { attacker: null, defender: null };
+
+    function parseHex(color) {
+        const match = /^#([0-9a-f]{6})$/i.exec(String(color || ''));
+        if (!match) return null;
+        const value = parseInt(match[1], 16);
+        return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+    }
+
+    function mixHex(rgb, target, amount) {
+        const out = rgb.map((channel, index) =>
+            Math.round(channel + (target[index] - channel) * amount));
+        return `#${out.map(channel => channel.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    function setTeamColors(colors = {}) {
+        teamColors = {
+            attacker: parseHex(colors.attacker) ? colors.attacker : null,
+            defender: parseHex(colors.defender) ? colors.defender : null
+        };
+    }
+
+    function teamPalette(player) {
+        const rgb = parseHex(player ? teamColors.attacker : teamColors.defender);
+        if (!rgb) {
+            return player
+                ? { fill: '#bd4035', light: '#ffd0a5', dark: '#581d1b', armor: '#8b2926' }
+                : { fill: '#327db7', light: '#c1e6ff', dark: '#173e62', armor: '#205783' };
+        }
+        return {
+            fill: mixHex(rgb, [0, 0, 0], 0.05),
+            light: mixHex(rgb, [255, 255, 255], 0.65),
+            dark: mixHex(rgb, [0, 0, 0], 0.6),
+            armor: mixHex(rgb, [0, 0, 0], 0.32)
+        };
+    }
+
     function renderUnitSprite(unit, x, y, { type = null, attackMotion = null, scale = 1 } = {}) {
         const player = unit.teamId === 'player' || unit.teamId === 'attacker';
 
@@ -128,10 +167,7 @@
             type?.appearance?.profileId || unit.unitTypeId
         ).toLowerCase();
 
-        const fill = player ? '#bd4035' : '#327db7';
-        const light = player ? '#ffd0a5' : '#c1e6ff';
-        const dark = player ? '#581d1b' : '#173e62';
-        const armor = player ? '#8b2926' : '#205783';
+        const { fill, light, dark, armor } = teamPalette(player);
         const facing = player ? 1 : -1;
 
         const isArcher = profile.includes('archer');
@@ -1111,6 +1147,8 @@
     return {
         renderUnitSprite,
         renderUnitPortrait,
+        setTeamColors,
+        teamPalette,
         getUnitShortName,
         escapeHtml,
         getMeleeStyle,

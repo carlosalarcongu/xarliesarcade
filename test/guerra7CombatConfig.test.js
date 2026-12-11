@@ -69,7 +69,7 @@ test('Guerra 7: las estadísticas básicas coinciden con el documento v0.4', () 
 
     // Dic 2026: más alcance a cambio de menos vida.
     assert.equal(UNITS.archer.health, 26);
-    assert.equal(UNITS.archer.attack.rangeM, 4);
+    assert.equal(UNITS.archer.attack.rangeM, 5);
     assert.equal(UNITS.archer.attack.projectileSpeedMps, 2);
 
     assert.equal(UNITS.squire.health, 150);
@@ -112,7 +112,7 @@ test('Guerra 7: Judas convierte unidades y respeta sus tiempos', () => {
 
     assert.equal(judas.health, 1);
     assert.equal(judas.speedMps, 0.1);
-    assert.equal(judas.attack.rangeM, 2);
+    assert.equal(judas.attack.rangeM, 3);
     assert.equal(judas.attack.projectileSpeedMps, 2);
     assert.equal(conversion.firstShotDelayMs, 0);
     assert.equal(conversion.repeatShotIntervalMs, 5000);

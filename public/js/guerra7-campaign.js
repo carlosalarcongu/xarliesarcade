@@ -1135,6 +1135,13 @@
             button.title =
                 `${unit.name} · ${unit.damage} daño · ${unit.speedMps} m/s`;
 
+            const portraitHtml = window.guerra7CombatSprites?.renderUnitPortrait?.(unit);
+            if (portraitHtml) {
+                const portrait = element('span', 'g7-campaign-army-portrait');
+                portrait.innerHTML = portraitHtml;
+                button.append(portrait);
+            }
+
             button.append(
                 element('strong', '', unit.capitalReward ? `🏰 ${unit.name}` : unit.name),
                 element(
@@ -1442,8 +1449,17 @@
         const playerNameOf = nationId =>
             state?.teams?.find(item => item.nationId === nationId)?.playerName || '';
 
+        const colorOf = nationId => {
+            const nation = state?.nations?.find(item => item.id === nationId);
+            return nation ? nationColor(nation) : '';
+        };
+
         return {
             ...battle,
+            attackerColor: colorOf(battle.attackerNationId),
+            defenderColor: colorOf(battle.defenderNationId),
+            attackerIsRoomPlayer: Boolean(state?.teams?.find(item => item.nationId === battle.attackerNationId)?.playerId),
+            defenderIsRoomPlayer: Boolean(state?.teams?.find(item => item.nationId === battle.defenderNationId)?.playerId),
             attackerPlayerName: playerNameOf(battle.attackerNationId),
             defenderPlayerName: playerNameOf(battle.defenderNationId),
             campaignTeam: team ? {

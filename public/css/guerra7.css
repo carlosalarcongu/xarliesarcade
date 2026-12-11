@@ -10663,3 +10663,52 @@ html body #guerra7Screen .g7-map-frame #g7ArcadepediaToggle.is-on::before {
         radial-gradient(circle at 15.5px 6.5px, #fff6df 4.5px, transparent 5px),
         #d08a22;
 }
+
+/* Espadas de ataque (dic 2026): centro de la provincia, grandes, 40 % de
+   transparencia y animadas. */
+#guerra7Screen .g7-campaign-action-marker-attack {
+    opacity: .6;
+}
+
+.g7-attack-swords-anim {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: g7-attack-swords 1.4s ease-in-out infinite;
+}
+
+@keyframes g7-attack-swords {
+    0%, 100% { transform: scale(1) rotate(-8deg); }
+    50% { transform: scale(1.12) rotate(8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .g7-attack-swords-anim { animation: none; }
+}
+
+/* Flechas de guerra más pequeñas pero visibles. */
+.g7-war-chevron {
+    stroke-width: 2.4;
+}
+
+/* Ejército en guerra: retrato de cada tropa. */
+#guerra7Screen .g7-campaign-army-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+#guerra7Screen .g7-campaign-army-portrait {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+}
+
+#guerra7Screen .g7-campaign-army-portrait svg,
+#guerra7Screen .g7-campaign-army-portrait img {
+    width: 100% !important;
+    height: 100% !important;
+}

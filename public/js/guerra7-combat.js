@@ -70,6 +70,16 @@
     let featureEnabled = true;
     let gameMode = 'simulation';
     let campaignAdapter = null;
+    // Colores de nación de la batalla (solo campaña); vacíos = rojo/azul.
+    let battleColors = { attacker: '', defender: '' };
+    let battleColorKey = '';
+
+    function setBattleColors(attacker, defender) {
+        const valid = value => /^#[0-9a-f]{6}$/i.test(String(value || '')) ? value : '';
+        battleColors = { attacker: valid(attacker), defender: valid(defender) };
+        battleColorKey = `${battleColors.attacker}|${battleColors.defender}`;
+        Sprites.setTeamColors?.(battleColors);
+    }
     // Si el jugador está dentro de una sala de Guerra 7 se muestra siempre
     // el lobby de la campaña, sea cual sea la modalidad global del panel
     // (y también mientras se carga el catálogo, que arranca en simulación).
@@ -676,8 +686,21 @@
             : 'Rival CPU';
     }
 
+    // Jugador de la sala cuyo bando lleva la IA o el lanzamiento automático:
+    // «AUTO» junto a su nombre. Si él tiene las riendas, nada.
+    function battleAutoTag(team) {
+        if (!campaignAdapter || !team) return '';
+        const side = team.id === 'defender' ? 'defender' : 'attacker';
+        const isRoomPlayer = side === 'attacker'
+            ? campaignAdapter.attackerIsRoomPlayer
+            : campaignAdapter.defenderIsRoomPlayer;
+        if (!isRoomPlayer) return '';
+        return team.isCpu === true || team.autoLaunch === true ? ' · AUTO' : '';
+    }
+
     function withUserName(team) {
-        const name = typeof battleUserName(team) === 'string' ? battleUserName(team).trim() : '';
+        const base = typeof battleUserName(team) === 'string' ? battleUserName(team).trim() : '';
+        const name = base ? base + battleAutoTag(team) : '';
         return name ? { ...team, playerDisplayName: name } : team;
     }
 
@@ -1342,18 +1365,39 @@
 
         const activeIds = new Set();
 
-        for (const entry of unitInterpolation) {
+        // Cuerpo a cuerpo: el motor deja a los rivales casi pegados. Al
+        // pintarlos se separan hasta un hueco mínimo para que no se solapen.
+        const metersPerPx = FIELD_LENGTH_M / Math.max(1, usableWidth);
+        const minGapM = 30 * (geometry.unitScale || 1) * metersPerPx;
+        const baseXs = unitInterpolation.map(entry =>
+            entry.fromX + (entry.toX - entry.fromX) * progress);
+        const separation = unitInterpolation.map((entry, index) => {
+            const unit = entry.unit;
+            const dir = unit.teamId === 'player' || unit.teamId === 'attacker' ? 1 : -1;
+            let closest = Infinity;
+            unitInterpolation.forEach((other, j) => {
+                if (j === index || other.unit.teamId === unit.teamId) return;
+                if (other.unit.laneIndex !== unit.laneIndex) return;
+                const gap = (baseXs[j] - baseXs[index]) * dir;
+                if (gap > -0.2 && gap < closest) closest = gap;
+            });
+            return closest < minGapM
+                ? -dir * (minGapM - Math.max(0, closest)) / 2
+                : 0;
+        });
+
+        for (const [entryIndex, entry] of unitInterpolation.entries()) {
             const unit = entry.unit;
             const id = String(unit.id);
             activeIds.add(id);
 
-            const interpX = entry.fromX + (entry.toX - entry.fromX) * progress;
+            const interpX = baseXs[entryIndex] + separation[entryIndex];
             const px = mapX(interpX);
             const py = mapY(unit.laneIndex);
             const player = unit.teamId === 'player' || unit.teamId === 'attacker';
             const facing = player ? 1 : -1;
             const attackMotion = getAttackMotion(unit);
-            const visualKey = `${unit.unitTypeId}:${unit.teamId}`;
+            const visualKey = `${unit.unitTypeId}:${unit.teamId}:${battleColorKey}`;
             const now = performance.now();
 
             if (Math.abs(entry.toX - entry.fromX) > 0.001 && progress < 1) {
@@ -1488,7 +1532,8 @@
             const y = mapY(projectile.laneIndex);
             const direction = projectile.direction || 1;
             const player = projectile.ownerTeamId === 'player' || projectile.ownerTeamId === 'attacker';
-            const color = player ? '#ffbd72' : '#78caff';
+            const color = (player ? battleColors.attacker : battleColors.defender) ||
+                (player ? '#ffbd72' : '#78caff');
             const sourceType = String(projectile.sourceUnitTypeId || '');
             // Roca del golem: rueda por el suelo. Balas del ametrallador: rectas.
             const rolling = sourceType === 'golem';
@@ -1939,6 +1984,9 @@
 
             <rect x="0" y="0" width="${width}" height="${height}"
                 fill="url(#g7FieldTint)"/>
+            ${battleColors.defender ? `<rect x="0" y="0" width="${width}" height="${height}"
+                fill="${battleColors.defender}" fill-opacity=".2"
+                pointer-events="none"/>` : ''}
 
             ${lanes}
 
@@ -3073,6 +3121,8 @@
 
         stopPolling();
 
+        setBattleColors(publicBattle.attackerColor, publicBattle.defenderColor);
+
         campaignAdapter = {
             battleId: publicBattle.battleId,
             viewerSide: publicBattle.viewerSide,
@@ -3085,6 +3135,8 @@
             provinceName: publicBattle.provinceName || 'Provincia',
             attackerName: publicBattle.attackerName || 'Atacante',
             defenderName: publicBattle.defenderName || 'Defensor',
+            attackerIsRoomPlayer: Boolean(publicBattle.attackerIsRoomPlayer),
+            defenderIsRoomPlayer: Boolean(publicBattle.defenderIsRoomPlayer),
             attackerPlayerName: publicBattle.attackerPlayerName || '',
             defenderPlayerName: publicBattle.defenderPlayerName || ''
         };
@@ -3252,6 +3304,7 @@
         scoreInterpolation = null;
 
         campaignAdapter = null;
+        setBattleColors('', '');
         snapshot = null;
         battleTerritory = null;
     }
