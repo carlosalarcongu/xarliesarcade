@@ -9952,8 +9952,28 @@ html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-button.is-taken {
     opacity: .5;
 }
 
-html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-random {
-    border-style: dashed !important;
+/* Reparto de clanes al azar: aviso a lo ancho de la rejilla. */
+html body #guerra7Screen #g7CampaignEntry .g7-campaign-clan-random-note {
+    grid-column: 1 / -1;
+    margin: 0 0 4px;
+    text-align: center;
+}
+
+/* Clanes sin tropas propias (Rayo, Titán): un rótulo en el hueco de los
+   retratos. */
+html body #guerra7Screen #g7CampaignEntry .g7-clan-troops.is-doctrine-only {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+}
+
+html body #guerra7Screen #g7CampaignEntry .g7-clan-no-troops {
+    font-size: 10px !important;
+    font-style: italic;
+    line-height: 1.25;
+    text-align: center;
+    opacity: .8;
 }
 
 /* Acceso a las batallas en curso: mismo aspecto (botón de llamada a la
@@ -10330,12 +10350,6 @@ html body #guerra7Screen #g7CampaignEntry .g7-campaign-clans .g7-clan-status {
 html body #guerra7Screen #g7CampaignEntry .g7-campaign-clans .is-taken .g7-clan-status {
     color: #f3e6cf !important;
     background: rgba(0, 0, 0, .55);
-}
-
-html body #guerra7Screen #g7CampaignEntry .g7-campaign-clans .g7-clan-dice {
-    align-self: center;
-    font-size: 34px;
-    line-height: 1;
 }
 
 /* Clan elegido por otro: se atenúa el contenido, no la etiqueta. */

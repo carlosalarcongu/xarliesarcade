@@ -42,7 +42,7 @@ function battleWith(attacker, defender, { doctrines = true, seed = 7 } = {}) {
 // --- Tropas nuevas --------------------------------------------------------
 
 test('el Clan de la Montaña trae el golem y la catapulta', () => {
-    assert.equal(Object.keys(CLANS).length, 8);
+    assert.equal(Object.keys(CLANS).length, 10);
     assert.deepEqual(CLANS.montana.exclusiveUnitIds, ['golem', 'catapult']);
     assert.deepEqual(getInitialUnitIdsForClan('montana'), ['warrior', 'archer', 'squire', 'golem', 'catapult']);
 
@@ -618,7 +618,7 @@ test('el estandarte va en la capital o, sin ella, en la provincia que más tiemp
 
 // --- Sala: duración y clanes -------------------------------------------------
 
-test('sala: duración ajustable, clanes únicos, clan aleatorio y estandartes', async () => {
+test('sala: duración ajustable, clanes únicos y estandartes', async () => {
     const { startGuerra7Server, join, syncState, action } = require('./helpers/guerra7TestServer');
     const server = await startGuerra7Server();
 
@@ -660,12 +660,14 @@ test('sala: duración ajustable, clanes únicos, clan aleatorio y estandartes', 
         action(guest, { type: 'selectClan', clanId: 'montana' });
         assert.match(String(await waitError(guest, since)), /ya lo ha elegido/);
 
+        // Ya no existe el clan «al azar» como botón.
         since = guest.mark();
         action(guest, { type: 'selectClan', clanId: 'random' });
-        state = await waitState(guest, s => s.players.some(p => p.name === 'beto' && p.clanId), since);
-        const guestClan = state.players.find(p => p.name === 'beto').clanId;
-        assert.notEqual(guestClan, 'montana');
-        assert.ok(guestClan !== 'random');
+        assert.match(String(await waitError(guest, since)), /no existe/);
+
+        since = guest.mark();
+        action(guest, { type: 'selectClan', clanId: 'cielo' });
+        await waitState(guest, s => s.players.some(p => p.name === 'beto' && p.clanId === 'cielo'), since);
 
         // Al empezar: cada país lleva su estandarte y las IA no repiten clan
         // mientras queden libres.

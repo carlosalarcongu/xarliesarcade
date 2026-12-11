@@ -85,7 +85,7 @@ function authHeaders(token) {
     };
 }
 
-test('Guerra 7 API: publica el catálogo de ocho clanes y veinticuatro unidades (sin las retiradas)', async t => {
+test('Guerra 7 API: publica el catálogo de diez clanes y veinticuatro unidades (sin las retiradas)', async t => {
     const { baseUrl } = await createTestServer(t);
     const response = await fetch(`${baseUrl}/catalog`);
 
@@ -93,7 +93,7 @@ test('Guerra 7 API: publica el catálogo de ocho clanes y veinticuatro unidades 
 
     const catalog = await response.json();
 
-    assert.equal(catalog.clans.length, 8);
+    assert.equal(catalog.clans.length, 10);
     assert.equal(catalog.units.length, 24);
     assert.ok(!catalog.units.some(unit => ['judas', 'healer', 'spiked_squire', 'unshielded_warrior'].includes(unit.id)));
     assert.equal(catalog.rules.maximumSelectedUnitTypes, 6);
@@ -101,7 +101,9 @@ test('Guerra 7 API: publica el catálogo de ocho clanes y veinticuatro unidades 
     assert.equal(catalog.rules.initiallyEmptySlots, 1);
 
     for (const clan of catalog.clans) {
-        assert.equal(clan.initialUnitIds.length, 5);
+        // Rayo y Titán no tienen tropas propias: solo las tres comunes.
+        const doctrineOnly = ['rayo', 'titan'].includes(clan.id);
+        assert.equal(clan.initialUnitIds.length, doctrineOnly ? 3 : 5, clan.id);
         assert.equal(
             clan.initialUnitIds.filter(id =>
                 catalog.units.find(unit => unit.id === id)?.shared

@@ -276,6 +276,9 @@ function createRoom(roomId) {
         campaignDurationMinutes: RULES.campaign.defaultDurationMinutes,
         aiDifficulty: RULES.aiDifficulty.defaultLevel,
         selectionMode: 'manual',
+        // Clanes: cada jugador elige el suyo ('manual') o se reparten al
+        // azar al empezar la guerra ('random'), sin repetir mientras queden.
+        clanSelectionMode: 'manual',
         selectionOrder: [],
         teams: [],
         activeBattles: [],
@@ -532,6 +535,7 @@ function getPublicState(room, viewerId = null) {
         phase: room.phase,
         hostPlayerId: room.hostPlayerId,
         selectionMode: room.selectionMode,
+        clanSelectionMode: room.clanSelectionMode || 'manual',
         selectionOrder: room.selectionOrder,
         players,
         teams,
@@ -905,6 +909,10 @@ function resetRoomForRematch(io, room) {
 
     if (room.selectionMode === 'random') {
         room.players.forEach(player => { player.nationId = null; });
+    }
+
+    if (room.clanSelectionMode === 'random') {
+        room.players.forEach(player => { player.clanId = null; });
     }
 
     for (const player of room.players) {
@@ -1333,12 +1341,29 @@ function shuffle(items) {
 }
 
 
+// Reparto de clanes al azar: sin repetir mientras queden clanes libres
+// (con más jugadores que clanes, se vuelve a empezar la lista).
+function assignRandomClans(humans) {
+    const all = Object.keys(CLANS);
+    let pool = [];
+    for (const player of shuffle(humans)) {
+        if (!pool.length) pool = shuffle(all);
+        player.clanId = RULES.clans.uniquePerRoom
+            ? pool.shift()
+            : all[crypto.randomInt(all.length)];
+    }
+}
+
 function assignTeams(room) {
     const map = roomMap(room);
     const humans = room.players.filter(player => !player.abandoned);
 
     if (humans.length === 0) {
         throw new Error('No hay participantes humanos.');
+    }
+
+    if (room.clanSelectionMode === 'random') {
+        assignRandomClans(humans);
     }
 
     if (humans.some(player => !player.clanId)) {
@@ -1432,7 +1457,10 @@ function startWar(io, room) {
     }
 
     // Validar antes de liberar plazas, para no perderlas si el inicio falla.
-    if (getConnectedPlayers(room).some(player => !player.clanId)) {
+    if (
+        room.clanSelectionMode !== 'random' &&
+        getConnectedPlayers(room).some(player => !player.clanId)
+    ) {
         throw new Error('Todos los jugadores deben elegir un clan.');
     }
 
@@ -1535,26 +1563,21 @@ function handleCampaignAction(io, socket, action) {
                 throw new Error('La selección ya está cerrada.');
             }
 
+            if (room.clanSelectionMode === 'random') {
+                throw new Error('Los clanes se repartirán al azar al empezar la guerra.');
+            }
+
             const takenClanIds = new Set(
                 room.players
                     .filter(other => other.id !== player.id && !other.abandoned && other.clanId)
                     .map(other => other.clanId)
             );
 
-            let clanId = action.clanId;
+            const clanId = action.clanId;
 
             // Con más jugadores que clanes (España admite 10 y hay 8), cuando
             // ya están todos elegidos se permite repetir.
             const allClansTaken = Object.keys(CLANS).every(id => takenClanIds.has(id));
-
-            // «Al azar»: un clan libre cualquiera (o cualquiera, si no queda ninguno).
-            if (clanId === 'random') {
-                const free = Object.keys(CLANS).filter(id =>
-                    !RULES.clans.uniquePerRoom || allClansTaken || !takenClanIds.has(id)
-                );
-                if (!free.length) throw new Error('No quedan clanes libres.');
-                clanId = free[crypto.randomInt(free.length)];
-            }
 
             if (
                 typeof clanId !== 'string' ||
@@ -1616,6 +1639,26 @@ function handleCampaignAction(io, socket, action) {
             if (action.mode === 'random') {
                 room.players.forEach(item => {
                     item.nationId = null;
+                });
+            }
+        } else if (action.type === 'setClanSelectionMode') {
+            if (player.id !== room.hostPlayerId) {
+                throw new Error('Solo el anfitrión puede cambiar la configuración.');
+            }
+
+            if (room.phase !== 'LOBBY') {
+                throw new Error('La configuración ya está cerrada.');
+            }
+
+            if (!['manual', 'random'].includes(action.mode)) {
+                throw new Error('Modalidad de selección de clanes no válida.');
+            }
+
+            room.clanSelectionMode = action.mode;
+
+            if (action.mode === 'random') {
+                room.players.forEach(item => {
+                    item.clanId = null;
                 });
             }
         } else if (action.type === 'setMap') {

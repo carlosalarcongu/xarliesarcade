@@ -438,6 +438,13 @@
             button.setAttribute('aria-pressed', String(active));
         });
 
+        document.querySelectorAll('[data-g7-action="set-clan-mode"]').forEach(button => {
+            const active = button.dataset.mode === (state?.clanSelectionMode || 'manual');
+            button.classList.toggle('is-active', active);
+            button.disabled = !host || !lobby;
+            button.setAttribute('aria-pressed', String(active));
+        });
+
         renderMapChoice(host, lobby);
         renderDurationChoice(host, lobby);
         renderDifficultyChoice(host, lobby);
@@ -644,6 +651,16 @@
         const me = myPlayer();
         const lobby = state?.phase === 'LOBBY';
         const unique = state?.clanUniquePerRoom !== false;
+        // Reparto aleatorio: las tarjetas solo informan; nadie elige.
+        const randomClans = state?.clanSelectionMode === 'random';
+
+        if (randomClans && lobby) {
+            container.append(element(
+                'p',
+                'g7-campaign-help g7-campaign-clan-random-note',
+                '🎲 Los clanes se repartirán al azar al empezar la guerra.'
+            ));
+        }
 
         // Clan de cada jugador (en una sala no se repiten).
         const takenBy = new Map(
@@ -666,19 +683,24 @@
             button.dataset.clanId = clan.id;
             button.classList.toggle('is-selected', active);
             button.classList.toggle('is-taken', Boolean(owner));
-            button.disabled = !me || !lobby || Boolean(owner);
+            button.disabled = !me || !lobby || randomClans || Boolean(owner);
             button.setAttribute('aria-pressed', String(active));
 
             const units = (clan.exclusiveUnitIds || [])
                 .map(id => catalog.units?.find(unit => unit.id === id))
                 .filter(Boolean);
-            button.setAttribute('aria-label', `${clan.name}: ${units.map(unit => unit.name).join(' y ')}. ${clan.doctrine?.description || ''}`);
+            button.setAttribute('aria-label', `${clan.name}: ${units.length ? units.map(unit => unit.name).join(' y ') : 'sin tropas propias'}. ${clan.doctrine?.description || ''}`);
 
             const troops = element('span', 'g7-clan-troops');
             for (const unit of units) {
                 const troop = element('span', 'g7-clan-troop');
                 troop.append(unitPortrait(unit), element('small', '', unit.name));
                 troops.append(troop);
+            }
+            // Clanes de doctrina pura (Rayo, Titán): sin tropas propias.
+            if (!units.length) {
+                troops.classList.add('is-doctrine-only');
+                troops.append(element('small', 'g7-clan-no-troops', 'Sin tropas propias: solo las comunes'));
             }
 
             button.append(
@@ -692,18 +714,6 @@
 
             container.append(button);
         }
-
-        const random = element('button', 'g7-campaign-clan-button g7-campaign-clan-random');
-        random.type = 'button';
-        random.dataset.g7Action = 'select-clan';
-        random.dataset.clanId = 'random';
-        random.disabled = !me || !lobby;
-        random.append(
-            element('strong', 'g7-clan-name', 'Al azar'),
-            element('span', 'g7-clan-dice', '🎲'),
-            element('span', 'g7-clan-perk', 'Un clan libre cualquiera.')
-        );
-        container.append(random);
     }
 
     // Duración de la guerra (solo el anfitrión, en el lobby): 7-40 min de
@@ -771,10 +781,12 @@
         const host = Boolean(me?.isHost);
         const humans = state.players.filter(player => !player.abandoned);
 
-        const allClansChosen = humans.length > 0 &&
+        const allClansChosen = humans.length > 0 && (
+            state.clanSelectionMode === 'random' ||
             humans.every(player =>
                 catalog?.clans.some(clan => clan.id === player.clanId)
-            );
+            )
+        );
 
         const allNationsChosen = state.selectionMode === 'random' ||
             (
@@ -1793,6 +1805,11 @@
                     const options = (state?.aiDifficultyOptions || []).map(option => option.id);
                     const next = options[options.indexOf(state?.aiDifficulty) + Number(button.dataset.step)];
                     if (next) send({ type: 'setDifficulty', level: next });
+                } else if (action === 'set-clan-mode') {
+                    send({
+                        type: 'setClanSelectionMode',
+                        mode: button.dataset.mode
+                    });
                 } else if (action === 'set-mode') {
                     send({
                         type: 'setSelectionMode',

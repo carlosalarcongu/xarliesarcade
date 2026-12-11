@@ -14,8 +14,8 @@ const {
     validateArmySelection
 } = require('../lib/guerra7/combatConfig');
 
-test('Guerra 7: existen ocho clanes y veinticuatro unidades en juego (19 de clan o comunes, 3 de capital y 2 aleatorias) y 4 retiradas', () => {
-    assert.equal(Object.keys(CLANS).length, 8);
+test('Guerra 7: existen diez clanes y veinticuatro unidades en juego (19 de clan o comunes, 3 de capital y 2 aleatorias) y 4 retiradas', () => {
+    assert.equal(Object.keys(CLANS).length, 10);
     const active = Object.values(UNITS).filter(unit => !unit.retired);
     assert.equal(active.length, 24);
     assert.deepEqual(
@@ -29,8 +29,13 @@ test('Guerra 7: existen ocho clanes y veinticuatro unidades en juego (19 de clan
     assert.equal(COMMON_UNIT_IDS.length, 3);
 });
 
-test('Guerra 7: cada clan comienza con tres unidades comunes y dos exclusivas', () => {
+test('Guerra 7: cada clan comienza con tres unidades comunes y dos exclusivas (salvo Rayo y Titán)', () => {
     for (const clan of Object.values(CLANS)) {
+        if (['rayo', 'titan'].includes(clan.id)) {
+            assert.deepEqual(clan.exclusiveUnitIds, []);
+            assert.deepEqual(clan.initialUnitIds, COMMON_UNIT_IDS);
+            continue;
+        }
         assert.equal(clan.initialUnitIds.length, 5);
         assert.deepEqual(
             clan.initialUnitIds.slice(0, 3),

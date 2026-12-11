@@ -54,40 +54,32 @@ describe('Guerra 7 · campaña de 10 jugadores en España', () => {
         assert.equal(full.players.filter(p => !p.abandoned).length, 10);
     });
 
-    test('ocho clanes sin repetir; agotados, se puede repetir', async () => {
+    test('diez clanes sin repetir mientras quede uno libre', async () => {
         const clanIds = Object.keys(CLANS);
-        assert.equal(clanIds.length, 8);
+        assert.equal(clanIds.length, 10);
 
         const { state } = await syncState(clients[0]);
         const playable = state.nations.filter(n => n.playable);
 
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < 9; i++) {
             action(clients[i], { type: 'selectNation', nationId: playable[i].id });
             action(clients[i], { type: 'selectClan', clanId: clanIds[i] });
         }
-        await waitState(clients[0], s => s.players.filter(p => p.clanId).length === 7, 0);
+        await waitState(clients[0], s => s.players.filter(p => p.clanId).length === 9, 0);
 
         // Mientras quede un clan libre no se puede repetir.
-        action(clients[7], { type: 'selectNation', nationId: playable[7].id });
-        let since = clients[7].mark();
-        action(clients[7], { type: 'selectClan', clanId: clanIds[0] });
-        assert.match(String(await clients[7].waitFor('guerra7CampaignError', () => true, { since })), /ya lo ha elegido/);
-        action(clients[7], { type: 'selectClan', clanId: 'random' });
-        const eight = await waitState(clients[0], s => s.players.filter(p => p.clanId).length === 8, 0);
-        assert.equal(eight.players.find(p => p.name === 'hugo').clanId, clanIds[7], 'al azar elige el único libre');
-
-        action(clients[8], { type: 'selectNation', nationId: playable[8].id });
         action(clients[9], { type: 'selectNation', nationId: playable[9].id });
-        action(clients[8], { type: 'selectClan', clanId: clanIds[0] });
-        action(clients[9], { type: 'selectClan', clanId: 'random' });
+        const since = clients[9].mark();
+        action(clients[9], { type: 'selectClan', clanId: clanIds[0] });
+        assert.match(String(await clients[9].waitFor('guerra7CampaignError', () => true, { since })), /ya lo ha elegido/);
+        action(clients[9], { type: 'selectClan', clanId: clanIds[9] });
 
         const final = await waitState(
             clients[0],
             s => s.players.filter(p => p.nationId && p.clanId).length === 10,
             0
         );
-        assert.equal(final.players.find(p => p.name === 'ines').clanId, clanIds[0]);
-        assert.ok(clanIds.includes(final.players.find(p => p.name === 'juan').clanId));
+        assert.equal(new Set(final.players.map(p => p.clanId)).size, 10);
         assert.equal(new Set(final.players.map(p => p.nationId)).size, 10);
     });
 

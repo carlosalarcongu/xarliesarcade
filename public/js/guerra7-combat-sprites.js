@@ -25,6 +25,102 @@
         })[char]);
     }
 
+    // ---------------------------------------------------------------
+    // Animación de armas (dic 2026). Funciones puras compartidas con el
+    // bucle de guerra7-combat.js, que las llama en cada fotograma.
+    // ---------------------------------------------------------------
+
+    // Golpe cuerpo a cuerpo propio de cada arma. `windup`: fin de la
+    // preparación (el arma se echa atrás); `strike`: fin del golpe;
+    // después vuelve a su sitio. Ángulos en grados (positivo = hacia
+    // delante y abajo, porque la figura ya está orientada).
+    const MELEE_STYLES = Object.freeze({
+        sword: { windup: 0.28, strike: 0.46, back: 40, forward: 78 },
+        mace: { windup: 0.42, strike: 0.56, back: 62, forward: 104 },
+        longsword: { windup: 0.3, strike: 0.44, back: 58, forward: 124 },
+        saber: { windup: 0.26, strike: 0.42, back: 34, forward: 70 }
+    });
+
+    // Arco de luz de cada golpe (sigue la trayectoria del arma).
+    const SWING_PATHS = Object.freeze({
+        sword: 'M 8 -25 Q 33 -13 23 7',
+        mace: 'M 20 -30 Q 36 -10 26 14',
+        longsword: 'M 2 -40 Q 44 -22 28 16',
+        saber: 'M 12 -28 Q 34 -16 26 4',
+        default: 'M 8 -25 Q 33 -13 23 7'
+    });
+
+    function getMeleeStyle(profile) {
+        const id = String(profile || '').toLowerCase();
+        if (id === 'swordsman') return 'longsword';
+        if (id.includes('mace')) return 'mace';
+        if (id === 'horse_warrior') return 'saber';
+        if (id === 'warrior' || id === 'unshielded_warrior') return 'sword';
+        return null;
+    }
+
+    // -1 = echado atrás, +1 = golpe dado, 0 = reposo.
+    function meleeCurve(style, progress) {
+        const pose = MELEE_STYLES[style];
+        const p = Number(progress) || 0;
+        if (!pose || p <= 0 || p >= 1) return 0;
+        const ease = t => t * t * (3 - 2 * t);
+        if (p < pose.windup) return -ease(p / pose.windup);
+        if (p < pose.strike) {
+            const t = (p - pose.windup) / (pose.strike - pose.windup);
+            return -1 + 2 * t * t;
+        }
+        return 1 - ease((p - pose.strike) / (1 - pose.strike));
+    }
+
+    function meleeWeaponTransform(style, progress, pivotX, pivotY) {
+        const pose = MELEE_STYLES[style];
+        if (!pose) return '';
+        const v = meleeCurve(style, progress);
+        const angle = v < 0 ? v * pose.back : v * pose.forward;
+        return `rotate(${angle.toFixed(1)} ${pivotX} ${pivotY})`;
+    }
+
+    // Polvo en el suelo al caer la maza.
+    function meleeImpactOpacity(style, progress) {
+        if (style !== 'mace') return 0;
+        const pose = MELEE_STYLES.mace;
+        const t = (Number(progress) - pose.strike) / 0.22;
+        if (!(t >= 0 && t <= 1)) return 0;
+        return Number((1 - t).toFixed(2));
+    }
+
+    // Arco: la cuerda se dobla hacia atrás `pull × draw` y la flecha va
+    // montada en ella. draw 0 = suelta (sin flecha), 1 = tensado del todo.
+    function bowGeometry(bx, top, bottom, pull, draw) {
+        const d = Math.max(0, Math.min(1, Number(draw) || 0));
+        const mid = (top + bottom) / 2;
+        const nockX = bx - pull * d;
+        return {
+            stringD: `M ${bx} ${top} L ${nockX.toFixed(1)} ${mid} L ${bx} ${bottom}`,
+            arrowTransform: `translate(${nockX.toFixed(1)} ${mid})`,
+            arrowOpacity: d > 0.04 ? '1' : '0'
+        };
+    }
+
+    function bowMarkup(bx, top, bottom, pull, draw, arrowColor) {
+        const geo = bowGeometry(bx, top, bottom, pull, draw);
+        return `
+            <g class="g7-bow" data-bx="${bx}" data-top="${top}"
+                data-bottom="${bottom}" data-pull="${pull}">
+                <path class="g7-bow-string" d="${geo.stringD}"
+                    fill="none" stroke="#fff0ca" stroke-width="1.3"/>
+                <g class="g7-bow-arrow" transform="${geo.arrowTransform}"
+                    opacity="${geo.arrowOpacity}">
+                    <path d="M -1 0 L 22 0" stroke="#d8c29a" stroke-width="1.5"/>
+                    <path d="M 18 -2.8 L 23.5 0 L 18 2.8" fill="none"
+                        stroke="${arrowColor}" stroke-width="1.5"/>
+                    <path d="M 0 0 L -3 -2.4 M 0 0 L -3 2.4"
+                        stroke="${arrowColor}" stroke-width="1.2"/>
+                </g>
+            </g>`;
+    }
+
     function renderUnitSprite(unit, x, y, { type = null, attackMotion = null, scale = 1 } = {}) {
         const player = unit.teamId === 'player' || unit.teamId === 'attacker';
 
@@ -65,6 +161,17 @@
         const hasSpikes = profile.includes('spiked');
         const isHeavy = profile.includes('heavy');
 
+        const draw = Number(attackMotion?.draw) || 0;
+        const strike = Number(attackMotion?.strike) || 0;
+        const meleeStyle = getMeleeStyle(profile);
+        const wrapWeapon = (markup, pivotX, pivotY) => meleeStyle
+            ? `<g class="g7-weapon" data-style="${meleeStyle}"
+                    data-px="${pivotX}" data-py="${pivotY}"
+                    transform="${meleeWeaponTransform(meleeStyle, strike, pivotX, pivotY)}">
+                    ${markup}
+               </g>`
+            : markup;
+
         let figure = '';
 
         if (isSwordsman) {
@@ -77,8 +184,10 @@
                 <circle cx="0" cy="-18" r="7" fill="${light}" stroke="${dark}" stroke-width="1.4"/>
                 <path d="M -8 -20 Q -7 -27 0 -27 Q 8 -27 8 -20 Z" fill="#3a2a1c"/>
                 <path d="M 7 -6 L 13 -12" stroke="${light}" stroke-width="3" stroke-linecap="round"/>
+                ${wrapWeapon(`
                 <path d="M 12 -11 L 28 -36" stroke="#e8ecef" stroke-width="2.6" stroke-linecap="round"/>
                 <path d="M 9 -14 L 16 -8" stroke="#b08a3c" stroke-width="2.4" stroke-linecap="round"/>
+                `, 12, -11)}
             `;
         } else if (isDizzyHorse) {
             // Caballo mareado: caballo sin jinete con ojos en espiral y
@@ -270,11 +379,12 @@
             `;
         } else if (isMounted) {
             const mountedWeapon = isArcher
-                ? `<path d="M 12 -17 Q 27 -3 12 13 M 12 -17 L 16 -2 L 12 13"
-                       fill="none" stroke="#f4d6a5" stroke-width="2.4"/>`
-                : `<path d="M 10 -11 L 21 -25 M 17 -24 L 24 -19"
+                ? `<path d="M 12 -17 Q 27 -3 12 13"
+                       fill="none" stroke="#f4d6a5" stroke-width="2.4"/>
+                   ${bowMarkup(12, -17, 13, 11, draw, light)}`
+                : wrapWeapon(`<path d="M 10 -11 L 21 -25 M 17 -24 L 24 -19"
                        fill="none" stroke="#e9ddc9" stroke-width="3"
-                       stroke-linecap="round"/>`;
+                       stroke-linecap="round"/>`, 10, -11);
 
             figure = `
                 <path d="M -17 1 Q -19 -9 -8 -9 L 6 -5
@@ -361,10 +471,7 @@
                     ? `
                         <path d="M 14 -16 Q 29 -2 14 17"
                             fill="none" stroke="#d7ae75" stroke-width="2.7"/>
-                        <path d="M 14 -16 L 14 17"
-                            stroke="#fff0ca" stroke-width="1"/>
-                        <path d="M 8 -5 L 23 0 L 8 5"
-                            fill="none" stroke="${light}" stroke-width="1.5"/>
+                        ${bowMarkup(14, -16, 17, 13, draw, light)}
                       `
                     : isMace
                         ? `
@@ -416,7 +523,11 @@
                     stroke="#38251f" stroke-width="1.2"/>
                 ${headgear}
                 ${shield}
-                ${weapon}
+                ${isMace ? wrapWeapon(weapon, 12, -5) : wrapWeapon(weapon, 10, -6)}
+                ${meleeStyle === 'mace'
+                    ? `<ellipse class="g7-weapon-impact" cx="25" cy="19" rx="9" ry="2.6"
+                           fill="#d9c7a4" opacity="${meleeImpactOpacity('mace', strike)}"/>`
+                    : ''}
             `;
         }
 
@@ -447,7 +558,7 @@
 
                         <path
                             class="g7-melee-swing"
-                            d="M 8 -25 Q 33 -13 23 7"
+                            d="${SWING_PATHS[meleeStyle] || SWING_PATHS.default}"
                             fill="none"
                             stroke="#fff0b5"
                             stroke-width="3"
@@ -997,5 +1108,14 @@
         `;
     }
 
-    return { renderUnitSprite, renderUnitPortrait, getUnitShortName, escapeHtml };
+    return {
+        renderUnitSprite,
+        renderUnitPortrait,
+        getUnitShortName,
+        escapeHtml,
+        getMeleeStyle,
+        meleeWeaponTransform,
+        meleeImpactOpacity,
+        bowGeometry
+    };
 });

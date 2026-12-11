@@ -92,3 +92,47 @@ test('las tropas no muestran la vida en el campo y tienen cuerpo animable', () =
         assert.match(markup, /class="g7-unit-shadow"/);
     }
 });
+
+test('cada arma cuerpo a cuerpo tiene su propio golpe (dic 2026)', () => {
+    assert.equal(Sprites.getMeleeStyle('warrior'), 'sword');
+    assert.equal(Sprites.getMeleeStyle('mace_warrior'), 'mace');
+    assert.equal(Sprites.getMeleeStyle('swordsman'), 'longsword');
+    assert.equal(Sprites.getMeleeStyle('horse_warrior'), 'saber');
+    assert.equal(Sprites.getMeleeStyle('archer'), null);
+
+    const angle = (style, p) => Number(/rotate\((-?[\d.]+)/.exec(Sprites.meleeWeaponTransform(style, p, 0, 0))[1]);
+    for (const style of ['sword', 'mace', 'longsword', 'saber']) {
+        assert.equal(angle(style, 0), 0, `${style}: reposo`);
+        assert.ok(angle(style, 0.25) < 0, `${style}: se echa atrás`);
+        assert.ok(angle(style, 0.6) > 0, `${style}: golpea hacia delante`);
+        assert.equal(angle(style, 1), 0, `${style}: vuelve`);
+    }
+    assert.ok(Sprites.meleeImpactOpacity('mace', 0.6) > 0, 'polvo al caer la maza');
+    assert.equal(Sprites.meleeImpactOpacity('sword', 0.6), 0);
+
+    for (const id of ['warrior', 'mace_warrior', 'swordsman', 'horse_warrior']) {
+        const markup = Sprites.renderUnitSprite(
+            { id: 'u', unitTypeId: id, teamId: 'attacker' }, 0, 0,
+            { type: UNITS[id], attackMotion: { strike: 0.5 } }
+        );
+        assert.match(markup, /class="g7-weapon"/, id);
+    }
+});
+
+test('los arqueros tensan el arco con la flecha montada (dic 2026)', () => {
+    const relaxed = Sprites.bowGeometry(14, -16, 17, 10, 0);
+    const drawn = Sprites.bowGeometry(14, -16, 17, 10, 1);
+    assert.equal(relaxed.arrowOpacity, '0');
+    assert.equal(drawn.arrowOpacity, '1');
+    assert.match(relaxed.stringD, /L 14\.0 0\.5/);
+    assert.match(drawn.stringD, /L 4\.0 0\.5/);
+
+    for (const id of ['archer', 'shield_archer', 'horse_archer']) {
+        const markup = Sprites.renderUnitSprite(
+            { id: 'u', unitTypeId: id, teamId: 'attacker' }, 0, 0,
+            { type: UNITS[id], attackMotion: { draw: 0.5 } }
+        );
+        assert.match(markup, /class="g7-bow-string"/, id);
+        assert.match(markup, /class="g7-bow-arrow"[^>]*opacity="1"/, id);
+    }
+});

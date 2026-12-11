@@ -35,6 +35,8 @@
     let unitAnimationFrame = null;
 
     let attackAnimations = new Map();
+    // Último disparo de cada tirador con arco: de ahí sale el tensado.
+    const bowShots = new Map();
     let seenCombatEventKeys = new Set();
 
     let territoryCatalog = null;
@@ -616,6 +618,7 @@
             projectileInterpolation = [];
 
             attackAnimations.clear();
+            bowShots.clear();
             seenCombatEventKeys.clear();
 
             victoryTroops = [];
@@ -878,7 +881,32 @@
         updateScoreboardProgress();
     }
 
+    // Tensado del arco entre disparos: suelta de golpe al disparar
+    // (primeros 90 ms), se tensa durante el ~85 % del intervalo y aguanta
+    // tensado hasta el siguiente. Si deja de disparar, lo relaja.
+    function getBowDraw(unit, now = performance.now()) {
+        const shot = bowShots.get(unit.id);
+        if (!shot) return 0;
+        const elapsed = now - shot.lastAt;
+        if (elapsed > shot.intervalMs * 1.8 + 400) {
+            bowShots.delete(unit.id);
+            return 0;
+        }
+        const release = 90;
+        if (elapsed < release) return 0;
+        const span = Math.max(120, shot.intervalMs * 0.85 - release);
+        const t = Math.min(1, (elapsed - release) / span);
+        return t * (2 - t);
+    }
+
     function getAttackMotion(unit, now = performance.now()) {
+        return {
+            ...getAttackMotionBase(unit, now),
+            draw: getBowDraw(unit, now)
+        };
+    }
+
+    function getAttackMotionBase(unit, now) {
         const animation = attackAnimations.get(unit.id);
 
         if (!animation) {
@@ -932,8 +960,58 @@
 
         return {
             lunge,
-            swing
+            swing,
+            strike: progress
         };
+    }
+
+    // Arma cuerpo a cuerpo y arco: solo se toca el DOM si cambia la pose.
+    function updateWeaponPose(node, attackMotion) {
+        if (node.g7WeaponNode === undefined) {
+            node.g7WeaponNode = node.querySelector('.g7-weapon');
+            node.g7ImpactNode = node.querySelector('.g7-weapon-impact');
+            const bow = node.querySelector('.g7-bow');
+            node.g7Bow = bow ? {
+                bx: Number(bow.dataset.bx),
+                top: Number(bow.dataset.top),
+                bottom: Number(bow.dataset.bottom),
+                pull: Number(bow.dataset.pull),
+                string: bow.querySelector('.g7-bow-string'),
+                arrow: bow.querySelector('.g7-bow-arrow')
+            } : null;
+        }
+
+        const weapon = node.g7WeaponNode;
+        if (weapon) {
+            const style = weapon.dataset.style;
+            const strike = attackMotion.strike || 0;
+            const transform = Sprites.meleeWeaponTransform(
+                style, strike, weapon.dataset.px, weapon.dataset.py
+            );
+            if (node.g7WeaponTransform !== transform) {
+                weapon.setAttribute('transform', transform);
+                node.g7WeaponTransform = transform;
+            }
+            if (node.g7ImpactNode) {
+                const impact = String(Sprites.meleeImpactOpacity(style, strike));
+                if (node.g7Impact !== impact) {
+                    node.g7ImpactNode.setAttribute('opacity', impact);
+                    node.g7Impact = impact;
+                }
+            }
+        }
+
+        const bow = node.g7Bow;
+        if (bow) {
+            const draw = Math.round((attackMotion.draw || 0) * 40) / 40;
+            if (node.g7Draw !== draw) {
+                const geo = Sprites.bowGeometry(bow.bx, bow.top, bow.bottom, bow.pull, draw);
+                bow.string?.setAttribute('d', geo.stringD);
+                bow.arrow?.setAttribute('transform', geo.arrowTransform);
+                bow.arrow?.setAttribute('opacity', geo.arrowOpacity);
+                node.g7Draw = draw;
+            }
+        }
     }
 
     // Dibujo delegado en guerra7-combat-sprites.js.
@@ -1011,6 +1089,17 @@
                     durationMs: 430,
                     kind: 'attacker'
                 });
+            }
+
+            if (event.attackerId && event.type === 'projectile_launched') {
+                // El intervalo se mide entre disparos, así el tensado
+                // sigue el ritmo real (incluida la velocidad ×2).
+                const previous = bowShots.get(event.attackerId);
+                const measured = previous ? now - previous.lastAt : 0;
+                const intervalMs = measured >= 200 && measured <= 4000
+                    ? (previous.intervalMs * 0.4 + measured * 0.6)
+                    : (previous?.intervalMs || 1000);
+                bowShots.set(event.attackerId, { lastAt: now, intervalMs });
             }
 
             if (event.targetId && event.type === 'melee_attack') {
@@ -1308,6 +1397,8 @@
                     node.g7Swing = swingOpacity;
                 }
             }
+
+            updateWeaponPose(node, attackMotion);
 
             // El brillo del tajo solo se pinta mientras se ve.
             node.classList.toggle('is-swinging', (attackMotion.swing || 0) > 0.01);
@@ -2216,9 +2307,14 @@
             .filter(Boolean);
 
         if (!rewardUnits.length) {
+            // Rayo y Titán no tienen tropas propias que ganar.
+            const defeatedClan = catalog?.clans?.find(clan => clan.id === reward.clanId);
+            const noOwnTroops = Boolean(defeatedClan) && !(defeatedClan.exclusiveUnitIds || []).length;
             shop.innerHTML = capitalHtml + `
                 <div class="g7-campaign-shop-heading">
-                    <strong>Ya tienes todas las tropas de ${escapeHtml(defeatedClanLabel)}</strong>
+                    <strong>${noOwnTroops
+                        ? `${escapeHtml(defeatedClanLabel)} no tiene tropas propias que ganar`
+                        : `Ya tienes todas las tropas de ${escapeHtml(defeatedClanLabel)}`}</strong>
                 </div>
             `;
             return;
@@ -2898,6 +2994,7 @@
         projectileInterpolation = [];
 
         attackAnimations.clear();
+        bowShots.clear();
         seenCombatEventKeys.clear();
 
         victoryTroops = [];
@@ -3017,6 +3114,7 @@
         unitInterpolation = [];
         projectileInterpolation = [];
         attackAnimations.clear();
+        bowShots.clear();
         seenCombatEventKeys.clear();
         victoryTroops = [];
         victoryStartedAt = 0;
@@ -3143,6 +3241,7 @@
         unitInterpolation = [];
         projectileInterpolation = [];
         attackAnimations.clear();
+        bowShots.clear();
         seenCombatEventKeys.clear();
         victoryTroops = [];
         victoryStartedAt = 0;
