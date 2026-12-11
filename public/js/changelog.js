@@ -13,6 +13,14 @@
     // De la más reciente a la más antigua.
     const CHANGELOG = Object.freeze([
         {
+            version: '1.2.3.13',
+            date: '11 de diciembre de 2026',
+            items: [
+                '📧 Avisos por correo más simples: las solicitudes de cuenta llegan al momento, y los accesos y xarcoins en un único resumen diario a las 20:00.',
+                '📈 Nuevo aviso cuando hay más de 5 usuarios conectados a la vez (como mucho uno por hora).'
+            ]
+        },
+        {
             version: '1.2.3.12',
             date: '11 de diciembre de 2026',
             items: [
